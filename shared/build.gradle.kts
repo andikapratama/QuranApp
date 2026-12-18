@@ -76,6 +76,12 @@ kotlin {
         withHostTest { }
     }
 
+    jvm("desktop") {
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_17)
+        }
+    }
+
     if (System.getProperty("os.name").startsWith("Mac")) {
         iosArm64()
         iosSimulatorArm64()
@@ -105,6 +111,7 @@ kotlin {
             implementation(libs.lifecycle.runtime.compose)
             implementation(libs.pagingCompose)
             implementation(libs.compose.navigation)
+            implementation(libs.navigationevent.compose)
             implementation(libs.compose.multiplatform.ui.backhandler)
             api(libs.datastore.preferences.core)
             implementation(libs.datastore.core.okio)
@@ -164,11 +171,28 @@ kotlin {
         named("androidMain") {
             kotlin.srcDir(generateSharedBuildConfig)
         }
+
+        val desktopMain by getting {
+            kotlin.srcDir(generateSharedBuildConfig)
+            dependencies {
+                implementation(compose.desktop.common)
+                implementation(libs.kotlinx.coroutines.swing)
+                implementation(libs.ktor.client.okhttp)
+                implementation(libs.coil.network.okhttp)
+                implementation(libs.commons.lang)
+                implementation(libs.commons.compress)
+                implementation(libs.jlayer)
+            }
+        }
     }
 }
 
 tasks.configureEach {
-    if (name == "kspAndroid" || name.startsWith("compileAndroid")) {
+    if (name == "kspAndroid" ||
+        name == "kspKotlinDesktop" ||
+        name.startsWith("compileAndroid") ||
+        name.startsWith("compileKotlinDesktop")
+    ) {
         dependsOn(generateSharedBuildConfig)
     }
 }
@@ -184,6 +208,7 @@ compose.resources {
 
 dependencies {
     add("kspAndroid", libs.androidx.room3.compiler)
+    add("kspDesktop", libs.androidx.room3.compiler)
     coreLibraryDesugaring(libs.desugaring)
     androidRuntimeClasspath(project.dependencies.platform(libs.compose.bom))
     androidRuntimeClasspath(libs.compose.ui.tooling)

@@ -2,7 +2,6 @@ package com.quranapp.android.utils.reader
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Typography
-import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -13,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quranapp.android.theme.appFontFamily
 import com.quranapp.android.theme.fontUrdu
+import com.quranapp.android.theme.platformTextStyle
 import com.quranapp.android.utils.miscellenous.isRtlLanguageCode
 
 data class ComposeUiConfig(
@@ -120,7 +120,7 @@ fun getTranslationTextStyle(
     return TextStyle(
         textDirection = if (isRtl) TextDirection.Rtl else TextDirection.Ltr,
         fontFamily = if (isUrdu) fontUrdu else appFontFamily,
-        platformStyle = PlatformTextStyle(
+        platformStyle = platformTextStyle(
             includeFontPadding = true
         ),
         fontSize = resolvedFontSize,
@@ -150,7 +150,7 @@ fun getQuranTextStyle(
             trim = LineHeightStyle.Trim.Both,
             mode = LineHeightStyle.Mode.Tight
         ),
-        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        platformStyle = platformTextStyle(includeFontPadding = false),
     )
 }
 
