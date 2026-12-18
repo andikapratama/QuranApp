@@ -47,9 +47,39 @@ import com.quranapp.android.components.common.dialogs.AlertDialog
 import com.quranapp.android.components.common.dialogs.AlertDialogAction
 import com.quranapp.android.components.common.dialogs.AlertDialogActionStyle
 import com.quranapp.android.generated.resources.Res
+import com.quranapp.android.generated.resources.cloudSyncGoogleDrive
+import com.quranapp.android.generated.resources.cloud_sync_appdata_active
+import com.quranapp.android.generated.resources.cloud_sync_auto_sub
+import com.quranapp.android.generated.resources.cloud_sync_auto_title
+import com.quranapp.android.generated.resources.cloud_sync_connect_button
+import com.quranapp.android.generated.resources.cloud_sync_connected_title
+import com.quranapp.android.generated.resources.cloud_sync_consent_needed
+import com.quranapp.android.generated.resources.cloud_sync_disconnect_button
+import com.quranapp.android.generated.resources.cloud_sync_disconnect_confirm
+import com.quranapp.android.generated.resources.cloud_sync_disconnect_msg
+import com.quranapp.android.generated.resources.cloud_sync_disconnect_title
+import com.quranapp.android.generated.resources.cloud_sync_disconnected_desc
+import com.quranapp.android.generated.resources.cloud_sync_disconnected_title
+import com.quranapp.android.generated.resources.cloud_sync_failed_title
+import com.quranapp.android.generated.resources.cloud_sync_item_history
+import com.quranapp.android.generated.resources.cloud_sync_item_library
+import com.quranapp.android.generated.resources.cloud_sync_item_settings
+import com.quranapp.android.generated.resources.cloud_sync_item_tajweed
+import com.quranapp.android.generated.resources.cloud_sync_last_synced
+import com.quranapp.android.generated.resources.cloud_sync_privacy_note
+import com.quranapp.android.generated.resources.cloud_sync_setup_help
+import com.quranapp.android.generated.resources.cloud_sync_sync_now_button
+import com.quranapp.android.generated.resources.cloud_sync_syncing_button
+import com.quranapp.android.generated.resources.cloud_sync_syncing_status
+import com.quranapp.android.generated.resources.cloud_sync_time_days_ago
+import com.quranapp.android.generated.resources.cloud_sync_time_hours_ago
+import com.quranapp.android.generated.resources.cloud_sync_time_just_now
+import com.quranapp.android.generated.resources.cloud_sync_time_minutes_ago
+import com.quranapp.android.generated.resources.cloud_sync_what_synced_title
 import com.quranapp.android.generated.resources.dr_icon_check
 import com.quranapp.android.generated.resources.dr_icon_refresh
 import com.quranapp.android.generated.resources.ic_auto_backup
+import com.quranapp.android.generated.resources.strLabelCancel
 import com.quranapp.android.sync.CloudAuthTokenResult
 import com.quranapp.android.sync.CloudSyncManager
 import com.quranapp.android.sync.CloudSyncPreferences
@@ -60,6 +90,7 @@ import com.quranapp.android.theme.alpha
 import com.quranapp.android.utils.miscellenous.DateUtils
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun CloudSyncScreen() {
@@ -75,6 +106,7 @@ fun CloudSyncScreen() {
     var confirmDisconnect by remember { mutableStateOf(false) }
 
     val isSyncing = syncState is CloudSyncUiState.Syncing
+    val consentNeededMessage = stringResource(Res.string.cloud_sync_consent_needed)
 
     val launchGoogleConnect = rememberGoogleDriveConnectLauncher { result ->
         when (result) {
@@ -86,12 +118,10 @@ fun CloudSyncScreen() {
                 }
             }
 
-            is CloudAuthTokenResult.Cancelled -> {
-                // User dismissed account picker; keep quiet
-            }
+            is CloudAuthTokenResult.Cancelled -> Unit
 
             is CloudAuthTokenResult.NeedsUserConsent -> {
-                localAuthError = "Izin Google Drive diperlukan untuk mulai menyinkronkan." to false
+                localAuthError = consentNeededMessage to false
             }
 
             is CloudAuthTokenResult.Error -> {
@@ -116,7 +146,7 @@ fun CloudSyncScreen() {
     Scaffold(
         containerColor = colorScheme.background,
         topBar = {
-            AppBar(title = "Cloud Sync (Google Drive)")
+            AppBar(title = stringResource(Res.string.cloudSyncGoogleDrive))
         },
     ) { paddingValues ->
         Column(
@@ -127,7 +157,6 @@ fun CloudSyncScreen() {
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // --- Status / Hero Card ---
             Surface(
                 shape = shapes.large,
                 color = if (connected) {
@@ -166,17 +195,20 @@ fun CloudSyncScreen() {
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (connected) "Terhubung ke Google Drive" else "Sinkronisasi Lintas Perangkat",
+                                text = stringResource(
+                                    if (connected) Res.string.cloud_sync_connected_title
+                                    else Res.string.cloud_sync_disconnected_title,
+                                ),
                                 style = typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface,
                             )
                             Text(
                                 text = when {
-                                    isSyncing -> "Menyinkronkan data..."
+                                    isSyncing -> stringResource(Res.string.cloud_sync_syncing_status)
                                     connected && accountEmail.isNotBlank() -> accountEmail
-                                    connected -> "Folder privat appDataFolder aktif"
-                                    else -> "Simpan & gabungkan data secara privat di Google Drive Anda — tanpa server pihak ketiga."
+                                    connected -> stringResource(Res.string.cloud_sync_appdata_active)
+                                    else -> stringResource(Res.string.cloud_sync_disconnected_desc)
                                 },
                                 style = typography.bodySmall,
                                 color = colorScheme.onSurfaceVariant,
@@ -186,7 +218,10 @@ fun CloudSyncScreen() {
 
                     if (connected && lastSyncedAt > 0L) {
                         Text(
-                            text = "Terakhir sinkron: ${formatRelativeSyncTime(lastSyncedAt)}",
+                            text = stringResource(
+                                Res.string.cloud_sync_last_synced,
+                                formatRelativeSyncTime(lastSyncedAt),
+                            ),
                             style = typography.labelMedium,
                             color = colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
@@ -209,7 +244,7 @@ fun CloudSyncScreen() {
                                 Spacer(Modifier.width(8.dp))
                             }
                             Text(
-                                text = "Hubungkan Google Drive",
+                                text = stringResource(Res.string.cloud_sync_connect_button),
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }
@@ -247,7 +282,10 @@ fun CloudSyncScreen() {
                                 }
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = if (isSyncing) "Menyinkronkan..." else "Sinkronkan Sekarang",
+                                    text = stringResource(
+                                        if (isSyncing) Res.string.cloud_sync_syncing_button
+                                        else Res.string.cloud_sync_sync_now_button,
+                                    ),
                                     fontWeight = FontWeight.SemiBold,
                                 )
                             }
@@ -256,7 +294,6 @@ fun CloudSyncScreen() {
                 }
             }
 
-            // --- Error & Developer Setup Help (if OAuth client isn't registered yet) ---
             if (activeError != null) {
                 val (errMsg, isDevConfig) = activeError
                 Surface(
@@ -270,7 +307,7 @@ fun CloudSyncScreen() {
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            text = "Sinkronisasi Gagal",
+                            text = stringResource(Res.string.cloud_sync_failed_title),
                             style = typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.error,
@@ -284,10 +321,7 @@ fun CloudSyncScreen() {
                             val pkg = remember { currentAppPackageId() }
                             HorizontalDivider(color = colorScheme.error.alpha(0.2f))
                             Text(
-                                text = "Setup sekali di Google Cloud Console (gratis, tanpa server):\n" +
-                                    "1. Aktifkan Google Drive API\n" +
-                                    "2. Buat OAuth Consent Screen (External, tambahkan email Anda di Test Users)\n" +
-                                    "3. Buat Android OAuth Client ID dengan package:\n   $pkg",
+                                text = stringResource(Res.string.cloud_sync_setup_help, pkg),
                                 style = typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                                 color = colorScheme.onSurface.alpha(0.88f),
                             )
@@ -296,11 +330,10 @@ fun CloudSyncScreen() {
                 }
             }
 
-            // --- Auto-Sync Toggle (when connected) ---
             if (connected) {
                 SwitchItem(
-                    title = "Sinkronisasi Otomatis",
-                    subtitle = "Sinkronkan otomatis saat membuka aplikasi dan setelah selesai membaca",
+                    title = stringResource(Res.string.cloud_sync_auto_title),
+                    subtitle = stringResource(Res.string.cloud_sync_auto_sub),
                     checked = autoSync,
                 ) { enabled ->
                     scope.launch {
@@ -309,7 +342,6 @@ fun CloudSyncScreen() {
                 }
             }
 
-            // --- What Gets Synced ---
             Surface(
                 shape = shapes.medium,
                 color = colorScheme.surfaceContainer,
@@ -320,17 +352,17 @@ fun CloudSyncScreen() {
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = "Data yang Disinkronkan",
+                        text = stringResource(Res.string.cloud_sync_what_synced_title),
                         style = typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurface,
                     )
 
                     val items = listOf(
-                        "Terakhir Dibaca & Riwayat Bacaan (posisi terbaru otomatis menang)",
-                        "Bookmark, Koleksi, & Surah Favorit (digabung tanpa menghapus data)",
-                        "Progres Belajar Tajwid & Latihan Kuis",
-                        "Pengaturan Reading Assist (Guided), ukuran teks, & pilihan script",
+                        stringResource(Res.string.cloud_sync_item_history),
+                        stringResource(Res.string.cloud_sync_item_library),
+                        stringResource(Res.string.cloud_sync_item_tajweed),
+                        stringResource(Res.string.cloud_sync_item_settings),
                     )
 
                     items.forEach { line ->
@@ -365,14 +397,13 @@ fun CloudSyncScreen() {
                     HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.4f))
 
                     Text(
-                        text = "Privasi: File sinkronisasi disimpan di folder aplikasi tersembunyi (appDataFolder) milik akun Google Drive Anda sendiri. Aplikasi tidak dapat melihat file Drive Anda yang lain.",
+                        text = stringResource(Res.string.cloud_sync_privacy_note),
                         style = typography.labelSmall,
                         color = colorScheme.onSurfaceVariant,
                     )
                 }
             }
 
-            // --- Disconnect Button ---
             if (connected) {
                 OutlinedButton(
                     onClick = { confirmDisconnect = true },
@@ -384,7 +415,7 @@ fun CloudSyncScreen() {
                     ),
                     border = BorderStroke(1.dp, colorScheme.error.alpha(0.45f)),
                 ) {
-                    Text("Putuskan Google Drive")
+                    Text(stringResource(Res.string.cloud_sync_disconnect_button))
                 }
             }
 
@@ -396,11 +427,11 @@ fun CloudSyncScreen() {
         AlertDialog(
             isOpen = true,
             onClose = { confirmDisconnect = false },
-            title = "Putuskan Google Drive?",
+            title = stringResource(Res.string.cloud_sync_disconnect_title),
             actions = listOf(
-                AlertDialogAction(text = "Batal"),
+                AlertDialogAction(text = stringResource(Res.string.strLabelCancel)),
                 AlertDialogAction(
-                    text = "Putuskan",
+                    text = stringResource(Res.string.cloud_sync_disconnect_confirm),
                     style = AlertDialogActionStyle.Danger,
                     onClick = {
                         scope.launch {
@@ -412,19 +443,20 @@ fun CloudSyncScreen() {
             ),
         ) {
             Text(
-                text = "Data di perangkat ini tidak akan dihapus, tetapi perubahan baru tidak lagi disinkronkan ke perangkat lain.",
+                text = stringResource(Res.string.cloud_sync_disconnect_msg),
                 style = typography.bodyMedium,
             )
         }
     }
 }
 
+@Composable
 private fun formatRelativeSyncTime(syncedAtMillis: Long): String {
     val diffSec = ((DateUtils.now().toEpochMilliseconds() - syncedAtMillis) / 1000L).coerceAtLeast(0L)
     return when {
-        diffSec < 60L -> "Baru saja"
-        diffSec < 3600L -> "${diffSec / 60L} menit yang lalu"
-        diffSec < 86_400L -> "${diffSec / 3600L} jam yang lalu"
-        else -> "${diffSec / 86_400L} hari yang lalu"
+        diffSec < 60L -> stringResource(Res.string.cloud_sync_time_just_now)
+        diffSec < 3600L -> stringResource(Res.string.cloud_sync_time_minutes_ago, (diffSec / 60L).toInt())
+        diffSec < 86_400L -> stringResource(Res.string.cloud_sync_time_hours_ago, (diffSec / 3600L).toInt())
+        else -> stringResource(Res.string.cloud_sync_time_days_ago, (diffSec / 86_400L).toInt())
     }
 }

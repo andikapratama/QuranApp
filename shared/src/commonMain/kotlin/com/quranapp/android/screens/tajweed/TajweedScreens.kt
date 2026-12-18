@@ -88,6 +88,52 @@ import com.quranapp.android.generated.resources.dr_icon_chevron_left
 import com.quranapp.android.generated.resources.dr_icon_chevron_right
 import com.quranapp.android.generated.resources.dr_icon_read_quran
 import com.quranapp.android.generated.resources.lpmq_isep_misbah
+import com.quranapp.android.generated.resources.tajweed_assist_toggle
+import com.quranapp.android.generated.resources.tajweed_beginner_tip
+import com.quranapp.android.generated.resources.tajweed_cat_quiz_badge
+import com.quranapp.android.generated.resources.tajweed_chapter_quiz
+import com.quranapp.android.generated.resources.tajweed_continue_learning
+import com.quranapp.android.generated.resources.tajweed_filter_all
+import com.quranapp.android.generated.resources.tajweed_guided_cues_on
+import com.quranapp.android.generated.resources.tajweed_how_to_read
+import com.quranapp.android.generated.resources.tajweed_hub_subtitle
+import com.quranapp.android.generated.resources.tajweed_hub_title
+import com.quranapp.android.generated.resources.tajweed_in_guided_mode
+import com.quranapp.android.generated.resources.tajweed_mark_understood
+import com.quranapp.android.generated.resources.tajweed_marked_understood
+import com.quranapp.android.generated.resources.tajweed_next
+import com.quranapp.android.generated.resources.tajweed_open_verse
+import com.quranapp.android.generated.resources.tajweed_plain_mushaf_mode
+import com.quranapp.android.generated.resources.tajweed_previous
+import com.quranapp.android.generated.resources.tajweed_progress_completed
+import com.quranapp.android.generated.resources.tajweed_quiz_category
+import com.quranapp.android.generated.resources.tajweed_quiz_correct
+import com.quranapp.android.generated.resources.tajweed_quiz_empty
+import com.quranapp.android.generated.resources.tajweed_quiz_feedback_good
+import com.quranapp.android.generated.resources.tajweed_quiz_feedback_great
+import com.quranapp.android.generated.resources.tajweed_quiz_feedback_try
+import com.quranapp.android.generated.resources.tajweed_quiz_finish
+import com.quranapp.android.generated.resources.tajweed_quiz_hide_hint
+import com.quranapp.android.generated.resources.tajweed_quiz_next_question
+import com.quranapp.android.generated.resources.tajweed_quiz_progress
+import com.quranapp.android.generated.resources.tajweed_quiz_question
+import com.quranapp.android.generated.resources.tajweed_quiz_random
+import com.quranapp.android.generated.resources.tajweed_quiz_random_title
+import com.quranapp.android.generated.resources.tajweed_quiz_retry
+import com.quranapp.android.generated.resources.tajweed_quiz_score
+import com.quranapp.android.generated.resources.tajweed_quiz_show_hint
+import com.quranapp.android.generated.resources.tajweed_quiz_study_lesson
+import com.quranapp.android.generated.resources.tajweed_quiz_summary_title
+import com.quranapp.android.generated.resources.tajweed_quiz_view_score
+import com.quranapp.android.generated.resources.tajweed_quiz_wrong
+import com.quranapp.android.generated.resources.tajweed_quizzes_done
+import com.quranapp.android.generated.resources.tajweed_real_examples
+import com.quranapp.android.generated.resources.tajweed_start_learning
+import com.quranapp.android.generated.resources.tajweed_subtitle_msi
+import com.quranapp.android.generated.resources.tajweed_title
+import com.quranapp.android.generated.resources.tajweed_trigger_letters
+import com.quranapp.android.generated.resources.tajweed_understood
+import com.quranapp.android.locale.LocalAppLocale
 import com.quranapp.android.navigation.AppRoute
 import com.quranapp.android.navigation.AppRoutes
 import com.quranapp.android.platform.Platform
@@ -106,6 +152,7 @@ import com.quranapp.android.tajweed.TajweedExampleRef
 import com.quranapp.android.tajweed.TajweedLesson
 import com.quranapp.android.tajweed.TajweedPreferences
 import com.quranapp.android.tajweed.TajweedVisualCueType
+import com.quranapp.android.tajweed.localized
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.observeDarkTheme
@@ -115,6 +162,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 object TajweedRouteExtras {
     const val LESSON_ID = "lesson_id"
@@ -180,8 +228,8 @@ fun TajweedScreen(
                 containerColor = colorScheme.background,
                 topBar = {
                     TajweedSimpleTopBar(
-                        title = "Belajar Tajwid",
-                        subtitle = "Mushaf Standar Indonesia",
+                        title = stringResource(Res.string.tajweed_title),
+                        subtitle = stringResource(Res.string.tajweed_subtitle_msi),
                         onBack = ::popOrExit,
                     )
                 },
@@ -204,9 +252,12 @@ fun TajweedScreen(
         }
 
         is TajweedDestination.LessonDetail -> {
-            val lesson = TajweedCurriculum.lessonById(current.lessonId) ?: TajweedCurriculum.lessons.first()
+            val isIndonesian = LocalAppLocale.current.language.let { it == "id" || it == "in" }
+            val rawLesson = TajweedCurriculum.lessonById(current.lessonId) ?: TajweedCurriculum.lessons.first()
+            val lesson = remember(rawLesson.id, isIndonesian) { rawLesson.localized(isIndonesian) }
             TajweedLessonDetailScreen(
                 lesson = lesson,
+                isIndonesian = isIndonesian,
                 onBack = ::popOrExit,
                 onNavigateLesson = { nextId -> replaceTop(TajweedDestination.LessonDetail(nextId)) },
                 onStartCategoryQuiz = { cat -> navigateTo(TajweedDestination.Quiz(cat)) },
@@ -303,6 +354,7 @@ fun TajweedHubContent(
     val completedIds = TajweedPreferences.observeCompletedLessonIds()
     val quizzesDone = TajweedPreferences.observeQuizzesCompleted()
     val isDark = ThemeUtils.observeDarkTheme()
+    val isIndonesian = LocalAppLocale.current.language.let { it == "id" || it == "in" }
     val lpmqFontFamily = FontFamily(Font(Res.font.lpmq_isep_misbah))
 
     var selectedCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -372,13 +424,13 @@ fun TajweedHubContent(
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Belajar Tajwid Praktis",
+                                    text = stringResource(Res.string.tajweed_hub_title),
                                     style = typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = colorScheme.onSurface,
                                 )
                                 Text(
-                                    text = "Materi singkat + contoh nyata Mushaf Standar Indonesia",
+                                    text = stringResource(Res.string.tajweed_hub_subtitle),
                                     style = typography.bodySmall,
                                     color = colorScheme.onSurfaceVariant,
                                 )
@@ -392,14 +444,18 @@ fun TajweedHubContent(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = "$completedCount dari $totalLessons materi dipahami",
+                                    text = stringResource(
+                                        Res.string.tajweed_progress_completed,
+                                        completedCount,
+                                        totalLessons,
+                                    ),
                                     style = typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colorScheme.primary,
                                 )
                                 if (quizzesDone > 0) {
                                     Text(
-                                        text = "$quizzesDone× latihan kuis",
+                                        text = stringResource(Res.string.tajweed_quizzes_done, quizzesDone),
                                         style = typography.labelSmall,
                                         color = colorScheme.onSurfaceVariant,
                                     )
@@ -427,9 +483,12 @@ fun TajweedHubContent(
                             ) {
                                 Text(
                                     text = if (selectedCategory == null) {
-                                        "Latihan Kuis Acak"
+                                        stringResource(Res.string.tajweed_quiz_random)
                                     } else {
-                                        "Kuis ${selectedCategory.shortTitle}"
+                                        stringResource(
+                                            Res.string.tajweed_quiz_category,
+                                            selectedCategory.localizedShortTitle(isIndonesian),
+                                        )
                                     },
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
@@ -446,7 +505,10 @@ fun TajweedHubContent(
                                 shape = shapes.medium,
                             ) {
                                 Text(
-                                    text = if (completedCount == 0) "Mulai Belajar" else "Lanjut Materi",
+                                    text = stringResource(
+                                        if (completedCount == 0) Res.string.tajweed_start_learning
+                                        else Res.string.tajweed_continue_learning,
+                                    ),
                                     maxLines = 1,
                                 )
                             }
@@ -464,7 +526,9 @@ fun TajweedHubContent(
                     Chip(
                         selected = selectedCategory == null,
                         onClick = { selectedCategoryId = null },
-                        label = { Text("Semua (${TajweedCurriculum.lessons.size})") },
+                        label = {
+                            Text(stringResource(Res.string.tajweed_filter_all, TajweedCurriculum.lessons.size))
+                        },
                     )
                     TajweedCategory.entries.forEach { category ->
                         Chip(
@@ -473,7 +537,7 @@ fun TajweedHubContent(
                                 selectedCategoryId =
                                     if (selectedCategory == category) null else category.id
                             },
-                            label = { Text(category.shortTitle) },
+                            label = { Text(category.localizedShortTitle(isIndonesian)) },
                         )
                     }
                 }
@@ -481,7 +545,7 @@ fun TajweedHubContent(
 
             // --- Category Sections + Lesson Cards ---
             visibleCategories.forEach { category ->
-                val catLessons = TajweedCurriculum.lessonsForCategory(category)
+                val catLessons = TajweedCurriculum.lessonsForCategory(category).map { it.localized(isIndonesian) }
                 val catCompleted = catLessons.count { it.id in completedIds }
 
                 item(key = "cat_header_${category.id}") {
@@ -494,13 +558,13 @@ fun TajweedHubContent(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = category.title,
+                                text = category.localizedTitle(isIndonesian),
                                 style = typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface,
                             )
                             Text(
-                                text = category.subtitle,
+                                text = category.localizedSubtitle(isIndonesian),
                                 style = typography.bodySmall,
                                 color = colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -516,7 +580,11 @@ fun TajweedHubContent(
                                 .clickable { onStartQuiz(category) },
                         ) {
                             Text(
-                                text = "$catCompleted/${catLessons.size} · Kuis",
+                                text = stringResource(
+                                    Res.string.tajweed_cat_quiz_badge,
+                                    catCompleted,
+                                    catLessons.size,
+                                ),
                                 style = typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colorScheme.primary,
@@ -610,7 +678,7 @@ private fun TajweedLessonCard(
                         ) {
                             Icon(
                                 painter = painterResource(Res.drawable.dr_icon_check),
-                                contentDescription = "Dipahami",
+                                contentDescription = stringResource(Res.string.tajweed_understood),
                                 tint = colorScheme.onPrimary,
                                 modifier = Modifier.size(12.dp),
                             )
@@ -690,6 +758,7 @@ private fun TajweedLessonCard(
 @Composable
 private fun TajweedLessonDetailScreen(
     lesson: TajweedLesson,
+    isIndonesian: Boolean,
     onBack: () -> Unit,
     onNavigateLesson: (String) -> Unit,
     onStartCategoryQuiz: (TajweedCategory) -> Unit,
@@ -718,12 +787,12 @@ private fun TajweedLessonDetailScreen(
         topBar = {
             TajweedSimpleTopBar(
                 title = lesson.title,
-                subtitle = lesson.category.title,
+                subtitle = lesson.category.localizedTitle(isIndonesian),
                 onBack = onBack,
                 actions = {
                     TextButton(onClick = { onStartCategoryQuiz(lesson.category) }) {
                         Text(
-                            text = "Kuis Bab",
+                            text = stringResource(Res.string.tajweed_chapter_quiz),
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -751,7 +820,7 @@ private fun TajweedLessonDetailScreen(
                         ) {
                             Icon(
                                 painter = painterResource(Res.drawable.dr_icon_chevron_left),
-                                contentDescription = "Sebelumnya",
+                                contentDescription = stringResource(Res.string.tajweed_previous),
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -783,7 +852,10 @@ private fun TajweedLessonDetailScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                         }
                         Text(
-                            text = if (isCompleted) "Sudah Paham" else "Tandai Paham",
+                            text = stringResource(
+                                if (isCompleted) Res.string.tajweed_marked_understood
+                                else Res.string.tajweed_mark_understood,
+                            ),
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                         )
@@ -796,7 +868,7 @@ private fun TajweedLessonDetailScreen(
                             shape = shapes.medium,
                         ) {
                             Text(
-                                text = "Berikutnya",
+                                text = stringResource(Res.string.tajweed_next),
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                             )
@@ -873,7 +945,7 @@ private fun TajweedLessonDetailScreen(
                     if (lesson.letters.isNotEmpty()) {
                         HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.4f))
                         Text(
-                            text = "Huruf / Tanda Pemicu",
+                            text = stringResource(Res.string.tajweed_trigger_letters),
                             style = typography.labelMedium,
                             color = colorScheme.onSurfaceVariant,
                         )
@@ -917,7 +989,7 @@ private fun TajweedLessonDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = "Cara Membaca",
+                        text = stringResource(Res.string.tajweed_how_to_read),
                         style = typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurface,
@@ -944,7 +1016,7 @@ private fun TajweedLessonDetailScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
-                            text = "Catatan Pemula",
+                            text = stringResource(Res.string.tajweed_beginner_tip),
                             style = typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.secondary,
@@ -980,7 +1052,10 @@ private fun TajweedLessonDetailScreen(
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(
-                            text = "Di Mode Guided: ${lesson.visualCue.legendLabel}",
+                            text = stringResource(
+                                Res.string.tajweed_in_guided_mode,
+                                lesson.visualCue.localizedLegendLabel(isIndonesian),
+                            ),
                             style = typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                             color = colorScheme.onSurface,
@@ -1003,13 +1078,16 @@ private fun TajweedLessonDetailScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Contoh Nyata di Al-Qur'an",
+                        text = stringResource(Res.string.tajweed_real_examples),
                         style = typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurface,
                     )
                     Text(
-                        text = if (showGuidedHints) "Tanda bantu Guided aktif" else "Tampilan mushaf polos (uji baca)",
+                        text = stringResource(
+                            if (showGuidedHints) Res.string.tajweed_guided_cues_on
+                            else Res.string.tajweed_plain_mushaf_mode,
+                        ),
                         style = typography.labelSmall,
                         color = colorScheme.onSurfaceVariant,
                     )
@@ -1019,7 +1097,7 @@ private fun TajweedLessonDetailScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
-                        text = "Bantu",
+                        text = stringResource(Res.string.tajweed_assist_toggle),
                         style = typography.labelMedium,
                         color = colorScheme.onSurfaceVariant,
                     )
@@ -1138,7 +1216,7 @@ private fun TajweedLiveExampleCard(
                         modifier = Modifier.size(14.dp),
                     )
                     Text(
-                        text = "Buka Ayat",
+                        text = stringResource(Res.string.tajweed_open_verse),
                         style = typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = colorScheme.primary,
@@ -1251,11 +1329,22 @@ private fun TajweedQuizScreen(
 ) {
     val scope = rememberCoroutineScope()
     val isDark = ThemeUtils.observeDarkTheme()
+    val isIndonesian = LocalAppLocale.current.language.let { it == "id" || it == "in" }
     val lpmqFontFamily = FontFamily(Font(Res.font.lpmq_isep_misbah))
 
     var quizSeed by rememberSaveable { mutableIntStateOf(0) }
-    val questions = remember(category, quizSeed) {
-        TajweedCurriculum.buildQuizQuestions(category = category, count = 8)
+    val questions = remember(category, quizSeed, isIndonesian) {
+        TajweedCurriculum.buildQuizQuestions(category = category, count = 8).map { q ->
+            val locCorrect = q.correctLesson.localized(isIndonesian)
+            val exIdx = q.correctLesson.examples.indexOfFirst {
+                it.surahNo == q.example.surahNo && it.ayahNo == q.example.ayahNo && it.wordRange == q.example.wordRange
+            }
+            q.copy(
+                correctLesson = locCorrect,
+                example = locCorrect.examples.getOrNull(exIdx) ?: q.example,
+                options = q.options.map { it.localized(isIndonesian) },
+            )
+        }
     }
 
     var currentIndex by remember(quizSeed, category) { mutableIntStateOf(0) }
@@ -1264,7 +1353,11 @@ private fun TajweedQuizScreen(
     var correctCount by remember(quizSeed, category) { mutableIntStateOf(0) }
     var finished by remember(quizSeed, category) { mutableStateOf(false) }
 
-    val title = if (category == null) "Kuis Tajwid Acak" else "Kuis ${category.shortTitle}"
+    val title = if (category == null) {
+        stringResource(Res.string.tajweed_quiz_random_title)
+    } else {
+        stringResource(Res.string.tajweed_quiz_category, category.localizedShortTitle(isIndonesian))
+    }
 
     Scaffold(
         containerColor = colorScheme.background,
@@ -1272,9 +1365,14 @@ private fun TajweedQuizScreen(
             TajweedSimpleTopBar(
                 title = title,
                 subtitle = if (!finished && questions.isNotEmpty()) {
-                    "Soal ${currentIndex + 1} dari ${questions.size} · Benar $correctCount"
+                    stringResource(
+                        Res.string.tajweed_quiz_progress,
+                        currentIndex + 1,
+                        questions.size,
+                        correctCount,
+                    )
                 } else {
-                    "Ringkasan Latihan"
+                    stringResource(Res.string.tajweed_quiz_summary_title)
                 },
                 onBack = onBack,
             )
@@ -1287,7 +1385,7 @@ private fun TajweedQuizScreen(
                     .padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("Belum ada soal tersedia.", color = colorScheme.onSurfaceVariant)
+                Text(stringResource(Res.string.tajweed_quiz_empty), color = colorScheme.onSurfaceVariant)
             }
             return@Scaffold
         }
@@ -1295,9 +1393,9 @@ private fun TajweedQuizScreen(
         if (finished) {
             val percent = (correctCount * 100) / questions.size
             val feedback = when {
-                percent >= 90 -> "Masya Allah! Pemahaman tajwid Anda sangat mantap."
-                percent >= 70 -> "Bagus sekali! Terus praktikkan saat membaca di Mode Guided."
-                else -> "Langkah awal yang baik! Coba buka kembali materi yang terlewat lalu ulangi kuis."
+                percent >= 90 -> stringResource(Res.string.tajweed_quiz_feedback_great)
+                percent >= 70 -> stringResource(Res.string.tajweed_quiz_feedback_good)
+                else -> stringResource(Res.string.tajweed_quiz_feedback_try)
             }
 
             Column(
@@ -1324,7 +1422,7 @@ private fun TajweedQuizScreen(
                 }
                 Spacer(modifier = Modifier.height(20.dp))
                 Text(
-                    text = "Skor Anda $percent%",
+                    text = stringResource(Res.string.tajweed_quiz_score, percent),
                     style = typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.onSurface,
@@ -1346,14 +1444,14 @@ private fun TajweedQuizScreen(
                         modifier = Modifier.weight(1f),
                         shape = shapes.medium,
                     ) {
-                        Text("Selesai")
+                        Text(stringResource(Res.string.tajweed_quiz_finish))
                     }
                     Button(
                         onClick = { quizSeed += 1 },
                         modifier = Modifier.weight(1f),
                         shape = shapes.medium,
                     ) {
-                        Text("Ulangi Kuis")
+                        Text(stringResource(Res.string.tajweed_quiz_retry))
                     }
                 }
             }
@@ -1451,7 +1549,10 @@ private fun TajweedQuizScreen(
                                     .clickable { showHintColor = !showHintColor },
                             ) {
                                 Text(
-                                    text = if (showHintColor) "Sembunyikan Petunjuk" else "Lihat Petunjuk Warna",
+                                    text = stringResource(
+                                        if (showHintColor) Res.string.tajweed_quiz_hide_hint
+                                        else Res.string.tajweed_quiz_show_hint,
+                                    ),
                                     style = typography.labelSmall,
                                     color = if (showHintColor) colorScheme.primary else colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -1461,7 +1562,7 @@ private fun TajweedQuizScreen(
                     }
 
                     Text(
-                        text = "Hukum tajwid apa yang terdapat pada bacaan ini?",
+                        text = stringResource(Res.string.tajweed_quiz_question),
                         style = typography.bodyMedium,
                         color = colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -1550,7 +1651,7 @@ private fun TajweedQuizScreen(
                                     color = colorScheme.onSurface,
                                 )
                                 Text(
-                                    text = option.category.shortTitle,
+                                    text = option.category.localizedShortTitle(isIndonesian),
                                     style = typography.labelSmall,
                                     color = colorScheme.onSurfaceVariant,
                                 )
@@ -1592,9 +1693,9 @@ private fun TajweedQuizScreen(
                     ) {
                         Text(
                             text = if (isCorrect) {
-                                "Benar! ${question.correctLesson.title}"
+                                stringResource(Res.string.tajweed_quiz_correct, question.correctLesson.title)
                             } else {
-                                "Jawaban tepat: ${question.correctLesson.title}"
+                                stringResource(Res.string.tajweed_quiz_wrong, question.correctLesson.title)
                             },
                             style = typography.titleSmall,
                             fontWeight = FontWeight.Bold,
@@ -1614,7 +1715,7 @@ private fun TajweedQuizScreen(
                                 onClick = { onOpenLesson(question.correctLesson.id) },
                                 shape = shapes.medium,
                             ) {
-                                Text("Pelajari Materi")
+                                Text(stringResource(Res.string.tajweed_quiz_study_lesson))
                             }
                             Button(
                                 onClick = {
@@ -1631,7 +1732,13 @@ private fun TajweedQuizScreen(
                                 shape = shapes.medium,
                             ) {
                                 Text(
-                                    text = if (currentIndex + 1 < questions.size) "Soal Berikutnya" else "Lihat Skor",
+                                    text = stringResource(
+                                        if (currentIndex + 1 < questions.size) {
+                                            Res.string.tajweed_quiz_next_question
+                                        } else {
+                                            Res.string.tajweed_quiz_view_score
+                                        },
+                                    ),
                                     fontWeight = FontWeight.SemiBold,
                                 )
                             }

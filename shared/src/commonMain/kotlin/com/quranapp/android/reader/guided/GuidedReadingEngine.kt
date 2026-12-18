@@ -1,5 +1,12 @@
 package com.quranapp.android.reader.guided
 
+import com.quranapp.android.locale.appLocale
+
+private fun guidedHint(en: String, id: String): String {
+    val lang = runCatching { appLocale().language }.getOrDefault("en")
+    return if (lang == "id" || lang == "in") id else en
+}
+
 /**
  * Pure, deterministic phonetic & Tajweed visual analyzer for official Kemenag
  * Mushaf Standar Indonesia (MSI) Unicode text.
@@ -806,7 +813,12 @@ object GuidedReadingEngine {
             (isMidPhraseHamzatulWasl(clusters) || isVerseOpeningHamzatulWasl(clusters))
         ) {
             inferGhostVowel(clusters)?.also { v ->
-                hints.add("Hamzatul Wasl — mulai dengan bunyi '${v}'")
+                hints.add(
+                    guidedHint(
+                        "Hamzatul Wasl — start with '$v' vowel",
+                        "Hamzatul Wasl — mulai dengan bunyi '$v'",
+                    )
+                )
             }
         } else null
 
@@ -856,7 +868,12 @@ object GuidedReadingEngine {
             // Conditional Sifr Mustathil (۠ e.g. أَنَا۠): silent when continuing, full when stopping!
             if (c.hasSifrMustathil && !isStopAtEnd) {
                 silentClusterIndices.add(idx)
-                hints.add("Sifr Mustathil — alif pendek saat bersambung")
+                hints.add(
+                    guidedHint(
+                        "Sifr Mustathil — short alif when continuing",
+                        "Sifr Mustathil — alif pendek saat bersambung",
+                    )
+                )
             }
 
             // Silent trailing Alif on plural verbs: وْا or وْٓا
@@ -974,10 +991,18 @@ object GuidedReadingEngine {
                             label = "2",
                             isOptionalTwoBeat = false,
                             anchorCharIndex = last.baseIndex,
-                            ruleLabel = "Mad Iwad — berhenti dibaca panjang 2 harakat ('aa')",
+                            ruleLabel = guidedHint(
+                                "Mad 'Iwad — stretch 2 beats ('aa') at stop",
+                                "Mad Iwad — berhenti dibaca panjang 2 harakat ('aa')",
+                            ),
                         )
                     )
-                    hints.add("Mad Iwad — tanwin fathah saat berhenti dibaca panjang 2 harakat")
+                    hints.add(
+                        guidedHint(
+                            "Mad 'Iwad — fathatain stretches 2 beats when stopping",
+                            "Mad Iwad — tanwin fathah saat berhenti dibaca panjang 2 harakat",
+                        )
+                    )
                 }
 
                 last.baseChar == TA_MARBUTAH -> {
@@ -992,7 +1017,12 @@ object GuidedReadingEngine {
                             )
                         )
                     }
-                    hints.add("Ta Marbutah — saat berhenti dibaca seperti 'h' (هْ)")
+                    hints.add(
+                        guidedHint(
+                            "Ta Marbutah — pronounce as soft 'h' (هْ) when stopping",
+                            "Ta Marbutah — saat berhenti dibaca seperti 'h' (هْ)",
+                        )
+                    )
                 }
 
                 last.hasShortVowel || last.hasInvertedDamma || last.hasSubscriptAlif -> {
@@ -1027,24 +1057,40 @@ object GuidedReadingEngine {
                             label = "6",
                             isOptionalTwoBeat = false,
                             anchorCharIndex = c.baseIndex,
-                            ruleLabel = "Mad Lazim — panjangkan 6 harakat",
+                            ruleLabel = guidedHint(
+                                "Mad Lazim — stretch 6 beats",
+                                "Mad Lazim — panjangkan 6 harakat",
+                            ),
                         )
                     )
                     spans.add(CharVisualSpan(c.baseIndex, c.endExclusive, CharVisualRole.MADD6_WAVE))
                     maddCoveredClusters.add(idx)
-                    hints.add("Mad Lazim — panjangkan 6 harakat")
+                    hints.add(
+                        guidedHint(
+                            "Mad Lazim — stretch 6 beats",
+                            "Mad Lazim — panjangkan 6 harakat",
+                        )
+                    )
                 } else {
                     maddBadges.add(
                         MaddBadge(
                             label = "4",
                             isOptionalTwoBeat = false,
                             anchorCharIndex = c.baseIndex,
-                            ruleLabel = "Mad Wajib Muttasil — panjangkan 4 harakat",
+                            ruleLabel = guidedHint(
+                                "Mad Wajib Muttasil — stretch 4 beats",
+                                "Mad Wajib Muttasil — panjangkan 4 harakat",
+                            ),
                             hasWavyMaddSign = true,
                         )
                     )
                     maddCoveredClusters.add(idx)
-                    hints.add("Mad Wajib — panjangkan 4 harakat")
+                    hints.add(
+                        guidedHint(
+                            "Mad Wajib — stretch 4 beats",
+                            "Mad Wajib — panjangkan 4 harakat",
+                        )
+                    )
                 }
                 continue
             }
@@ -1057,9 +1103,15 @@ object GuidedReadingEngine {
                         isOptionalTwoBeat = false,
                         anchorCharIndex = c.baseIndex,
                         ruleLabel = if (c.baseChar == HEH) {
-                            "Mad Shilah Thawilah — panjangkan 4 harakat"
+                            guidedHint(
+                                "Mad Shilah Thawilah — stretch 4 beats",
+                                "Mad Shilah Thawilah — panjangkan 4 harakat",
+                            )
                         } else {
-                            "Mad Jaiz Munfasil — panjangkan 4 harakat"
+                            guidedHint(
+                                "Mad Jaiz Munfasil — stretch 4 beats",
+                                "Mad Jaiz Munfasil — panjangkan 4 harakat",
+                            )
                         },
                         hasWavyMaddSign = true,
                     )
@@ -1098,12 +1150,20 @@ object GuidedReadingEngine {
                         label = "4",
                         isOptionalTwoBeat = false,
                         anchorCharIndex = c.baseIndex,
-                        ruleLabel = "Mad 'Aridh Lissukun — panjangkan 4 harakat saat berhenti",
+                        ruleLabel = guidedHint(
+                            "Mad 'Aridh Lissukun — stretch 4 beats when stopping",
+                            "Mad 'Aridh Lissukun — panjangkan 4 harakat saat berhenti",
+                        ),
                         hasWavyMaddSign = false,
                     )
                 )
                 maddCoveredClusters.add(idx)
-                hints.add("Mad 'Aridh Lissukun — panjangkan 4 harakat saat berhenti")
+                hints.add(
+                    guidedHint(
+                        "Mad 'Aridh Lissukun — stretch 4 beats when stopping",
+                        "Mad 'Aridh Lissukun — panjangkan 4 harakat saat berhenti",
+                    )
+                )
                 continue
             }
 
@@ -1113,12 +1173,20 @@ object GuidedReadingEngine {
                         label = "4",
                         isOptionalTwoBeat = false,
                         anchorCharIndex = c.baseIndex,
-                        ruleLabel = "Mad Lin — panjangkan lembut 4 harakat saat berhenti",
+                        ruleLabel = guidedHint(
+                            "Mad Lin — gently stretch 4 beats when stopping",
+                            "Mad Lin — panjangkan lembut 4 harakat saat berhenti",
+                        ),
                         hasWavyMaddSign = false,
                     )
                 )
                 maddCoveredClusters.add(idx)
-                hints.add("Mad Lin — panjangkan lembut 4 harakat saat berhenti")
+                hints.add(
+                    guidedHint(
+                        "Mad Lin — gently stretch 4 beats when stopping",
+                        "Mad Lin — panjangkan lembut 4 harakat saat berhenti",
+                    )
+                )
                 continue
             }
 
@@ -1130,7 +1198,10 @@ object GuidedReadingEngine {
                         label = "2",
                         isOptionalTwoBeat = true,
                         anchorCharIndex = c.baseIndex,
-                        ruleLabel = "Mad Thabi'i — panjangkan 2 harakat",
+                        ruleLabel = guidedHint(
+                            "Mad Thabi'i — stretch 2 beats",
+                            "Mad Thabi'i — panjangkan 2 harakat",
+                        ),
                     )
                 )
             }
@@ -1152,11 +1223,21 @@ object GuidedReadingEngine {
                 if (c.hasIqlabMeem || next.baseChar == BA) {
                     hasGhunnah = true
                     spans.add(CharVisualSpan(c.baseIndex, c.endExclusive, CharVisualRole.GHUNNAH_ACCENT))
-                    hints.add("Iqlab — bunyi nun berubah menjadi mim berdengung 2 harakat")
+                    hints.add(
+                        guidedHint(
+                            "Iqlab — turn nun into a humming mim (2 beats)",
+                            "Iqlab — bunyi nun berubah menjadi mim berdengung 2 harakat",
+                        )
+                    )
                 } else if (next.baseChar in IKHFA_LETTERS) {
                     hasGhunnah = true
                     spans.add(CharVisualSpan(c.baseIndex, c.endExclusive, CharVisualRole.GHUNNAH_ACCENT))
-                    hints.add("Ikhfa — samarkan bunyi nun dengan dengung 2 harakat")
+                    hints.add(
+                        guidedHint(
+                            "Ikhfa — conceal nun with a 2-beat nasal hum",
+                            "Ikhfa — samarkan bunyi nun dengan dengung 2 harakat",
+                        )
+                    )
                 }
             }
         }

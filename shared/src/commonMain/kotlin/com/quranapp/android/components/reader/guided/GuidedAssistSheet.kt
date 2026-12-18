@@ -32,6 +32,75 @@ import androidx.compose.ui.unit.dp
 import com.quranapp.android.components.common.dialogs.BottomSheet
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_quran_script
+import com.quranapp.android.generated.resources.guided_chunk_boxes_sub
+import com.quranapp.android.generated.resources.guided_chunk_boxes_title
+import com.quranapp.android.generated.resources.guided_dim_allah_alif_sub
+import com.quranapp.android.generated.resources.guided_dim_allah_alif_title
+import com.quranapp.android.generated.resources.guided_flowing_verses_sub
+import com.quranapp.android.generated.resources.guided_flowing_verses_title
+import com.quranapp.android.generated.resources.guided_font_size
+import com.quranapp.android.generated.resources.guided_ghost_vowels_sub
+import com.quranapp.android.generated.resources.guided_ghost_vowels_title
+import com.quranapp.android.generated.resources.guided_ghunnah_accent_sub
+import com.quranapp.android.generated.resources.guided_ghunnah_accent_title
+import com.quranapp.android.generated.resources.guided_latin_verse_numbers_sub
+import com.quranapp.android.generated.resources.guided_latin_verse_numbers_title
+import com.quranapp.android.generated.resources.guided_madd2_sub
+import com.quranapp.android.generated.resources.guided_madd2_title
+import com.quranapp.android.generated.resources.guided_madd4_no_wave_sub
+import com.quranapp.android.generated.resources.guided_madd4_no_wave_title
+import com.quranapp.android.generated.resources.guided_madd6_wave_sub
+import com.quranapp.android.generated.resources.guided_madd6_wave_title
+import com.quranapp.android.generated.resources.guided_madd_numbers_sub
+import com.quranapp.android.generated.resources.guided_madd_numbers_title
+import com.quranapp.android.generated.resources.guided_master_assist
+import com.quranapp.android.generated.resources.guided_mode_hidden
+import com.quranapp.android.generated.resources.guided_mode_off
+import com.quranapp.android.generated.resources.guided_mode_on_focus
+import com.quranapp.android.generated.resources.guided_mode_per_ayah
+import com.quranapp.android.generated.resources.guided_mode_per_chunk
+import com.quranapp.android.generated.resources.guided_open_arrow
+import com.quranapp.android.generated.resources.guided_pointer_focus_sub
+import com.quranapp.android.generated.resources.guided_pointer_focus_title
+import com.quranapp.android.generated.resources.guided_preset_easy_label
+import com.quranapp.android.generated.resources.guided_preset_easy_short
+import com.quranapp.android.generated.resources.guided_preset_easy_summary
+import com.quranapp.android.generated.resources.guided_preset_intermediate_label
+import com.quranapp.android.generated.resources.guided_preset_intermediate_short
+import com.quranapp.android.generated.resources.guided_preset_intermediate_summary
+import com.quranapp.android.generated.resources.guided_preset_standard_label
+import com.quranapp.android.generated.resources.guided_preset_standard_short
+import com.quranapp.android.generated.resources.guided_preset_standard_summary
+import com.quranapp.android.generated.resources.guided_qalqalah_accent_sub
+import com.quranapp.android.generated.resources.guided_qalqalah_accent_title
+import com.quranapp.android.generated.resources.guided_reading_aids
+import com.quranapp.android.generated.resources.guided_sheet_title
+import com.quranapp.android.generated.resources.guided_silent_contrast
+import com.quranapp.android.generated.resources.guided_stop_harakah_sub
+import com.quranapp.android.generated.resources.guided_stop_harakah_title
+import com.quranapp.android.generated.resources.guided_tajweed_banner_sub
+import com.quranapp.android.generated.resources.guided_tajweed_banner_title
+import com.quranapp.android.generated.resources.guided_tanwin_idgham_sub
+import com.quranapp.android.generated.resources.guided_tanwin_idgham_title
+import com.quranapp.android.generated.resources.guided_tanwin_madiwad_sub
+import com.quranapp.android.generated.resources.guided_tanwin_madiwad_title
+import com.quranapp.android.generated.resources.guided_tanwin_nunwiqayah_sub
+import com.quranapp.android.generated.resources.guided_tanwin_nunwiqayah_title
+import com.quranapp.android.generated.resources.guided_transl_on_focus_desc
+import com.quranapp.android.generated.resources.guided_transl_per_ayah_desc
+import com.quranapp.android.generated.resources.guided_transl_per_chunk_desc
+import com.quranapp.android.generated.resources.guided_translation_title
+import com.quranapp.android.generated.resources.guided_translit_on_focus_desc
+import com.quranapp.android.generated.resources.guided_translit_per_ayah_desc
+import com.quranapp.android.generated.resources.guided_translit_per_chunk_desc
+import com.quranapp.android.generated.resources.guided_transliteration_title
+import com.quranapp.android.generated.resources.guided_waqaf_easy_desc
+import com.quranapp.android.generated.resources.guided_waqaf_easy_label
+import com.quranapp.android.generated.resources.guided_waqaf_guidance
+import com.quranapp.android.generated.resources.guided_waqaf_intermediate_desc
+import com.quranapp.android.generated.resources.guided_waqaf_intermediate_label
+import com.quranapp.android.generated.resources.guided_waqaf_standard_desc
+import com.quranapp.android.generated.resources.guided_waqaf_standard_label
 import com.quranapp.android.navigation.AppRoute
 import com.quranapp.android.navigation.AppRoutes
 import com.quranapp.android.platform.Platform
@@ -44,6 +113,7 @@ import com.quranapp.android.reader.guided.GuidedTransliterationMode
 import com.quranapp.android.reader.guided.WaqafLevel
 import com.quranapp.android.utils.reader.ReaderTextSizeUtils
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 @Composable
@@ -59,7 +129,7 @@ fun GuidedAssistSheet(
         isOpen = isOpen,
         onDismiss = onDismiss,
         icon = Res.drawable.dr_icon_quran_script,
-        title = "Reading Assist (MSI)",
+        title = stringResource(Res.string.guided_sheet_title),
     ) {
         Column(
             modifier = Modifier
@@ -78,7 +148,7 @@ fun GuidedAssistSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Master Reading Assist",
+                        text = stringResource(Res.string.guided_master_assist),
                         style = typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = colorScheme.onSurface,
@@ -157,7 +227,7 @@ fun GuidedAssistSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Waqaf Guidance",
+                        text = stringResource(Res.string.guided_waqaf_guidance),
                         style = typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = colorScheme.onSurface,
@@ -199,7 +269,7 @@ fun GuidedAssistSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Font Size",
+                        text = stringResource(Res.string.guided_font_size),
                         style = typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
                         color = colorScheme.onSurface,
@@ -214,7 +284,7 @@ fun GuidedAssistSheet(
                 Slider(
                     value = arabicSizeMult.coerceIn(0.5f, 2.0f),
                     onValueChange = { value ->
-                        val snapped = (value * 20f).roundToInt() / 20f // 5% increments
+                        val snapped = (value * 20f).roundToInt() / 20f
                         scope.launch { ReaderPreferences.setArabicTextSizeMultiplier(snapped) }
                     },
                     valueRange = 0.5f..2.0f,
@@ -230,7 +300,7 @@ fun GuidedAssistSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Silent Letters Contrast",
+                        text = stringResource(Res.string.guided_silent_contrast),
                         style = typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
                         color = colorScheme.onSurface,
@@ -254,20 +324,25 @@ fun GuidedAssistSheet(
 
             // --- Individual Feature Toggles ---
             Text(
-                text = "Reading Aids",
+                text = stringResource(Res.string.guided_reading_aids),
                 style = typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = colorScheme.onSurface,
             )
 
             GuidedToggleRow(
-                title = "Pointer Focus (Tunjuk Ngaji)",
-                subtitle = "Snap highlight per chunk with anti-occlusion lane below each line",
+                title = stringResource(Res.string.guided_pointer_focus_title),
+                subtitle = stringResource(Res.string.guided_pointer_focus_sub),
                 checked = config.pointerFocusEnabled,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setPointerFocus(it) } },
             )
 
             // --- Transliterasi Indonesia (Off / On Focus / Per Chunk / Per Ayah) ---
+            val modeOff = stringResource(Res.string.guided_mode_off)
+            val modeOnFocus = stringResource(Res.string.guided_mode_on_focus)
+            val modePerChunk = stringResource(Res.string.guided_mode_per_chunk)
+            val modePerAyah = stringResource(Res.string.guided_mode_per_ayah)
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -278,17 +353,17 @@ fun GuidedAssistSheet(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "Transliterasi Indonesia",
+                        text = stringResource(Res.string.guided_transliteration_title),
                         style = typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
                         color = colorScheme.onSurface,
                     )
                     Text(
                         text = when (config.transliterationMode) {
-                            GuidedTransliterationMode.OFF -> "Hidden"
-                            GuidedTransliterationMode.ON_FOCUS -> "Shown only in the focus info box when you tap or hold a chunk"
-                            GuidedTransliterationMode.PER_CHUNK -> "Shown directly beneath every phonetic chunk"
-                            GuidedTransliterationMode.PER_AYAH -> "Shown as a full line beneath each ayah"
+                            GuidedTransliterationMode.OFF -> stringResource(Res.string.guided_mode_hidden)
+                            GuidedTransliterationMode.ON_FOCUS -> stringResource(Res.string.guided_translit_on_focus_desc)
+                            GuidedTransliterationMode.PER_CHUNK -> stringResource(Res.string.guided_translit_per_chunk_desc)
+                            GuidedTransliterationMode.PER_AYAH -> stringResource(Res.string.guided_translit_per_ayah_desc)
                         },
                         style = typography.bodySmall,
                         color = colorScheme.onSurfaceVariant,
@@ -297,12 +372,12 @@ fun GuidedAssistSheet(
 
                 val rows = listOf(
                     listOf(
-                        GuidedTransliterationMode.OFF to "Off",
-                        GuidedTransliterationMode.ON_FOCUS to "On Focus",
+                        GuidedTransliterationMode.OFF to modeOff,
+                        GuidedTransliterationMode.ON_FOCUS to modeOnFocus,
                     ),
                     listOf(
-                        GuidedTransliterationMode.PER_CHUNK to "Per Chunk",
-                        GuidedTransliterationMode.PER_AYAH to "Per Ayah",
+                        GuidedTransliterationMode.PER_CHUNK to modePerChunk,
+                        GuidedTransliterationMode.PER_AYAH to modePerAyah,
                     ),
                 )
                 rows.forEach { rowModes ->
@@ -354,17 +429,17 @@ fun GuidedAssistSheet(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "Terjemahan Indonesia",
+                        text = stringResource(Res.string.guided_translation_title),
                         style = typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
                         color = colorScheme.onSurface,
                     )
                     Text(
                         text = when (config.translationMode) {
-                            GuidedTranslationMode.OFF -> "Hidden"
-                            GuidedTranslationMode.ON_FOCUS -> "Shown only in the focus info box when you tap or hold a chunk"
-                            GuidedTranslationMode.PER_CHUNK -> "Word-by-word Indonesian meaning beneath every phonetic chunk"
-                            GuidedTranslationMode.PER_AYAH -> "Full Indonesian meaning beneath each ayah"
+                            GuidedTranslationMode.OFF -> stringResource(Res.string.guided_mode_hidden)
+                            GuidedTranslationMode.ON_FOCUS -> stringResource(Res.string.guided_transl_on_focus_desc)
+                            GuidedTranslationMode.PER_CHUNK -> stringResource(Res.string.guided_transl_per_chunk_desc)
+                            GuidedTranslationMode.PER_AYAH -> stringResource(Res.string.guided_transl_per_ayah_desc)
                         },
                         style = typography.bodySmall,
                         color = colorScheme.onSurfaceVariant,
@@ -373,12 +448,12 @@ fun GuidedAssistSheet(
 
                 val translRows = listOf(
                     listOf(
-                        GuidedTranslationMode.OFF to "Off",
-                        GuidedTranslationMode.ON_FOCUS to "On Focus",
+                        GuidedTranslationMode.OFF to modeOff,
+                        GuidedTranslationMode.ON_FOCUS to modeOnFocus,
                     ),
                     listOf(
-                        GuidedTranslationMode.PER_CHUNK to "Per Chunk",
-                        GuidedTranslationMode.PER_AYAH to "Per Ayah",
+                        GuidedTranslationMode.PER_CHUNK to modePerChunk,
+                        GuidedTranslationMode.PER_AYAH to modePerAyah,
                     ),
                 )
                 translRows.forEach { rowModes ->
@@ -420,65 +495,65 @@ fun GuidedAssistSheet(
             }
 
             GuidedToggleRow(
-                title = "Dim Leading Alif in اللّٰه",
-                subtitle = "Dim silent Hamzatul Wasl before للّٰه mid-phrase (بِسْمِ اللّٰهِ, وَاللّٰهُ)",
+                title = stringResource(Res.string.guided_dim_allah_alif_title),
+                subtitle = stringResource(Res.string.guided_dim_allah_alif_sub),
                 checked = config.dimLafdzulJalalahAlif,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setDimLafdzulJalalahAlif(it) } },
             )
 
             GuidedToggleRow(
-                title = "Stop-Harakah Dimming",
-                subtitle = "Dim ending vowels at stops & mark Ta Marbutah (هْ)",
+                title = stringResource(Res.string.guided_stop_harakah_title),
+                subtitle = stringResource(Res.string.guided_stop_harakah_sub),
                 checked = config.stopHarakahDimEnabled,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setStopHarakahDim(it) } },
             )
 
             GuidedToggleRow(
-                title = "Silent Tanwin — Idgham",
-                subtitle = "Dim 2nd tanwin stroke on Idgham (وَيْلٌ لِّكُلِّ, هُدًى لِّلْمُتَّقِيْنَ, لَهَبٍ وَّتَبَّ)",
+                title = stringResource(Res.string.guided_tanwin_idgham_title),
+                subtitle = stringResource(Res.string.guided_tanwin_idgham_sub),
                 checked = config.dimTanwinIdgham,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setDimTanwinIdgham(it) } },
             )
 
             GuidedToggleRow(
-                title = "Silent Tanwin — Mad 'Iwad",
-                subtitle = "Dim 2nd fathatain stroke at stops (اَفْوَاجًا → afwaajaa)",
+                title = stringResource(Res.string.guided_tanwin_madiwad_title),
+                subtitle = stringResource(Res.string.guided_tanwin_madiwad_sub),
                 checked = config.dimTanwinMadIwad,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setDimTanwinMadIwad(it) } },
             )
 
             GuidedToggleRow(
-                title = "Silent Tanwin — Nun Wiqayah",
-                subtitle = "Dim 2nd tanwin stroke before ۨ (خَيْرًا ۨالْوَصِيَّةُ)",
+                title = stringResource(Res.string.guided_tanwin_nunwiqayah_title),
+                subtitle = stringResource(Res.string.guided_tanwin_nunwiqayah_sub),
                 checked = config.dimTanwinNunWiqayah,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setDimTanwinNunWiqayah(it) } },
             )
 
             GuidedToggleRow(
-                title = "Ghost Vowels (Hamzatul Wasl)",
-                subtitle = "Add Arabic harakah (َ / ِ / ُ) on bare Hamzatul Wasl after stops",
+                title = stringResource(Res.string.guided_ghost_vowels_title),
+                subtitle = stringResource(Res.string.guided_ghost_vowels_sub),
                 checked = config.ghostVowelsEnabled,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setGhostVowels(it) } },
             )
 
             GuidedToggleRow(
-                title = "Highlight Madd 6 Wave (ۤ)",
-                subtitle = "Tint only the wavy mark violet on 6-beat Mad Lazim (الضَّاۤلِّيْنَ, الطَّاۤمَّةُ)",
+                title = stringResource(Res.string.guided_madd6_wave_title),
+                subtitle = stringResource(Res.string.guided_madd6_wave_sub),
                 checked = config.boldMadd6WaveEnabled,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setBoldMadd6WaveEnabled(it) } },
             )
 
             GuidedToggleRow(
-                title = "Madd Beat Numbers (4 & 6)",
-                subtitle = "Optional numeric labels above Mad Wajib, Mad Jaiz, Mad 'Aridh, Mad Lin, and Mad Lazim",
+                title = stringResource(Res.string.guided_madd_numbers_title),
+                subtitle = stringResource(Res.string.guided_madd_numbers_sub),
                 checked = config.showMadd456,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setShowMadd456(it) } },
             )
 
             if (config.showMadd456) {
                 GuidedToggleRow(
-                    title = "Only Non-Obvious 4 (No Wave)",
-                    subtitle = "Hide '4' on wavy madd (ٓ / ۤ); show '4' only on hidden stops (Mad 'Aridh & Mad Lin)",
+                    title = stringResource(Res.string.guided_madd4_no_wave_title),
+                    subtitle = stringResource(Res.string.guided_madd4_no_wave_sub),
                     checked = config.showMadd4OnlyWhenNoWave,
                     onCheckedChange = {
                         scope.launch { GuidedReadingPreferences.setShowMadd4OnlyWhenNoWave(it) }
@@ -487,43 +562,43 @@ fun GuidedAssistSheet(
             }
 
             GuidedToggleRow(
-                title = "Madd 2 Beats (Mad Thabi'i)",
-                subtitle = "Optional '2' marker on 2-beat elongations",
+                title = stringResource(Res.string.guided_madd2_title),
+                subtitle = stringResource(Res.string.guided_madd2_sub),
                 checked = config.showMadd2,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setShowMadd2(it) } },
             )
 
             GuidedToggleRow(
-                title = "Regular Verse Numbers (1, 2, 3)",
-                subtitle = "Show standard digits instead of Arabic numerals (١, ٢, ٣)",
+                title = stringResource(Res.string.guided_latin_verse_numbers_title),
+                subtitle = stringResource(Res.string.guided_latin_verse_numbers_sub),
                 checked = config.useLatinVerseNumbers,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setUseLatinVerseNumbers(it) } },
             )
 
             GuidedToggleRow(
-                title = "Flowing Verses (Mushaf Style)",
-                subtitle = "Next verse flows directly after the previous one (when Transliteration & Translation are not Per Ayah)",
+                title = stringResource(Res.string.guided_flowing_verses_title),
+                subtitle = stringResource(Res.string.guided_flowing_verses_sub),
                 checked = config.continuousFlowEnabled,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setContinuousFlowEnabled(it) } },
             )
 
             GuidedToggleRow(
-                title = "Chunk Boxes",
-                subtitle = "Subtle pill around each phonetic chunk (off = spacing only)",
+                title = stringResource(Res.string.guided_chunk_boxes_title),
+                subtitle = stringResource(Res.string.guided_chunk_boxes_sub),
                 checked = config.chunkBoxesEnabled,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setChunkBoxesEnabled(it) } },
             )
 
             GuidedToggleRow(
-                title = "Ghunnah Accent (Soft Blue)",
-                subtitle = "Highlight nasal hum (Ghunnah, Ikhfa, Idgham Bighunnah, Iqlab)",
+                title = stringResource(Res.string.guided_ghunnah_accent_title),
+                subtitle = stringResource(Res.string.guided_ghunnah_accent_sub),
                 checked = config.ghunnahAccentEnabled,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setGhunnahAccent(it) } },
             )
 
             GuidedToggleRow(
-                title = "Qalqalah Accent (Soft Teal)",
-                subtitle = "Highlight bouncing Qalqalah letters (ق ط ب ج د)",
+                title = stringResource(Res.string.guided_qalqalah_accent_title),
+                subtitle = stringResource(Res.string.guided_qalqalah_accent_sub),
                 checked = config.qalqalahDotEnabled,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setQalqalahDot(it) } },
             )
@@ -551,19 +626,19 @@ fun GuidedAssistSheet(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Panduan & Latihan Tajwid",
+                            text = stringResource(Res.string.guided_tajweed_banner_title),
                             style = typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = colorScheme.primary,
                         )
                         Text(
-                            text = "Pelajari arti warna, mad, waqaf & kuis interaktif",
+                            text = stringResource(Res.string.guided_tajweed_banner_sub),
                             style = typography.bodySmall,
                             color = colorScheme.onSurfaceVariant,
                         )
                     }
                     Text(
-                        text = "Buka →",
+                        text = stringResource(Res.string.guided_open_arrow),
                         style = typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = colorScheme.primary,
@@ -613,32 +688,37 @@ private fun GuidedToggleRow(
     }
 }
 
+@Composable
 fun presetShortLabel(preset: GuidedAssistPreset): String = when (preset) {
-    GuidedAssistPreset.EASY -> "Easy"
-    GuidedAssistPreset.INTERMEDIATE -> "Intermediate"
-    GuidedAssistPreset.STANDARD -> "Standard"
+    GuidedAssistPreset.EASY -> stringResource(Res.string.guided_preset_easy_short)
+    GuidedAssistPreset.INTERMEDIATE -> stringResource(Res.string.guided_preset_intermediate_short)
+    GuidedAssistPreset.STANDARD -> stringResource(Res.string.guided_preset_standard_short)
 }
 
+@Composable
 private fun presetLabel(preset: GuidedAssistPreset): String = when (preset) {
-    GuidedAssistPreset.EASY -> "1 — Easy (Beginner)"
-    GuidedAssistPreset.INTERMEDIATE -> "2 — Intermediate"
-    GuidedAssistPreset.STANDARD -> "3 — Standard Mushaf"
+    GuidedAssistPreset.EASY -> stringResource(Res.string.guided_preset_easy_label)
+    GuidedAssistPreset.INTERMEDIATE -> stringResource(Res.string.guided_preset_intermediate_label)
+    GuidedAssistPreset.STANDARD -> stringResource(Res.string.guided_preset_standard_label)
 }
 
+@Composable
 private fun presetSummary(preset: GuidedAssistPreset): String = when (preset) {
-    GuidedAssistPreset.EASY -> "Borderless chunk pills, silent dimming, bold Madd 6 wave, red stop / green flow cues, Pointer Focus."
-    GuidedAssistPreset.INTERMEDIATE -> "Moderate chunk gaps, 38% silent dimming, Ghost Vowels, bold Madd 6 wave, 3-Tier Waqaf."
-    GuidedAssistPreset.STANDARD -> "Authentic MSI Mushaf layout with native LPMQ waqaf signs, standard spacing, full contrast."
+    GuidedAssistPreset.EASY -> stringResource(Res.string.guided_preset_easy_summary)
+    GuidedAssistPreset.INTERMEDIATE -> stringResource(Res.string.guided_preset_intermediate_summary)
+    GuidedAssistPreset.STANDARD -> stringResource(Res.string.guided_preset_standard_summary)
 }
 
+@Composable
 private fun waqafLabel(level: WaqafLevel): String = when (level) {
-    WaqafLevel.EASY -> "Level 1 — Guided Breath"
-    WaqafLevel.INTERMEDIATE -> "Level 2 — 3-Tier"
-    WaqafLevel.STANDARD -> "Level 3 — Native MSI"
+    WaqafLevel.EASY -> stringResource(Res.string.guided_waqaf_easy_label)
+    WaqafLevel.INTERMEDIATE -> stringResource(Res.string.guided_waqaf_intermediate_label)
+    WaqafLevel.STANDARD -> stringResource(Res.string.guided_waqaf_standard_label)
 }
 
+@Composable
 private fun waqafDescription(level: WaqafLevel): String = when (level) {
-    WaqafLevel.EASY -> "Red stop square (■) at safe pauses with stop-harakah dimming; green ⏪ keeps لا flowing."
-    WaqafLevel.INTERMEDIATE -> "Red stop (■) for mandatory/preferred stops, amber pause (⏸) for optional breaths, green ⏪ for لا."
-    WaqafLevel.STANDARD -> "Displays all native LPMQ Isep Misbah waqaf abbreviations."
+    WaqafLevel.EASY -> stringResource(Res.string.guided_waqaf_easy_desc)
+    WaqafLevel.INTERMEDIATE -> stringResource(Res.string.guided_waqaf_intermediate_desc)
+    WaqafLevel.STANDARD -> stringResource(Res.string.guided_waqaf_standard_desc)
 }

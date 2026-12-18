@@ -1,69 +1,111 @@
 package com.quranapp.android.tajweed
 
+import com.quranapp.android.locale.appLocale
+
+internal fun isIndonesianLocale(): Boolean {
+    val lang = runCatching { appLocale().language }.getOrDefault("en")
+    return lang == "id" || lang == "in"
+}
+
 enum class TajweedCategory(
     val id: String,
-    val title: String,
-    val shortTitle: String,
-    val subtitle: String,
+    val titleEn: String,
+    val titleId: String,
+    val shortTitleEn: String,
+    val shortTitleId: String,
+    val subtitleEn: String,
+    val subtitleId: String,
     val arabicLabel: String,
 ) {
     NUN_SUKUN_TANWIN(
         id = "nun_sukun",
-        title = "Nun Sukun & Tanwin",
-        shortTitle = "Nun & Tanwin",
-        subtitle = "Hukum bacaan saat نْ atau tanwin bertemu huruf hijaiyah",
+        titleEn = "Nun Sukun & Tanwin",
+        titleId = "Nun Sukun & Tanwin",
+        shortTitleEn = "Nun & Tanwin",
+        shortTitleId = "Nun & Tanwin",
+        subtitleEn = "Rules when نْ or tanwin meets Arabic letters",
+        subtitleId = "Hukum bacaan saat نْ atau tanwin bertemu huruf hijaiyah",
         arabicLabel = "أَحْكَامُ النُّوْنِ السَّاكِنَةِ",
     ),
     MIM_SUKUN_GHUNNAH(
         id = "mim_sukun",
-        title = "Mim Sukun & Ghunnah",
-        shortTitle = "Mim & Ghunnah",
-        subtitle = "Hukum bacaan مْ serta dengung pada نّ dan مّ",
+        titleEn = "Mim Sukun & Ghunnah",
+        titleId = "Mim Sukun & Ghunnah",
+        shortTitleEn = "Mim & Ghunnah",
+        shortTitleId = "Mim & Ghunnah",
+        subtitleEn = "Rules for مْ and nasal hum on نّ and مّ",
+        subtitleId = "Hukum bacaan مْ serta dengung pada نّ dan مّ",
         arabicLabel = "أَحْكَامُ الْمِيْمِ وَالْغُنَّةِ",
     ),
     QALQALAH(
         id = "qalqalah",
-        title = "Qalqalah (Pantulan)",
-        shortTitle = "Qalqalah",
-        subtitle = "Bunyi pantulan ringan & kuat pada huruf ق ط ب ج د",
+        titleEn = "Qalqalah (Bounce)",
+        titleId = "Qalqalah (Pantulan)",
+        shortTitleEn = "Qalqalah",
+        shortTitleId = "Qalqalah",
+        subtitleEn = "Light & strong echoing bounce on ق ط ب ج د",
+        subtitleId = "Bunyi pantulan ringan & kuat pada huruf ق ط ب ج د",
         arabicLabel = "الْقَلْقَلَةُ",
     ),
     MADD(
         id = "madd",
-        title = "Mad (Panjang Bacaan)",
-        shortTitle = "Mad",
-        subtitle = "Kapan memanjangkan bacaan 2, 4, atau 6 harakat",
+        titleEn = "Madd (Elongation)",
+        titleId = "Mad (Panjang Bacaan)",
+        shortTitleEn = "Madd",
+        shortTitleId = "Mad",
+        subtitleEn = "When to stretch vowels for 2, 4, or 6 beats",
+        subtitleId = "Kapan memanjangkan bacaan 2, 4, atau 6 harakat",
         arabicLabel = "أَحْكَامُ الْمَدِّ",
     ),
     WAQAF_STOP(
         id = "waqaf",
-        title = "Waqaf & Cara Berhenti",
-        shortTitle = "Waqaf",
-        subtitle = "Tanda berhenti di Mushaf Standar Indonesia & akhir kata",
+        titleEn = "Waqaf & Stopping",
+        titleId = "Waqaf & Cara Berhenti",
+        shortTitleEn = "Waqaf",
+        shortTitleId = "Waqaf",
+        subtitleEn = "Stop signs in Mushaf Standar Indonesia & word endings",
+        subtitleId = "Tanda berhenti di Mushaf Standar Indonesia & akhir kata",
         arabicLabel = "الْوَقْفُ وَالِابْتِدَاءُ",
     ),
     SAMBUNG_SENYAP(
         id = "sambung",
-        title = "Sambung & Huruf Senyap",
-        shortTitle = "Sambung",
-        subtitle = "Hamzatul Wasl, Alif Lam, Nun Wiqayah, dan huruf tidak dibaca",
+        titleEn = "Connecting & Silent Letters",
+        titleId = "Sambung & Huruf Senyap",
+        shortTitleEn = "Silent & Wasl",
+        shortTitleId = "Sambung",
+        subtitleEn = "Hamzatul Wasl, Alif Lam, Nun Wiqayah, and silent letters",
+        subtitleId = "Hamzatul Wasl, Alif Lam, Nun Wiqayah, dan huruf tidak dibaca",
         arabicLabel = "الْوَصْلُ وَالْحُرُوْفُ الصَّامِتَةُ",
     );
+
+    val title: String get() = localizedTitle(isIndonesianLocale())
+    val shortTitle: String get() = localizedShortTitle(isIndonesianLocale())
+    val subtitle: String get() = localizedSubtitle(isIndonesianLocale())
+
+    fun localizedTitle(isIndonesian: Boolean): String = if (isIndonesian) titleId else titleEn
+    fun localizedShortTitle(isIndonesian: Boolean): String = if (isIndonesian) shortTitleId else shortTitleEn
+    fun localizedSubtitle(isIndonesian: Boolean): String = if (isIndonesian) subtitleId else subtitleEn
 
     companion object {
         fun fromId(id: String?): TajweedCategory? = entries.firstOrNull { it.id == id }
     }
 }
 
-enum class TajweedVisualCueType(val legendLabel: String) {
-    GHUNNAH_BLUE("Biru Lembut (Dengung)"),
-    QALQALAH_TEAL("Teal (Pantulan)"),
-    MADD_BADGE("Angka 2 / 4 / 6 di Atas Kata"),
-    SILENT_DIM("Huruf Redup (Tidak Dibaca)"),
-    STOP_DIVIDER("Garis Berhenti / Harakah Redup"),
-    GHOST_VOWEL("Vokal Awal Kecil (a / i / u)"),
-    CHUNK_LINK("Digabung dalam Satu Kotak"),
-    CLEAR_NONE("Dibaca Jelas (Tanpa Dengung)"),
+enum class TajweedVisualCueType(
+    val legendLabelEn: String,
+    val legendLabelId: String,
+) {
+    GHUNNAH_BLUE("Soft Blue (Nasal Hum)", "Biru Lembut (Dengung)"),
+    QALQALAH_TEAL("Teal (Bounce)", "Teal (Pantulan)"),
+    MADD_BADGE("Violet Wave / 2-4-6 Beat Marker", "Gelombang Ungu / Angka 2-4-6"),
+    SILENT_DIM("Dimmed Letter (Not Pronounced)", "Huruf Redup (Tidak Dibaca)"),
+    STOP_DIVIDER("Red Stop Square / Dimmed Ending", "Kotak Berhenti Merah / Harakat Redup"),
+    GHOST_VOWEL("Helper Start Vowel (َ / ِ / ُ)", "Harakat Bantu Awal (َ / ِ / ُ)"),
+    CHUNK_LINK("Grouped in One Phonetic Pill", "Digabung dalam Satu Kotak"),
+    CLEAR_NONE("Read Clearly (No Nasal Hum)", "Dibaca Jelas (Tanpa Dengung)");
+
+    val legendLabel: String get() = localizedLegendLabel(isIndonesianLocale())
+    fun localizedLegendLabel(isIndonesian: Boolean): String = if (isIndonesian) legendLabelId else legendLabelEn
 }
 
 data class TajweedExampleRef(

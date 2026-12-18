@@ -98,6 +98,12 @@ import com.quranapp.android.generated.resources.dr_icon_history
 import com.quranapp.android.generated.resources.dr_icon_read_quran
 import com.quranapp.android.generated.resources.dr_icon_sort
 import com.quranapp.android.generated.resources.filterSectionLength
+import com.quranapp.android.generated.resources.home_history
+import com.quranapp.android.generated.resources.home_start_reading_fatihah
+import com.quranapp.android.generated.resources.reader_mode_guided
+import com.quranapp.android.generated.resources.reader_mode_mushaf
+import com.quranapp.android.generated.resources.reader_mode_translation
+import com.quranapp.android.generated.resources.reader_mode_vbv
 import com.quranapp.android.generated.resources.sajda
 import com.quranapp.android.generated.resources.strHintSearchBy
 import com.quranapp.android.generated.resources.strHintSearchChapter
@@ -491,7 +497,7 @@ private fun HomeLastReadShortcutCard(
                         color = colorScheme.primary,
                     )
                     Text(
-                        text = "Mulai Membaca · Al-Fatihah",
+                        text = stringResource(Res.string.home_start_reading_fatihah),
                         style = MaterialTheme.typography.titleSmall.merge(tightTextStyle),
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurface,
@@ -516,10 +522,10 @@ private fun HomeLastReadShortcutCard(
     val title = lastRead.titleLabel(chapterName)
     val subtitle = lastRead.subtitleLabel(chapterName)
     val modeLabel = when (readerMode) {
-        ReaderMode.Guided -> "Guided"
-        ReaderMode.VerseByVerse -> "Per Ayat"
-        ReaderMode.Reading -> "Mushaf"
-        ReaderMode.Translation -> "Terjemahan"
+        ReaderMode.Guided -> stringResource(Res.string.reader_mode_guided)
+        ReaderMode.VerseByVerse -> stringResource(Res.string.reader_mode_vbv)
+        ReaderMode.Reading -> stringResource(Res.string.reader_mode_mushaf)
+        ReaderMode.Translation -> stringResource(Res.string.reader_mode_translation)
     }
 
     Surface(
@@ -616,7 +622,7 @@ private fun HomeLastReadShortcutCard(
                         },
                 ) {
                     Text(
-                        text = "Riwayat",
+                        text = stringResource(Res.string.home_history),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = colorScheme.primary,

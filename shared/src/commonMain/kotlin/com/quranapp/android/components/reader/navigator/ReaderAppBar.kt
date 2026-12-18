@@ -77,6 +77,12 @@ import com.quranapp.android.generated.resources.dr_icon_chevron_down
 import com.quranapp.android.generated.resources.dr_icon_chevron_left
 import com.quranapp.android.generated.resources.dr_icon_chevron_right
 import com.quranapp.android.generated.resources.dr_icon_settings
+import com.quranapp.android.generated.resources.guided_assist_chip
+import com.quranapp.android.generated.resources.reader_mode_guided
+import com.quranapp.android.generated.resources.theme_dark
+import com.quranapp.android.generated.resources.theme_light
+import com.quranapp.android.generated.resources.theme_switch_to_dark
+import com.quranapp.android.generated.resources.theme_switch_to_light
 import com.quranapp.android.generated.resources.dr_icon_translations
 import com.quranapp.android.generated.resources.ic_mode_mushaf
 import com.quranapp.android.generated.resources.ic_mode_translation
@@ -226,7 +232,9 @@ fun ReaderAppBar(
 
                         val isDarkTheme = ThemeUtils.observeDarkTheme()
                         val themeScope = rememberCoroutineScope()
-                        SimpleTooltip(text = if (isDarkTheme) "Light theme" else "Dark theme") {
+                        SimpleTooltip(
+                            text = stringResource(if (isDarkTheme) Res.string.theme_light else Res.string.theme_dark),
+                        ) {
                             IconButton(
                                 onClick = {
                                     val nextMode = if (isDarkTheme) AppThemeMode.Light else AppThemeMode.Dark
@@ -240,7 +248,9 @@ fun ReaderAppBar(
                                     painter = painterResource(
                                         if (isDarkTheme) Res.drawable.col_sun else Res.drawable.col_moon_star
                                     ),
-                                    contentDescription = if (isDarkTheme) "Switch to light theme" else "Switch to dark theme",
+                                    contentDescription = stringResource(
+                                        if (isDarkTheme) Res.string.theme_switch_to_light else Res.string.theme_switch_to_dark,
+                                    ),
                                     modifier = Modifier.size(20.dp),
                                 )
                             }
@@ -393,7 +403,7 @@ private fun ModeTabs(
         ).forEach { mode ->
             val isSelected = mode == readerMode
             val label = when (mode) {
-                ReaderMode.Guided -> "Guided"
+                ReaderMode.Guided -> stringResource(Res.string.reader_mode_guided)
                 ReaderMode.VerseByVerse -> stringResource(Res.string.modeVerseByVerse)
                 ReaderMode.Reading -> stringResource(Res.string.modeMushaf)
                 ReaderMode.Translation -> stringResource(Res.string.labelTranslation)
@@ -471,7 +481,7 @@ private fun StickyHeaderModeGuided(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                text = "Assist: ${presetShortLabel(guidedConfig.preset)}",
+                text = stringResource(Res.string.guided_assist_chip, presetShortLabel(guidedConfig.preset)),
                 style = typography.labelMedium,
                 color = colorScheme.onPrimaryContainer,
                 maxLines = 1,

@@ -31,6 +31,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.quranapp.android.db.DatabaseProvider
 import com.quranapp.android.db.createDesktopDatabaseBuilders
 import com.quranapp.android.extensions.appViewModel
+import com.quranapp.android.locale.LocalAppLocale
 import com.quranapp.android.locale.appPlatformLocale
 import com.quranapp.android.locale.refreshAppLocale
 import com.quranapp.android.navigation.AppRoute
@@ -217,6 +218,7 @@ private fun DesktopRootContent(navigator: DesktopAppNavigator) {
             snackbarHost = { SnackbarHost(snackbarHostState) },
         ) { innerPadding ->
             val activeEntry = navigator.currentEntry
+            val activeLocaleTag = LocalAppLocale.current.languageTag
 
             CompositionLocalProvider(
                 LocalDesktopBackInvoker provides { navigator.popBack() },
@@ -227,7 +229,7 @@ private fun DesktopRootContent(navigator: DesktopAppNavigator) {
                         .fillMaxSize()
                         .padding(innerPadding),
                 ) {
-                    key(activeEntry.id) {
+                    key(activeEntry.id, activeLocaleTag) {
                         DesktopScreenRouter(entry = activeEntry)
                     }
                 }

@@ -42,6 +42,7 @@ import com.quranapp.android.components.player.RecitationPlayerSheet
 import com.quranapp.android.components.player.rememberMiniPlayerVisibilityState
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.library
+import com.quranapp.android.generated.resources.nav_learn
 import com.quranapp.android.screens.reader.ReaderIndexScreen
 import com.quranapp.android.screens.tajweed.TajweedHubContent
 import org.jetbrains.compose.resources.stringResource
@@ -141,7 +142,7 @@ private fun LearnHomeScreen(
             .fillMaxSize()
             .background(colorScheme.background),
     ) {
-        MainDestinationTopBar(title = "Learn")
+        MainDestinationTopBar(title = stringResource(Res.string.nav_learn))
 
         TajweedHubContent(
             listState = listState,

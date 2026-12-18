@@ -184,18 +184,56 @@ data class CharVisualSpan(
     val role: CharVisualRole,
 )
 
-enum class CrossWordLinkType(val hintId: String) {
-    IDGHAM_BIGHUNNAH("Idgham Bighunnah — lebur dengan dengung 2 harakat"),
-    IDGHAM_BILAGHUNNAH("Idgham Bilaghunnah — lebur tanpa dengung"),
-    IQLAB("Iqlab — bunyi nun berubah menjadi mim berdengung"),
-    IKHFA("Ikhfa — samarkan bunyi nun dengan dengung"),
-    IDGHAM_MIMI("Idgham Mimi — lebur mim sukun ke mim dengan dengung"),
-    IKHFA_SYAFAWI("Ikhfa Syafawi — samarkan mim sukun sebelum ba"),
-    CONSONANT_MERGE("Idgham — huruf sukun dilebur ke huruf berikutnya"),
-    HAMZATUL_WASL_BRIDGE("Wasl — sambung langsung, huruf hamzah wasl/mad gugur"),
-    NUN_WIQAYAH("Nun Wiqayah — baca tanwin bersambung dengan bunyi 'ni'"),
-    MAD_JAIZ_MUNFASIL("Mad Jaiz Munfasil — panjangkan 4 harakat bersambung"),
-    MAD_SHILAH_THAWILAH("Mad Shilah Thawilah — panjangkan 'hu/hi' 4 harakat"),
+enum class CrossWordLinkType(
+    val hintEn: String,
+    val hintId: String,
+) {
+    IDGHAM_BIGHUNNAH(
+        "Idgham Bighunnah — merge with 2-beat nasal hum",
+        "Idgham Bighunnah — lebur dengan dengung 2 harakat",
+    ),
+    IDGHAM_BILAGHUNNAH(
+        "Idgham Bilaghunnah — merge cleanly without nasal hum",
+        "Idgham Bilaghunnah — lebur tanpa dengung",
+    ),
+    IQLAB(
+        "Iqlab — turn nun sound into a humming mim (2 beats)",
+        "Iqlab — bunyi nun berubah menjadi mim berdengung",
+    ),
+    IKHFA(
+        "Ikhfa — conceal nun sound with a 2-beat nasal hum",
+        "Ikhfa — samarkan bunyi nun dengan dengung",
+    ),
+    IDGHAM_MIMI(
+        "Idgham Mimi — merge mim sukun into mim with nasal hum",
+        "Idgham Mimi — lebur mim sukun ke mim dengan dengung",
+    ),
+    IKHFA_SYAFAWI(
+        "Ikhfa Syafawi — soften mim sukun before ba with hum",
+        "Ikhfa Syafawi — samarkan mim sukun sebelum ba",
+    ),
+    CONSONANT_MERGE(
+        "Idgham — merge silent letter into the next letter",
+        "Idgham — huruf sukun dilebur ke huruf berikutnya",
+    ),
+    HAMZATUL_WASL_BRIDGE(
+        "Wasl — connect smoothly; Hamzatul Wasl / madd drops",
+        "Wasl — sambung langsung, huruf hamzah wasl/mad gugur",
+    ),
+    NUN_WIQAYAH(
+        "Nun Wiqayah — link tanwin with a short 'ni' sound",
+        "Nun Wiqayah — baca tanwin bersambung dengan bunyi 'ni'",
+    ),
+    MAD_JAIZ_MUNFASIL(
+        "Mad Jaiz Munfasil — stretch 4 beats across words",
+        "Mad Jaiz Munfasil — panjangkan 4 harakat bersambung",
+    ),
+    MAD_SHILAH_THAWILAH(
+        "Mad Shilah Thawilah — stretch 'hu/hi' 4 beats",
+        "Mad Shilah Thawilah — panjangkan 'hu/hi' 4 harakat",
+    );
+
+    fun localizedHint(isIndonesian: Boolean): String = if (isIndonesian) hintId else hintEn
 }
 
 data class MaddBadge(
@@ -248,14 +286,18 @@ data class GuidedChunk(
 ) {
     val isMultiWordChunk: Boolean get() = words.size > 1
 
-    fun primaryRuleHint(): String {
+    fun primaryRuleHint(isIndonesian: Boolean = false): String {
         val parts = LinkedHashSet<String>()
-        linkReasons.forEach { parts.add(it.hintId) }
+        linkReasons.forEach { parts.add(it.localizedHint(isIndonesian)) }
         words.forEach { w ->
             w.wordHints.forEach { parts.add(it) }
         }
         return if (parts.isEmpty()) {
-            "Baca mengalir dalam satu kesatuan bunyi"
+            if (isIndonesian) {
+                "Baca mengalir dalam satu kesatuan bunyi"
+            } else {
+                "Read smoothly as one connected phonetic unit"
+            }
         } else {
             parts.take(2).joinToString(" • ")
         }

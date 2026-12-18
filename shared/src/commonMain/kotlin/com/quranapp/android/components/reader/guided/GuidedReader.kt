@@ -114,9 +114,18 @@ import com.quranapp.android.components.reader.readerAutoScroll
 import com.quranapp.android.db.DatabaseProvider
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_close
+import com.quranapp.android.generated.resources.guided_dismiss_hint
+import com.quranapp.android.generated.resources.guided_hint_muanaqah
+import com.quranapp.android.generated.resources.guided_hint_saktah
+import com.quranapp.android.generated.resources.guided_learn_rule
+import com.quranapp.android.generated.resources.guided_pause_verse
+import com.quranapp.android.generated.resources.guided_play_verse
+import com.quranapp.android.generated.resources.guided_pointer_banner
+import com.quranapp.android.generated.resources.guided_reset
 import com.quranapp.android.generated.resources.ic_pause
 import com.quranapp.android.generated.resources.ic_play
 import com.quranapp.android.generated.resources.lpmq_isep_misbah
+import com.quranapp.android.locale.LocalAppLocale
 import com.quranapp.android.models.ChapterVersePair
 import com.quranapp.android.navigation.AppRoute
 import com.quranapp.android.navigation.AppRoutes
@@ -140,6 +149,7 @@ import com.quranapp.android.reader.guided.TanwinDimReason
 import com.quranapp.android.reader.guided.WaqafDisplayStyle
 import com.quranapp.android.screens.tajweed.TajweedRouteExtras
 import com.quranapp.android.tajweed.TajweedCurriculum
+import com.quranapp.android.tajweed.localized
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.observeDarkTheme
@@ -155,6 +165,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 
 private sealed class GuidedListItem {
@@ -192,14 +203,15 @@ private fun buildChunkHintBanner(
     chunk: GuidedChunk,
     transliterationRaw: String?,
     translationText: String?,
+    isIndonesian: Boolean,
     overrideHintText: String? = null,
 ): ChunkHintBanner {
-    val lesson = TajweedCurriculum.lessonForChunk(chunk)
+    val lesson = TajweedCurriculum.lessonForChunk(chunk)?.localized(isIndonesian)
     return ChunkHintBanner(
         chunkArabic = chunk.words.joinToString(" ") { it.displayText },
         transliterationRaw = transliterationRaw,
         translationText = translationText,
-        hintText = overrideHintText ?: chunk.primaryRuleHint(),
+        hintText = overrideHintText ?: chunk.primaryRuleHint(isIndonesian = isIndonesian),
         verse = ChapterVersePair(chunk.surahNo, chunk.ayahNo),
         relatedLessonId = lesson?.id,
         relatedLessonTitle = lesson?.title,
@@ -218,6 +230,10 @@ fun ReaderLayoutGuided(
     val config = GuidedReadingPreferences.observeConfig()
     val arabicSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
     val isDark = ThemeUtils.observeDarkTheme()
+    val appLocale = LocalAppLocale.current
+    val isIndonesian = appLocale.language == "id" || appLocale.language == "in"
+    val saktahHintText = stringResource(Res.string.guided_hint_saktah)
+    val muanaqahHintText = stringResource(Res.string.guided_hint_muanaqah)
 
     // Live 2-finger pinch-to-zoom state
     var pinchZoomMult by remember { mutableStateOf<Float?>(null) }
@@ -256,6 +272,7 @@ fun ReaderLayoutGuided(
         config.transliterationMode,
         config.translationMode,
         config.continuousFlowEnabled,
+        appLocale.language,
     ) {
         if (viewType == null) {
             value = null
@@ -434,6 +451,7 @@ fun ReaderLayoutGuided(
                     chunk = chunk,
                     transliterationRaw = translit,
                     translationText = transl,
+                    isIndonesian = isIndonesian,
                 )
                 break
             }
@@ -817,6 +835,7 @@ fun ReaderLayoutGuided(
                                                 chunk = chunk,
                                                 transliterationRaw = chunkTranslit,
                                                 translationText = chunkTransl,
+                                                isIndonesian = isIndonesian,
                                             )
                                         }
                                     }
@@ -826,7 +845,8 @@ fun ReaderLayoutGuided(
                                         chunk = chunk,
                                         transliterationRaw = chunkTranslit,
                                         translationText = chunkTransl,
-                                        overrideHintText = "Saktah (س) — berhenti sejenak tanpa mengambil napas",
+                                        isIndonesian = isIndonesian,
+                                        overrideHintText = saktahHintText,
                                     )
                                 } else if (chunk.trailingWaqafDisplay == WaqafDisplayStyle.MUANAQAH_PAIR) {
                                     activeChunkId = chunk.id
@@ -834,7 +854,8 @@ fun ReaderLayoutGuided(
                                         chunk = chunk,
                                         transliterationRaw = chunkTranslit,
                                         translationText = chunkTransl,
-                                        overrideHintText = "Waqaf Mu'anaqah (∴) — boleh berhenti di salah satu tanda (1 atau 2), jangan keduanya",
+                                        isIndonesian = isIndonesian,
+                                        overrideHintText = muanaqahHintText,
                                     )
                                 } else if (showOnFocusBanner) {
                                     if (activeChunkId == chunk.id && activeHint != null) {
@@ -846,6 +867,7 @@ fun ReaderLayoutGuided(
                                             chunk = chunk,
                                             transliterationRaw = chunkTranslit,
                                             translationText = chunkTransl,
+                                            isIndonesian = isIndonesian,
                                         )
                                     }
                                 }
@@ -857,6 +879,7 @@ fun ReaderLayoutGuided(
                                     chunk = chunk,
                                     transliterationRaw = chunkTranslit,
                                     translationText = chunkTransl,
+                                    isIndonesian = isIndonesian,
                                 )
                             },
                             onAyahBadgeClick = {
@@ -901,6 +924,7 @@ fun ReaderLayoutGuided(
                                                 chunk = chunk,
                                                 transliterationRaw = chunkTranslit,
                                                 translationText = chunkTransl,
+                                                isIndonesian = isIndonesian,
                                             )
                                         }
                                     }
@@ -910,7 +934,8 @@ fun ReaderLayoutGuided(
                                         chunk = chunk,
                                         transliterationRaw = chunkTranslit,
                                         translationText = chunkTransl,
-                                        overrideHintText = "Saktah (س) — berhenti sejenak tanpa mengambil napas",
+                                        isIndonesian = isIndonesian,
+                                        overrideHintText = saktahHintText,
                                     )
                                 } else if (chunk.trailingWaqafDisplay == WaqafDisplayStyle.MUANAQAH_PAIR) {
                                     activeChunkId = chunk.id
@@ -918,7 +943,8 @@ fun ReaderLayoutGuided(
                                         chunk = chunk,
                                         transliterationRaw = chunkTranslit,
                                         translationText = chunkTransl,
-                                        overrideHintText = "Waqaf Mu'anaqah (∴) — boleh berhenti di salah satu tanda (1 atau 2), jangan keduanya",
+                                        isIndonesian = isIndonesian,
+                                        overrideHintText = muanaqahHintText,
                                     )
                                 } else if (showOnFocusBanner) {
                                     if (activeChunkId == chunk.id && activeHint != null) {
@@ -930,6 +956,7 @@ fun ReaderLayoutGuided(
                                             chunk = chunk,
                                             transliterationRaw = chunkTranslit,
                                             translationText = chunkTransl,
+                                            isIndonesian = isIndonesian,
                                         )
                                     }
                                 }
@@ -941,6 +968,7 @@ fun ReaderLayoutGuided(
                                     chunk = chunk,
                                     transliterationRaw = chunkTranslit,
                                     translationText = chunkTransl,
+                                    isIndonesian = isIndonesian,
                                 )
                             },
                             onAyahBadgeClick = { surahNo, ayahNo ->
@@ -1097,7 +1125,7 @@ fun ReaderLayoutGuided(
                                         },
                                 ) {
                                     Text(
-                                        text = "Pelajari: $lessonTitle →",
+                                        text = stringResource(Res.string.guided_learn_rule, lessonTitle),
                                         style = typography.labelSmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = colorScheme.primary,
@@ -1126,7 +1154,9 @@ fun ReaderLayoutGuided(
                                 painter = painterResource(
                                     if (isPlayingThisHintVerse) Res.drawable.ic_pause else Res.drawable.ic_play
                                 ),
-                                contentDescription = if (isPlayingThisHintVerse) "Pause verse" else "Play verse",
+                                contentDescription = stringResource(
+                                    if (isPlayingThisHintVerse) Res.string.guided_pause_verse else Res.string.guided_play_verse,
+                                ),
                                 tint = colorScheme.primary,
                                 modifier = Modifier.size(18.dp),
                             )
@@ -1142,7 +1172,7 @@ fun ReaderLayoutGuided(
                         ) {
                             Icon(
                                 painter = painterResource(Res.drawable.dr_icon_close),
-                                contentDescription = "Dismiss hint",
+                                contentDescription = stringResource(Res.string.guided_dismiss_hint),
                                 tint = colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(16.dp),
                             )
@@ -1170,14 +1200,14 @@ private fun PointerModeHelperStrip(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
-            text = "Tunjuk Ngaji aktif — geser mendatar / ketuk untuk sorot, gulir vertikal seperti biasa",
+            text = stringResource(Res.string.guided_pointer_banner),
             style = typography.labelSmall,
             color = colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         if (hasFocusedChunk) {
             Text(
-                text = "Reset",
+                text = stringResource(Res.string.guided_reset),
                 style = typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = colorScheme.primary,

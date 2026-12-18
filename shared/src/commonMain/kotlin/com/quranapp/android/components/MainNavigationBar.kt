@@ -46,9 +46,14 @@ import com.quranapp.android.generated.resources.col_sun
 import com.quranapp.android.generated.resources.dr_icon_search
 import com.quranapp.android.generated.resources.ic_library
 import com.quranapp.android.generated.resources.library
+import com.quranapp.android.generated.resources.nav_learn
 import com.quranapp.android.generated.resources.quran_kareem
 import com.quranapp.android.generated.resources.strHintSearch
 import com.quranapp.android.generated.resources.strTitleQuran
+import com.quranapp.android.generated.resources.theme_dark
+import com.quranapp.android.generated.resources.theme_light
+import com.quranapp.android.generated.resources.theme_switch_to_dark
+import com.quranapp.android.generated.resources.theme_switch_to_light
 import com.quranapp.android.navigation.AppRoute
 import com.quranapp.android.navigation.AppRoutes
 import com.quranapp.android.platform.AppThemeMode
@@ -118,7 +123,9 @@ fun MainDestinationTopBar(
             }
         }
 
-        SimpleTooltip(text = if (isDarkTheme) "Light theme" else "Dark theme") {
+        SimpleTooltip(
+            text = stringResource(if (isDarkTheme) Res.string.theme_light else Res.string.theme_dark),
+        ) {
             IconButton(
                 onClick = {
                     val nextMode = if (isDarkTheme) AppThemeMode.Light else AppThemeMode.Dark
@@ -132,7 +139,9 @@ fun MainDestinationTopBar(
                     painter = painterResource(
                         if (isDarkTheme) Res.drawable.col_sun else Res.drawable.col_moon_star
                     ),
-                    contentDescription = if (isDarkTheme) "Switch to light theme" else "Switch to dark theme",
+                    contentDescription = stringResource(
+                        if (isDarkTheme) Res.string.theme_switch_to_light else Res.string.theme_switch_to_dark,
+                    ),
                     tint = colorScheme.onSurface,
                     modifier = Modifier.size(20.dp),
                 )
@@ -176,7 +185,7 @@ fun MainBottomNavigationBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BottomNavItem(
-                label = "Learn",
+                label = stringResource(Res.string.nav_learn),
                 icon = Res.drawable.col_graduation,
                 isActive = currentDestination == MainDestination.LEARN,
                 onClick = { onSelectDestination(MainDestination.LEARN) },
@@ -312,7 +321,7 @@ fun MainNavigationRail(
         Spacer(modifier = Modifier.height(6.dp))
 
         RailNavItem(
-            label = "Learn",
+            label = stringResource(Res.string.nav_learn),
             icon = Res.drawable.col_graduation,
             isActive = currentDestination == MainDestination.LEARN,
             onClick = { onSelectDestination(MainDestination.LEARN) },
