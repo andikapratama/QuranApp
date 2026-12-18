@@ -25,6 +25,17 @@ compose.desktop {
     application {
         mainClass = "com.quranapp.desktop.MainKt"
 
+        val isMacOs = System.getProperty("os.name").startsWith("Mac", ignoreCase = true)
+        if (isMacOs) {
+            jvmArgs(
+                "-Xdock:name=Quran Guided",
+                "-Xdock:icon=${project.file("icons/app_icon.icns").absolutePath}",
+                "-Dapple.awt.application.name=Quran Guided",
+                "-Dapple.laf.useScreenMenuBar=true",
+                "-Dapple.awt.application.appearance=system",
+            )
+        }
+
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "Quran Guided"
@@ -33,6 +44,11 @@ compose.desktop {
 
             macOS {
                 bundleID = "com.quranapp.guided.desktop"
+                iconFile.set(project.file("icons/app_icon.icns"))
+            }
+
+            linux {
+                iconFile.set(project.file("src/main/resources/app_icon.png"))
             }
         }
     }

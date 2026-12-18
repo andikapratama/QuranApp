@@ -13,13 +13,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.KeyShortcut
 import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.MenuBar
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
@@ -69,8 +73,29 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.runBlocking
 import okio.Path.Companion.toOkioPath
+import java.awt.Taskbar
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+
+private fun loadAppIcon(): BufferedImage? = runCatching {
+    object {}.javaClass.getResourceAsStream("/app_icon.png")?.use { ImageIO.read(it) }
+}.getOrNull()
 
 fun main() {
+    System.setProperty("apple.awt.application.name", "Quran Guided")
+    System.setProperty("apple.laf.useScreenMenuBar", "true")
+    System.setProperty("apple.awt.application.appearance", "system")
+
+    val appIconImage = loadAppIcon()
+    if (appIconImage != null && Taskbar.isTaskbarSupported()) {
+        runCatching {
+            val taskbar = Taskbar.getTaskbar()
+            if (taskbar.isSupported(Taskbar.Feature.ICON_IMAGE)) {
+                taskbar.iconImage = appIconImage
+            }
+        }
+    }
+
     val navigator = DesktopAppNavigator()
     val dirs = installDesktopPlatform(navigator)
 
@@ -93,6 +118,9 @@ fun main() {
 
     application {
         val windowState = rememberWindowState(width = 1180.dp, height = 840.dp)
+        val windowIcon = remember(appIconImage) {
+            appIconImage?.toComposeImageBitmap()?.let { BitmapPainter(it) }
+        }
 
         Window(
             onCloseRequest = {
@@ -101,6 +129,7 @@ fun main() {
             },
             state = windowState,
             title = "Quran Guided",
+            icon = windowIcon,
             onPreviewKeyEvent = { event ->
                 if (event.type == KeyEventType.KeyDown) {
                     val isBackShortcut =
@@ -114,6 +143,60 @@ fun main() {
                 false
             },
         ) {
+            MenuBar {
+                Menu("Navigate") {
+                    Item(
+                        text = "Home",
+                        shortcut = KeyShortcut(Key.H, meta = true, shift = true),
+                        onClick = { navigator.restartMain() },
+                    )
+                    Item(
+                        text = "Back",
+                        enabled = navigator.canPop,
+                        shortcut = KeyShortcut(Key.LeftBracket, meta = true),
+                        onClick = { navigator.popBack() },
+                    )
+                    Separator()
+                    Item(
+                        text = "Search Quran",
+                        shortcut = KeyShortcut(Key.F, meta = true),
+                        onClick = { navigator.navigate(AppRoute.Screen(AppRoutes.SEARCH)) },
+                    )
+                    Item(
+                        text = "Bookmarks",
+                        shortcut = KeyShortcut(Key.B, meta = true),
+                        onClick = { navigator.navigate(AppRoute.Screen(AppRoutes.BOOKMARK)) },
+                    )
+                    Item(
+                        text = "Collections",
+                        onClick = { navigator.navigate(AppRoute.Screen(AppRoutes.COLLECTIONS)) },
+                    )
+                    Item(
+                        text = "Read History",
+                        onClick = { navigator.navigate(AppRoute.Screen(AppRoutes.READ_HISTORY)) },
+                    )
+                    Item(
+                        text = "Learn Tajweed",
+                        onClick = { navigator.navigate(AppRoute.Screen(AppRoutes.TAJWEED)) },
+                    )
+                }
+                Menu("App") {
+                    Item(
+                        text = "Settings",
+                        shortcut = KeyShortcut(Key.Comma, meta = true),
+                        onClick = { navigator.navigate(AppRoute.Screen(AppRoutes.SETTINGS)) },
+                    )
+                    Item(
+                        text = "Export / Import Data",
+                        onClick = { navigator.navigate(AppRoute.Screen(AppRoutes.EXPORT_IMPORT)) },
+                    )
+                    Separator()
+                    Item(
+                        text = "About Quran Guided",
+                        onClick = { navigator.navigate(AppRoute.Screen(AppRoutes.ABOUT)) },
+                    )
+                }
+            }
             DesktopRootContent(navigator = navigator)
         }
     }
