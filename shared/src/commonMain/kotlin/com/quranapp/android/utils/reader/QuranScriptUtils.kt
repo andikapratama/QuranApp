@@ -2,6 +2,7 @@ package com.quranapp.android.utils.reader
 
 import androidx.compose.runtime.Composable
 import com.quranapp.android.generated.resources.Res
+import com.quranapp.android.generated.resources.lpmq_isep_misbah
 import com.quranapp.android.generated.resources.preview_dk_indopak
 import com.quranapp.android.generated.resources.preview_kfqpc_v1
 import com.quranapp.android.generated.resources.preview_kfqpc_v2
@@ -12,6 +13,7 @@ import com.quranapp.android.generated.resources.script_indopak
 import com.quranapp.android.generated.resources.script_kfqpc_v1
 import com.quranapp.android.generated.resources.script_kfqpc_v2
 import com.quranapp.android.generated.resources.script_kfqpc_v4
+import com.quranapp.android.generated.resources.script_lpmq_msi
 import com.quranapp.android.generated.resources.script_uthmani_hafs
 import com.quranapp.android.generated.resources.script_variant_indopak_15
 import com.quranapp.android.generated.resources.script_variant_indopak_16
@@ -39,6 +41,7 @@ object QuranScriptUtils {
 
     const val KEY_SCRIPT = "key.script"
 
+    const val SCRIPT_LPMQ_MSI = QuranScripts.LPMQ_MSI
     const val SCRIPT_UTHMANI = QuranScripts.UTHMANI
     const val SCRIPT_DK_INDOPAK = QuranScripts.DK_INDOPAK
     const val SCRIPT_NASTALEEQ_INDOPAK = QuranScripts.NASTALEEQ_INDOPAK
@@ -49,6 +52,7 @@ object QuranScriptUtils {
     const val SCRIPT_DEFAULT = QuranScripts.DEFAULT
 
     fun availableScripts() = mapOf(
+        SCRIPT_LPMQ_MSI to listOf(),
         SCRIPT_UTHMANI to listOf(),
         SCRIPT_KFQPC_V1 to listOf(),
         SCRIPT_KFQPC_V2 to listOf(),
@@ -133,6 +137,7 @@ fun String.mushafShowsRuledPageDecoration(): Boolean = when (this) {
 }
 
 fun String.getQuranScriptNameRes(): StringResource? = when (this) {
+    QuranScriptUtils.SCRIPT_LPMQ_MSI -> Res.string.script_lpmq_msi
     QuranScriptUtils.SCRIPT_NASTALEEQ_INDOPAK,
     QuranScriptUtils.SCRIPT_DK_INDOPAK -> Res.string.script_indopak
 
@@ -169,8 +174,9 @@ fun String.getQuranScriptVerseTextSizeMediumSp(): Float = when (this) {
     else -> 28f
 }
 
-fun String.getQuranScriptFontRes(isDark: Boolean): FontResource {
-    return Res.font.uthmanic_hafs
+fun String.getQuranScriptFontRes(isDark: Boolean): FontResource = when (this) {
+    QuranScriptUtils.SCRIPT_LPMQ_MSI -> Res.font.lpmq_isep_misbah
+    else -> Res.font.uthmanic_hafs
 }
 
 fun String.getQuranScriptPreview(isDark: Boolean): DrawableResource = when (this) {
@@ -213,6 +219,7 @@ fun String.toQuranMushafId(
 
     QuranScriptUtils.SCRIPT_KFQPC_V2,
     QuranScriptUtils.SCRIPT_KFQPC_V4,
+    QuranScriptUtils.SCRIPT_LPMQ_MSI,
     QuranScriptUtils.SCRIPT_UTHMANI -> 1
 
     QuranScriptUtils.SCRIPT_KFQPC_V1 -> 5

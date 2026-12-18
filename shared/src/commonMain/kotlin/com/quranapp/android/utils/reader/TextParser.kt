@@ -5,6 +5,7 @@ import com.quranapp.android.utils.quran.QuranConstants
 
 sealed interface RichTextPart {
     data class Plain(val text: String) : RichTextPart
+    data class Bold(val text: String) : RichTextPart
 
     data class QuranRef(
         val text: String,
@@ -94,6 +95,10 @@ private fun parseMarkup(
                     footnoteNo = currentFootnoteNo
                 )
             }
+
+            "b", "strong" -> {
+                parts += RichTextPart.Bold(currentText.toString())
+            }
         }
 
         currentTag = null
@@ -112,7 +117,9 @@ private fun parseMarkup(
 
             when (currentTag) {
                 QuranConstants.REFERENCE_TAG,
-                QuranConstants.FOOTNOTE_REF_TAG -> {
+                QuranConstants.FOOTNOTE_REF_TAG,
+                "b",
+                "strong" -> {
                     currentText.append(decodedText)
                 }
 
@@ -134,7 +141,9 @@ private fun parseMarkup(
 
             when (currentTag) {
                 QuranConstants.REFERENCE_TAG,
-                QuranConstants.FOOTNOTE_REF_TAG -> currentText.append(decodedText)
+                QuranConstants.FOOTNOTE_REF_TAG,
+                "b",
+                "strong" -> currentText.append(decodedText)
 
                 else -> plainBuffer.append(decodedText)
             }
@@ -176,6 +185,13 @@ private fun parseMarkup(
                                 QuranConstants.FOOTNOTE_REF_ATTR_INDEX
                             ]?.toIntOrNull() ?: -1
                     }
+
+                    "b", "strong" -> {
+                        flushPlain()
+
+                        currentTag = parsedTag.name
+                        currentText.clear()
+                    }
                 }
             } else {
                 when (parsedTag.name) {
@@ -187,6 +203,12 @@ private fun parseMarkup(
 
                     QuranConstants.FOOTNOTE_REF_TAG -> {
                         if (currentTag == QuranConstants.FOOTNOTE_REF_TAG) {
+                            flushCurrentText()
+                        }
+                    }
+
+                    "b", "strong" -> {
+                        if (currentTag == parsedTag.name) {
                             flushCurrentText()
                         }
                     }

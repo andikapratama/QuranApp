@@ -84,7 +84,7 @@ fun ChapterNavigatorList(
         currentMushafId
     ) {
         value = when {
-            chapterViewState?.chapterNo != null && readerMode == ReaderMode.VerseByVerse -> chapterViewState.chapterNo
+            chapterViewState?.chapterNo != null && (readerMode == ReaderMode.VerseByVerse || readerMode == ReaderMode.Guided) -> chapterViewState.chapterNo
 
             currentPageNo != null -> {
                 val firstAyahId = readerVm.repository.getFirstAyahIdOnPage(

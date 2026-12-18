@@ -58,7 +58,7 @@ object ReaderPreferences {
     val KEY_SCRIPT_VARIANT = PrefKey(stringPreferencesKey("script_variant"), "")
 
     val KEY_READER_MODE =
-        PrefKey(stringPreferencesKey(Keys.READER_KEY_READER_MODE), ReaderMode.VerseByVerse.value)
+        PrefKey(stringPreferencesKey(Keys.READER_KEY_READER_MODE), ReaderMode.Guided.value)
 
     val KEY_READING_LAYOUT =
         PrefKey(stringPreferencesKey(Keys.READER_KEY_READING_LAYOUT), ReadingLayout.Page.value)

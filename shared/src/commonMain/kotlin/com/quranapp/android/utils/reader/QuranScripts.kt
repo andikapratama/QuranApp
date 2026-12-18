@@ -1,6 +1,7 @@
 package com.quranapp.android.utils.reader
 
 object QuranScripts {
+    const val LPMQ_MSI = "lpmq_msi"
     const val UTHMANI = "uthmani"
     const val DK_INDOPAK = "dk_indopak"
     const val NASTALEEQ_INDOPAK = "nastaleeq_indopak"
@@ -10,6 +11,7 @@ object QuranScripts {
     const val DEFAULT = UTHMANI
 
     val supported: Set<String> = setOf(
+        LPMQ_MSI,
         UTHMANI,
         DK_INDOPAK,
         KFQPC_V1,

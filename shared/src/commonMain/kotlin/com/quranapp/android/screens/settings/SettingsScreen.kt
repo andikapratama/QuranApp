@@ -71,6 +71,7 @@ fun SettingsScreen(
                 route(SettingRoutes.RECITATION_DOWNLOAD) { RecitationDownloadScreen() }
                 route(SettingRoutes.ADVANCED_SETTINGS) { AdvancedSettingsScreen() }
                 route(SettingRoutes.APP_LOGS) { AppLogsScreen() }
+                route(SettingRoutes.CLOUD_SYNC) { CloudSyncScreen() }
             }
         }
     }

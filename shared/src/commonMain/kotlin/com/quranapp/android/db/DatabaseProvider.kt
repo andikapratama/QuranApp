@@ -6,7 +6,6 @@ import com.quranapp.android.db.migrations.ExternalQuranDatabaseMigrations
 import com.quranapp.android.db.searchindex.SearchIndexDatabase
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.repository.QuranRepository
-import com.quranapp.android.repository.TopicsRepository
 import com.quranapp.android.repository.TranslationRepository
 import com.quranapp.android.repository.UserRepository
 import kotlinx.coroutines.Dispatchers
@@ -30,12 +29,10 @@ object DatabaseProvider {
         val quranDatabase: QuranDatabase,
         val externalDatabase: ExternalQuranDatabase,
         val searchDatabase: SearchIndexDatabase,
-        val topicsDatabase: TopicsDatabase,
 
         val userRepository: UserRepository,
         val translationRepository: TranslationRepository,
         val quranRepository: QuranRepository,
-        val topicsRepository: TopicsRepository,
     )
 
     private var instances: Instances? = null
@@ -53,12 +50,6 @@ object DatabaseProvider {
                     QURAN_DATABASE_NAME,
                     "db/quranapp.db",
                     QURAN_DATABASE_VERSION,
-                )
-
-                installBundledDatabase(
-                    TOPICS_DATABASE_NAME,
-                    "db/topics.db",
-                    TOPICS_DATABASE_VERSION,
                 )
 
                 val opened = mutableListOf<RoomDatabase>()
@@ -104,13 +95,6 @@ object DatabaseProvider {
                         .build()
                         .also { opened.add(it) }
 
-                    val topicsDb = builders.topics
-                        .setDriver(BundledSQLiteDriver())
-                        .setQueryCoroutineContext(Dispatchers.IO)
-                        .fallbackToDestructiveMigration(true)
-                        .build()
-                        .also { opened.add(it) }
-
                     val translationRepository =
                         TranslationRepository(externalDb)
 
@@ -119,7 +103,6 @@ object DatabaseProvider {
                         quranDatabase = quranDb,
                         externalDatabase = externalDb,
                         searchDatabase = searchDb,
-                        topicsDatabase = topicsDb,
 
                         userRepository = UserRepository(userDb),
                         translationRepository = translationRepository,
@@ -127,9 +110,6 @@ object DatabaseProvider {
                             quranDb,
                             externalDb,
                         ),
-                        topicsRepository = TopicsRepository(topicsDb) {
-                            translationRepository
-                        },
                     )
                 } catch (error: Throwable) {
                     opened.asReversed().forEach {
@@ -161,13 +141,9 @@ object DatabaseProvider {
 
     fun getSearchIndexDatabase() = requireInstances().searchDatabase
 
-    fun getTopicsDatabase() = requireInstances().topicsDatabase
-
     fun getTranslationRepository() = requireInstances().translationRepository
 
     fun getQuranRepository() = requireInstances().quranRepository
-
-    fun getTopicsRepository() = requireInstances().topicsRepository
 
     // Bundled database management
 

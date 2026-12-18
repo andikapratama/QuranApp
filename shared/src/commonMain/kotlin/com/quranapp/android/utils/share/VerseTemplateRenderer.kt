@@ -294,6 +294,7 @@ object VerseTemplateRenderer {
     fun isRenderableImage(image: Image?): Boolean = Platform.verseRenderer.isImageRenderable(image)
 
     fun scriptFactorsFor(scriptCode: String): ScriptFactors = when (scriptCode) {
+        QuranScriptUtils.SCRIPT_LPMQ_MSI -> ScriptFactors(1f, 1.15f)
         QuranScriptUtils.SCRIPT_UTHMANI -> ScriptFactors(1f, 1f)
         QuranScriptUtils.SCRIPT_DK_INDOPAK,
         QuranScriptUtils.SCRIPT_NASTALEEQ_INDOPAK -> ScriptFactors(1f, 1.06f)
@@ -314,6 +315,7 @@ object VerseTemplateRenderer {
         for (part in parts) {
             when (part) {
                 is RichTextPart.Plain -> sb.append(part.text)
+                is RichTextPart.Bold -> sb.append(part.text)
                 is RichTextPart.QuranRef -> Unit
                 is RichTextPart.FootnoteRef -> Unit
             }

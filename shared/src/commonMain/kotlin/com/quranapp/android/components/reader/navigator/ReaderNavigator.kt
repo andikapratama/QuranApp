@@ -28,6 +28,7 @@ import com.quranapp.android.reader.ReaderMode
 import com.quranapp.android.utils.reader.ReaderIntentData
 import com.quranapp.android.utils.reader.ReaderLaunchParams
 import com.quranapp.android.viewmodel.ReaderViewModel
+import com.quranapp.android.viewmodel.ReaderViewType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -45,8 +46,11 @@ fun ReaderNavigator(
     val readerMode by readerVm.readerMode.collectAsState()
 
     val tabs = remember(readerMode) {
-        if (readerMode == ReaderMode.VerseByVerse) NavTab.entries.filter { it != NavTab.Page }
-        else NavTab.entries
+        if (readerMode == ReaderMode.VerseByVerse || readerMode == ReaderMode.Guided) {
+            NavTab.entries.filter { it != NavTab.Page }
+        } else {
+            NavTab.entries
+        }
     }
 
     var selectedTabIndex by readerVm.selectedNavigationTabIndex
@@ -79,6 +83,23 @@ fun ReaderNavigator(
             when (readerMode) {
                 ReaderMode.Reading, ReaderMode.Translation -> {
                     readerVm.requestVerseNavigation(chapterNo, verseNo)
+                }
+
+                ReaderMode.Guided -> {
+                    val vt = readerVm.uiState.value.viewType
+                    val isInCurrentChapter = vt is ReaderViewType.Chapter && vt.chapterNo == chapterNo
+                    if (isInCurrentChapter) {
+                        readerVm.requestVerseNavigation(chapterNo, verseNo)
+                    } else {
+                        readerVm.initReader(
+                            ReaderLaunchParams(
+                                ReaderIntentData.FullChapter(
+                                    chapterNo,
+                                    ChapterVersePair(chapterNo, verseNo)
+                                )
+                            )
+                        )
+                    }
                 }
 
                 else -> {

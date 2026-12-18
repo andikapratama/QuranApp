@@ -18,17 +18,13 @@ import com.quranapp.android.utils.miscellenous.DateUtils
 import com.quranapp.android.utils.miscellenous.formatFileSize
 import com.quranapp.android.utils.miscellenous.htmlToPlainText
 import com.quranapp.android.utils.quran.QuranMeta
-import com.quranapp.android.utils.quran.parser.prophetIcon
-import com.quranapp.android.utils.quran.parser.prophetName
 import com.quranapp.android.utils.reader.atlas.PngDimensions
 import com.quranapp.android.viewmodel.AppViewModel
 import com.quranapp.android.viewmodel.BookmarksViewModel
 import com.quranapp.android.viewmodel.ChapterInfoViewModel
 import com.quranapp.android.viewmodel.ChapterNavigatorViewModel
 import com.quranapp.android.viewmodel.CollectionsViewModel
-import com.quranapp.android.viewmodel.HomepageViewModel
 import com.quranapp.android.viewmodel.QuranSearchViewModel
-import com.quranapp.android.viewmodel.QuranicTopicsViewModel
 import com.quranapp.android.viewmodel.ReadHistoryViewModel
 import com.quranapp.android.viewmodel.ReaderIndexViewModel
 import com.quranapp.android.viewmodel.ReaderProviderViewModel
@@ -40,14 +36,10 @@ import com.quranapp.android.viewmodel.ReciterSelectorViewModel
 import com.quranapp.android.viewmodel.ScriptsViewModel
 import com.quranapp.android.viewmodel.TafsirReaderViewModel
 import com.quranapp.android.viewmodel.TafsirViewModel
-import com.quranapp.android.viewmodel.TopicDetailUiState
-import com.quranapp.android.viewmodel.TopicsTree
 import com.quranapp.android.viewmodel.TranslationDownloadViewModel
 import com.quranapp.android.viewmodel.TranslationViewModel
-import com.quranapp.android.viewmodel.VotdViewModel
 import com.quranapp.android.viewmodel.WbwAudioDownloadViewModel
 import com.quranapp.android.viewmodel.WbwSettingsViewModel
-import com.quranapp.android.viewmodel.buildTopicDetailKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
@@ -72,55 +64,6 @@ import kotlin.reflect.KClass
 import kotlin.time.Instant
 
 class KmpMigrationRegressionTest {
-
-    @Test
-    fun heroExtractAttribute_handlesValuelessAndUnspacedAttributes() {
-        val heroClass = Class.forName("com.quranapp.android.components.quranicTopics.HeroKt")
-        val extractAttribute = heroClass.getDeclaredMethod(
-            "extractAttribute",
-            String::class.java,
-            String::class.java,
-        ).apply { isAccessible = true }
-
-        val afterFlag = extractAttribute.invoke(
-            null,
-            """reference flag chapter="2" verses="1-5"""",
-            "chapter",
-        ) as String?
-        assertEquals("2", afterFlag)
-
-        val unspacedAfterQuote = extractAttribute.invoke(
-            null,
-            """reference title="a"chapter="2" verses="1-5"""",
-            "chapter",
-        ) as String?
-        assertEquals("2", unspacedAfterQuote)
-    }
-
-    @Test
-    fun heroParseTopicDescription_preservesLinksWithEntityAttributesAndMalformedNesting() {
-        val heroClass = Class.forName("com.quranapp.android.components.quranicTopics.HeroKt")
-        val parseTopicDescription = heroClass.getDeclaredMethod(
-            "parseTopicDescription",
-            String::class.java,
-            Function1::class.java,
-            Function2::class.java,
-        ).apply { isAccessible = true }
-
-        val onTopic: (Int) -> Unit = {}
-        val onRef: (Int, String) -> Unit = { _, _ -> }
-
-        val annotated = parseTopicDescription.invoke(
-            null,
-            """<b>Intro &amp; &lt;test&gt;</b> <reference flag chapter="2" verses="1&ndash;5">2:1</reference>""",
-            onTopic,
-            onRef,
-        ) as AnnotatedString
-
-        assertEquals("Intro & <test> 2:1", annotated.text)
-        val links = annotated.getLinkAnnotations(0, annotated.length)
-        assertEquals(1, links.size)
-    }
 
     @Test
     fun tafsirReaderTextSizeMultForCss_handlesFiniteAndNonFiniteValues() {
@@ -224,14 +167,12 @@ class KmpMigrationRegressionTest {
     private class PlainViewModel : ViewModel()
 
     @Test
-    fun appViewModelFactory_routesAll22SubclassesAndRejectsBaseOrUnknown() {
-        val all22: List<KClass<out AppViewModel>> = listOf(
+    fun appViewModelFactory_routesAllSubclassesAndRejectsBaseOrUnknown() {
+        val allVms: List<KClass<out AppViewModel>> = listOf(
             BookmarksViewModel::class,
             ChapterInfoViewModel::class,
             ChapterNavigatorViewModel::class,
             CollectionsViewModel::class,
-            HomepageViewModel::class,
-            QuranicTopicsViewModel::class,
             QuranSearchViewModel::class,
             ReaderIndexViewModel::class,
             ReaderProviderViewModel::class,
@@ -245,14 +186,13 @@ class KmpMigrationRegressionTest {
             TafsirViewModel::class,
             TranslationDownloadViewModel::class,
             TranslationViewModel::class,
-            VotdViewModel::class,
             WbwAudioDownloadViewModel::class,
             WbwSettingsViewModel::class,
         )
-        assertEquals(22, all22.toSet().size)
+        assertEquals(19, allVms.toSet().size)
 
         var instantiatedCount = 0
-        for (vmClass in all22) {
+        for (vmClass in allVms) {
             try {
                 val created = AppViewModelFactory.create(vmClass, CreationExtras.Empty)
                 assertEquals(vmClass, created::class)
@@ -525,65 +465,6 @@ line2</reference>""",
     }
 
     @Test
-    fun prophetsAndRegexFiltering_handleAllKnownProphetsAndSpecialChars() {
-        val prophetKeys = listOf(
-            "prophetAdam", "prophetAlyasaa", "prophetAyyub", "prophetDawud", "prophetDhulkifl",
-            "prophetHarun", "prophetHud", "prophetIbrahim", "prophetIdrees", "prophetIliyas",
-            "prophetIsa", "prophetIshaq", "prophetIsmail", "prophetLut", "prophetMuhammad",
-            "prophetMusa", "prophetNuh", "prophetSaleh", "prophetShuaib", "prophetSulayman",
-            "prophetYahya", "prophetYaqub", "prophetYunus", "prophetYusuf", "prophetZakariyya",
-        )
-        prophetKeys.forEach { key ->
-            assertNotNull(prophetName(key))
-        }
-        assertThrows(IllegalStateException::class.java) {
-            prophetName("unknownProphet")
-        }
-        assertThrows(IllegalStateException::class.java) {
-            prophetIcon("unknown_icon")
-        }
-
-        val regex = Regex(
-            Regex.escape("[a+b](c)\\"),
-            setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
-        )
-        assertTrue(regex.containsMatchIn("Prefix\n[A+B](C)\\Suffix"))
-        assertFalse(regex.containsMatchIn("aab(c)"))
-    }
-
-    @Test
-    @Suppress("UNCHECKED_CAST")
-    fun quranicTopicsViewModel_cacheCapAndDetailKeyPreserveBoundsAndLruOrder() {
-        assertEquals(
-            "thematic|5|1,2",
-            buildTopicDetailKey(TopicsTree.Thematic, 5, listOf(1, 5, 2, 1, 5)),
-        )
-
-        val vmKt = Class.forName("com.quranapp.android.viewmodel.QuranicTopicsViewModelKt")
-        val putDetailWithCap = vmKt.getDeclaredMethod(
-            "putDetailWithCap",
-            Map::class.java,
-            String::class.java,
-            TopicDetailUiState::class.java,
-        ).apply { isAccessible = true }
-
-        var cache = emptyMap<String, TopicDetailUiState>()
-        for (i in 1..64) {
-            cache = putDetailWithCap.invoke(null, cache, "k$i", TopicDetailUiState()) as Map<String, TopicDetailUiState>
-        }
-        assertEquals(64, cache.size)
-
-        // Touch k1 so k2 becomes the oldest entry.
-        cache = putDetailWithCap.invoke(null, cache, "k1", TopicDetailUiState(isLoading = true)) as Map<String, TopicDetailUiState>
-        cache = putDetailWithCap.invoke(null, cache, "k65", TopicDetailUiState()) as Map<String, TopicDetailUiState>
-
-        assertEquals(64, cache.size)
-        assertTrue(cache.containsKey("k1"))
-        assertFalse(cache.containsKey("k2"))
-        assertTrue(cache.containsKey("k65"))
-    }
-
-    @Test
     fun recitationStateAndWebViewClientSnapshots_areBoundaryAndConcurrencySafe() = runBlocking {
         val incomplete = RecitationBatchDownloadState(downloadedCount = 0, inProgressCount = 0)
         assertFalse(incomplete.isComplete)
@@ -630,24 +511,6 @@ line2</reference>""",
             { _: Int, _: String -> },
         )
 
-        val scienceClientClass = Class.forName("com.quranapp.android.utils.quranScience.QuranScienceWebViewClient")
-        val scienceCtor = scienceClientClass.getConstructor(
-            Map::class.java,
-            String::class.java,
-            Function3::class.java,
-        )
-        val scienceUpdate = scienceClientClass.getMethod(
-            "update",
-            String::class.java,
-            Function3::class.java,
-            Map::class.java,
-        )
-        val scienceClient = scienceCtor.newInstance(
-            mapOf("s0" to byteArrayOf(2)),
-            "uthmani",
-            { _: Int, _: Int, _: Int -> },
-        )
-
         val inFlightMutex = Mutex()
         val inFlight = mutableSetOf<String>()
 
@@ -661,12 +524,6 @@ line2</reference>""",
                     snapshot,
                     {},
                     { _: Int, _: String -> },
-                )
-                scienceUpdate.invoke(
-                    scienceClient,
-                    "uthmani",
-                    { _: Int, _: Int, _: Int -> },
-                    snapshot,
                 )
 
                 val key = "topic|1"

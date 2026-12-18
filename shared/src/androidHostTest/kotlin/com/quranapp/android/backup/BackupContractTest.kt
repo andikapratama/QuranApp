@@ -170,7 +170,6 @@ class BackupContractTest {
                 SettingsContract.READING_LAYOUT to JsonPrimitive("page"),
                 SettingsContract.NUMERAL_SYSTEM to JsonPrimitive("latn"),
                 SettingsContract.DEVELOPER_MODE to JsonPrimitive(true),
-                SettingsContract.DAILY_REMINDER to JsonPrimitive(false),
                 SettingsContract.PLAYBACK_SPEED to JsonPrimitive(1.0),
                 SettingsContract.REPEAT_COUNT to JsonPrimitive(0),
                 SettingsContract.VERSE_GROUP_SIZE to JsonPrimitive(1),
@@ -273,22 +272,14 @@ class BackupContractTest {
     }
 
     @Test
-    fun startHomeTabAcceptsValidKeysAndRejectsInvalidValues() {
-        val valid = SettingsContract.read(
+    fun deprecatedStartHomeTabIsReportedAsIssue() {
+        val read = SettingsContract.read(
             buildJsonObject {
                 put("app", buildJsonObject { put("startHomeTab", "quran") })
             },
         )
-        assertTrue(valid.issues.isEmpty())
-        assertEquals("quran", text(valid, SettingsContract.START_HOME_TAB))
-
-        val invalid = SettingsContract.read(
-            buildJsonObject {
-                put("app", buildJsonObject { put("startHomeTab", "unknown") })
-            },
-        )
-        assertTrue(invalid.accepted.isEmpty())
-        assertTrue(invalid.issues.contains(SettingsContract.START_HOME_TAB))
+        assertTrue(read.accepted.isEmpty())
+        assertTrue(read.issues.contains(SettingsContract.START_HOME_TAB))
     }
 
     private fun text(read: SettingsRead, path: String): String {

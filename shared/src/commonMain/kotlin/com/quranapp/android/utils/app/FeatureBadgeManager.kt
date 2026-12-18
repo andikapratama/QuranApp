@@ -22,7 +22,6 @@ enum class FeatureNode(
     APP_LANGUAGE(parent = SETTINGS),
     TAFSIRS(parent = SETTINGS),
 
-    HOME_START_TAB(parent = APPEARANCE, introducedVersion = 231111147),
     NEW_APP_LANGUAGES(parent = APP_LANGUAGE, introducedVersion = 231111147),
     NEW_TAFSIRS(parent = TAFSIRS, introducedVersion = 231111147),
 }

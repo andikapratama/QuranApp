@@ -23,9 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.quranapp.android.components.common.AppBar
-import com.quranapp.android.components.common.RadioItem
 import com.quranapp.android.components.common.SwitchItem
-import com.quranapp.android.components.common.dialogs.BottomSheet
 import com.quranapp.android.components.settings.ListItemCategoryLabel
 import com.quranapp.android.components.settings.SettingsItem
 import com.quranapp.android.components.settings.SettingsThemeItem
@@ -33,10 +31,8 @@ import com.quranapp.android.components.settings.ThemeItem
 import com.quranapp.android.components.settings.ThemeSelectorSheet
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.appearance
-import com.quranapp.android.generated.resources.dr_icon_home
 import com.quranapp.android.generated.resources.dynamic_color
 import com.quranapp.android.generated.resources.dynamic_color_description
-import com.quranapp.android.generated.resources.startHomeTab
 import com.quranapp.android.generated.resources.theme_amoled
 import com.quranapp.android.generated.resources.theme_blue
 import com.quranapp.android.generated.resources.theme_colors
@@ -47,8 +43,6 @@ import com.quranapp.android.generated.resources.theme_purple
 import com.quranapp.android.generated.resources.theme_red
 import com.quranapp.android.generated.resources.theme_violet
 import com.quranapp.android.generated.resources.theme_yellow
-import com.quranapp.android.navigation.HomeTab
-import com.quranapp.android.preferences.AppPreferences
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.colors.ThemeAmoledColors
 import com.quranapp.android.theme.colors.ThemeBlueColors
@@ -62,8 +56,6 @@ import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.theme.observeIsDynamicColor
 import com.quranapp.android.theme.observeThemeColor
 import com.quranapp.android.theme.observeThemeMode
-import com.quranapp.android.utils.app.FeatureBadgeManager
-import com.quranapp.android.utils.app.FeatureNode
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -93,11 +85,8 @@ fun SettingsAppearanceScreen() {
     val themeMode = ThemeUtils.observeThemeMode()
     val themeColor = ThemeUtils.observeThemeColor()
     val isDynamicColor = ThemeUtils.observeIsDynamicColor()
-    val startHomeTab = AppPreferences.observeStartHomeTab()
 
     var showThemeBottomSheet by rememberSaveable { mutableStateOf(false) }
-    var showStartTabSheet by rememberSaveable { mutableStateOf(false) }
-    val badgeState by FeatureBadgeManager.state.collectAsState()
 
     Scaffold(
         topBar = { AppBar(title = stringResource(Res.string.appearance)) },
@@ -159,57 +148,8 @@ fun SettingsAppearanceScreen() {
                     }
                 }
             }
-
-            SettingsItem(
-                title = Res.string.startHomeTab,
-                subtitle = startHomeTab.label,
-                icon = Res.drawable.dr_icon_home,
-                showBadge = badgeState.shouldShow(FeatureNode.HOME_START_TAB),
-            ) {
-                FeatureBadgeManager.markSeen(FeatureNode.HOME_START_TAB)
-                showStartTabSheet = true
-            }
         }
 
         ThemeSelectorSheet(showThemeBottomSheet) { showThemeBottomSheet = false }
-
-        StartHomeTabSheet(
-            isOpen = showStartTabSheet,
-            currentTab = startHomeTab,
-            onDismiss = { showStartTabSheet = false },
-        )
-    }
-}
-
-@Composable
-internal fun StartHomeTabSheet(
-    isOpen: Boolean,
-    currentTab: HomeTab,
-    onDismiss: () -> Unit,
-) {
-    val scope = rememberCoroutineScope()
-
-    BottomSheet(
-        isOpen = isOpen,
-        onDismiss = onDismiss,
-        icon = Res.drawable.dr_icon_home,
-        title = stringResource(Res.string.startHomeTab),
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-        ) {
-            HomeTab.entries.forEach { tab ->
-                RadioItem(
-                    title = tab.label,
-                    selected = currentTab == tab,
-                    onClick = {
-                        scope.launch {
-                            AppPreferences.setStartHomeTab(tab)
-                        }
-                        onDismiss()
-                    },
-                )
-            }
-        }
     }
 }

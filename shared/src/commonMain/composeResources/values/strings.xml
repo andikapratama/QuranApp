@@ -573,6 +573,8 @@
     <string name="tajweed_tafkhim">Tafkhim (heavy)</string>
     <string name="appearance">Appearance</string>
     <string name="startHomeTab">Start tab at launch</string>
+    <string name="cloudSyncGoogleDrive">Cloud Sync (Google Drive)</string>
+    <string name="script_lpmq_msi">LPMQ Isep Misbah (Mushaf Indonesia)</string>
     <string name="script_indopak">IndoPak</string>
     <string name="script_uthmani_hafs">Uthmani Hafs</string>
     <string name="script_kfqpc_v1">King Fahd Complex V1</string>

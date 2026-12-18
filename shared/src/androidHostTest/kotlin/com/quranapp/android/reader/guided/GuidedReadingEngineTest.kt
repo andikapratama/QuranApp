@@ -1,0 +1,486 @@
+package com.quranapp.android.reader.guided
+
+import java.io.File
+import com.quranapp.android.utils.reader.QuranScriptUtils
+import com.quranapp.android.utils.reader.QuranScripts
+import com.quranapp.android.utils.reader.RichTextPart
+import com.quranapp.android.utils.reader.TranslUtils
+import com.quranapp.android.utils.reader.isKFQPCScript
+import com.quranapp.android.utils.reader.isQuranAtlasScript
+import com.quranapp.android.utils.reader.parseTranslationText
+import com.quranapp.android.utils.reader.toQuranMushafId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GuidedReadingEngineTest {
+
+    private val msiBySurah: Map<Int, List<MsiAyah>> by lazy {
+        val candidates = listOf(
+            File("src/commonMain/composeResources/files/msi/quran_msi.tsv"),
+            File("shared/src/commonMain/composeResources/files/msi/quran_msi.tsv"),
+        )
+        val file = candidates.firstOrNull { it.exists() }
+            ?: error("Could not locate quran_msi.tsv from ${File(".").absolutePath}")
+        MsiQuranRepository.parseTsv(file.readText())
+    }
+
+    private fun ayah(surah: Int, ayah: Int): String =
+        msiBySurah[surah]?.first { it.ayahNo == ayah }?.text
+            ?: error("Missing ayah $surah:$ayah")
+
+    @Test
+    fun msiDatasetContainsAll6236AyahsAcross114Surahs() {
+        assertEquals(114, msiBySurah.size)
+        val total = msiBySurah.values.sumOf { it.size }
+        assertEquals(6236, total)
+    }
+
+    @Test
+    fun all6236AyahsAnalyzeCleanlyInAllThreePresets() {
+        val configs = listOf(
+            GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY),
+            GuidedReadingConfig.forPreset(GuidedAssistPreset.INTERMEDIATE),
+            GuidedReadingConfig.forPreset(GuidedAssistPreset.STANDARD),
+        )
+        for (config in configs) {
+            for ((surahNo, ayahs) in msiBySurah) {
+                for (a in ayahs) {
+                    val result = GuidedReadingEngine.analyzeAyah(surahNo, a.ayahNo, a.text, config)
+                    assertTrue(
+                        "Expected non-empty chunks for $surahNo:${a.ayahNo}",
+                        result.chunks.isNotEmpty(),
+                    )
+                    // Verify Rasm integrity: every word displayText is non-blank and has no corrupted chars
+                    result.chunks.forEach { chunk ->
+                        assertTrue(chunk.words.isNotEmpty())
+                        chunk.words.forEach { w ->
+                            assertTrue(w.displayText.isNotBlank())
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun alFatihahTriggersChunksSilentLettersGhostVowelsAndMadd6() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+
+        // 1:2 اَلْحَمْدُ لِلّٰهِ رَبِّ الْعٰلَمِيْنَۙ — MSI already prints fathah on اَ so no redundant ghost vowel
+        val f2 = GuidedReadingEngine.analyzeAyah(1, 2, ayah(1, 2), easy)
+        val firstWord = f2.chunks.first().words.first()
+        assertEquals(null, firstWord.ghostStartVowel)
+        // Bare unvowelled Hamzatul Wasl after a break still infers ghost vowel ("a" / "i")
+        val bareWasl = GuidedReadingEngine.analyzeAyah(1, 2, "الْحَمْدُ", easy)
+        assertEquals("a", bareWasl.chunks.first().words.first().ghostStartVowel)
+        // رَبِّ + الْعٰلَمِيْنَ linked via Hamzatul Wasl bridge
+        val lastChunkF2 = f2.chunks.last()
+        assertEquals(2, lastChunkF2.words.size)
+        assertTrue(CrossWordLinkType.HAMZATUL_WASL_BRIDGE in lastChunkF2.linkReasons)
+        assertEquals(StopEndingTreatment.DROP_VOWEL_SUKUN, lastChunkF2.words.last().stopEnding)
+
+        // 1:6 اِهْدِنَا الصِّرَاطَ الْمُسْتَقِيْمَۙ -> 3-word atomic chain!
+        val f6 = GuidedReadingEngine.analyzeAyah(1, 6, ayah(1, 6), easy)
+        assertEquals(1, f6.chunks.size)
+        assertEquals(3, f6.chunks.first().words.size)
+        assertEquals(null, f6.chunks.first().words[0].ghostStartVowel)
+        val bareImperative = GuidedReadingEngine.analyzeAyah(1, 6, "اهْدِنَا", easy)
+        assertEquals("i", bareImperative.chunks.first().words[0].ghostStartVowel)
+        // Trailing ا in اِهْدِنَا is dropped before الصِّرَاطَ
+        assertTrue(
+            "Expected dropped trailing Alif in اِهْدِنَا",
+            f6.chunks.first().words[0].spans.any { it.role == CharVisualRole.SILENT_LETTER },
+        )
+        // الصِّرَاطَ has silent Hamzatul Wasl + Lam Syamsiyah
+        assertTrue(
+            "Expected silent Alif and Lam Syamsiyah in الصِّرَاطَ",
+            f6.chunks.first().words[1].spans.count { it.role == CharVisualRole.SILENT_LETTER } >= 2,
+        )
+
+        // 1:7 الضَّاۤلِّيْنَ -> 6-beat Mad Lazim
+        val f7 = GuidedReadingEngine.analyzeAyah(1, 7, ayah(1, 7), easy)
+        val lastWordF7 = f7.chunks.last().words.last()
+        assertTrue("Expected 6-beat Mad Lazim on الضَّاۤلِّيْنَ", lastWordF7.maddBadges.any { it.label == "6" })
+    }
+
+    @Test
+    fun allSevenCrossWordTriggersMergeIntoAtomicChunks() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+
+        // 1. Nun Sukun / Tanwin: 2:5 هُدًى مِّنْ رَّبِّهِمْ (3-word chain: Idgham Bighunnah + Idgham Bilaghunnah)
+        val baqarah5 = GuidedReadingEngine.analyzeAyah(2, 5, ayah(2, 5), easy)
+        val idghamChunk = baqarah5.chunks.firstOrNull {
+            CrossWordLinkType.IDGHAM_BIGHUNNAH in it.linkReasons &&
+                    CrossWordLinkType.IDGHAM_BILAGHUNNAH in it.linkReasons
+        }
+        assertNotNull("Expected merged 3-word chain for هُدًى مِّنْ رَّبِّهِمْ", idghamChunk)
+        assertEquals(3, idghamChunk!!.words.size)
+
+        // 1b. Iqlab: 36:52 مَنْۢ بَعَثَنَا
+        val yasin52 = GuidedReadingEngine.analyzeAyah(36, 52, ayah(36, 52), easy)
+        assertTrue(
+            "Expected Iqlab chunk in 36:52",
+            yasin52.chunks.any { CrossWordLinkType.IQLAB in it.linkReasons },
+        )
+
+        // 2. Mim Sukun: 83:14 قُلُوْبِهِمْ مَّا (Idgham Mimi) and 105:4 تَرْمِيْهِمْ بِحِجَارَةٍ (Ikhfa Syafawi)
+        val mutaffifin14 = GuidedReadingEngine.analyzeAyah(83, 14, ayah(83, 14), easy)
+        assertTrue(
+            "Expected Idgham Mimi chunk in 83:14",
+            mutaffifin14.chunks.any { CrossWordLinkType.IDGHAM_MIMI in it.linkReasons },
+        )
+        val fil4 = GuidedReadingEngine.analyzeAyah(105, 4, ayah(105, 4), easy)
+        assertTrue(
+            "Expected Ikhfa Syafawi chunk in 105:4",
+            fil4.chunks.any { CrossWordLinkType.IKHFA_SYAFAWI in it.linkReasons },
+        )
+
+        // 3. Consonant merge (Mutajanisayn / Mutaqaribayn): 2:256 قَدْ تَّبَيَّنَ & 4:158 بَلْ رَّفَعَهُ
+        val baqarah256 = GuidedReadingEngine.analyzeAyah(2, 256, ayah(2, 256), easy)
+        assertTrue(
+            "Expected Mutajanisayn consonant merge in 2:256",
+            baqarah256.chunks.any { CrossWordLinkType.CONSONANT_MERGE in it.linkReasons },
+        )
+        val nisa158 = GuidedReadingEngine.analyzeAyah(4, 158, ayah(4, 158), easy)
+        assertTrue(
+            "Expected Mutaqaribayn consonant merge in 4:158",
+            nisa158.chunks.any { CrossWordLinkType.CONSONANT_MERGE in it.linkReasons },
+        )
+
+        // 4. Hamzatul Wasl bridge + dropped vowel: 90:1 بِهٰذَا الْبَلَدِ
+        val balad1 = GuidedReadingEngine.analyzeAyah(90, 1, ayah(90, 1), easy)
+        assertTrue(
+            "Expected Hamzatul Wasl bridge in 90:1",
+            balad1.chunks.any { CrossWordLinkType.HAMZATUL_WASL_BRIDGE in it.linkReasons },
+        )
+
+        // 5. Nun Wiqayah: 104:2 or synthetic Tanwin + Hamzatul Wasl
+        val nunWiqayah = GuidedReadingEngine.analyzeAyah(2, 180, "خَيْرًا ۨالْوَصِيَّةُ", easy)
+        assertTrue(
+            "Expected Nun Wiqayah chunk",
+            nunWiqayah.chunks.any { CrossWordLinkType.NUN_WIQAYAH in it.linkReasons },
+        )
+
+        // 6. Mad Jaiz Munfasil: 97:1 اِنَّآ اَنْزَلْنٰهُ
+        val qadr1 = GuidedReadingEngine.analyzeAyah(97, 1, ayah(97, 1), easy)
+        assertTrue(
+            "Expected Mad Jaiz Munfasil chunk in 97:1",
+            qadr1.chunks.any { CrossWordLinkType.MAD_JAIZ_MUNFASIL in it.linkReasons },
+        )
+
+        // 7. Mad Shilah Thawilah: 104:3 مَالَهٗٓ اَخْلَدَهٗ
+        val humazah3 = GuidedReadingEngine.analyzeAyah(104, 3, ayah(104, 3), easy)
+        assertTrue(
+            "Expected Mad Shilah Thawilah chunk in 104:3",
+            humazah3.chunks.any { CrossWordLinkType.MAD_SHILAH_THAWILAH in it.linkReasons },
+        )
+    }
+
+    @Test
+    fun waqafLevelsAndEdgeCasesBehavePerSpec() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+        val inter = GuidedReadingConfig.forPreset(GuidedAssistPreset.INTERMEDIATE)
+
+        // 2:2 Mu'anaqah in Easy mode prefers the widely recited 2nd stop (فِيْهِ: laa raiba fiih | hudan lil-muttaqiin)
+        // and removes the other option so beginners never have to decide!
+        val baqarah2Easy = GuidedReadingEngine.analyzeAyah(2, 2, ayah(2, 2), easy)
+        val solidStops2_2 = baqarah2Easy.chunks.filter { it.trailingWaqafDisplay == WaqafDisplayStyle.SOLID_STOP }
+        assertEquals(1, solidStops2_2.size)
+        assertTrue(solidStops2_2.first().words.last().displayText.contains("فِيْه"))
+        assertTrue(baqarah2Easy.chunks.none { it.trailingWaqafDisplay == WaqafDisplayStyle.MUANAQAH_PAIR })
+
+        // 7:172 Mu'anaqah in Easy mode picks the 2nd stop (شَهِدْنَا: max(3,7)=7 vs max(2,8)=8)
+        val araf172Easy = GuidedReadingEngine.analyzeAyah(7, 172, ayah(7, 172), easy)
+        val muanaqahChosen7_172 = araf172Easy.chunks.filter {
+            it.words.last().trailingWaqaf == WaqafMark.MUANAQAH && it.trailingWaqafDisplay == WaqafDisplayStyle.SOLID_STOP
+        }
+        assertEquals(1, muanaqahChosen7_172.size)
+        assertTrue(muanaqahChosen7_172.first().words.last().displayText.contains("شَهِدْنَا"))
+
+        // 2:2 Mu'anaqah in Intermediate mode still shows paired markers 1 and 2
+        val baqarah2Inter = GuidedReadingEngine.analyzeAyah(2, 2, ayah(2, 2), inter)
+        val muanaqahChunks = baqarah2Inter.chunks.filter { it.trailingWaqafDisplay == WaqafDisplayStyle.MUANAQAH_PAIR }
+        assertEquals(2, muanaqahChunks.size)
+        assertEquals(1, muanaqahChunks[0].trailingMuanaqahIndex)
+        assertEquals(2, muanaqahChunks[1].trailingMuanaqahIndex)
+
+        // 75:27 Saktah prevents Idgham Bilaghunnah merge across مَنْ ۜرَاقٍ
+        val qiyamah27 = GuidedReadingEngine.analyzeAyah(75, 27, ayah(75, 27), easy)
+        assertTrue(
+            "Expected Saktah badge in 75:27",
+            qiyamah27.chunks.any { it.trailingWaqafDisplay == WaqafDisplayStyle.SAKTAH_BADGE },
+        )
+        assertFalse(
+            "Saktah must prevent Idgham Bilaghunnah merge in 75:27",
+            qiyamah27.chunks.any { CrossWordLinkType.IDGHAM_BILAGHUNNAH in it.linkReasons },
+        )
+
+        // 2:4 has ۚ (jim) mid-verse: Level 1 -> SOLID_STOP + stop harakah dim; Level 2 -> DASHED_OPTIONAL + full harakah
+        val baqarah4Easy = GuidedReadingEngine.analyzeAyah(2, 4, ayah(2, 4), easy)
+        val jimEasy = baqarah4Easy.chunks.first { it.words.last().trailingWaqaf == WaqafMark.JAIZ_JIM }
+        assertEquals(WaqafDisplayStyle.SOLID_STOP, jimEasy.trailingWaqafDisplay)
+        assertEquals(StopEndingTreatment.DROP_VOWEL_SUKUN, jimEasy.words.last().stopEnding)
+
+        val baqarah4Inter = GuidedReadingEngine.analyzeAyah(2, 4, ayah(2, 4), inter)
+        val jimInter = baqarah4Inter.chunks.first { it.words.last().trailingWaqaf == WaqafMark.JAIZ_JIM }
+        assertEquals(WaqafDisplayStyle.DASHED_OPTIONAL, jimInter.trailingWaqafDisplay)
+        assertEquals(StopEndingTreatment.NONE, jimInter.words.last().stopEnding)
+
+        // Level 3 Standard Mushaf restores native glyphs and clears visual overlays
+        val standard = GuidedReadingConfig.forPreset(GuidedAssistPreset.STANDARD)
+        val baqarah4Std = GuidedReadingEngine.analyzeAyah(2, 4, ayah(2, 4), standard)
+        assertTrue(baqarah4Std.chunks.all { it.words.all { w -> w.spans.isEmpty() && w.maddBadges.isEmpty() } })
+        assertTrue(baqarah4Std.chunks.any { it.trailingWaqafDisplay == WaqafDisplayStyle.NATIVE_GLYPH })
+    }
+
+    @Test
+    fun stopEndingsHandleMadIwadAndTaMarbutahAndDaggerAlifCarriers() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+
+        // 78:6 مِهٰدًا -> Tanwin Fathah at stop => Mad Iwad 2-beat badge
+        val naba6 = GuidedReadingEngine.analyzeAyah(78, 6, ayah(78, 6), easy)
+        val lastNaba6 = naba6.chunks.last().words.last()
+        assertEquals(StopEndingTreatment.MAD_IWAD_TWO_BEAT, lastNaba6.stopEnding)
+        assertTrue(lastNaba6.maddBadges.any { it.label == "2" && !it.isOptionalTwoBeat })
+
+        // 101:1 اَلْقَارِعَةُ -> Ta Marbutah at stop => TA_MARBUTAH_TO_HA + stop harakah span
+        val qariah1 = GuidedReadingEngine.analyzeAyah(101, 1, ayah(101, 1), easy)
+        val lastQariah1 = qariah1.chunks.last().words.last()
+        assertEquals(StopEndingTreatment.TA_MARBUTAH_TO_HA, lastQariah1.stopEnding)
+        assertTrue(lastQariah1.spans.any { it.role == CharVisualRole.STOP_HARAKAH })
+
+        // 2:3 الصَّلٰوةَ -> silent carrier و under dagger alif dimmed
+        val baqarah3 = GuidedReadingEngine.analyzeAyah(2, 3, ayah(2, 3), easy)
+        val salahWord = baqarah3.chunks.flatMap { it.words }.first { it.displayText.contains("صَّلٰوة") }
+        val wawIdx = salahWord.displayText.indexOf('\u0648')
+        assertTrue(
+            "Expected silent carrier و in الصَّلٰوةَ to be dimmed",
+            salahWord.spans.any { it.role == CharVisualRole.SILENT_LETTER && wawIdx in it.startIndex until it.endIndexExclusive },
+        )
+    }
+
+    @Test
+    fun juz30All37SurahsAnalyzeWithExpectedMetrics() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+        var totalAyahs = 0
+        var totalChunks = 0
+        var multiWordChunks = 0
+        for (surahNo in 78..114) {
+            val ayahs = msiBySurah[surahNo].orEmpty()
+            assertTrue("Juz 30 surah $surahNo missing", ayahs.isNotEmpty())
+            for (a in ayahs) {
+                val analyzed = GuidedReadingEngine.analyzeAyah(surahNo, a.ayahNo, a.text, easy)
+                totalAyahs++
+                totalChunks += analyzed.chunks.size
+                multiWordChunks += analyzed.chunks.count { it.isMultiWordChunk }
+            }
+        }
+        assertEquals(564, totalAyahs)
+        assertTrue(totalChunks > 564)
+        assertTrue("Expected rich atomic chunking across Juz 30, got $multiWordChunks", multiWordChunks > 100)
+    }
+
+    @Test
+    fun indonesianTransliterationParsesBoldLongVowelsAndIsRegisteredPrebuilt() {
+        assertTrue(TranslUtils.isPrebuilt(TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION))
+        assertTrue(TranslUtils.isTransliteration(TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION))
+
+        val parts = parseTranslationText(
+            "wa laḍ-ḍ<b>ā</b>llīn",
+            TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION,
+        )
+        assertEquals(
+            listOf(
+                RichTextPart.Plain("wa laḍ-ḍ"),
+                RichTextPart.Bold("ā"),
+                RichTextPart.Plain("llīn"),
+            ),
+            parts,
+        )
+    }
+
+    @Test
+    fun chunkTransliterationAlignerMatchesPhoneticChunksAccurately() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+
+        // 1:2: [اَلْحَمْدُ] [لِلّٰهِ] [رَبِّ الْعٰلَمِيْنَ]
+        val f2 = GuidedReadingEngine.analyzeAyah(1, 2, ayah(1, 2), easy)
+        val aligned1_2 = ChunkTransliterationAligner.align(
+            f2.chunks,
+            "al-ḥamdu lillāhi rabbil-'ālamīn",
+        )
+        assertEquals(listOf("al-ḥamdu", "lillāhi", "rabbil-'ālamīn"), aligned1_2)
+
+        // 1:7: 6 chunks including multi-word "wa laḍ-ḍ<b>ā</b>llīn"
+        val f7 = GuidedReadingEngine.analyzeAyah(1, 7, ayah(1, 7), easy)
+        val aligned1_7 = ChunkTransliterationAligner.align(
+            f7.chunks,
+            "ṣirāṭallażīna an'amta 'alaihim gairil-magḍụbi 'alaihim wa laḍ-ḍ<b>ā</b>llīn",
+        )
+        assertEquals(f7.chunks.size, aligned1_7.size)
+        assertEquals("ṣirāṭallażīna", aligned1_7.first())
+        assertEquals("wa laḍ-ḍ<b>ā</b>llīn", aligned1_7.last())
+
+        // 2:5: [اُولٰۤىِٕكَ] [عَلٰى] [هُدًى مِّنْ رَّبِّهِمْ] [وَاُولٰۤىِٕكَ] [هُمُ الْمُفْلِحُوْنَ]
+        val b5 = GuidedReadingEngine.analyzeAyah(2, 5, ayah(2, 5), easy)
+        val aligned2_5 = ChunkTransliterationAligner.align(
+            b5.chunks,
+            "ul<b>ā</b>`ika 'alā hudam mir rabbihim wa ul<b>ā</b>`ika humul-mufliḥụn",
+        )
+        assertEquals(
+            listOf(
+                "ul<b>ā</b>`ika",
+                "'alā",
+                "hudam mir rabbihim",
+                "wa ul<b>ā</b>`ika",
+                "humul-mufliḥụn",
+            ),
+            aligned2_5,
+        )
+    }
+
+    @Test
+    fun wbwIndonesianTranslationDatasetMapsCleanlyOntoGuidedChunks() {
+        val candidates = listOf(
+            File("src/commonMain/composeResources/files/msi/wbw_id.tsv"),
+            File("shared/src/commonMain/composeResources/files/msi/wbw_id.tsv"),
+        )
+        val file = candidates.firstOrNull { it.exists() }
+            ?: error("Could not locate wbw_id.tsv")
+        val parsed = GuidedWbwTranslationRepository.parseTsv(file.readText())
+        assertEquals(6236, parsed.size)
+
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+        // 1:2 -> [اَلْحَمْدُ] [لِلّٰهِ] [رَبِّ الْعٰلَمِيْنَ]
+        val f2 = GuidedReadingEngine.analyzeAyah(1, 2, ayah(1, 2), easy)
+        val wbw1_2 = parsed[(1L shl 16) or 2L].orEmpty()
+        val mapped1_2 = GuidedWbwTranslationRepository.mapToChunks(f2.chunks, wbw1_2)
+        assertEquals(listOf("pujian", "bagi Allah", "Tuhan alam semesta"), mapped1_2)
+
+        // 1:6 -> [اِهْدِنَا الصِّرَاطَ الْمُسْتَقِيْمَ]
+        val f6 = GuidedReadingEngine.analyzeAyah(1, 6, ayah(1, 6), easy)
+        val wbw1_6 = parsed[(1L shl 16) or 6L].orEmpty()
+        val mapped1_6 = GuidedWbwTranslationRepository.mapToChunks(f6.chunks, wbw1_6)
+        assertEquals(listOf("tunjukkan kami jalan lurus"), mapped1_6)
+    }
+
+    @Test
+    fun lpmqMsiScriptOptionIsRegisteredAndAlignsWordsCleanly() {
+        assertTrue(QuranScripts.LPMQ_MSI in QuranScripts.supported)
+        assertTrue(QuranScriptUtils.SCRIPT_LPMQ_MSI in QuranScriptUtils.availableScripts())
+        assertFalse(QuranScriptUtils.SCRIPT_LPMQ_MSI.isQuranAtlasScript())
+        assertFalse(QuranScriptUtils.SCRIPT_LPMQ_MSI.isKFQPCScript())
+        assertEquals(1, QuranScriptUtils.SCRIPT_LPMQ_MSI.toQuranMushafId(null))
+
+        val exact = MsiQuranRepository.buildAlignedWordEntities(
+            ayahId = 1001,
+            ayahNo = 1,
+            msiText = ayah(1, 1),
+            targetWordCountExcludingEnd = 4,
+        )
+        assertEquals(5, exact.size)
+        assertEquals("بِسْمِ", exact[0].text)
+        assertTrue(exact.last().isLastWordOfAyah)
+        assertEquals("\u06DD١", exact.last().text)
+
+        // When target < word count, all words are packed cleanly without dropping text
+        val packed = MsiQuranRepository.buildAlignedWordEntities(
+            ayahId = 1001,
+            ayahNo = 1,
+            msiText = ayah(1, 1),
+            targetWordCountExcludingEnd = 3,
+        )
+        assertEquals(4, packed.size)
+        assertTrue(packed.last().isLastWordOfAyah)
+        assertEquals(ayah(1, 1), packed.dropLast(1).joinToString(" ") { it.text })
+
+        // When target > word count, all MSI words are preserved and end index matches target
+        val sparse = MsiQuranRepository.buildAlignedWordEntities(
+            ayahId = 1001,
+            ayahNo = 1,
+            msiText = ayah(1, 1),
+            targetWordCountExcludingEnd = 6,
+        )
+        assertEquals(5, sparse.size)
+        assertEquals(6, sparse.last().wordIndex)
+        assertTrue(sparse.last().isLastWordOfAyah)
+    }
+
+    @Test
+    fun madd4DistinguishesWavySignsFromNonObviousStopMadds() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+
+        // Mad Wajib (جَاۤءَ in 110:1) has wavy sign
+        val nashr1 = GuidedReadingEngine.analyzeAyah(110, 1, ayah(110, 1), easy)
+        val jaa = nashr1.chunks.flatMap { it.words }[1]
+        val wajibBadge = jaa.maddBadges.firstOrNull { it.label == "4" }
+        assertNotNull(wajibBadge)
+        assertTrue(wajibBadge!!.hasWavyMaddSign)
+
+        // Mad 'Aridh Lissukun (الْعٰلَمِيْنَ at end of 1:2) has NO wavy sign
+        val fatihah2 = GuidedReadingEngine.analyzeAyah(1, 2, ayah(1, 2), easy)
+        val alamin = fatihah2.chunks.flatMap { it.words }.last()
+        val aridhBadge = alamin.maddBadges.firstOrNull { it.label == "4" }
+        assertNotNull("Expected 4-beat Mad 'Aridh Lissukun badge on الْعٰلَمِيْنَ", aridhBadge)
+        assertFalse(aridhBadge!!.hasWavyMaddSign)
+
+        // Mad Lin (قُرَيْشٍ at end of 106:1) has NO wavy sign
+        val quraish1 = GuidedReadingEngine.analyzeAyah(106, 1, ayah(106, 1), easy)
+        val quraishWord = quraish1.chunks.flatMap { it.words }.last()
+        val linBadge = quraishWord.maddBadges.firstOrNull { it.label == "4" }
+        assertNotNull("Expected 4-beat Mad Lin badge on قُرَيْشٍ", linBadge)
+        assertFalse(linBadge!!.hasWavyMaddSign)
+    }
+
+    @Test
+    fun allahAlifToggleAndMuqattaahAndMadd6WaveAndPartialTanwinDimEmitCleanly() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+        assertFalse(easy.showMadd456)
+        assertTrue(easy.ghostVowelsEnabled)
+        assertTrue(easy.boldMadd6WaveEnabled)
+        assertTrue(easy.dimLafdzulJalalahAlif)
+
+        // 1:1 اللّٰهِ with dimLafdzulJalalahAlif=true dims ONLY the leading silent Alif, NOT للّٰه
+        val f1 = GuidedReadingEngine.analyzeAyah(1, 1, ayah(1, 1), easy)
+        val allahWord = f1.chunks.flatMap { it.words }[1]
+        val allahSilent = allahWord.spans.filter { it.role == CharVisualRole.SILENT_LETTER }
+        assertEquals(1, allahSilent.size)
+        assertEquals('ا', allahWord.displayText[allahSilent.first().startIndex])
+
+        // 1:1 اللّٰهِ with dimLafdzulJalalahAlif=false has zero SILENT_LETTER spans
+        val f1NoDim = GuidedReadingEngine.analyzeAyah(1, 1, ayah(1, 1), easy.copy(dimLafdzulJalalahAlif = false))
+        val allahWordNoDim = f1NoDim.chunks.flatMap { it.words }[1]
+        assertTrue(
+            "Lafdzul Jalalah اللّٰهِ should not be dimmed when toggle is off",
+            allahWordNoDim.spans.none { it.role == CharVisualRole.SILENT_LETTER },
+        )
+
+        // 2:1 الۤمّۤ (Huruf Muqatta'ah) must NOT get a bogus Hamzatul Wasl ghostStartVowel ("i")
+        val baqarah1 = GuidedReadingEngine.analyzeAyah(2, 1, ayah(2, 1), easy.copy(ghostVowelsEnabled = true))
+        val almWord = baqarah1.chunks.flatMap { it.words }.first()
+        assertEquals(null, almWord.ghostStartVowel)
+
+        // 1:7 الضَّاۤلِّيْنَ emits MADD6_WAVE span
+        val f7 = GuidedReadingEngine.analyzeAyah(1, 7, ayah(1, 7), easy)
+        val daallin = f7.chunks.flatMap { it.words }.last()
+        assertTrue(
+            "Expected MADD6_WAVE span on الضَّاۤلِّيْنَ",
+            daallin.spans.any { it.role == CharVisualRole.MADD6_WAVE },
+        )
+
+        // 104:1 وَيْلٌ لِّكُلِّ emits PartialTanwinDim(IDGHAM, 'ُ')
+        val h1 = GuidedReadingEngine.analyzeAyah(104, 1, ayah(104, 1), easy)
+        val wailun = h1.chunks.flatMap { it.words }[0]
+        assertEquals(TanwinDimReason.IDGHAM, wailun.partialTanwinDim?.reason)
+        assertEquals('\u064F', wailun.partialTanwinDim?.replacementSingleVowel)
+
+        // 110:2 اَفْوَاجًا emits PartialTanwinDim(MAD_IWAD, 'َ')
+        val n2 = GuidedReadingEngine.analyzeAyah(110, 2, ayah(110, 2), easy)
+        val afwajan = n2.chunks.flatMap { it.words }.last()
+        assertEquals(TanwinDimReason.MAD_IWAD, afwajan.partialTanwinDim?.reason)
+        assertEquals('\u064E', afwajan.partialTanwinDim?.replacementSingleVowel)
+    }
+}

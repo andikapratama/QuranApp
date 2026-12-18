@@ -8,19 +8,13 @@ import com.quranapp.android.activities.base.BaseActivity
 import com.quranapp.android.components.homepage.AppUpdateRequiredDialog
 import com.quranapp.android.preferences.AppActionsPreferences
 import com.quranapp.android.screens.main.MainScreen
+import com.quranapp.android.sync.CloudSyncManager
 import com.quranapp.android.theme.QuranAppTheme
 import com.quranapp.android.utils.app.AppActions
 import com.quranapp.android.utils.app.UpdateManager
-import com.quranapp.android.widgets.updateAllVotdWidgets
 
 class MainActivity : BaseActivity() {
     override fun getLayoutResource() = 0
-
-    override fun onResume() {
-        super.onResume()
-
-        updateAllVotdWidgets(this)
-    }
 
     override fun initCreate(savedInstanceState: Bundle?) {
         if (UpdateManager.getInstance().check4CriticalUpdate()) {
@@ -57,6 +51,11 @@ class MainActivity : BaseActivity() {
 
     private fun initActions() {
         AppActions.scheduleActions()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        CloudSyncManager.scheduleAutoSync(debounceMs = 1_500L)
     }
 
 

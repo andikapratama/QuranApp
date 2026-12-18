@@ -20,20 +20,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.quranapp.android.components.common.AppBar
 import com.quranapp.android.components.common.SwitchItem
-import com.quranapp.android.components.settings.DailyReminderSheet
+import com.quranapp.android.components.reader.guided.GuidedAssistSheet
+import com.quranapp.android.components.reader.guided.presetShortLabel
 import com.quranapp.android.components.settings.ListItemCategoryLabel
 import com.quranapp.android.components.settings.SettingsItem
 import com.quranapp.android.components.settings.TextSizeSheet
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.advanced_settings
+import com.quranapp.android.generated.resources.cloudSyncGoogleDrive
 import com.quranapp.android.generated.resources.downloadRecitations
 import com.quranapp.android.generated.resources.dr_icon_download
 import com.quranapp.android.generated.resources.dr_icon_language
 import com.quranapp.android.generated.resources.dr_icon_quran_script
 import com.quranapp.android.generated.resources.dr_icon_theme
 import com.quranapp.android.generated.resources.dr_icon_translations
-import com.quranapp.android.generated.resources.ic_bell
-import com.quranapp.android.generated.resources.ic_bell_ring
+import com.quranapp.android.generated.resources.ic_auto_backup
 import com.quranapp.android.generated.resources.ic_book_open_text
 import com.quranapp.android.generated.resources.ic_verse_end
 import com.quranapp.android.generated.resources.ic_wrench
@@ -42,8 +43,6 @@ import com.quranapp.android.generated.resources.labelArabic
 import com.quranapp.android.generated.resources.labelTranslation
 import com.quranapp.android.generated.resources.msgArabicTextToggle
 import com.quranapp.android.generated.resources.msgKeepScreenOnWhileReading
-import com.quranapp.android.generated.resources.strLabelOff
-import com.quranapp.android.generated.resources.strLabelOn
 import com.quranapp.android.generated.resources.strLabelSelectedCount
 import com.quranapp.android.generated.resources.strLabelSystemDefault
 import com.quranapp.android.generated.resources.strTitleAppLanguage
@@ -54,7 +53,6 @@ import com.quranapp.android.generated.resources.strTitleScripts
 import com.quranapp.android.generated.resources.strTitleSettings
 import com.quranapp.android.generated.resources.strTitleTafsir
 import com.quranapp.android.generated.resources.strTitleTranslations
-import com.quranapp.android.generated.resources.strTitleVOTD
 import com.quranapp.android.generated.resources.textSizes
 import com.quranapp.android.generated.resources.titleArabicTextToggle
 import com.quranapp.android.generated.resources.titleKeepScreenOnWhileReading
@@ -65,7 +63,8 @@ import com.quranapp.android.locale.appLanguageOptions
 
 import com.quranapp.android.navigation.SettingRoutes
 import com.quranapp.android.preferences.ReaderPreferences
-import com.quranapp.android.preferences.VersePreferences
+import com.quranapp.android.reader.guided.GuidedReadingPreferences
+import com.quranapp.android.sync.CloudSyncPreferences
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.observeThemeMode
 import com.quranapp.android.utils.app.FeatureBadgeManager
@@ -86,8 +85,9 @@ fun SettingsMainScreen(
     val appLocale = LocalAppLocale.current
     val badgeState by FeatureBadgeManager.state.collectAsState()
 
-    var showDailyReminderSheet by rememberSaveable { mutableStateOf(false) }
     var showTextSizesSheet by rememberSaveable { mutableStateOf(false) }
+    var showGuidedAssistSheet by rememberSaveable { mutableStateOf(false) }
+    val guidedConfig = GuidedReadingPreferences.observeConfig()
 
     val systemDefaultName = stringResource(Res.string.strLabelSystemDefault)
     val selectedLanguage = remember(appLocale, systemDefaultName) {
@@ -100,7 +100,6 @@ fun SettingsMainScreen(
         }
     }
 
-    val votdEnabled = VersePreferences.observeVOTDReminderEnabled()
     val slugs = ReaderPreferences.observeTranslations()
     val tafsirId = ReaderPreferences.observeTafsirId()
     val selectedTafsirName by produceState("", tafsirId) {
@@ -115,6 +114,8 @@ fun SettingsMainScreen(
     val translationTextSizeMult = ReaderPreferences.observeTranlationTextSizeMultiplier()
     val selectedScript = ReaderPreferences.observeQuranScript()
     val selectedScriptVariant = ReaderPreferences.observeQuranScriptVariant()
+    val cloudSyncConnected = CloudSyncPreferences.observeConnected()
+    val cloudSyncEmail = CloudSyncPreferences.observeAccountEmail()
 
     Scaffold(
         topBar = { AppBar(title = stringResource(Res.string.strTitleSettings)) }
@@ -145,10 +146,14 @@ fun SettingsMainScreen(
                 ) { navController.navigate(SettingRoutes.APPEARANCE) }
 
                 SettingsItem(
-                    title = Res.string.strTitleVOTD,
-                    subtitle = if (votdEnabled) Res.string.strLabelOn else Res.string.strLabelOff,
-                    icon = if (votdEnabled) Res.drawable.ic_bell_ring else Res.drawable.ic_bell,
-                ) { showDailyReminderSheet = true }
+                    title = Res.string.cloudSyncGoogleDrive,
+                    subtitleStr = if (cloudSyncConnected) {
+                        if (cloudSyncEmail.isNotBlank()) "Terhubung · $cloudSyncEmail" else "Terhubung ke Google Drive"
+                    } else {
+                        "Sinkronkan bacaan, tajwid & bookmark lintas perangkat"
+                    },
+                    icon = Res.drawable.ic_auto_backup,
+                ) { navController.navigate(SettingRoutes.CLOUD_SYNC) }
 
                 SwitchItem(
                     title = Res.string.titleArabicTextToggle,
@@ -162,6 +167,12 @@ fun SettingsMainScreen(
             }
 
             ListItemCategoryLabel(title = stringResource(Res.string.strTitleReaderSettings))
+
+            SettingsItem(
+                title = Res.string.strTitleScripts,
+                icon = Res.drawable.dr_icon_quran_script,
+                subtitleStr = "Guided Reading Assist: ${presetShortLabel(guidedConfig.preset)}",
+            ) { showGuidedAssistSheet = true }
 
             SettingsItem(
                 title = Res.string.textSizes,
@@ -242,11 +253,10 @@ fun SettingsMainScreen(
                 showTextSizesSheet = false
             }
 
-            DailyReminderSheet(
-                isOpen = showDailyReminderSheet,
-                onClose = {
-                    showDailyReminderSheet = false
-                },
+            GuidedAssistSheet(
+                isOpen = showGuidedAssistSheet,
+                config = guidedConfig,
+                onDismiss = { showGuidedAssistSheet = false },
             )
         }
     }

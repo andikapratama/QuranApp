@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,6 +27,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,8 +39,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quranapp.android.components.common.AppBar
 import com.quranapp.android.components.common.Chip
@@ -50,6 +57,7 @@ import com.quranapp.android.extensions.appViewModel
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.estimatedSize
 import com.quranapp.android.generated.resources.labelDownload
+import com.quranapp.android.generated.resources.lpmq_isep_misbah
 import com.quranapp.android.generated.resources.msgDownloadFontsSize
 import com.quranapp.android.generated.resources.msgDownloadKFQPCResources
 import com.quranapp.android.generated.resources.msgDownloadingFonts
@@ -76,6 +84,7 @@ import com.quranapp.android.utils.reader.isQuranAtlasScript
 import com.quranapp.android.viewmodel.ScriptEvent
 import com.quranapp.android.viewmodel.ScriptsViewModel
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -197,16 +206,40 @@ private fun ScriptItem(
             modifier = Modifier
                 .fillMaxWidth(),
         ) {
-            Image(
-                painter = painterResource(script.getQuranScriptPreview(isDark)),
-                contentDescription = script.getQuranScriptName(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp)
-                    .padding(12.dp),
-                contentScale = ContentScale.Fit,
-                colorFilter = if (applyTint) ColorFilter.tint(colorScheme.onSurface) else null
-            )
+            if (script == QuranScriptUtils.SCRIPT_LPMQ_MSI) {
+                val lpmqFont = FontFamily(Font(Res.font.lpmq_isep_misbah))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(64.dp)
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        Text(
+                            text = "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ",
+                            style = TextStyle(
+                                fontFamily = lpmqFont,
+                                fontSize = 24.sp,
+                                lineHeight = 48.sp,
+                                color = colorScheme.onSurface,
+                            ),
+                            maxLines = 1,
+                        )
+                    }
+                }
+            } else {
+                Image(
+                    painter = painterResource(script.getQuranScriptPreview(isDark)),
+                    contentDescription = script.getQuranScriptName(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(64.dp)
+                        .padding(12.dp),
+                    contentScale = ContentScale.Fit,
+                    colorFilter = if (applyTint) ColorFilter.tint(colorScheme.onSurface) else null
+                )
+            }
 
             HorizontalDivider(
                 color = colorScheme.outline.alpha(0.2f),

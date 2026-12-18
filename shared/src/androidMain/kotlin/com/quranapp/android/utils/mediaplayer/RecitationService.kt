@@ -25,6 +25,7 @@ import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.PlayerMessage
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
@@ -222,7 +223,10 @@ class RecitationService : MediaLibraryService() {
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
         val dataSourceFactory = DefaultDataSource.Factory(this, cacheDataSourceFactory)
-        val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
+        val extractorsFactory = DefaultExtractorsFactory()
+            .setConstantBitrateSeekingEnabled(true)
+            .setConstantBitrateSeekingAlwaysEnabled(true)
+        val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory, extractorsFactory)
 
         val basePlayer = ExoPlayer.Builder(this)
             .setMediaSourceFactory(mediaSourceFactory)
@@ -341,7 +345,12 @@ class RecitationService : MediaLibraryService() {
 
         val lastVerse = RecitationPreferences.getLastPlayedVerse() ?: ChapterVersePair(1, 1)
 
-        updateState { copy(settings = initialSettings, currentVerse = lastVerse) }
+        updateState {
+            copy(
+                settings = initialSettings,
+                currentVerse = if (currentVerse.isValid) currentVerse else lastVerse,
+            )
+        }
         player.setPlaybackSpeed(initialSettings.speed)
         invalidateRepeatSchedule()
     }
@@ -438,21 +447,25 @@ class RecitationService : MediaLibraryService() {
     }
 
     fun seekToVerse(verseNo: Int) {
+        stopTrackings()
         invalidateRepeatSchedule()
         sharedWordIndex.value = -1
 
         val plan = _verseClipPlan.value
+        val chapterNo = state.value.currentVerse.chapterNo
 
         if (plan != null && !plan.isEmpty) {
+            updateState {
+                copy(currentVerse = ChapterVersePair(chapterNo, verseNo))
+            }
             player.exoPlayer.seekTo(plan.firstIndexForVerse(verseNo), 0L)
         } else {
             val timing = singleTrackTimingMetadata?.getVerseTiming(verseNo) ?: return
-            player.seekTo(timing.startMs)
-            updateNotificationMetadata(state.value.currentVerse.chapterNo, verseNo)
-        }
-
-        updateState {
-            copy(currentVerse = ChapterVersePair(currentVerse.chapterNo, verseNo))
+            updateState {
+                copy(currentVerse = ChapterVersePair(chapterNo, verseNo))
+            }
+            player.exoPlayer.seekTo(timing.startMs)
+            updateNotificationMetadata(chapterNo, verseNo)
         }
     }
 
@@ -722,7 +735,7 @@ class RecitationService : MediaLibraryService() {
         if (
             state.value.resolvingChapterNo != null ||
             state.value.currentVerse.chapterNo != chapterNo ||
-            player.mediaItemCount == 0 ||
+            player.exoPlayer.mediaItemCount == 0 ||
             this@RecitationService.player.playbackState == Player.STATE_IDLE
         ) return false
 
@@ -811,6 +824,7 @@ class RecitationService : MediaLibraryService() {
         }
 
         try {
+            stopTrackings()
             player.stop()
             player.clearMediaItems()
             player.setMediaItems(queue.mediaItems, queue.startIndex, queue.startPositionMs)
@@ -1073,7 +1087,9 @@ class RecitationService : MediaLibraryService() {
                 }
 
                 val activeVt = if (!isClippedPlaylist) {
-                    val verseAtPosition = timing.getVerseAtPosition(position)
+                    val verseAtPosition = if (player.exoPlayer.playbackState == Player.STATE_READY) {
+                        timing.getVerseAtPosition(position)
+                    } else null
 
                     if (verseAtPosition != null && verseAtPosition.verseNo != current.verseNo) {
                         val newVerse = ChapterVersePair(timing.chapterNo, verseAtPosition.verseNo)
@@ -1130,7 +1146,7 @@ class RecitationService : MediaLibraryService() {
      */
     private suspend fun invalidateChapterPlayback() {
         if (state.value.resolvingChapterNo != null) return
-        if (player.mediaItemCount == 0 || this@RecitationService.player.playbackState == Player.STATE_IDLE) return
+        if (player.exoPlayer.mediaItemCount == 0 || this@RecitationService.player.playbackState == Player.STATE_IDLE) return
 
         val current = state.value.currentVerse
 
@@ -1797,6 +1813,7 @@ class RecitationService : MediaLibraryService() {
     }
 
     private fun <T : BasePlayerCommand> reduce(cmd: T) = scoped {
+        stateInitJob?.join()
         when (cmd) {
             is StartCommand -> {
                 startWithMode(cmd.verse, cmd.mode)

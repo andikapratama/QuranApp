@@ -22,7 +22,6 @@ import com.quranapp.android.utils.mediaplayer.RecitationModelManager
 import com.quranapp.android.utils.mediaplayer.WbwAudioRepository
 import com.quranapp.android.utils.tafsir.TafsirManager
 import com.quranapp.android.widgets.startRecitationPlayerWidgetObserver
-import com.quranapp.android.widgets.startVotdWidgetPreferenceObserver
 import kotlinx.coroutines.runBlocking
 import okio.Path.Companion.toOkioPath
 
@@ -60,7 +59,6 @@ class QuranApp : Application() {
         refreshAppLocale()
         DownloadSourceUtils.resetDownloadSourceBaseUrl()
         updateTheme()
-        startVotdWidgetPreferenceObserver(this)
         startRecitationPlayerWidgetObserver(this)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

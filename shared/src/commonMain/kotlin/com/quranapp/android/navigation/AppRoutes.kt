@@ -13,11 +13,5 @@ object AppRoutes {
     const val CHAP_INFO = "chap_info"
     const val TAFSIR = "tafsir"
     const val SHARE_AS_IMAGE = "share_as_image"
-    const val REFERENCE = "reference"
-    const val PROPHETIC_DUAS = "prophetic_duas"
-    const val PROPHETS = "prophets"
-    const val EXCLUSIVE_VERSES = "exclusive_verses"
-    const val QURAN_SCIENCE = "quran_science"
-    const val QURAN_SCIENCE_CONTENT = "quran_science_content"
-    const val QURANIC_TOPICS = "quranic_topics"
+    const val TAJWEED = "tajweed"
 }

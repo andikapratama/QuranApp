@@ -22,6 +22,7 @@ import com.quranapp.android.models.CollectionExportModel
 import com.quranapp.android.utils.miscellenous.DateUtils
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapLatest
 import kotlin.time.Instant
 
@@ -236,6 +237,54 @@ class UserRepository(
 
     suspend fun deleteAllHistories() {
         readHistoryDao.deleteAllNonMain()
+    }
+
+    suspend fun getMainHistorySnapshot(): ReadHistoryEntity? = readHistoryDao.getMain()
+
+    suspend fun getHistoriesSnapshot(limit: Int = 20): List<ReadHistoryEntity> =
+        readHistoryDao.getFlow(limit).first()
+
+    suspend fun applySyncedHistories(
+        main: ReadHistoryEntity?,
+        recent: List<ReadHistoryEntity>,
+    ) {
+        database.withWriteTransaction {
+            if (main != null) {
+                val existingMain = readHistoryDao.getMain()
+                if (existingMain == null) {
+                    readHistoryDao.clearMain()
+                    readHistoryDao.insert(main.copy(id = 0, isMain = true))
+                } else if (main.datetime > existingMain.datetime) {
+                    readHistoryDao.updateMainSession(
+                        id = existingMain.id,
+                        readType = main.readType,
+                        readerMode = main.readerMode,
+                        divisionNo = main.divisionNo,
+                        chapterNo = main.chapterNo,
+                        fromVerseNo = main.fromVerseNo,
+                        toVerseNo = main.toVerseNo,
+                        mushafCode = main.mushafCode,
+                        mushafVariant = main.mushafVariant,
+                        pageNo = main.pageNo,
+                        datetime = main.datetime,
+                    )
+                }
+            }
+
+            for (item in recent) {
+                val nonMain = item.copy(id = 0, isMain = false)
+                readHistoryDao.deleteDuplicate(
+                    readType = nonMain.readType,
+                    readerMode = nonMain.readerMode,
+                    divisionNo = nonMain.divisionNo,
+                    chapterNo = nonMain.chapterNo,
+                    fromVerseNo = nonMain.fromVerseNo,
+                    toVerseNo = nonMain.toVerseNo,
+                )
+                readHistoryDao.insert(nonMain)
+            }
+            readHistoryDao.trimToSize(HISTORY_LIMIT)
+        }
     }
 
     fun getCollectionsFlow(limit: Int): Flow<List<CollectionWithCount>> {

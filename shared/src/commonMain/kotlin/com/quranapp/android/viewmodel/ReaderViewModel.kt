@@ -18,6 +18,7 @@ import com.quranapp.android.models.ChapterVersePair
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.reader.ReaderMode
+import com.quranapp.android.sync.CloudSyncManager
 import com.quranapp.android.utils.app.Logger
 import com.quranapp.android.utils.quran.QuranMeta
 import com.quranapp.android.utils.reader.ComposeUiConfig
@@ -47,6 +48,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -211,6 +213,8 @@ class ReaderViewModel() : ReaderProviderViewModel() {
             .distinctUntilChanged()
             .flatMapLatest { mode ->
                 when (mode) {
+                    ReaderMode.Guided -> emptyFlow()
+
                     ReaderMode.VerseByVerse -> combine(
                         ReaderChangeManager.verseModeFlow(),
                         _uiState.map { it.viewType }.distinctUntilChanged(),
@@ -419,6 +423,7 @@ class ReaderViewModel() : ReaderProviderViewModel() {
                 }
             }
 
+            ReaderMode.Guided,
             ReaderMode.VerseByVerse -> {
                 data.initialVerse?.takeIf { it.isValid }?.let {
                     lastKnownVerse = it
@@ -654,6 +659,7 @@ class ReaderViewModel() : ReaderProviderViewModel() {
                     fromVerseNo = entity.fromVerseNo,
                     divisionNo = entity.divisionNo,
                 )
+                CloudSyncManager.scheduleAutoSync(debounceMs = 3_000L)
             }
         }
     }
@@ -692,6 +698,7 @@ class ReaderViewModel() : ReaderProviderViewModel() {
                 requestVerseNavigation(chapterNo, verseNo)
             }
 
+            ReaderMode.Guided,
             ReaderMode.VerseByVerse -> {
                 val vt = _uiState.value.viewType
 
@@ -786,6 +793,15 @@ class ReaderViewModel() : ReaderProviderViewModel() {
 
         when (mode) {
             ReaderMode.Reading, ReaderMode.Translation -> {
+                requestVerseNavigation(chapterNo, verseNo, highlightAfterNavigation = false)
+            }
+
+            ReaderMode.Guided -> {
+                val vt = _uiState.value.viewType
+                val needsNewChapter = vt !is ReaderViewType.Chapter || vt.chapterNo != chapterNo
+                if (needsNewChapter) {
+                    _uiState.update { ReaderUiState(viewType = ReaderViewType.Chapter(chapterNo)) }
+                }
                 requestVerseNavigation(chapterNo, verseNo, highlightAfterNavigation = false)
             }
 

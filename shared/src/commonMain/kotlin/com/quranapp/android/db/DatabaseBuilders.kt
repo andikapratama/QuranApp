@@ -8,5 +8,4 @@ data class DatabaseBuilders(
     val quran: RoomDatabase.Builder<QuranDatabase>,
     val externalQuran: RoomDatabase.Builder<ExternalQuranDatabase>,
     val searchIndex: RoomDatabase.Builder<SearchIndexDatabase>,
-    val topics: RoomDatabase.Builder<TopicsDatabase>,
 )

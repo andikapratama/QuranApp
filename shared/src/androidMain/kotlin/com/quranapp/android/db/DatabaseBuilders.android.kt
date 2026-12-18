@@ -30,10 +30,5 @@ fun createDatabaseBuilders(context: Context): DatabaseBuilders {
             context = appContext,
             name = path("SearchIndex.db"),
         ),
-
-        topics = Room.databaseBuilder<TopicsDatabase>(
-            context = appContext,
-            name = path(TOPICS_DATABASE_NAME),
-        ),
     )
 }

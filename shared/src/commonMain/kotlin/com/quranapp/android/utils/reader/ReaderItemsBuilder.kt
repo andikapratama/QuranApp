@@ -45,7 +45,6 @@ import com.quranapp.android.repository.TranslationRepository
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.fontUrdu
-import com.quranapp.android.utils.isVOTD
 import com.quranapp.android.utils.quran.QuranMeta
 import com.quranapp.android.utils.reader.atlas.AtlasGlyphPlacement
 import com.quranapp.android.utils.reader.atlas.QuranAtlasBundle
@@ -405,10 +404,6 @@ object ReaderItemsBuilder {
                 chapter = surah
             ).apply {
                 this.translations = translations
-            }
-
-            if (verse.isVOTD()) {
-                out.add(ReaderLayoutItem.IsVotd(key = "isVotd-$chapterNo:$verseNo"))
             }
 
             val parsedTranslationTexts = translations.mapNotNull { translation ->

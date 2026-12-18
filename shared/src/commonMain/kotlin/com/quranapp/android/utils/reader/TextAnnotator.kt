@@ -11,6 +11,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.em
 import com.quranapp.android.db.relations.VerseWithDetails
 import com.quranapp.android.models.Footnote
@@ -79,6 +80,12 @@ fun buildTranslationAnnotatedString(
             when (part) {
                 is RichTextPart.Plain -> {
                     append(part.text)
+                }
+
+                is RichTextPart.Bold -> {
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                        append(part.text)
+                    }
                 }
 
                 is RichTextPart.QuranRef -> {

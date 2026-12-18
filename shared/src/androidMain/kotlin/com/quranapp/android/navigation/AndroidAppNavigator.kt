@@ -35,13 +35,7 @@ fun resolveActivityClassname(screen: String): String = when (screen) {
     AppRoutes.CHAP_INFO -> "ActivityChapInfo"
     AppRoutes.TAFSIR -> "ActivityTafsir"
     AppRoutes.SHARE_AS_IMAGE -> "ActivityShareAsImage"
-    AppRoutes.REFERENCE -> "reference.ActivityReference"
-    AppRoutes.PROPHETIC_DUAS -> "reference.ActivityPropheticDuas"
-    AppRoutes.PROPHETS -> "reference.ActivityProphets"
-    AppRoutes.EXCLUSIVE_VERSES -> "reference.ActivityExclusiveVerses"
-    AppRoutes.QURAN_SCIENCE -> "reference.ActivityQuranScience"
-    AppRoutes.QURAN_SCIENCE_CONTENT -> "reference.ActivityQuranScienceContent"
-    AppRoutes.QURANIC_TOPICS -> "reference.ActivityQuranicTopics"
+    AppRoutes.TAJWEED -> "ActivityTajweed"
     else -> null
 }.let {
     if (it != null) "com.quranapp.android.activities.$it" else screen

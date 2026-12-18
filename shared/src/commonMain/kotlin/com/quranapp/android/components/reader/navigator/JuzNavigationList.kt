@@ -74,7 +74,7 @@ fun JuzNavigationList(
         currentMushafId
     ) {
         value = when {
-            juzViewState?.juzNo != null && readerMode == ReaderMode.VerseByVerse -> juzViewState.juzNo
+            juzViewState?.juzNo != null && (readerMode == ReaderMode.VerseByVerse || readerMode == ReaderMode.Guided) -> juzViewState.juzNo
 
             currentPageNo != null -> {
                 readerVm.repository.getJuzForMushafPages(

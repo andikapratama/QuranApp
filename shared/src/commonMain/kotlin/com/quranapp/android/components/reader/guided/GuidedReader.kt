@@ -1,0 +1,2470 @@
+package com.quranapp.android.components.reader.guided
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.material3.MaterialTheme.shapes
+import androidx.compose.material3.MaterialTheme.typography
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.ceil
+import kotlin.math.roundToInt
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.quranapp.android.components.common.Loader
+import com.quranapp.android.components.reader.Bismillah
+import com.quranapp.android.components.reader.ChapterTitle
+import com.quranapp.android.components.reader.LocalOnVersePlay
+import com.quranapp.android.components.reader.LocalRecitation
+import com.quranapp.android.components.reader.LocalTransientVerseHighlight
+import com.quranapp.android.components.reader.navigator.ReaderFooterNavigator
+import com.quranapp.android.components.reader.onScrollIdle
+import com.quranapp.android.components.reader.readerAutoScroll
+import com.quranapp.android.db.DatabaseProvider
+import com.quranapp.android.generated.resources.Res
+import com.quranapp.android.generated.resources.dr_icon_close
+import com.quranapp.android.generated.resources.ic_pause
+import com.quranapp.android.generated.resources.ic_play
+import com.quranapp.android.generated.resources.lpmq_isep_misbah
+import com.quranapp.android.models.ChapterVersePair
+import com.quranapp.android.navigation.AppRoute
+import com.quranapp.android.navigation.AppRoutes
+import com.quranapp.android.platform.Platform
+import com.quranapp.android.preferences.ReaderPreferences
+import com.quranapp.android.reader.guided.CharVisualRole
+import com.quranapp.android.reader.guided.ChunkTransliterationAligner
+import com.quranapp.android.reader.guided.GuidedAyah
+import com.quranapp.android.reader.guided.GuidedChunk
+import com.quranapp.android.reader.guided.GuidedReadingConfig
+import com.quranapp.android.reader.guided.GuidedReadingEngine
+import com.quranapp.android.reader.guided.GuidedReadingPreferences
+import com.quranapp.android.reader.guided.GuidedTranslationMode
+import com.quranapp.android.reader.guided.GuidedTransliterationMode
+import com.quranapp.android.reader.guided.GuidedWbwTranslationRepository
+import com.quranapp.android.reader.guided.GuidedWord
+import com.quranapp.android.reader.guided.MsiQuranRepository
+import com.quranapp.android.reader.guided.PartialTanwinDim
+import com.quranapp.android.reader.guided.StopEndingTreatment
+import com.quranapp.android.reader.guided.TanwinDimReason
+import com.quranapp.android.reader.guided.WaqafDisplayStyle
+import com.quranapp.android.screens.tajweed.TajweedRouteExtras
+import com.quranapp.android.tajweed.TajweedCurriculum
+import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.theme.alpha
+import com.quranapp.android.theme.observeDarkTheme
+import com.quranapp.android.utils.quran.QuranMeta
+import com.quranapp.android.utils.reader.TranslUtils
+import com.quranapp.android.utils.reader.buildTranslationAnnotatedString
+import com.quranapp.android.viewmodel.ReaderViewModel
+import com.quranapp.android.viewmodel.ReaderViewType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.Font
+import org.jetbrains.compose.resources.painterResource
+import kotlin.math.abs
+
+private sealed class GuidedListItem {
+    abstract val key: String
+
+    data class Title(val surahNo: Int, override val key: String = "g_title_$surahNo") : GuidedListItem()
+    data class BismillahItem(val surahNo: Int, override val key: String = "g_bismillah_$surahNo") : GuidedListItem()
+    data class AyahBlock(
+        val ayah: GuidedAyah,
+        val transliterationRaw: String? = null,
+        val chunkTransliterations: List<String> = emptyList(),
+        val translationAyahText: String? = null,
+        val chunkTranslations: List<String> = emptyList(),
+        override val key: String = "g_ayah_${ayah.surahNo}_${ayah.ayahNo}",
+    ) : GuidedListItem()
+
+    data class FlowGroup(
+        val surahNo: Int,
+        val ayahs: List<AyahBlock>,
+        override val key: String = "g_flow_${surahNo}_${ayahs.first().ayah.ayahNo}_${ayahs.last().ayah.ayahNo}",
+    ) : GuidedListItem()
+}
+
+private data class ChunkHintBanner(
+    val chunkArabic: String,
+    val transliterationRaw: String?,
+    val translationText: String?,
+    val hintText: String,
+    val verse: ChapterVersePair,
+    val relatedLessonId: String? = null,
+    val relatedLessonTitle: String? = null,
+)
+
+private fun buildChunkHintBanner(
+    chunk: GuidedChunk,
+    transliterationRaw: String?,
+    translationText: String?,
+    overrideHintText: String? = null,
+): ChunkHintBanner {
+    val lesson = TajweedCurriculum.lessonForChunk(chunk)
+    return ChunkHintBanner(
+        chunkArabic = chunk.words.joinToString(" ") { it.displayText },
+        transliterationRaw = transliterationRaw,
+        translationText = translationText,
+        hintText = overrideHintText ?: chunk.primaryRuleHint(),
+        verse = ChapterVersePair(chunk.surahNo, chunk.ayahNo),
+        relatedLessonId = lesson?.id,
+        relatedLessonTitle = lesson?.title,
+    )
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun ReaderLayoutGuided(
+    readerVm: ReaderViewModel,
+    nestedScrollConnection: NestedScrollConnection?,
+    onSyncStateChanged: (Boolean) -> Unit = {},
+) {
+    val uiState by readerVm.uiState.collectAsStateWithLifecycle()
+    val viewType = uiState.viewType
+    val config = GuidedReadingPreferences.observeConfig()
+    val arabicSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
+    val isDark = ThemeUtils.observeDarkTheme()
+
+    // Live 2-finger pinch-to-zoom state
+    var pinchZoomMult by remember { mutableStateOf<Float?>(null) }
+    val effectiveArabicSizeMult = pinchZoomMult ?: arabicSizeMult
+    val latestArabicSizeMult by rememberUpdatedState(arabicSizeMult)
+
+    val lpmqFontFamily = FontFamily(Font(Res.font.lpmq_isep_misbah))
+    val baseFontSizeSp = (28f * effectiveArabicSizeMult).coerceIn(16f, 58f)
+    val arabicTextStyle = remember(lpmqFontFamily, baseFontSizeSp) {
+        TextStyle(
+            fontFamily = lpmqFontFamily,
+            fontSize = baseFontSizeSp.sp,
+            letterSpacing = 0.sp,
+            // Spec: Minimum 2.2x line height so stacked diacritics never clip and to reserve pointer lane
+            lineHeight = (baseFontSizeSp * 2.28f).sp,
+            lineHeightStyle = LineHeightStyle(
+                alignment = LineHeightStyle.Alignment.Center,
+                trim = LineHeightStyle.Trim.None,
+            ),
+        )
+    }
+
+    val listItems by produceState<List<GuidedListItem>?>(
+        initialValue = null,
+        viewType,
+        config.waqafLevel,
+        config.silentDimAlpha,
+        config.dimLafdzulJalalahAlif,
+        config.stopHarakahDimEnabled,
+        config.ghostVowelsEnabled,
+        config.boldMadd6WaveEnabled,
+        config.showMadd456,
+        config.showMadd2,
+        config.ghunnahAccentEnabled,
+        config.qalqalahDotEnabled,
+        config.transliterationMode,
+        config.translationMode,
+        config.continuousFlowEnabled,
+    ) {
+        if (viewType == null) {
+            value = null
+            return@produceState
+        }
+
+        value = withContext(Dispatchers.Default) {
+            val ranges: List<Pair<Int, IntRange>> = when (viewType) {
+                is ReaderViewType.Chapter -> {
+                    val ayahs = MsiQuranRepository.getSurahAyahs(viewType.chapterNo)
+                    if (ayahs.isEmpty()) emptyList()
+                    else listOf(viewType.chapterNo to (ayahs.first().ayahNo..ayahs.last().ayahNo))
+                }
+
+                is ReaderViewType.Juz -> readerVm.repository.getChapterVerseRangesInJuz(viewType.juzNo)
+                is ReaderViewType.Hizb -> readerVm.repository.getChapterVerseRangesInHizb(viewType.hizbNo)
+            }
+
+            val needsTranslit = config.transliterationMode != GuidedTransliterationMode.OFF
+            val needsTranslation = config.translationMode != GuidedTranslationMode.OFF
+            val translitByAyahId: Map<Int, String> = if (needsTranslit) {
+                val ayahIds = ranges.flatMap { (surahNo, ayahRange) ->
+                    ayahRange.map { ayahNo -> QuranMeta.getAyahId(surahNo, ayahNo) }
+                }
+                withContext(Dispatchers.IO) {
+                    DatabaseProvider.getTranslationRepository()
+                        .getTranslationsByAyahId(
+                            slugs = listOf(TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION),
+                            ayahIds = ayahIds,
+                        )
+                        .mapValues { (_, list) -> list.firstOrNull()?.text.orEmpty() }
+                }
+            } else {
+                emptyMap()
+            }
+
+            val useContinuousFlow = config.continuousFlowEnabled &&
+                    config.transliterationMode != GuidedTransliterationMode.PER_AYAH &&
+                    config.translationMode != GuidedTranslationMode.PER_AYAH
+
+            val items = ArrayList<GuidedListItem>()
+            for ((surahNo, ayahRange) in ranges) {
+                if (ayahRange.first == 1) {
+                    items.add(GuidedListItem.Title(surahNo))
+                    if (surahNo != 1 && surahNo != 9) {
+                        items.add(GuidedListItem.BismillahItem(surahNo))
+                    }
+                }
+                val msiAyahs = MsiQuranRepository.getAyahRange(surahNo, ayahRange.first, ayahRange.last)
+                val flowBuffer = ArrayList<GuidedListItem.AyahBlock>()
+                var flowWordCount = 0
+
+                fun flushFlowBuffer() {
+                    if (flowBuffer.isNotEmpty()) {
+                        items.add(
+                            GuidedListItem.FlowGroup(
+                                surahNo = surahNo,
+                                ayahs = flowBuffer.toList(),
+                            )
+                        )
+                        flowBuffer.clear()
+                        flowWordCount = 0
+                    }
+                }
+
+                for (msi in msiAyahs) {
+                    val analyzed = GuidedReadingEngine.analyzeAyah(
+                        surahNo = msi.surahNo,
+                        ayahNo = msi.ayahNo,
+                        msiText = msi.text,
+                        config = config,
+                    )
+                    val rawTranslit = if (needsTranslit) {
+                        translitByAyahId[QuranMeta.getAyahId(msi.surahNo, msi.ayahNo)]
+                            ?.takeIf { it.isNotBlank() }
+                    } else null
+                    val chunkTranslits = if (needsTranslit) {
+                        ChunkTransliterationAligner.align(analyzed.chunks, rawTranslit)
+                    } else {
+                        emptyList()
+                    }
+                    val wbwWords = if (needsTranslation) {
+                        GuidedWbwTranslationRepository.getWordTranslations(msi.surahNo, msi.ayahNo)
+                    } else {
+                        emptyList()
+                    }
+                    val chunkTransl = if (needsTranslation) {
+                        GuidedWbwTranslationRepository.mapToChunks(analyzed.chunks, wbwWords)
+                    } else {
+                        emptyList()
+                    }
+                    val ayahTransl = if (config.translationMode == GuidedTranslationMode.PER_AYAH && wbwWords.isNotEmpty()) {
+                        wbwWords.filter { it.isNotBlank() }.joinToString(" ")
+                    } else null
+                    val block = GuidedListItem.AyahBlock(
+                        ayah = analyzed,
+                        transliterationRaw = if (config.transliterationMode == GuidedTransliterationMode.PER_AYAH) {
+                            rawTranslit
+                        } else null,
+                        chunkTransliterations = chunkTranslits,
+                        translationAyahText = ayahTransl,
+                        chunkTranslations = chunkTransl,
+                    )
+                    if (useContinuousFlow) {
+                        flowBuffer.add(block)
+                        flowWordCount += analyzed.chunks.sumOf { it.words.size }
+                        if (flowWordCount >= 90) {
+                            flushFlowBuffer()
+                        }
+                    } else {
+                        items.add(block)
+                    }
+                }
+                flushFlowBuffer()
+            }
+            items
+        }
+    }
+
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
+
+    // Pointer focus (Digital Tunjuk Ngaji) state
+    val chunkBounds = remember { mutableStateMapOf<String, Rect>() }
+    var activeChunkId by remember { mutableStateOf<String?>(null) }
+    var activeHint by remember { mutableStateOf<ChunkHintBanner?>(null) }
+    var hintBannerRootTop by remember { mutableStateOf<Float?>(null) }
+    var containerRootTop by remember { mutableStateOf(0f) }
+    var containerRootLeft by remember { mutableStateOf(0f) }
+
+    // Clear stale chunk bounds when content changes
+    LaunchedEffect(viewType) {
+        chunkBounds.clear()
+        activeChunkId = null
+        activeHint = null
+        hintBannerRootTop = null
+    }
+
+    // If the Focus Info Box overlaps the focused chunk, smoothly scroll the chunk clear above it
+    LaunchedEffect(activeChunkId, activeHint, hintBannerRootTop) {
+        val currentId = activeChunkId ?: return@LaunchedEffect
+        if (activeHint == null) {
+            hintBannerRootTop = null
+            return@LaunchedEffect
+        }
+        val bannerTop = hintBannerRootTop ?: return@LaunchedEffect
+        val chunkRect = chunkBounds[currentId] ?: return@LaunchedEffect
+        val clearancePx = with(density) { 16.dp.toPx() }
+        val overlapPx = chunkRect.bottom + clearancePx - bannerTop
+        if (overlapPx > 1f) {
+            listState.animateScrollBy(overlapPx)
+        }
+    }
+
+    // Keep the Focus Info Box synced as the user slides across chunks while inspecting
+    LaunchedEffect(activeChunkId, listItems) {
+        val currentId = activeChunkId ?: return@LaunchedEffect
+        if (activeHint == null) return@LaunchedEffect
+        val loaded = listItems ?: return@LaunchedEffect
+        val allBlocks = loaded.asSequence().flatMap { item ->
+            when (item) {
+                is GuidedListItem.AyahBlock -> sequenceOf(item)
+                is GuidedListItem.FlowGroup -> item.ayahs.asSequence()
+                else -> emptySequence()
+            }
+        }
+        for (block in allBlocks) {
+            val idx = block.ayah.chunks.indexOfFirst { it.id == currentId }
+            if (idx >= 0) {
+                val chunk = block.ayah.chunks[idx]
+                val translit = block.chunkTransliterations.getOrNull(idx)?.takeIf { it.isNotBlank() }
+                val transl = block.chunkTranslations.getOrNull(idx)?.takeIf { it.isNotBlank() }
+                activeHint = buildChunkHintBanner(
+                    chunk = chunk,
+                    transliterationRaw = translit,
+                    translationText = transl,
+                )
+                break
+            }
+        }
+    }
+
+    // Track last known visible verse for read history & mode switching
+    val navigateToVerseState = readerVm.navigateToVerse.collectAsStateWithLifecycle()
+    val navigateToVerse by navigateToVerseState
+    val isNavigating = remember(navigateToVerseState) {
+        { navigateToVerseState.value != null }
+    }
+
+    LaunchedEffect(listState, listItems) {
+        val loaded = listItems ?: return@LaunchedEffect
+        listState.onScrollIdle(isNavigating = isNavigating) {
+            for (visibleItem in listState.layoutInfo.visibleItemsInfo) {
+                when (val item = loaded.getOrNull(visibleItem.index)) {
+                    is GuidedListItem.AyahBlock -> {
+                        readerVm.updateLastKnownVerse(
+                            ChapterVersePair(item.ayah.surahNo, item.ayah.ayahNo)
+                        )
+                        break
+                    }
+
+                    is GuidedListItem.FlowGroup -> {
+                        val visibleBlock = item.ayahs.firstOrNull { block ->
+                            block.ayah.chunks.any { c ->
+                                val rect = chunkBounds[c.id]
+                                rect != null && rect.bottom > containerRootTop + 8f
+                            }
+                        } ?: item.ayahs.firstOrNull()
+                        if (visibleBlock != null) {
+                            readerVm.updateLastKnownVerse(
+                                ChapterVersePair(visibleBlock.ayah.surahNo, visibleBlock.ayah.ayahNo)
+                            )
+                            break
+                        }
+                    }
+
+                    else -> continue
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(navigateToVerse, listItems) {
+        val (chapterNo, verseNo) = navigateToVerse ?: return@LaunchedEffect
+        val loaded = listItems ?: return@LaunchedEffect
+        val idx = loaded.indexOfFirst { item ->
+            when (item) {
+                is GuidedListItem.AyahBlock ->
+                    item.ayah.surahNo == chapterNo && item.ayah.ayahNo == verseNo
+                is GuidedListItem.FlowGroup ->
+                    item.ayahs.any { it.ayah.surahNo == chapterNo && it.ayah.ayahNo == verseNo }
+                else -> false
+            }
+        }
+        if (idx >= 0) {
+            val scrollIdx = if (idx > 0 && (loaded[idx - 1] is GuidedListItem.BismillahItem || loaded[idx - 1] is GuidedListItem.Title)) {
+                (idx - 2).coerceAtLeast(0).takeIf { loaded[it] is GuidedListItem.Title } ?: (idx - 1)
+            } else idx
+            listState.scrollToItem(scrollIdx)
+            readerVm.completeVerseNavigation(ChapterVersePair(chapterNo, verseNo))
+        }
+    }
+
+    // Audio playback verse sync
+    val playerState = LocalRecitation.current
+    val onVersePlay = LocalOnVersePlay.current
+    val autoScrollSpeed by readerVm.autoScrollSpeed
+    val playerVerseSync by readerVm.playerVerseSync
+    // Guard against jumping to a previously-playing verse while an async StartCommand is in flight
+    var pendingPlayVerse by remember { mutableStateOf<ChapterVersePair?>(null) }
+
+    LaunchedEffect(listState, autoScrollSpeed, playerVerseSync, listItems, playerState) {
+        val loaded = listItems ?: return@LaunchedEffect
+        if (autoScrollSpeed != null || !playerVerseSync) return@LaunchedEffect
+
+        snapshotFlow {
+            Triple(
+                playerState.isAnyPlayingState.value,
+                playerState.playingVerseState.value,
+                pendingPlayVerse,
+            )
+        }
+            .distinctUntilChanged()
+            .collectLatest { (isPlaying, playingVerse, pending) ->
+                if (!isPlaying || !playingVerse.isValid) {
+                    if (!isPlaying && pending != null) {
+                        // Keep pending until playback starts or switches; cleared once target arrives
+                    }
+                    return@collectLatest
+                }
+                if (pending != null) {
+                    if (playingVerse != pending) return@collectLatest
+                    pendingPlayVerse = null
+                }
+                val idx = loaded.indexOfFirst { item ->
+                    when (item) {
+                        is GuidedListItem.AyahBlock ->
+                            item.ayah.surahNo == playingVerse.chapterNo &&
+                                    item.ayah.ayahNo == playingVerse.verseNo
+                        is GuidedListItem.FlowGroup ->
+                            item.ayahs.any {
+                                it.ayah.surahNo == playingVerse.chapterNo &&
+                                        it.ayah.ayahNo == playingVerse.verseNo
+                            }
+                        else -> false
+                    }
+                }
+                if (idx >= 0) {
+                    val layoutInfo = listState.layoutInfo
+                    val visible = layoutInfo.visibleItemsInfo.firstOrNull { it.index == idx }
+                    val fullyVisible = visible != null &&
+                            visible.offset >= layoutInfo.viewportStartOffset &&
+                            visible.offset + visible.size <= layoutInfo.viewportEndOffset
+                    if (!fullyVisible) {
+                        listState.animateScrollToItem(idx)
+                    }
+                }
+            }
+    }
+
+    LaunchedEffect(listItems, playerState) {
+        val loaded = listItems ?: return@LaunchedEffect
+        snapshotFlow {
+            val playingVerse = playerState.playingVerseState.value
+            if (!playingVerse.isValid) return@snapshotFlow false
+            loaded.any { item ->
+                when (item) {
+                    is GuidedListItem.AyahBlock ->
+                        item.ayah.surahNo == playingVerse.chapterNo &&
+                                item.ayah.ayahNo == playingVerse.verseNo
+                    is GuidedListItem.FlowGroup ->
+                        item.ayahs.any {
+                            it.ayah.surahNo == playingVerse.chapterNo &&
+                                    it.ayah.ayahNo == playingVerse.verseNo
+                        }
+                    else -> false
+                }
+            }
+        }
+            .distinctUntilChanged()
+            .collect { onSyncStateChanged(it) }
+    }
+
+    val loadedItems = listItems
+    if (loadedItems == null) {
+        Loader(fill = true)
+        return
+    }
+
+    // Anti-occlusion vertical offset: finger rests in the whitespace lane below each line
+    val fingerAntiOcclusionOffsetPx = with(density) { 22.dp.toPx() }
+    val pointerTrackingModifier = Modifier
+        .onGloballyPositioned { coords ->
+            val pos = coords.positionInRoot()
+            containerRootLeft = pos.x
+            containerRootTop = pos.y
+        }
+        .pointerInput(config.pointerFocusEnabled, fingerAntiOcclusionOffsetPx) {
+            val touchSlop = viewConfiguration.touchSlop
+            awaitPointerEventScope {
+                var downPos: Offset? = null
+                // 0 = undecided, 1 = horizontal line tracking, 2 = vertical scroll
+                var gestureMode = 0
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val changes = event.changes
+
+                    // 1. Stylus / Pen native hover tracking (no contact required)
+                    val stylusHover = changes.firstOrNull {
+                        it.type == PointerType.Stylus && !it.pressed
+                    }
+                    if (stylusHover != null && (event.type == PointerEventType.Move || event.type == PointerEventType.Enter)) {
+                        val rootX = containerRootLeft + stylusHover.position.x
+                        val rootY = containerRootTop + stylusHover.position.y
+                        val hit = findNearestChunk(chunkBounds, rootX, rootY)
+                        if (hit != activeChunkId) {
+                            activeChunkId = hit
+                        }
+                        continue
+                    }
+                    if (event.type == PointerEventType.Exit && !config.pointerFocusEnabled) {
+                        activeChunkId = null
+                        continue
+                    }
+
+                    // 2. Finger Pointer Mode ("Tunjuk Ngaji"):
+                    //    - Dominant vertical swipe -> native vertical scrolling (never blocked!)
+                    //    - Dominant horizontal glide -> snaps smoothly across chunks without vertical jitter
+                    if (config.pointerFocusEnabled) {
+                        val pressed = changes.filter { it.pressed }
+                        if (pressed.size != 1) {
+                            downPos = null
+                            gestureMode = 0
+                            continue
+                        }
+
+                        val p = pressed.first()
+                        val start = downPos
+                        if (start == null) {
+                            downPos = p.position
+                            gestureMode = 0
+                            continue
+                        }
+
+                        if (gestureMode == 0) {
+                            val dx = abs(p.position.x - start.x)
+                            val dy = abs(p.position.y - start.y)
+                            if (dx > touchSlop || dy > touchSlop) {
+                                gestureMode = if (dx > dy * 1.15f) 1 else 2
+                            }
+                        }
+
+                        if (gestureMode == 1) {
+                            // Consume horizontal line-tracking moves so LazyColumn stays steady
+                            p.consume()
+                            val rootX = containerRootLeft + p.position.x
+                            val rootY = containerRootTop + p.position.y - fingerAntiOcclusionOffsetPx
+                            val hit = findNearestChunk(chunkBounds, rootX, rootY)
+                            if (hit != null && hit != activeChunkId) {
+                                activeChunkId = hit
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                        }
+                    } else {
+                        downPos = null
+                        gestureMode = 0
+                    }
+                }
+            }
+        }
+
+        .pointerInput(Unit) {
+            // 2-finger pinch-to-zoom for font size (never interferes with 1-finger scroll or pointer focus)
+            awaitPointerEventScope {
+                var isPinching = false
+                var currentScale = 1f
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val pressedCount = event.changes.count { it.pressed }
+                    if (pressedCount >= 2) {
+                        if (!isPinching) {
+                            isPinching = true
+                            currentScale = pinchZoomMult ?: latestArabicSizeMult
+                        }
+                        val zoom = event.calculateZoom()
+                        if (zoom != 1f && zoom.isFinite()) {
+                            currentScale = (currentScale * zoom).coerceIn(0.5f, 2.0f)
+                            pinchZoomMult = currentScale
+                            event.changes.forEach { it.consume() }
+                        }
+                    } else if (isPinching) {
+                        val finalScale = currentScale
+                        isPinching = false
+                        pinchZoomMult = null
+                        scope.launch {
+                            ReaderPreferences.setArabicTextSizeMultiplier(finalScale)
+                        }
+                    }
+                }
+            }
+        }
+        .pointerInput(Unit) {
+            val touchSlop = viewConfiguration.touchSlop
+            awaitPointerEventScope {
+                var tapDownPos: Offset? = null
+                var tapMoved = false
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Final)
+                    val changes = event.changes
+                    if (changes.size != 1) {
+                        tapDownPos = null
+                        tapMoved = false
+                        continue
+                    }
+                    val c = changes.first()
+                    if (c.pressed) {
+                        if (tapDownPos == null) {
+                            tapDownPos = c.position
+                            tapMoved = false
+                        } else if (!tapMoved) {
+                            val dx = abs(c.position.x - tapDownPos.x)
+                            val dy = abs(c.position.y - tapDownPos.y)
+                            if (dx > touchSlop || dy > touchSlop) {
+                                tapMoved = true
+                            }
+                        }
+                    } else if (tapDownPos != null) {
+                        if (!tapMoved && !c.isConsumed) {
+                            val rootPoint = Offset(
+                                containerRootLeft + c.position.x,
+                                containerRootTop + c.position.y,
+                            )
+                            val hitChunk = chunkBounds.values.any { it.contains(rootPoint) }
+                            if (!hitChunk && (activeChunkId != null || activeHint != null)) {
+                                activeChunkId = null
+                                activeHint = null
+                            }
+                        }
+                        tapDownPos = null
+                        tapMoved = false
+                    }
+                }
+            }
+        }
+
+    val highlightState = LocalTransientVerseHighlight.current
+    val playingVerse = playerState.playingVerseState.value
+    val isAnyPlaying = playerState.isAnyPlayingState.value
+    val pageBackgroundColor = if (isDark) colorScheme.background else Color(0xFFFAF9F6)
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(pageBackgroundColor)
+            .then(pointerTrackingModifier),
+    ) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (nestedScrollConnection == null) Modifier
+                    else Modifier.nestedScroll(nestedScrollConnection)
+                )
+                .readerAutoScroll(listState, readerVm),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 240.dp),
+        ) {
+            if (config.pointerFocusEnabled) {
+                item(key = "guided_pointer_banner") {
+                    PointerModeHelperStrip(
+                        hasFocusedChunk = activeChunkId != null,
+                        onClearFocus = { activeChunkId = null },
+                    )
+                }
+            }
+
+            items(
+                items = loadedItems,
+                key = { it.key },
+                contentType = { it::class },
+            ) { item ->
+                when (item) {
+                    is GuidedListItem.Title -> ChapterTitle(item.surahNo)
+                    is GuidedListItem.BismillahItem -> Bismillah()
+                    is GuidedListItem.AyahBlock -> {
+                        val isPlayingThisAyah = isAnyPlaying &&
+                                playingVerse.chapterNo == item.ayah.surahNo &&
+                                playingVerse.verseNo == item.ayah.ayahNo
+                        val isTransientHighlighted = highlightState.verse?.chapterNo == item.ayah.surahNo &&
+                                highlightState.verse.verseNo == item.ayah.ayahNo
+
+                        val showOnFocusBanner = config.transliterationMode == GuidedTransliterationMode.ON_FOCUS ||
+                                config.translationMode == GuidedTranslationMode.ON_FOCUS
+
+                        GuidedAyahView(
+                            ayah = item.ayah,
+                            transliterationRaw = item.transliterationRaw,
+                            chunkTransliterations = item.chunkTransliterations,
+                            translationAyahText = item.translationAyahText,
+                            chunkTranslations = item.chunkTranslations,
+                            config = config,
+                            arabicTextStyle = arabicTextStyle,
+                            isDark = isDark,
+                            activeChunkId = activeChunkId,
+                            isPlayingAyah = isPlayingThisAyah,
+                            transientHighlightAlpha = if (isTransientHighlighted) highlightState.alpha.value else 0f,
+                            onChunkBoundsChanged = { id, rect -> chunkBounds[id] = rect },
+                            onChunkTap = { chunk, chunkTranslit, chunkTransl ->
+                                if (config.pointerFocusEnabled) {
+                                    if (activeChunkId == chunk.id) {
+                                        activeChunkId = null
+                                        activeHint = null
+                                    } else {
+                                        activeChunkId = chunk.id
+                                        if (showOnFocusBanner) {
+                                            activeHint = buildChunkHintBanner(
+                                                chunk = chunk,
+                                                transliterationRaw = chunkTranslit,
+                                                translationText = chunkTransl,
+                                            )
+                                        }
+                                    }
+                                } else if (chunk.trailingWaqafDisplay == WaqafDisplayStyle.SAKTAH_BADGE) {
+                                    activeChunkId = chunk.id
+                                    activeHint = buildChunkHintBanner(
+                                        chunk = chunk,
+                                        transliterationRaw = chunkTranslit,
+                                        translationText = chunkTransl,
+                                        overrideHintText = "Saktah (س) — berhenti sejenak tanpa mengambil napas",
+                                    )
+                                } else if (chunk.trailingWaqafDisplay == WaqafDisplayStyle.MUANAQAH_PAIR) {
+                                    activeChunkId = chunk.id
+                                    activeHint = buildChunkHintBanner(
+                                        chunk = chunk,
+                                        transliterationRaw = chunkTranslit,
+                                        translationText = chunkTransl,
+                                        overrideHintText = "Waqaf Mu'anaqah (∴) — boleh berhenti di salah satu tanda (1 atau 2), jangan keduanya",
+                                    )
+                                } else if (showOnFocusBanner) {
+                                    if (activeChunkId == chunk.id && activeHint != null) {
+                                        activeChunkId = null
+                                        activeHint = null
+                                    } else {
+                                        activeChunkId = chunk.id
+                                        activeHint = buildChunkHintBanner(
+                                            chunk = chunk,
+                                            transliterationRaw = chunkTranslit,
+                                            translationText = chunkTransl,
+                                        )
+                                    }
+                                }
+                            },
+                            onChunkLongPress = { chunk, chunkTranslit, chunkTransl ->
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                activeChunkId = chunk.id
+                                activeHint = buildChunkHintBanner(
+                                    chunk = chunk,
+                                    transliterationRaw = chunkTranslit,
+                                    translationText = chunkTransl,
+                                )
+                            },
+                            onAyahBadgeClick = {
+                                val target = ChapterVersePair(item.ayah.surahNo, item.ayah.ayahNo)
+                                val isPlayingTarget = isAnyPlaying &&
+                                        playingVerse.chapterNo == target.chapterNo &&
+                                        playingVerse.verseNo == target.verseNo
+                                if (isPlayingTarget) {
+                                    playerState.controller.pause()
+                                } else {
+                                    pendingPlayVerse = target
+                                    onVersePlay?.invoke()
+                                    playerState.controller.start(target)
+                                }
+                            },
+                        )
+                    }
+
+                    is GuidedListItem.FlowGroup -> {
+                        val showOnFocusBanner = config.transliterationMode == GuidedTransliterationMode.ON_FOCUS ||
+                                config.translationMode == GuidedTranslationMode.ON_FOCUS
+
+                        GuidedFlowGroupView(
+                            ayahBlocks = item.ayahs,
+                            config = config,
+                            arabicTextStyle = arabicTextStyle,
+                            isDark = isDark,
+                            activeChunkId = activeChunkId,
+                            playingVerse = if (isAnyPlaying) playingVerse else null,
+                            transientHighlightVerse = highlightState.verse,
+                            transientHighlightAlpha = highlightState.alpha.value,
+                            onChunkBoundsChanged = { id, rect -> chunkBounds[id] = rect },
+                            onChunkTap = { chunk, chunkTranslit, chunkTransl ->
+                                if (config.pointerFocusEnabled) {
+                                    if (activeChunkId == chunk.id) {
+                                        activeChunkId = null
+                                        activeHint = null
+                                    } else {
+                                        activeChunkId = chunk.id
+                                        if (showOnFocusBanner) {
+                                            activeHint = buildChunkHintBanner(
+                                                chunk = chunk,
+                                                transliterationRaw = chunkTranslit,
+                                                translationText = chunkTransl,
+                                            )
+                                        }
+                                    }
+                                } else if (chunk.trailingWaqafDisplay == WaqafDisplayStyle.SAKTAH_BADGE) {
+                                    activeChunkId = chunk.id
+                                    activeHint = buildChunkHintBanner(
+                                        chunk = chunk,
+                                        transliterationRaw = chunkTranslit,
+                                        translationText = chunkTransl,
+                                        overrideHintText = "Saktah (س) — berhenti sejenak tanpa mengambil napas",
+                                    )
+                                } else if (chunk.trailingWaqafDisplay == WaqafDisplayStyle.MUANAQAH_PAIR) {
+                                    activeChunkId = chunk.id
+                                    activeHint = buildChunkHintBanner(
+                                        chunk = chunk,
+                                        transliterationRaw = chunkTranslit,
+                                        translationText = chunkTransl,
+                                        overrideHintText = "Waqaf Mu'anaqah (∴) — boleh berhenti di salah satu tanda (1 atau 2), jangan keduanya",
+                                    )
+                                } else if (showOnFocusBanner) {
+                                    if (activeChunkId == chunk.id && activeHint != null) {
+                                        activeChunkId = null
+                                        activeHint = null
+                                    } else {
+                                        activeChunkId = chunk.id
+                                        activeHint = buildChunkHintBanner(
+                                            chunk = chunk,
+                                            transliterationRaw = chunkTranslit,
+                                            translationText = chunkTransl,
+                                        )
+                                    }
+                                }
+                            },
+                            onChunkLongPress = { chunk, chunkTranslit, chunkTransl ->
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                activeChunkId = chunk.id
+                                activeHint = buildChunkHintBanner(
+                                    chunk = chunk,
+                                    transliterationRaw = chunkTranslit,
+                                    translationText = chunkTransl,
+                                )
+                            },
+                            onAyahBadgeClick = { surahNo, ayahNo ->
+                                val target = ChapterVersePair(surahNo, ayahNo)
+                                val isPlayingTarget = isAnyPlaying &&
+                                        playingVerse.chapterNo == target.chapterNo &&
+                                        playingVerse.verseNo == target.verseNo
+                                if (isPlayingTarget) {
+                                    playerState.controller.pause()
+                                } else {
+                                    pendingPlayVerse = target
+                                    onVersePlay?.invoke()
+                                    playerState.controller.start(target)
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+
+            if (viewType != null && loadedItems.isNotEmpty()) {
+                item(key = "guided_reader_nav_footer") {
+                    ReaderFooterNavigator(
+                        readerVm = readerVm,
+                        viewType = viewType,
+                        listState = listState,
+                    )
+                }
+            }
+        }
+
+        // Floating zoom percentage indicator while pinching
+        AnimatedVisibility(
+            visible = pinchZoomMult != null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 18.dp),
+        ) {
+            val pct = ((pinchZoomMult ?: arabicSizeMult) * 100f).roundToInt()
+            Surface(
+                shape = CircleShape,
+                color = colorScheme.inverseSurface.alpha(0.88f),
+                shadowElevation = 4.dp,
+            ) {
+                Text(
+                    text = "$pct%",
+                    style = typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = colorScheme.inverseOnSurface,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+            }
+        }
+
+        // Floating 1-line Tajweed Hint Banner on Press-and-Hold
+        AnimatedVisibility(
+            visible = activeHint != null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 14.dp)
+                .padding(bottom = 64.dp),
+        ) {
+            activeHint?.let { hint ->
+                Surface(
+                    shape = shapes.large,
+                    color = colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, colorScheme.primary.alpha(0.35f)),
+                    shadowElevation = 6.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onGloballyPositioned { coords ->
+                            hintBannerRootTop = coords.boundsInRoot().top
+                        },
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = hint.chunkArabic,
+                                style = TextStyle(
+                                    fontFamily = lpmqFontFamily,
+                                    fontSize = 18.sp,
+                                    lineHeight = 28.sp,
+                                ),
+                                color = colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            val hintTranslit = hint.transliterationRaw?.takeIf { it.isNotBlank() }
+                            if (hintTranslit != null) {
+                                val colors = colorScheme
+                                val formattedHintTranslit = remember(hintTranslit, colors) {
+                                    buildTranslationAnnotatedString(
+                                        text = hintTranslit,
+                                        slug = TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION,
+                                        colorScheme = colors,
+                                        actions = null,
+                                    )
+                                }
+                                Text(
+                                    text = formattedHintTranslit,
+                                    style = typography.bodyMedium,
+                                    color = colorScheme.onSurface,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            val hintTransl = hint.translationText?.takeIf { it.isNotBlank() }
+                            if (hintTransl != null) {
+                                Text(
+                                    text = "\"$hintTransl\"",
+                                    style = typography.bodySmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = colorScheme.secondary,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text(
+                                text = hint.hintText,
+                                style = typography.bodySmall,
+                                color = colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            val lessonId = hint.relatedLessonId
+                            val lessonTitle = hint.relatedLessonTitle
+                            if (lessonId != null && lessonTitle != null) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = colorScheme.primaryContainer.alpha(0.65f),
+                                    modifier = Modifier
+                                        .padding(top = 4.dp)
+                                        .clip(CircleShape)
+                                        .clickable {
+                                            Platform.navigator.navigate(
+                                                AppRoute.Screen(
+                                                    AppRoutes.TAJWEED,
+                                                    mapOf(TajweedRouteExtras.LESSON_ID to lessonId),
+                                                )
+                                            )
+                                        },
+                                ) {
+                                    Text(
+                                        text = "Pelajari: $lessonTitle →",
+                                        style = typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                    )
+                                }
+                            }
+                        }
+
+                        val isPlayingThisHintVerse = isAnyPlaying &&
+                                playingVerse.chapterNo == hint.verse.chapterNo &&
+                                playingVerse.verseNo == hint.verse.verseNo
+                        IconButton(
+                            onClick = {
+                                if (isPlayingThisHintVerse) {
+                                    playerState.controller.pause()
+                                } else {
+                                    pendingPlayVerse = hint.verse
+                                    onVersePlay?.invoke()
+                                    playerState.controller.start(hint.verse)
+                                }
+                            },
+                            modifier = Modifier.size(34.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(
+                                    if (isPlayingThisHintVerse) Res.drawable.ic_pause else Res.drawable.ic_play
+                                ),
+                                contentDescription = if (isPlayingThisHintVerse) "Pause verse" else "Play verse",
+                                tint = colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+
+                        IconButton(
+                            onClick = {
+                                activeHint = null
+                                activeChunkId = null
+                                hintBannerRootTop = null
+                            },
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(Res.drawable.dr_icon_close),
+                                contentDescription = "Dismiss hint",
+                                tint = colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PointerModeHelperStrip(
+    hasFocusedChunk: Boolean,
+    onClearFocus: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(shapes.medium)
+            .background(colorScheme.primaryContainer.alpha(0.45f))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = "Tunjuk Ngaji aktif — geser mendatar / ketuk untuk sorot, gulir vertikal seperti biasa",
+            style = typography.labelSmall,
+            color = colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        if (hasFocusedChunk) {
+            Text(
+                text = "Reset",
+                style = typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.primary,
+                modifier = Modifier
+                    .clickable(onClick = onClearFocus)
+                    .padding(start = 8.dp),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GuidedAyahView(
+    ayah: GuidedAyah,
+    transliterationRaw: String?,
+    chunkTransliterations: List<String>,
+    translationAyahText: String?,
+    chunkTranslations: List<String>,
+    config: GuidedReadingConfig,
+    arabicTextStyle: TextStyle,
+    isDark: Boolean,
+    activeChunkId: String?,
+    isPlayingAyah: Boolean,
+    transientHighlightAlpha: Float,
+    onChunkBoundsChanged: (String, Rect) -> Unit,
+    onChunkTap: (GuidedChunk, String?, String?) -> Unit,
+    onChunkLongPress: (GuidedChunk, String?, String?) -> Unit,
+    onAyahBadgeClick: () -> Unit,
+) {
+    val ayahBgColor = when {
+        isPlayingAyah -> colorScheme.primary.alpha(0.08f)
+        transientHighlightAlpha > 0.01f -> colorScheme.primary.alpha(0.14f * transientHighlightAlpha)
+        else -> Color.Transparent
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(ayahBgColor)
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+    ) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(config.chunkGapDp.dp, Alignment.Start),
+                // Vertical spacing includes anti-occlusion pointer lane beneath every line
+                verticalArrangement = Arrangement.spacedBy(if (config.pointerFocusEnabled) 18.dp else 10.dp),
+            ) {
+                ayah.chunks.forEachIndexed { chunkIdx, chunk ->
+                    val isThisActive = activeChunkId == chunk.id
+                    val isDimmedByPointer = activeChunkId != null && !isThisActive
+                    val chunkTranslit = chunkTransliterations.getOrNull(chunkIdx)
+                        ?.takeIf { it.isNotBlank() }
+                    val inlineChunkTranslit = if (config.transliterationMode == GuidedTransliterationMode.PER_CHUNK) {
+                        chunkTranslit
+                    } else null
+                    val chunkTransl = chunkTranslations.getOrNull(chunkIdx)
+                        ?.takeIf { it.isNotBlank() }
+                    val inlineChunkTransl = if (config.translationMode == GuidedTranslationMode.PER_CHUNK) {
+                        chunkTransl
+                    } else null
+
+                    GuidedChunkCell(
+                        chunk = chunk,
+                        chunkTransliteration = inlineChunkTranslit,
+                        chunkTranslation = inlineChunkTransl,
+                        config = config,
+                        arabicTextStyle = arabicTextStyle,
+                        isDark = isDark,
+                        isActive = isThisActive,
+                        isDimmed = isDimmedByPointer,
+                        onBoundsChanged = { rect -> onChunkBoundsChanged(chunk.id, rect) },
+                        onTap = { onChunkTap(chunk, chunkTranslit, chunkTransl) },
+                        onLongPress = { onChunkLongPress(chunk, chunkTranslit, chunkTransl) },
+                        onAyahBadgeClick = onAyahBadgeClick,
+                    )
+                }
+            }
+        }
+
+        if (!transliterationRaw.isNullOrBlank()) {
+            val colors = colorScheme
+            val formattedTranslit = remember(transliterationRaw, colors) {
+                buildTranslationAnnotatedString(
+                    text = transliterationRaw,
+                    slug = TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION,
+                    colorScheme = colors,
+                    actions = null,
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = formattedTranslit,
+                style = typography.bodyMedium,
+                color = colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+            )
+        }
+
+        if (!translationAyahText.isNullOrBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = translationAyahText,
+                style = typography.bodyMedium,
+                color = colorScheme.onSurface.alpha(0.8f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+            )
+        }
+
+        Spacer(Modifier.height(6.dp))
+        HorizontalDivider(
+            color = colorScheme.outlineVariant.alpha(0.28f),
+            thickness = 0.5.dp,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GuidedFlowGroupView(
+    ayahBlocks: List<GuidedListItem.AyahBlock>,
+    config: GuidedReadingConfig,
+    arabicTextStyle: TextStyle,
+    isDark: Boolean,
+    activeChunkId: String?,
+    playingVerse: ChapterVersePair?,
+    transientHighlightVerse: ChapterVersePair?,
+    transientHighlightAlpha: Float,
+    onChunkBoundsChanged: (String, Rect) -> Unit,
+    onChunkTap: (GuidedChunk, String?, String?) -> Unit,
+    onChunkLongPress: (GuidedChunk, String?, String?) -> Unit,
+    onAyahBadgeClick: (surahNo: Int, ayahNo: Int) -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 5.dp),
+    ) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(config.chunkGapDp.dp, Alignment.Start),
+                verticalArrangement = Arrangement.spacedBy(if (config.pointerFocusEnabled) 18.dp else 10.dp),
+            ) {
+                ayahBlocks.forEach { block ->
+                    val isPlayingThisAyah = playingVerse != null &&
+                            playingVerse.chapterNo == block.ayah.surahNo &&
+                            playingVerse.verseNo == block.ayah.ayahNo
+                    val isTransient = transientHighlightVerse != null &&
+                            transientHighlightVerse.chapterNo == block.ayah.surahNo &&
+                            transientHighlightVerse.verseNo == block.ayah.ayahNo &&
+                            transientHighlightAlpha > 0.01f
+                    val ayahHighlight = isPlayingThisAyah || isTransient
+
+                    block.ayah.chunks.forEachIndexed { chunkIdx, chunk ->
+                        val isThisActive = activeChunkId == chunk.id
+                        val isDimmedByPointer = activeChunkId != null && !isThisActive
+                        val chunkTranslit = block.chunkTransliterations.getOrNull(chunkIdx)
+                            ?.takeIf { it.isNotBlank() }
+                        val inlineChunkTranslit = if (config.transliterationMode == GuidedTransliterationMode.PER_CHUNK) {
+                            chunkTranslit
+                        } else null
+                        val chunkTransl = block.chunkTranslations.getOrNull(chunkIdx)
+                            ?.takeIf { it.isNotBlank() }
+                        val inlineChunkTransl = if (config.translationMode == GuidedTranslationMode.PER_CHUNK) {
+                            chunkTransl
+                        } else null
+
+                        GuidedChunkCell(
+                            chunk = chunk,
+                            chunkTransliteration = inlineChunkTranslit,
+                            chunkTranslation = inlineChunkTransl,
+                            config = config,
+                            arabicTextStyle = arabicTextStyle,
+                            isDark = isDark,
+                            isActive = isThisActive,
+                            isDimmed = isDimmedByPointer,
+                            isVerseHighlighted = ayahHighlight,
+                            onBoundsChanged = { rect -> onChunkBoundsChanged(chunk.id, rect) },
+                            onTap = { onChunkTap(chunk, chunkTranslit, chunkTransl) },
+                            onLongPress = { onChunkLongPress(chunk, chunkTranslit, chunkTransl) },
+                            onAyahBadgeClick = {
+                                onAyahBadgeClick(block.ayah.surahNo, block.ayah.ayahNo)
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@Composable
+private fun GuidedChunkCell(
+    chunk: GuidedChunk,
+    chunkTransliteration: String?,
+    chunkTranslation: String?,
+    config: GuidedReadingConfig,
+    arabicTextStyle: TextStyle,
+    isDark: Boolean,
+    isActive: Boolean,
+    isDimmed: Boolean,
+    isVerseHighlighted: Boolean = false,
+    onBoundsChanged: (Rect) -> Unit,
+    onTap: () -> Unit,
+    onLongPress: () -> Unit,
+    onAyahBadgeClick: () -> Unit,
+) {
+    val showBox = config.chunkBoxesEnabled
+    val chunkAlpha = if (isDimmed) 0.58f else 1f
+    // Borderless white pills on warm paper in light theme; neutral warm highlight on focus so teal Qalqalah & blue Ghunnah stay crisp!
+    val pillBg = when {
+        isActive -> if (isDark) colorScheme.surfaceContainerHighest else Color(0xFFFFF7E2)
+        isVerseHighlighted -> if (isDark) colorScheme.surfaceContainerHigh.alpha(0.72f) else Color(0xFFEDF6F2)
+        showBox -> if (isDark) colorScheme.surfaceContainerHigh.alpha(0.28f) else Color.White
+        else -> Color.Transparent
+    }
+    val pillBorder = when {
+        isActive -> BorderStroke(1.2.dp, colorScheme.primary.alpha(0.6f))
+        else -> null
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.alpha(chunkAlpha),
+    ) {
+        // Atomic Phonetic Chunk container — wraps cleanly inside the same pill if wider than phone screen!
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .onGloballyPositioned { coords ->
+                    onBoundsChanged(coords.boundsInRoot())
+                }
+                .clip(RoundedCornerShape(12.dp))
+                .background(pillBg)
+                .then(
+                    if (pillBorder != null) Modifier.border(pillBorder, RoundedCornerShape(12.dp))
+                    else Modifier
+                )
+                .combinedClickable(
+                    onClick = onTap,
+                    onLongClick = onLongPress,
+                )
+                .padding(
+                    start = if (showBox || isActive) 14.dp else 6.dp,
+                    end = if (showBox || isActive) 14.dp else 6.dp,
+                    top = 4.dp,
+                    bottom = 6.dp,
+                ),
+        ) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.Start),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                chunk.words.forEach { word ->
+                    GuidedWordCell(
+                        word = word,
+                        config = config,
+                        arabicTextStyle = arabicTextStyle,
+                        isDark = isDark,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                }
+            }
+
+            if (config.transliterationMode == GuidedTransliterationMode.PER_CHUNK) {
+                Box(
+                    modifier = Modifier.height(18.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (chunkTransliteration != null) {
+                        val colors = colorScheme
+                        val formattedChunkTranslit = remember(chunkTransliteration, colors) {
+                            buildTranslationAnnotatedString(
+                                text = chunkTransliteration,
+                                slug = TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION,
+                                colorScheme = colors,
+                                actions = null,
+                            )
+                        }
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Text(
+                                text = formattedChunkTranslit,
+                                style = typography.labelSmall,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
+                                color = if (isActive) colorScheme.primary else colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (config.translationMode == GuidedTranslationMode.PER_CHUNK) {
+                Box(
+                    modifier = Modifier.height(17.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (chunkTranslation != null) {
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Text(
+                                text = chunkTranslation,
+                                style = typography.labelSmall,
+                                fontSize = 11.sp,
+                                lineHeight = 15.sp,
+                                color = colorScheme.onSurface.alpha(0.72f),
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.widthIn(max = 220.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Waqaf divider / badge after chunk
+        if (chunk.trailingWaqafDisplay != WaqafDisplayStyle.NONE) {
+            WaqafDividerCue(
+                displayStyle = chunk.trailingWaqafDisplay,
+                nativeWaqaf = chunk.trailingWaqafNative,
+                muanaqahIndex = chunk.trailingMuanaqahIndex,
+                arabicTextStyle = arabicTextStyle,
+                isDark = isDark,
+                onClick = onTap,
+            )
+        }
+
+        // Verse end rosette badge (Arabic-Indic or regular Latin numerals)
+        if (chunk.endsVerse) {
+            AyahEndBadge(
+                ayahNo = chunk.ayahNo,
+                useLatinDigits = config.useLatinVerseNumbers,
+                onClick = onAyahBadgeClick,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun GuidedWordCell(
+    word: GuidedWord,
+    config: GuidedReadingConfig,
+    arabicTextStyle: TextStyle,
+    isDark: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val baseColor = colorScheme.onBackground
+    val ghunnahBlue = if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)
+    val qalqalahColor = if (isDark) Color(0xFF34D399) else Color(0xFF0D9488)
+    val madd6WaveColor = if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
+
+    val visibleMaddBadges = remember(
+        word.maddBadges,
+        config.showMadd456,
+        config.showMadd4OnlyWhenNoWave,
+        config.showMadd2,
+    ) {
+        word.maddBadges.filter { badge ->
+            when {
+                badge.isOptionalTwoBeat || badge.label == "2" -> config.showMadd2
+                badge.label == "4" && badge.hasWavyMaddSign && config.showMadd4OnlyWhenNoWave -> false
+                else -> config.showMadd456
+            }
+        }.distinctBy { it.label }
+    }
+
+    val showTaMarbutahCue = config.stopHarakahDimEnabled && word.stopEnding == StopEndingTreatment.TA_MARBUTAH_TO_HA
+
+    val renderLayers = remember(
+        word.displayText,
+        word.spans,
+        word.partialTanwinDim,
+        word.ghostStartVowel,
+        baseColor,
+        ghunnahBlue,
+        qalqalahColor,
+        madd6WaveColor,
+        config.silentDimAlpha,
+        config.stopHarakahDimEnabled,
+        config.dimTanwinIdgham,
+        config.dimTanwinMadIwad,
+        config.dimTanwinNunWiqayah,
+        config.boldMadd6WaveEnabled,
+        config.ghostVowelsEnabled,
+        config.ghunnahAccentEnabled,
+        config.qalqalahDotEnabled,
+    ) {
+        buildGuidedWordRenderLayers(
+            word = word,
+            baseColor = baseColor,
+            ghunnahColor = ghunnahBlue,
+            qalqalahColor = qalqalahColor,
+            madd6WaveColor = madd6WaveColor,
+            config = config,
+        )
+    }
+
+    val arabicFontSp = arabicTextStyle.fontSize.value
+    val taMarbutahFontSp = (arabicFontSp * 0.52f).coerceIn(12f, 30f)
+    val maddBadgeFontSp = (arabicFontSp * 0.38f).coerceIn(10f, 20f)
+
+    // Authentic MSI Arabic Word — extra 2dp horizontal breathing room prevents leftward Arabic tail
+    // overhang (final ن, ي, س, ق, ل) from crowding or clipping at chunk edges.
+    // Rare top cues (هْ / optional Madd badges) sit inside LPMQ's natural top headroom so every
+    // chunk pill keeps tight, balanced top padding and uniform height across the page.
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = modifier.padding(horizontal = 2.dp),
+    ) {
+        val hasMadd6Overlay = renderLayers.madd6WaveFull != null &&
+                renderLayers.madd6WaveMask != null &&
+                renderLayers.baseWithoutMadd6Wave != null
+
+        if (hasMadd6Overlay) {
+            GuidedWordOverlayCanvas(
+                baseText = renderLayers.baseWithoutMadd6Wave!!,
+                crispOverlay = renderLayers.crispOverlay,
+                waveFullText = renderLayers.madd6WaveFull!!,
+                waveMaskText = renderLayers.madd6WaveMask!!,
+                arabicTextStyle = LocalTextStyle.current.merge(arabicTextStyle),
+            )
+        } else {
+            Text(
+                text = renderLayers.base,
+                style = arabicTextStyle,
+                softWrap = false,
+                maxLines = 1,
+            )
+            if (renderLayers.crispOverlay != null) {
+                Text(
+                    text = renderLayers.crispOverlay,
+                    style = arabicTextStyle,
+                    softWrap = false,
+                    maxLines = 1,
+                )
+            }
+        }
+
+        if (visibleMaddBadges.isNotEmpty() || showTaMarbutahCue) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (showTaMarbutahCue) {
+                        Text(
+                            text = "هْ",
+                            fontFamily = arabicTextStyle.fontFamily,
+                            fontSize = taMarbutahFontSp.sp,
+                            lineHeight = (taMarbutahFontSp * 1.25f).sp,
+                            color = baseColor.alpha(0.62f),
+                        )
+                    }
+                    visibleMaddBadges.forEach { badge ->
+                        Text(
+                            text = badge.label,
+                            fontSize = maddBadgeFontSp.sp,
+                            lineHeight = (maddBadgeFontSp * 1.15f).sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = baseColor.alpha(0.58f),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Unified HarfBuzz-aligned word renderer for words carrying a Mad Lazim (6-beat `ۤ`) violet wave:
+ * base word omits `ۤ`, offscreen layer draws intact `ۤ` cluster and masks base letters out.
+ * Measuring all layers with ONE [TextMeasurer], ONE [TextStyle], and identical run boundaries
+ * guarantees 0px shift and 0% fringe.
+ */
+@Composable
+private fun GuidedWordOverlayCanvas(
+    baseText: AnnotatedString,
+    crispOverlay: AnnotatedString?,
+    waveFullText: AnnotatedString,
+    waveMaskText: AnnotatedString,
+    arabicTextStyle: TextStyle,
+) {
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val maskFringePx = with(density) { 1.0.dp.toPx() }
+
+    val baseLayout = remember(baseText, arabicTextStyle, layoutDirection) {
+        textMeasurer.measure(
+            text = baseText,
+            style = arabicTextStyle,
+            softWrap = false,
+            maxLines = 1,
+            layoutDirection = layoutDirection,
+        )
+    }
+    val crispLayout = remember(crispOverlay, arabicTextStyle, layoutDirection) {
+        crispOverlay?.let {
+            textMeasurer.measure(
+                text = it,
+                style = arabicTextStyle,
+                softWrap = false,
+                maxLines = 1,
+                layoutDirection = layoutDirection,
+            )
+        }
+    }
+    val waveFullLayout = remember(waveFullText, arabicTextStyle, layoutDirection) {
+        textMeasurer.measure(
+            text = waveFullText,
+            style = arabicTextStyle,
+            softWrap = false,
+            maxLines = 1,
+            layoutDirection = layoutDirection,
+        )
+    }
+    val waveMaskLayout = remember(waveMaskText, arabicTextStyle, layoutDirection) {
+        textMeasurer.measure(
+            text = waveMaskText,
+            style = arabicTextStyle,
+            softWrap = false,
+            maxLines = 1,
+            layoutDirection = layoutDirection,
+        )
+    }
+
+    val widthPx = maxOf(baseLayout.size.width, waveFullLayout.size.width)
+    val targetBaseline = maxOf(
+        baseLayout.firstBaseline,
+        waveFullLayout.firstBaseline,
+        crispLayout?.firstBaseline ?: 0f,
+    )
+    val maxBelowBaseline = maxOf(
+        baseLayout.size.height - baseLayout.firstBaseline,
+        waveFullLayout.size.height - waveFullLayout.firstBaseline,
+        crispLayout?.let { it.size.height - it.firstBaseline } ?: 0f,
+    )
+    val heightPx = ceil(targetBaseline + maxBelowBaseline).toInt()
+    val canvasWidthDp = with(density) { widthPx.toDp() }
+    val canvasHeightDp = with(density) { heightPx.toDp() }
+    val baselinePx = targetBaseline.roundToInt()
+
+    fun offsetFor(layout: androidx.compose.ui.text.TextLayoutResult): Offset {
+        val x = if (layoutDirection == LayoutDirection.Rtl) {
+            (widthPx - layout.size.width).toFloat()
+        } else {
+            0f
+        }
+        return Offset(x, targetBaseline - layout.firstBaseline)
+    }
+
+    Box(
+        modifier = Modifier
+            .size(width = canvasWidthDp, height = canvasHeightDp)
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                layout(
+                    placeable.width,
+                    placeable.height,
+                    alignmentLines = mapOf(FirstBaseline to baselinePx),
+                ) {
+                    placeable.place(0, 0)
+                }
+            },
+    ) {
+        Canvas(modifier = Modifier.matchParentSize()) {
+            drawText(textLayoutResult = baseLayout, topLeft = offsetFor(baseLayout))
+            if (crispLayout != null) {
+                drawText(textLayoutResult = crispLayout, topLeft = offsetFor(crispLayout))
+            }
+        }
+        Canvas(
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen),
+        ) {
+            val waveMaskOffset = offsetFor(waveMaskLayout)
+            drawText(textLayoutResult = waveFullLayout, topLeft = offsetFor(waveFullLayout))
+            drawText(
+                textLayoutResult = waveMaskLayout,
+                topLeft = waveMaskOffset,
+                blendMode = BlendMode.DstOut,
+            )
+            drawText(
+                textLayoutResult = waveMaskLayout,
+                topLeft = waveMaskOffset,
+                drawStyle = Stroke(
+                    width = maskFringePx,
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round,
+                ),
+                blendMode = BlendMode.DstOut,
+            )
+        }
+    }
+}
+
+private data class GuidedWordRenderLayers(
+    val base: AnnotatedString,
+    val crispOverlay: AnnotatedString?,
+    val baseWithoutMadd6Wave: AnnotatedString? = null,
+    val madd6WaveFull: AnnotatedString? = null,
+    val madd6WaveMask: AnnotatedString? = null,
+)
+
+private const val SMALL_HIGH_MADDA_CHAR = '\u06E4'
+
+private fun isArabicCombiningMark(ch: Char): Boolean {
+    val cp = ch.code
+    return (cp in 0x064B..0x065F) ||
+            cp == 0x0670 ||
+            (cp in 0x06D6..0x06ED && cp != 0x06DE && cp != 0x06E9) ||
+            (cp in 0x08D4..0x08FF)
+}
+
+private fun isTanwinDimEnabled(
+    dim: PartialTanwinDim,
+    config: GuidedReadingConfig,
+): Boolean = when (dim.reason) {
+    TanwinDimReason.IDGHAM -> config.dimTanwinIdgham
+    TanwinDimReason.MAD_IWAD -> config.dimTanwinMadIwad
+    TanwinDimReason.NUN_WIQAYAH -> config.dimTanwinNunWiqayah
+}
+
+private fun buildGuidedWordRenderLayers(
+    word: GuidedWord,
+    baseColor: Color,
+    ghunnahColor: Color,
+    qalqalahColor: Color,
+    madd6WaveColor: Color,
+    config: GuidedReadingConfig,
+): GuidedWordRenderLayers {
+    val rawText = word.displayText
+    val ghostVowelChar = if (config.ghostVowelsEnabled) {
+        when (word.ghostStartVowel) {
+            "a" -> '\u064E' // Fathah
+            "i" -> '\u0650' // Kasrah
+            "u" -> '\u064F' // Dammah
+            else -> null
+        }
+    } else null
+
+    // Insert the opening harakah natively on bare Hamzatul Wasl (no extra offscreen layer needed;
+    // keeps HarfBuzz shaping & silent-letter dimming 100% consistent across all Android versions/DPIs).
+    val ghostInsertPos = if (ghostVowelChar != null) {
+        val alifIdx = rawText.indexOfFirst { it == '\u0627' || it == '\u0671' }
+        if (alifIdx in rawText.indices) alifIdx + 1 else -1
+    } else -1
+
+    val text = if (ghostInsertPos >= 0 && ghostVowelChar != null) {
+        buildString(rawText.length + 1) {
+            append(rawText, 0, ghostInsertPos)
+            append(ghostVowelChar)
+            append(rawText, ghostInsertPos, rawText.length)
+        }
+    } else {
+        rawText
+    }
+    fun mapIdx(origIdx: Int): Int =
+        if (ghostInsertPos >= 0 && origIdx >= ghostInsertPos) origIdx + 1 else origIdx
+
+    val mappedSpans = if (ghostInsertPos >= 0) {
+        word.spans.map { span ->
+            span.copy(
+                startIndex = mapIdx(span.startIndex),
+                endIndexExclusive = mapIdx(span.endIndexExclusive),
+            )
+        }
+    } else {
+        word.spans
+    }
+
+    val mappedTanwinDim = word.partialTanwinDim?.let { dim ->
+        if (ghostInsertPos >= 0) {
+            dim.copy(
+                clusterBaseIndex = mapIdx(dim.clusterBaseIndex),
+                clusterEndExclusive = mapIdx(dim.clusterEndExclusive),
+                tanwinCharIndex = mapIdx(dim.tanwinCharIndex),
+            )
+        } else {
+            dim
+        }
+    }
+
+    if (mappedSpans.isEmpty() && mappedTanwinDim == null) {
+        return GuidedWordRenderLayers(AnnotatedString(text), null)
+    }
+
+    val dimColor = baseColor.copy(alpha = config.silentDimAlpha)
+    val stopSpans = if (config.stopHarakahDimEnabled && config.silentDimAlpha < 0.99f) {
+        mappedSpans.filter { it.role == CharVisualRole.STOP_HARAKAH }
+    } else {
+        emptyList()
+    }
+
+    // Find intact grapheme cluster that owns STOP_HARAKAH marks (never split a mark from its base letter!)
+    var stopClusterBaseStart = -1
+    if (stopSpans.isNotEmpty()) {
+        val firstStop = stopSpans.minOf { it.startIndex }.coerceIn(0, text.length)
+        if (firstStop > 0) {
+            var baseIdx = firstStop - 1
+            while (baseIdx > 0 && isArabicCombiningMark(text[baseIdx])) {
+                baseIdx--
+            }
+            if (!isArabicCombiningMark(text[baseIdx])) {
+                stopClusterBaseStart = baseIdx
+            }
+        }
+    }
+
+    val activeTanwinDim = mappedTanwinDim?.takeIf {
+        config.silentDimAlpha < 0.99f && isTanwinDimEnabled(it, config)
+    }
+
+    val baseAnnotated = buildAnnotatedString {
+        append(text)
+        // Apply Ghunnah soft-blue accents (whole grapheme clusters)
+        if (config.ghunnahAccentEnabled) {
+            for (span in mappedSpans) {
+                if (span.role == CharVisualRole.GHUNNAH_ACCENT) {
+                    val s = span.startIndex.coerceIn(0, text.length)
+                    val e = span.endIndexExclusive.coerceIn(s, text.length)
+                    if (e > s) {
+                        addStyle(SpanStyle(color = ghunnahColor), s, e)
+                    }
+                }
+            }
+        }
+        // Apply Qalqalah soft-teal tint directly on the bouncing letter (whole grapheme clusters)
+        if (config.qalqalahDotEnabled) {
+            for (span in mappedSpans) {
+                if (span.role == CharVisualRole.QALQALAH) {
+                    val s = span.startIndex.coerceIn(0, text.length)
+                    val e = span.endIndexExclusive.coerceIn(s, text.length)
+                    if (e > s) {
+                        addStyle(SpanStyle(color = qalqalahColor), s, e)
+                    }
+                }
+            }
+        }
+        // Apply ultra-ghost dimming for silent letters (whole grapheme clusters)
+        if (config.silentDimAlpha < 0.99f) {
+            for (span in mappedSpans) {
+                if (span.role == CharVisualRole.SILENT_LETTER) {
+                    val s = span.startIndex.coerceIn(0, text.length)
+                    val e = span.endIndexExclusive.coerceIn(s, text.length)
+                    if (e > s) {
+                        addStyle(SpanStyle(color = dimColor), s, e)
+                    }
+                }
+            }
+        }
+        // Dim ENTIRE stop-harakah cluster (base + harakah together) so HarfBuzz keeps exact GPOS anchoring!
+        if (stopClusterBaseStart in 0 until text.length) {
+            addStyle(SpanStyle(color = dimColor), stopClusterBaseStart, text.length)
+        }
+        // Dim ENTIRE silent-tanwin cluster (base + double tanwin together) so Layer 2 can overlay single vowel!
+        if (activeTanwinDim != null) {
+            val s = activeTanwinDim.clusterBaseIndex.coerceIn(0, text.length)
+            val e = activeTanwinDim.clusterEndExclusive.coerceIn(s, text.length)
+            if (e > s) {
+                addStyle(SpanStyle(color = dimColor), s, e)
+            }
+        }
+    }
+
+    // Distinct zero-alpha colors so Skia/HarfBuzz keeps IDENTICAL run boundaries across all layers
+    val transparentNormal = Color(0x00000000)
+    val transparentGhunnah = Color(0x00000001)
+    val transparentQalqalah = Color(0x00000002)
+    val transparentSilent = Color(0x00000003)
+
+    fun crispColorForCluster(baseStart: Int): Color {
+        val hasQalqalah = config.qalqalahDotEnabled && mappedSpans.any {
+            it.role == CharVisualRole.QALQALAH && it.startIndex == baseStart
+        }
+        val hasGhunnah = config.ghunnahAccentEnabled && mappedSpans.any {
+            it.role == CharVisualRole.GHUNNAH_ACCENT && it.startIndex == baseStart
+        }
+        return when {
+            hasQalqalah -> qalqalahColor
+            hasGhunnah -> ghunnahColor
+            else -> baseColor
+        }
+    }
+
+    // --- Layer 2: Crisp Overlay for Stop-Harakah and/or Silent-Tanwin (single vowel over faded tanwin) ---
+    val crispOverlay: AnnotatedString? = if (stopClusterBaseStart in 0 until text.length || activeTanwinDim != null) {
+        val stopCharIndices = HashSet<Int>()
+        for (span in stopSpans) {
+            val s = span.startIndex.coerceIn(0, text.length)
+            val e = span.endIndexExclusive.coerceIn(s, text.length)
+            for (i in s until e) stopCharIndices.add(i)
+        }
+
+        // Map original index -> overlay index while stripping STOP_HARAKAH and replacing silent tanwin with single vowel
+        val indexMap = IntArray(text.length + 1)
+        val overlayText = buildString(text.length) {
+            for (i in text.indices) {
+                indexMap[i] = length
+                if (i in stopCharIndices) continue
+                if (activeTanwinDim != null && i == activeTanwinDim.tanwinCharIndex) {
+                    append(activeTanwinDim.replacementSingleVowel)
+                } else {
+                    append(text[i])
+                }
+            }
+            indexMap[text.length] = length
+        }
+
+        buildAnnotatedString {
+            append(overlayText)
+            // Mirror all original run boundaries invisibly so shaping & advance widths match Layer 1 identically!
+            addStyle(SpanStyle(color = transparentNormal), 0, overlayText.length)
+            if (config.ghunnahAccentEnabled) {
+                for (span in mappedSpans) {
+                    if (span.role == CharVisualRole.GHUNNAH_ACCENT) {
+                        val s = indexMap[span.startIndex.coerceIn(0, text.length)]
+                        val e = indexMap[span.endIndexExclusive.coerceIn(0, text.length)]
+                        if (e > s) addStyle(SpanStyle(color = transparentGhunnah), s, e)
+                    }
+                }
+            }
+            if (config.qalqalahDotEnabled) {
+                for (span in mappedSpans) {
+                    if (span.role == CharVisualRole.QALQALAH) {
+                        val s = indexMap[span.startIndex.coerceIn(0, text.length)]
+                        val e = indexMap[span.endIndexExclusive.coerceIn(0, text.length)]
+                        if (e > s) addStyle(SpanStyle(color = transparentQalqalah), s, e)
+                    }
+                }
+            }
+            if (config.silentDimAlpha < 0.99f) {
+                for (span in mappedSpans) {
+                    if (span.role == CharVisualRole.SILENT_LETTER) {
+                        val s = indexMap[span.startIndex.coerceIn(0, text.length)]
+                        val e = indexMap[span.endIndexExclusive.coerceIn(0, text.length)]
+                        if (e > s) addStyle(SpanStyle(color = transparentSilent), s, e)
+                    }
+                }
+            }
+            // Crisp final base letter on STOP_HARAKAH
+            if (stopClusterBaseStart in 0 until text.length) {
+                val s = indexMap[stopClusterBaseStart]
+                val e = overlayText.length
+                if (e > s) {
+                    addStyle(SpanStyle(color = crispColorForCluster(stopClusterBaseStart)), s, e)
+                }
+            }
+            // Crisp single-vowel cluster on silent tanwin (e.g. `ـَ` crisp over faded `ـً`)
+            if (activeTanwinDim != null) {
+                val s = indexMap[activeTanwinDim.clusterBaseIndex.coerceIn(0, text.length)]
+                val e = indexMap[activeTanwinDim.clusterEndExclusive.coerceIn(0, text.length)]
+                if (e > s) {
+                    addStyle(SpanStyle(color = crispColorForCluster(activeTanwinDim.clusterBaseIndex)), s, e)
+                }
+            }
+        }
+    } else null
+
+    // --- Layer 3: Tinted `ۤ` Wavy Line Overlay for Mad Lazim (6 beats) ---
+    val madd6Spans = if (config.boldMadd6WaveEnabled) {
+        mappedSpans.filter { it.role == CharVisualRole.MADD6_WAVE }
+    } else {
+        emptyList()
+    }
+
+    var baseWithoutMadd6Wave: AnnotatedString? = null
+    var madd6WaveFull: AnnotatedString? = null
+    var madd6WaveMask: AnnotatedString? = null
+
+    if (madd6Spans.isNotEmpty()) {
+        val waveIndicesToStrip = HashSet<Int>()
+        for (span in madd6Spans) {
+            val s = span.startIndex.coerceIn(0, text.length)
+            val e = span.endIndexExclusive.coerceIn(s, text.length)
+            for (i in s until e) {
+                if (text[i] == SMALL_HIGH_MADDA_CHAR) {
+                    waveIndicesToStrip.add(i)
+                }
+            }
+        }
+
+        if (waveIndicesToStrip.isNotEmpty()) {
+            // Visually identical 1-LSB color variants per base role so HarfBuzz keeps 100% IDENTICAL
+            // cursive ligature & run boundaries across baseWithoutWave, waveFull, and waveMask!
+            fun nudgeRgb(color: Color, delta: Int): Color {
+                val b = ((color.blue * 255f).roundToInt() xor delta).coerceIn(0, 255)
+                return color.copy(blue = b / 255f)
+            }
+            val waveNormal = madd6WaveColor
+            val waveGhunnah = nudgeRgb(madd6WaveColor, 1)
+            val waveQalqalah = nudgeRgb(madd6WaveColor, 2)
+            val waveSilent = nudgeRgb(madd6WaveColor, 3)
+            val waveStop = nudgeRgb(madd6WaveColor, 4)
+
+            val maskNormal = Color(0xFF000000)
+            val maskGhunnah = Color(0xFF000001)
+            val maskQalqalah = Color(0xFF000002)
+            val maskSilent = Color(0xFF000003)
+            val maskStop = Color(0xFF000004)
+
+            madd6WaveFull = buildAnnotatedString {
+                append(text)
+                addStyle(SpanStyle(color = waveNormal), 0, text.length)
+                if (config.ghunnahAccentEnabled) {
+                    for (span in mappedSpans) {
+                        if (span.role == CharVisualRole.GHUNNAH_ACCENT) {
+                            val s = span.startIndex.coerceIn(0, text.length)
+                            val e = span.endIndexExclusive.coerceIn(s, text.length)
+                            if (e > s) addStyle(SpanStyle(color = waveGhunnah), s, e)
+                        }
+                    }
+                }
+                if (config.qalqalahDotEnabled) {
+                    for (span in mappedSpans) {
+                        if (span.role == CharVisualRole.QALQALAH) {
+                            val s = span.startIndex.coerceIn(0, text.length)
+                            val e = span.endIndexExclusive.coerceIn(s, text.length)
+                            if (e > s) addStyle(SpanStyle(color = waveQalqalah), s, e)
+                        }
+                    }
+                }
+                if (config.silentDimAlpha < 0.99f) {
+                    for (span in mappedSpans) {
+                        if (span.role == CharVisualRole.SILENT_LETTER) {
+                            val s = span.startIndex.coerceIn(0, text.length)
+                            val e = span.endIndexExclusive.coerceIn(s, text.length)
+                            if (e > s) addStyle(SpanStyle(color = waveSilent), s, e)
+                        }
+                    }
+                }
+                if (stopClusterBaseStart in 0 until text.length) {
+                    addStyle(SpanStyle(color = waveStop), stopClusterBaseStart, text.length)
+                }
+                if (activeTanwinDim != null) {
+                    val s = activeTanwinDim.clusterBaseIndex.coerceIn(0, text.length)
+                    val e = activeTanwinDim.clusterEndExclusive.coerceIn(s, text.length)
+                    if (e > s) addStyle(SpanStyle(color = waveStop), s, e)
+                }
+            }
+
+            val maskMap = IntArray(text.length + 1)
+            val maskString = buildString(text.length) {
+                for (i in text.indices) {
+                    maskMap[i] = length
+                    if (i !in waveIndicesToStrip) append(text[i])
+                }
+                maskMap[text.length] = length
+            }
+
+            baseWithoutMadd6Wave = buildAnnotatedString {
+                append(maskString)
+                addStyle(SpanStyle(color = baseColor), 0, maskString.length)
+                if (config.ghunnahAccentEnabled) {
+                    for (span in mappedSpans) {
+                        if (span.role == CharVisualRole.GHUNNAH_ACCENT) {
+                            val s = maskMap[span.startIndex.coerceIn(0, text.length)]
+                            val e = maskMap[span.endIndexExclusive.coerceIn(0, text.length)]
+                            if (e > s) addStyle(SpanStyle(color = ghunnahColor), s, e)
+                        }
+                    }
+                }
+                if (config.qalqalahDotEnabled) {
+                    for (span in mappedSpans) {
+                        if (span.role == CharVisualRole.QALQALAH) {
+                            val s = maskMap[span.startIndex.coerceIn(0, text.length)]
+                            val e = maskMap[span.endIndexExclusive.coerceIn(0, text.length)]
+                            if (e > s) addStyle(SpanStyle(color = qalqalahColor), s, e)
+                        }
+                    }
+                }
+                if (config.silentDimAlpha < 0.99f) {
+                    for (span in mappedSpans) {
+                        if (span.role == CharVisualRole.SILENT_LETTER) {
+                            val s = maskMap[span.startIndex.coerceIn(0, text.length)]
+                            val e = maskMap[span.endIndexExclusive.coerceIn(0, text.length)]
+                            if (e > s) addStyle(SpanStyle(color = dimColor), s, e)
+                        }
+                    }
+                }
+                if (stopClusterBaseStart in 0 until text.length) {
+                    val s = maskMap[stopClusterBaseStart]
+                    if (maskString.length > s) addStyle(SpanStyle(color = dimColor), s, maskString.length)
+                }
+                if (activeTanwinDim != null) {
+                    val s = maskMap[activeTanwinDim.clusterBaseIndex.coerceIn(0, text.length)]
+                    val e = maskMap[activeTanwinDim.clusterEndExclusive.coerceIn(0, text.length)]
+                    if (e > s) addStyle(SpanStyle(color = dimColor), s, e)
+                }
+            }
+
+            madd6WaveMask = buildAnnotatedString {
+                append(maskString)
+                addStyle(SpanStyle(color = maskNormal), 0, maskString.length)
+                if (config.ghunnahAccentEnabled) {
+                    for (span in mappedSpans) {
+                        if (span.role == CharVisualRole.GHUNNAH_ACCENT) {
+                            val s = maskMap[span.startIndex.coerceIn(0, text.length)]
+                            val e = maskMap[span.endIndexExclusive.coerceIn(0, text.length)]
+                            if (e > s) addStyle(SpanStyle(color = maskGhunnah), s, e)
+                        }
+                    }
+                }
+                if (config.qalqalahDotEnabled) {
+                    for (span in mappedSpans) {
+                        if (span.role == CharVisualRole.QALQALAH) {
+                            val s = maskMap[span.startIndex.coerceIn(0, text.length)]
+                            val e = maskMap[span.endIndexExclusive.coerceIn(0, text.length)]
+                            if (e > s) addStyle(SpanStyle(color = maskQalqalah), s, e)
+                        }
+                    }
+                }
+                if (config.silentDimAlpha < 0.99f) {
+                    for (span in mappedSpans) {
+                        if (span.role == CharVisualRole.SILENT_LETTER) {
+                            val s = maskMap[span.startIndex.coerceIn(0, text.length)]
+                            val e = maskMap[span.endIndexExclusive.coerceIn(0, text.length)]
+                            if (e > s) addStyle(SpanStyle(color = maskSilent), s, e)
+                        }
+                    }
+                }
+                if (stopClusterBaseStart in 0 until text.length) {
+                    val s = maskMap[stopClusterBaseStart]
+                    if (maskString.length > s) addStyle(SpanStyle(color = maskStop), s, maskString.length)
+                }
+                if (activeTanwinDim != null) {
+                    val s = maskMap[activeTanwinDim.clusterBaseIndex.coerceIn(0, text.length)]
+                    val e = maskMap[activeTanwinDim.clusterEndExclusive.coerceIn(0, text.length)]
+                    if (e > s) addStyle(SpanStyle(color = maskStop), s, e)
+                }
+            }
+        }
+    }
+
+    return GuidedWordRenderLayers(
+        base = baseAnnotated,
+        crispOverlay = crispOverlay,
+        baseWithoutMadd6Wave = baseWithoutMadd6Wave,
+        madd6WaveFull = madd6WaveFull,
+        madd6WaveMask = madd6WaveMask,
+    )
+}
+
+@Composable
+internal fun WaqafDividerCue(
+    displayStyle: WaqafDisplayStyle,
+    nativeWaqaf: String,
+    muanaqahIndex: Int?,
+    arabicTextStyle: TextStyle,
+    isDark: Boolean = ThemeUtils.observeDarkTheme(),
+    onClick: () -> Unit,
+) {
+    when (displayStyle) {
+        WaqafDisplayStyle.SOLID_STOP -> {
+            // Soft muted red stop square (■)
+            val stopRed = if (isDark) Color(0xFFF87171) else Color(0xFFDC2626)
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 6.dp)
+                    .size(20.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(stopRed.alpha(if (isDark) 0.18f else 0.12f))
+                    .clickable(onClick = onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(stopRed.alpha(0.88f)),
+                )
+            }
+        }
+
+        WaqafDisplayStyle.DASHED_OPTIONAL -> {
+            // Soft muted amber pause icon (⏸) for optional breath
+            val pauseAmber = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 5.dp)
+                    .size(20.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(pauseAmber.alpha(if (isDark) 0.16f else 0.12f))
+                    .clickable(onClick = onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .width(2.5.dp)
+                            .height(9.dp)
+                            .clip(RoundedCornerShape(1.dp))
+                            .background(pauseAmber.alpha(0.9f)),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(2.5.dp)
+                            .height(9.dp)
+                            .clip(RoundedCornerShape(1.dp))
+                            .background(pauseAmber.alpha(0.9f)),
+                    )
+                }
+            }
+        }
+
+        WaqafDisplayStyle.NO_STOP_FLOW -> {
+            // Muted green RTL fast-forward double chevron pointing LEFT (⏪ — keep reading!)
+            val flowGreen = if (isDark) Color(0xFF4ADE80) else Color(0xFF16A34A)
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 4.dp)
+                    .size(20.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(flowGreen.alpha(if (isDark) 0.16f else 0.12f))
+                    .clickable(onClick = onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(modifier = Modifier.size(12.dp)) {
+                    val stroke = Stroke(
+                        width = 1.6.dp.toPx(),
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round,
+                    )
+                    val h = size.height
+                    val w = size.width
+                    // Left-pointing chevron 1 (rightmost)
+                    val p1 = Path().apply {
+                        moveTo(w * 0.85f, h * 0.22f)
+                        lineTo(w * 0.52f, h * 0.50f)
+                        lineTo(w * 0.85f, h * 0.78f)
+                    }
+                    // Left-pointing chevron 2 (leftmost)
+                    val p2 = Path().apply {
+                        moveTo(w * 0.48f, h * 0.22f)
+                        lineTo(w * 0.15f, h * 0.50f)
+                        lineTo(w * 0.48f, h * 0.78f)
+                    }
+                    drawPath(p1, color = flowGreen.alpha(0.9f), style = stroke)
+                    drawPath(p2, color = flowGreen.alpha(0.9f), style = stroke)
+                }
+            }
+        }
+
+        WaqafDisplayStyle.MUANAQAH_PAIR -> {
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 5.dp)
+                    .size(20.dp)
+                    .clip(CircleShape)
+                    .background(colorScheme.tertiaryContainer.alpha(0.75f))
+                    .clickable(onClick = onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = (muanaqahIndex ?: 1).toString(),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colorScheme.onTertiaryContainer,
+                )
+            }
+        }
+
+        WaqafDisplayStyle.SAKTAH_BADGE -> {
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 5.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(colorScheme.secondaryContainer)
+                    .border(0.8.dp, colorScheme.secondary.alpha(0.5f), RoundedCornerShape(6.dp))
+                    .clickable(onClick = onClick)
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "س",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colorScheme.onSecondaryContainer,
+                )
+            }
+        }
+
+        WaqafDisplayStyle.NATIVE_GLYPH -> {
+            if (nativeWaqaf.isNotBlank()) {
+                Text(
+                    text = nativeWaqaf,
+                    style = arabicTextStyle,
+                    color = colorScheme.onBackground,
+                    modifier = Modifier.padding(horizontal = 2.dp),
+                )
+            }
+        }
+
+        WaqafDisplayStyle.NONE -> {}
+    }
+}
+
+@Composable
+private fun AyahEndBadge(
+    ayahNo: Int,
+    useLatinDigits: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val label = remember(ayahNo, useLatinDigits) {
+        if (useLatinDigits) ayahNo.toString() else toArabicIndicDigits(ayahNo)
+    }
+    val borderColor = colorScheme.primary.alpha(0.45f)
+
+    Box(
+        modifier = Modifier
+            .padding(start = 6.dp, end = 2.dp)
+            .size(28.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+            .drawBehind {
+                drawCircle(
+                    color = borderColor,
+                    radius = size.minDimension * 0.45f,
+                    style = Stroke(width = 1.2.dp.toPx()),
+                )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Text(
+                text = label,
+                style = typography.labelSmall,
+                fontSize = if (label.length >= 3) 9.5.sp else 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.primary,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+    }
+}
+
+private fun toArabicIndicDigits(number: Int): String {
+    val digits = charArrayOf('٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩')
+    return number.toString().map { ch ->
+        if (ch in '0'..'9') digits[ch - '0'] else ch
+    }.joinToString("")
+}
+
+private fun findNearestChunk(
+    bounds: Map<String, Rect>,
+    rootX: Float,
+    rootY: Float,
+): String? {
+    if (bounds.isEmpty()) return null
+    var bestId: String? = null
+    var bestScore = Float.MAX_VALUE
+
+    for ((id, rect) in bounds) {
+        if (rect.width <= 0f || rect.height <= 0f) continue
+        // Strongly weight vertical line distance so pointer snaps cleanly along the current line
+        val dy = when {
+            rootY < rect.top -> rect.top - rootY
+            rootY > rect.bottom -> rootY - rect.bottom
+            else -> 0f
+        }
+        val dx = when {
+            rootX < rect.left -> rect.left - rootX
+            rootX > rect.right -> rootX - rect.right
+            else -> 0f
+        }
+        // Only snap within a comfortable band around the line (~110px vertically)
+        if (dy > 110f) continue
+        val score = dy * 4f + dx
+        if (score < bestScore) {
+            bestScore = score
+            bestId = id
+        }
+    }
+    return bestId
+}

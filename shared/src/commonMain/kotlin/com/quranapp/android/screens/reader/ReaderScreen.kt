@@ -76,6 +76,8 @@ import com.quranapp.android.components.player.rememberMiniPlayerVisibilityState
 import com.quranapp.android.components.reader.ReaderLayout
 import com.quranapp.android.components.reader.ReaderProvider
 import com.quranapp.android.components.reader.dialogs.AutoScrollSheet
+import com.quranapp.android.components.reader.guided.GuidedAssistSheet
+import com.quranapp.android.components.reader.guided.presetShortLabel
 import com.quranapp.android.components.reader.navigator.FullscreenReaderHeader
 import com.quranapp.android.components.reader.navigator.ReaderAppBar
 import com.quranapp.android.components.reader.navigator.ReaderNavigator
@@ -102,6 +104,7 @@ import com.quranapp.android.generated.resources.tajweed_tafkhim
 import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.reader.ReaderMode
 import com.quranapp.android.reader.ReadingLayout
+import com.quranapp.android.reader.guided.GuidedReadingPreferences
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.observeDarkTheme
@@ -110,6 +113,7 @@ import com.quranapp.android.utils.reader.LocalVerseActions
 import com.quranapp.android.utils.reader.QuranScriptUtils
 import com.quranapp.android.utils.reader.ReaderLaunchParams
 import com.quranapp.android.viewmodel.ReaderViewModel
+import com.quranapp.android.viewmodel.RecitationPlayerViewModel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -140,14 +144,20 @@ fun ReaderScreen(
 
     val readerMode by readerVm.readerMode.collectAsStateWithLifecycle()
     val readingLayout = ReaderPreferences.observeReadingLayout()
-    val usesFlowingPages = readerMode == ReaderMode.Translation ||
+    val usesFlowingPages = readerMode == ReaderMode.Guided ||
+            readerMode == ReaderMode.Translation ||
             (readerMode == ReaderMode.Reading && readingLayout == ReadingLayout.Flow)
 
     var isFullscreen by rememberSaveable { mutableStateOf(false) }
     var tajweedBarVisible by rememberSaveable { mutableStateOf(false) }
 
+    val recitationVm = appViewModel<RecitationPlayerViewModel>()
+    val isRecitationPlaying by recitationVm.isPlaying.collectAsStateWithLifecycle()
+    val isRecitationLoading by recitationVm.isLoading.collectAsStateWithLifecycle()
+    val isAudioActive = isRecitationPlaying || isRecitationLoading
+
     val playerVisibilityState = rememberMiniPlayerVisibilityState(
-        visibility = if (isFullscreen || tajweedBarVisible) {
+        visibility = if ((isFullscreen || tajweedBarVisible) && !isAudioActive) {
             MiniPlayerVisibility.HIDDEN
         } else {
             MiniPlayerVisibility.HIDDEN_BY_DEFAULT
@@ -222,6 +232,7 @@ fun ReaderScreen(
                 ),
             ) { padding ->
                 val chromeCollapsedFraction = scrollBehavior.state.collapsedFraction
+                val playerCollapsedFraction = if (isAudioActive) 0f else chromeCollapsedFraction
                 val navBarBottomInset = WindowInsets.navigationBars.asPaddingValues()
                     .calculateBottomPadding()
 
@@ -231,7 +242,7 @@ fun ReaderScreen(
                         bottom = readerBottomInset(
                             navBarBottomInset,
                             miniPlayerHeight,
-                            chromeCollapsedFraction,
+                            playerCollapsedFraction,
                         )
                     )
 
@@ -272,6 +283,7 @@ fun ReaderScreen(
                 readerVm = readerVm,
                 scrollBehavior = scrollBehavior,
                 miniPlayerHeight = miniPlayerHeight,
+                isAudioActive = isAudioActive,
                 isFullscreen = isFullscreen,
                 onChangeFullscreen = { isFullscreen = it },
                 tajweedBarVisible = tajweedBarVisible,
@@ -356,6 +368,7 @@ private fun BoxScope.ReaderCollapsedChrome(
     readerVm: ReaderViewModel,
     scrollBehavior: TopAppBarScrollBehavior,
     miniPlayerHeight: Dp,
+    isAudioActive: Boolean,
     isFullscreen: Boolean,
     onChangeFullscreen: (Boolean) -> Unit,
     tajweedBarVisible: Boolean,
@@ -367,6 +380,7 @@ private fun BoxScope.ReaderCollapsedChrome(
     val navBarBottomInset = WindowInsets.navigationBars.asPaddingValues()
         .calculateBottomPadding()
     val chromeCollapsedFraction = scrollBehavior.state.collapsedFraction
+    val playerCollapsedFraction = if (isAudioActive) 0f else chromeCollapsedFraction
 
     FloatingBar(
         readerVm = readerVm,
@@ -378,13 +392,13 @@ private fun BoxScope.ReaderCollapsedChrome(
         totalBottomOffset = readerBottomInset(
             navBarBottomInset,
             miniPlayerHeight,
-            chromeCollapsedFraction,
+            playerCollapsedFraction,
         ),
     )
 
     RecitationPlayerSheet(
         collapsedBottomInset = navBarBottomInset,
-        barsCollapsedFraction = chromeCollapsedFraction,
+        barsCollapsedFraction = playerCollapsedFraction,
         playerVisibilityState = playerVisibilityState,
         isSyncing = isSyncing,
         onSyncRequest = onSyncRequest,
@@ -403,7 +417,10 @@ private fun BoxScope.FloatingBar(
 ) {
     val readerMode by readerVm.readerMode.collectAsStateWithLifecycle()
     val readingLayout = ReaderPreferences.observeReadingLayout()
+    val guidedConfig = GuidedReadingPreferences.observeConfig()
+    val scope = rememberCoroutineScope()
     var autoScrollSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var guidedAssistSheetOpen by rememberSaveable { mutableStateOf(false) }
     var autoScrollSpeed by readerVm.autoScrollSpeed
 
     val hideControls = isFullscreen && autoScrollSpeed != null
@@ -413,7 +430,8 @@ private fun BoxScope.FloatingBar(
         (1f - chromeCollapsedFraction).coerceIn(0f, 1f)
     }
 
-    val supportsAutoScroll = readerMode == ReaderMode.VerseByVerse ||
+    val supportsAutoScroll = readerMode == ReaderMode.Guided ||
+            readerMode == ReaderMode.VerseByVerse ||
             readerMode == ReaderMode.Translation ||
             (readerMode == ReaderMode.Reading && readingLayout == ReadingLayout.Flow)
 
@@ -425,6 +443,7 @@ private fun BoxScope.FloatingBar(
     }
 
     val tajweedSupported = readerMode != ReaderMode.Translation &&
+            readerMode != ReaderMode.Guided &&
             ReaderPreferences.observeQuranScript() == QuranScriptUtils.SCRIPT_KFQPC_V4
 
     LaunchedEffect(tajweedSupported) {
@@ -465,7 +484,33 @@ private fun BoxScope.FloatingBar(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Box(Modifier.weight(1f)) {
-                        if (tajweedSupported) {
+                        if (readerMode == ReaderMode.Guided) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                FloatingPillButton(
+                                    tooltip = "Tunjuk Ngaji (Pointer Mode)",
+                                    onClick = {
+                                        scope.launch {
+                                            GuidedReadingPreferences.setPointerFocus(!guidedConfig.pointerFocusEnabled)
+                                        }
+                                    },
+                                ) {
+                                    Text(
+                                        text = if (guidedConfig.pointerFocusEnabled) "Pointer ON" else "Pointer",
+                                        color = if (guidedConfig.pointerFocusEnabled) colorScheme.primary else colorScheme.onSurface,
+                                    )
+                                }
+
+                                FloatingPillButton(
+                                    tooltip = "Reading Assist Preset & Controls",
+                                    onClick = { guidedAssistSheetOpen = true },
+                                ) {
+                                    Text(presetShortLabel(guidedConfig.preset))
+                                }
+                            }
+                        } else if (tajweedSupported) {
                             FloatingPillButton(
                                 tooltip = stringResource(Res.string.tajweedColors),
                                 onClick = {
@@ -567,6 +612,12 @@ private fun BoxScope.FloatingBar(
     ) {
         autoScrollSheetOpen = false
     }
+
+    GuidedAssistSheet(
+        isOpen = guidedAssistSheetOpen,
+        config = guidedConfig,
+        onDismiss = { guidedAssistSheetOpen = false },
+    )
 }
 
 @Composable

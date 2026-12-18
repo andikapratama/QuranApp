@@ -67,8 +67,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quranapp.android.components.ChapterIcon
 import com.quranapp.android.components.JuzIcon
 import com.quranapp.android.components.common.dialogs.SimpleTooltip
+import com.quranapp.android.components.reader.guided.GuidedAssistSheet
+import com.quranapp.android.components.reader.guided.presetShortLabel
 import com.quranapp.android.db.DatabaseProvider
 import com.quranapp.android.generated.resources.Res
+import com.quranapp.android.generated.resources.col_moon_star
+import com.quranapp.android.generated.resources.col_sun
 import com.quranapp.android.generated.resources.dr_icon_chevron_down
 import com.quranapp.android.generated.resources.dr_icon_chevron_left
 import com.quranapp.android.generated.resources.dr_icon_chevron_right
@@ -91,12 +95,16 @@ import com.quranapp.android.generated.resources.strLabelSelectTranslations
 import com.quranapp.android.generated.resources.strTitleReaderHizb
 import com.quranapp.android.generated.resources.strTitleSettings
 import com.quranapp.android.navigation.SettingRoutes
+import com.quranapp.android.platform.AppThemeMode
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.platform.rememberBackInvoker
 import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.reader.ReaderMode
 import com.quranapp.android.reader.ReadingLayout
+import com.quranapp.android.reader.guided.GuidedReadingPreferences
+import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
+import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.utils.miscellenous.Keys
 import com.quranapp.android.utils.reader.toQuranMushafId
 import com.quranapp.android.viewmodel.ReaderUiState
@@ -196,6 +204,10 @@ fun ReaderAppBar(
                     actions = {
                         if (isWideScreen) {
                             when (readerMode) {
+                                ReaderMode.Guided -> {
+                                    StickyHeaderModeGuided(readerVm, uiState, true) {}
+                                }
+
                                 ReaderMode.Reading -> {
                                     ReadingLayoutSwitch(
                                         Modifier.padding(end = 4.dp)
@@ -209,6 +221,28 @@ fun ReaderAppBar(
                                 else -> {
                                     StickyHeaderModeVbV(readerVm, uiState, true) {}
                                 }
+                            }
+                        }
+
+                        val isDarkTheme = ThemeUtils.observeDarkTheme()
+                        val themeScope = rememberCoroutineScope()
+                        SimpleTooltip(text = if (isDarkTheme) "Light theme" else "Dark theme") {
+                            IconButton(
+                                onClick = {
+                                    val nextMode = if (isDarkTheme) AppThemeMode.Light else AppThemeMode.Dark
+                                    themeScope.launch {
+                                        ThemeUtils.setThemeMode(nextMode)
+                                        ThemeUtils.applyNightMode(nextMode)
+                                    }
+                                },
+                            ) {
+                                Icon(
+                                    painter = painterResource(
+                                        if (isDarkTheme) Res.drawable.col_sun else Res.drawable.col_moon_star
+                                    ),
+                                    contentDescription = if (isDarkTheme) "Switch to light theme" else "Switch to dark theme",
+                                    modifier = Modifier.size(20.dp),
+                                )
                             }
                         }
 
@@ -240,6 +274,14 @@ fun ReaderAppBar(
                         contentAlignment = Alignment.Center
                     ) {
                         when (readerMode) {
+                            ReaderMode.Guided -> {
+                                StickyHeaderModeGuided(readerVm, uiState, false) {
+                                    if (!isWideScreen) {
+                                        showNavigatorSheet = true
+                                    }
+                                }
+                            }
+
                             ReaderMode.Reading -> {
                                 StickyHeaderModeMushaf(readerVm) {
                                     if (!isWideScreen) {
@@ -344,18 +386,18 @@ private fun ModeTabs(
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         listOf(
+            ReaderMode.Guided,
             ReaderMode.VerseByVerse,
             ReaderMode.Reading,
             ReaderMode.Translation,
         ).forEach { mode ->
             val isSelected = mode == readerMode
-            val label = stringResource(
-                when (mode) {
-                    ReaderMode.VerseByVerse -> Res.string.modeVerseByVerse
-                    ReaderMode.Reading -> Res.string.modeMushaf
-                    ReaderMode.Translation -> Res.string.labelTranslation
-                },
-            )
+            val label = when (mode) {
+                ReaderMode.Guided -> "Guided"
+                ReaderMode.VerseByVerse -> stringResource(Res.string.modeVerseByVerse)
+                ReaderMode.Reading -> stringResource(Res.string.modeMushaf)
+                ReaderMode.Translation -> stringResource(Res.string.labelTranslation)
+            }
 
             SimpleTooltip(label) {
                 Box(
@@ -378,12 +420,13 @@ private fun ModeTabs(
                                 }
                             },
                         )
-                        .padding(horizontal = 20.dp, vertical = 4.dp),
+                        .padding(horizontal = 14.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         painterResource(
                             when (mode) {
+                                ReaderMode.Guided -> Res.drawable.ic_reading_flow
                                 ReaderMode.VerseByVerse -> Res.drawable.ic_mode_verse
                                 ReaderMode.Reading -> Res.drawable.ic_mode_mushaf
                                 ReaderMode.Translation -> Res.drawable.ic_mode_translation
@@ -399,6 +442,98 @@ private fun ModeTabs(
             }
         }
     }
+}
+
+@Composable
+private fun StickyHeaderModeGuided(
+    readerVm: ReaderViewModel,
+    uiState: ReaderUiState,
+    isWideScreen: Boolean,
+    onNavigatorRequest: () -> Unit,
+) {
+    val guidedConfig = GuidedReadingPreferences.observeConfig()
+    var showAssistSheet by rememberSaveable { mutableStateOf(false) }
+
+    Row(
+        modifier = Modifier
+            .then(if (isWideScreen) Modifier else Modifier.fillMaxWidth())
+            .padding(horizontal = if (isWideScreen) 4.dp else 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .clip(shapes.extraLarge)
+                .background(colorScheme.primaryContainer.alpha(0.65f))
+                .clickable { showAssistSheet = true }
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = "Assist: ${presetShortLabel(guidedConfig.preset)}",
+                style = typography.labelMedium,
+                color = colorScheme.onPrimaryContainer,
+                maxLines = 1,
+            )
+            Icon(
+                painter = painterResource(Res.drawable.dr_icon_chevron_down),
+                contentDescription = null,
+                tint = colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(14.dp),
+            )
+        }
+
+        if (!isWideScreen) {
+            Spacer(Modifier.weight(1f))
+
+            TextButton(
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.Transparent,
+                    contentColor = colorScheme.primary,
+                ),
+                onClick = onNavigatorRequest,
+            ) {
+                Icon(
+                    painterResource(Res.drawable.dr_icon_chevron_down),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .padding(end = 6.dp)
+                        .size(18.dp),
+                )
+
+                when (val vt = uiState.viewType) {
+                    is ReaderViewType.Juz -> JuzIcon(
+                        juzNo = vt.juzNo,
+                        fontSize = 22.sp,
+                        color = colorScheme.primary,
+                    )
+
+                    is ReaderViewType.Hizb -> Text(
+                        text = stringResource(Res.string.labelHizbNo, vt.hizbNo),
+                        style = typography.labelLarge,
+                        color = colorScheme.primary,
+                    )
+
+                    is ReaderViewType.Chapter -> ChapterIcon(
+                        modifier = Modifier.padding(top = 8.dp),
+                        chapterNo = vt.chapterNo,
+                        fontSize = 32.sp,
+                        color = colorScheme.primary,
+                    )
+
+                    null -> {}
+                }
+            }
+        }
+    }
+
+    GuidedAssistSheet(
+        isOpen = showAssistSheet,
+        config = guidedConfig,
+        onDismiss = { showAssistSheet = false },
+    )
 }
 
 @Composable

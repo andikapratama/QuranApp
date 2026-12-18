@@ -137,12 +137,14 @@ fun getQuranTextStyle(
     )
     val fontSize = with(density) { (params.baseTextSizePx * params.sizeMultiplier).toSp() }
 
+    val lineHeightMult = if (params.script == QuranScriptUtils.SCRIPT_LPMQ_MSI) 2.15f else 1.8f
+
     return params.type.headlineSmall.copy(
         fontFamily = FontResolver.fontFamily(params.script, params.pageNo, params.isDark),
         fontSize = fontSize,
         color = params.colors.onBackground,
         textDirection = TextDirection.Rtl,
-        lineHeight = fontSize * 1.8f,
+        lineHeight = fontSize * lineHeightMult,
         lineHeightStyle = LineHeightStyle(
             alignment = LineHeightStyle.Alignment.Center,
             trim = LineHeightStyle.Trim.Both,

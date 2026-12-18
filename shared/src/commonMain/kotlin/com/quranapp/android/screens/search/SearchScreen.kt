@@ -63,7 +63,6 @@ import com.quranapp.android.components.common.Loader
 import com.quranapp.android.components.common.dialogs.AlertDialog
 import com.quranapp.android.components.common.dialogs.AlertDialogAction
 import com.quranapp.android.components.common.dialogs.SimpleTooltip
-import com.quranapp.android.components.search.ExclusiveSearchResults
 import com.quranapp.android.components.search.QuickLinks
 import com.quranapp.android.components.search.SearchEmptyScrollContent
 import com.quranapp.android.components.search.SearchFiltersSheet
@@ -90,7 +89,6 @@ import com.quranapp.android.generated.resources.strTitleFilters
 import com.quranapp.android.generated.resources.strTitleInfo
 import com.quranapp.android.generated.resources.strTitleReaderChapters
 import com.quranapp.android.generated.resources.titleGlobalSearch
-import com.quranapp.android.generated.resources.topics
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.search.SearchResult
 import com.quranapp.android.theme.alpha
@@ -112,7 +110,7 @@ private fun LazyPagingItems<SearchResult>.resultsCountLabel(): String? {
 }
 
 private enum class SearchResultTab {
-    results, chapters, topics,
+    results, chapters,
 }
 
 @Composable
@@ -369,7 +367,6 @@ private fun ColumnScope.TabbedResults(viewModel: QuranSearchViewModel) {
         listOf(
             SearchResultTab.results,
             SearchResultTab.chapters,
-            SearchResultTab.topics,
         )
     }
 
@@ -387,14 +384,12 @@ private fun ColumnScope.TabbedResults(viewModel: QuranSearchViewModel) {
     val filterState by viewModel.currentFilters.collectAsState()
 
     val surahResults by viewModel.surahResults.collectAsState()
-    val exclusiveResults by viewModel.topicResults.collectAsState()
 
     SearchResultTabs(
         tabs,
         counts = mapOf(
             SearchResultTab.results to searchResults.resultsCountLabel(),
             SearchResultTab.chapters to surahResults?.size?.toString(),
-            SearchResultTab.topics to exclusiveResults.size.toString(),
         ),
         selectedTabIndex = pagerState.currentPage,
     ) {
@@ -410,7 +405,6 @@ private fun ColumnScope.TabbedResults(viewModel: QuranSearchViewModel) {
         when (page) {
             0 -> TextSearchResults(viewModel, searchResults, !filterState.isEmpty)
             1 -> SurahSearchResults(viewModel, surahResults)
-            2 -> ExclusiveSearchResults(viewModel, exclusiveResults)
         }
     }
 }
@@ -449,7 +443,6 @@ private fun SearchResultTabs(
                                     when (tab) {
                                         SearchResultTab.results -> Res.string.results
                                         SearchResultTab.chapters -> Res.string.strTitleReaderChapters
-                                        SearchResultTab.topics -> Res.string.topics
                                     }
                                 ),
                                 style = MaterialTheme.typography.labelMedium,

@@ -57,7 +57,7 @@ fun HizbNavigationList(
         currentMushafId
     ) {
         value = when {
-            hizbViewState?.hizbNo != null && readerMode == ReaderMode.VerseByVerse -> hizbViewState.hizbNo
+            hizbViewState?.hizbNo != null && (readerMode == ReaderMode.VerseByVerse || readerMode == ReaderMode.Guided) -> hizbViewState.hizbNo
 
             currentPageNo != null -> {
                 readerVm.repository.getHizbForMushafPages(

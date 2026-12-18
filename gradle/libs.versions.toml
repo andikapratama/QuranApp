@@ -40,6 +40,7 @@ coil = "3.6.3"
 ksp = "2.3.6"
 apolloApi = "5.2.0"
 jsonSchemaValidator = "0.5.5"
+playServicesAuth = "21.3.0"
 
 
 [libraries]
@@ -127,6 +128,7 @@ coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version
 
 apolloApi = { module = "com.apollographql.apollo:apollo-api", version.ref = "apolloApi" }
 jsonSchemaValidator = { module = "io.github.optimumcode:json-schema-validator", version.ref = "jsonSchemaValidator" }
+play-services-auth = { group = "com.google.android.gms", name = "play-services-auth", version.ref = "playServicesAuth" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "gradle" }

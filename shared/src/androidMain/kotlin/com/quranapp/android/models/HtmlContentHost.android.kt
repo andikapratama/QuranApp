@@ -21,7 +21,6 @@ import com.quranapp.android.html.AppWebViewClient
 import com.quranapp.android.utils.app.Logger
 import com.quranapp.android.utils.chapterInfo.ChapterInfoJSInterface
 import com.quranapp.android.utils.chapterInfo.ChapterInfoWebViewClient
-import com.quranapp.android.utils.quranScience.QuranScienceWebViewClient
 import com.quranapp.android.utils.webview.TafsirWebViewClient
 
 actual fun htmlContentHandle(): HtmlContentHandle = AndroidHtmlContentHandle()
@@ -178,47 +177,6 @@ actual fun rememberChapterInfoHtmlBindings(
             },
             onUpdate = {
                 webClient.update(data) { currentOnPageFinished() }
-            },
-        )
-    }
-}
-
-@Composable
-actual fun rememberScienceHtmlBindings(
-    scriptCode: String,
-    atlasPngImages: Map<String, ByteArray>,
-    onOpenReference: (chapterNo: Int, fromVerse: Int, toVerse: Int) -> Unit,
-): HtmlContentBindings {
-    val currentOnOpenReference by rememberUpdatedState(onOpenReference)
-
-    val webClient = remember {
-        QuranScienceWebViewClient(
-            atlasPngCache = atlasPngImages,
-            quranArabicScriptCode = scriptCode,
-            onOpenReference = { c, f, t -> currentOnOpenReference(c, f, t) },
-        )
-    }
-    val chromeClient = remember {
-        object : WebChromeClient() {
-            override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
-                val msg = "[${consoleMessage.lineNumber()}] ${consoleMessage.message()}"
-                Logger.d(msg)
-                return true
-            }
-        }
-    }
-
-    return remember(webClient, chromeClient, scriptCode, atlasPngImages) {
-        AndroidHtmlContentBindings(
-            client = webClient,
-            chromeClient = chromeClient,
-            javaScriptEnabled = true,
-            onUpdate = {
-                webClient.update(
-                    quranArabicScriptCode = scriptCode,
-                    atlasPngCache = atlasPngImages,
-                    onOpenReference = { c, f, t -> currentOnOpenReference(c, f, t) },
-                )
             },
         )
     }

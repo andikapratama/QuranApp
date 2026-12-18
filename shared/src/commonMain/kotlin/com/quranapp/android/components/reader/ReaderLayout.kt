@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceAtLeast
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quranapp.android.components.common.Loader
+import com.quranapp.android.components.reader.guided.ReaderLayoutGuided
 import com.quranapp.android.components.reader.navigator.ReaderFooterNavigator
 import com.quranapp.android.db.entities.user.BookmarkKey
 import com.quranapp.android.generated.resources.Res
@@ -113,6 +114,14 @@ fun ReaderLayout(
         LocalTransientVerseHighlight provides transientHighlight
     ) {
         when (readerMode) {
+            ReaderMode.Guided -> {
+                ReaderLayoutGuided(
+                    readerVm = readerVm,
+                    nestedScrollConnection = nestedScrollConnection,
+                    onSyncStateChanged = onSyncStateChanged,
+                )
+            }
+
             ReaderMode.Reading -> {
                 val readingLayout = ReaderPreferences.observeReadingLayout()
 
@@ -323,7 +332,6 @@ private fun TranslationRow(
 ) {
     when (item) {
         is ReaderLayoutItem.Bismillah -> Bismillah()
-        is ReaderLayoutItem.IsVotd -> IsVotd()
         is ReaderLayoutItem.ChapterInfo -> ChapterInfoCard(item.chapterNo)
         is ReaderLayoutItem.ChapterTitle -> ChapterTitle(item.chapterNo)
         is ReaderLayoutItem.SectionMarker -> SectionMarkerRow(item)
@@ -393,7 +401,6 @@ private fun List<ReaderLayoutItem>.findOptimalScrollIndex(targetIndex: Int): Int
         when (this[i]) {
             is ReaderLayoutItem.ChapterInfo,
             is ReaderLayoutItem.Bismillah,
-            is ReaderLayoutItem.IsVotd,
             is ReaderLayoutItem.ChapterTitle -> {
                 optimalIndex = i
                 i--

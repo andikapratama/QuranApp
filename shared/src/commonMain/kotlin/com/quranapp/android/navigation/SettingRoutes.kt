@@ -14,6 +14,7 @@ object SettingRoutes {
     const val RECITATION_DOWNLOAD = "settings.recitation_download"
     const val ADVANCED_SETTINGS = "settings.advanced"
     const val APP_LOGS = "settings.app_logs"
+    const val CLOUD_SYNC = "settings.cloud_sync"
 
     fun screen(destination: String?, extras: Map<String, Any?> = emptyMap()): AppRoute.Screen =
         AppRoute.Screen(

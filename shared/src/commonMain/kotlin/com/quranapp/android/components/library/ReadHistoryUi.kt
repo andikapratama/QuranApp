@@ -7,6 +7,7 @@ import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.ic_mode_mushaf
 import com.quranapp.android.generated.resources.ic_mode_translation
 import com.quranapp.android.generated.resources.ic_mode_verse
+import com.quranapp.android.generated.resources.ic_reading_flow
 import com.quranapp.android.generated.resources.labelHizbNo
 import com.quranapp.android.generated.resources.strLabelJuzNo
 import com.quranapp.android.generated.resources.strLabelPageNo
@@ -37,12 +38,14 @@ fun ReadHistoryEntity.titleLabel(chapterName: String): String {
 
 @Composable
 fun ReaderMode.accentColor() = when (this) {
+    ReaderMode.Guided -> colorScheme.primary
     ReaderMode.VerseByVerse -> colorScheme.primary
     ReaderMode.Reading -> colorScheme.secondary
     ReaderMode.Translation -> colorScheme.tertiary
 }
 
 fun ReaderMode.iconRes() = when (this) {
+    ReaderMode.Guided -> Res.drawable.ic_reading_flow
     ReaderMode.Reading -> Res.drawable.ic_mode_mushaf
     ReaderMode.Translation -> Res.drawable.ic_mode_translation
     ReaderMode.VerseByVerse -> Res.drawable.ic_mode_verse

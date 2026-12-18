@@ -9,9 +9,7 @@ import com.quranapp.android.viewmodel.BookmarksViewModel
 import com.quranapp.android.viewmodel.ChapterInfoViewModel
 import com.quranapp.android.viewmodel.ChapterNavigatorViewModel
 import com.quranapp.android.viewmodel.CollectionsViewModel
-import com.quranapp.android.viewmodel.HomepageViewModel
 import com.quranapp.android.viewmodel.QuranSearchViewModel
-import com.quranapp.android.viewmodel.QuranicTopicsViewModel
 import com.quranapp.android.viewmodel.ReadHistoryViewModel
 import com.quranapp.android.viewmodel.ReaderIndexViewModel
 import com.quranapp.android.viewmodel.ReaderProviderViewModel
@@ -24,7 +22,6 @@ import com.quranapp.android.viewmodel.TafsirReaderViewModel
 import com.quranapp.android.viewmodel.TafsirViewModel
 import com.quranapp.android.viewmodel.TranslationDownloadViewModel
 import com.quranapp.android.viewmodel.TranslationViewModel
-import com.quranapp.android.viewmodel.VotdViewModel
 import com.quranapp.android.viewmodel.WbwAudioDownloadViewModel
 import com.quranapp.android.viewmodel.WbwSettingsViewModel
 import kotlin.reflect.KClass
@@ -37,8 +34,6 @@ object AppViewModelFactory : ViewModelProvider.Factory {
             ChapterInfoViewModel::class -> ChapterInfoViewModel()
             ChapterNavigatorViewModel::class -> ChapterNavigatorViewModel()
             CollectionsViewModel::class -> CollectionsViewModel()
-            HomepageViewModel::class -> HomepageViewModel()
-            QuranicTopicsViewModel::class -> QuranicTopicsViewModel()
             QuranSearchViewModel::class -> QuranSearchViewModel()
             ReaderIndexViewModel::class -> ReaderIndexViewModel()
             ReaderProviderViewModel::class -> ReaderProviderViewModel()
@@ -52,7 +47,6 @@ object AppViewModelFactory : ViewModelProvider.Factory {
             TafsirViewModel::class -> TafsirViewModel()
             TranslationDownloadViewModel::class -> TranslationDownloadViewModel()
             TranslationViewModel::class -> TranslationViewModel()
-            VotdViewModel::class -> VotdViewModel()
             WbwAudioDownloadViewModel::class -> WbwAudioDownloadViewModel()
             WbwSettingsViewModel::class -> WbwSettingsViewModel()
             else -> throw IllegalArgumentException("Unknown ViewModel class: $modelClass")

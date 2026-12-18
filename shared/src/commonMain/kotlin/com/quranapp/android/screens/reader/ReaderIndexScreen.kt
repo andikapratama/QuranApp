@@ -3,8 +3,10 @@ package com.quranapp.android.screens.reader
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -94,6 +97,12 @@ import com.quranapp.android.components.common.dialogs.AlertDialogActionStyle
 import com.quranapp.android.components.common.dialogs.BottomSheet
 import com.quranapp.android.components.reader.navigator.ChapterCard
 import com.quranapp.android.components.reader.navigator.FilterField
+import com.quranapp.android.components.library.LibrarySectionBookmarks
+import com.quranapp.android.components.library.LibrarySectionCollections
+import com.quranapp.android.components.library.LibrarySectionReadHistory
+import com.quranapp.android.components.library.iconRes
+import com.quranapp.android.components.library.subtitleLabel
+import com.quranapp.android.components.library.titleLabel
 import com.quranapp.android.components.player.MINI_PLAYER_HEIGHT
 import com.quranapp.android.components.player.rememberMiniPlayerVisibilityState
 import com.quranapp.android.components.reader.navigator.HizbCard
@@ -108,12 +117,17 @@ import com.quranapp.android.generated.resources.chapterFilterLengthMedium
 import com.quranapp.android.generated.resources.chapterFilterLengthShort
 import com.quranapp.android.generated.resources.chapterFilters
 import com.quranapp.android.generated.resources.clearFilters
+import com.quranapp.android.generated.resources.continue_reading
+import com.quranapp.android.generated.resources.dr_icon_chevron_right
 import com.quranapp.android.generated.resources.dr_icon_filter
+import com.quranapp.android.generated.resources.dr_icon_history
+import com.quranapp.android.generated.resources.dr_icon_read_quran
 import com.quranapp.android.generated.resources.dr_icon_search
 import com.quranapp.android.generated.resources.dr_icon_sort
 import com.quranapp.android.generated.resources.favourites
 import com.quranapp.android.generated.resources.filterSectionLength
 import com.quranapp.android.generated.resources.icon_star_outlined
+import com.quranapp.android.generated.resources.library
 import com.quranapp.android.generated.resources.msgNoFavouriteChapters
 import com.quranapp.android.generated.resources.quran_kareem
 import com.quranapp.android.generated.resources.sajda
@@ -138,6 +152,9 @@ import com.quranapp.android.generated.resources.withoutSajda
 import com.quranapp.android.navigation.AppRoute
 import com.quranapp.android.navigation.AppRoutes
 import com.quranapp.android.platform.Platform
+import com.quranapp.android.reader.ReaderMode
+import com.quranapp.android.screens.tajweed.TajweedHubContent
+import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.tightTextStyle
 import com.quranapp.android.utils.reader.ReaderChapterIndexFilters
 import com.quranapp.android.utils.reader.ReaderChapterLengthFilter
@@ -145,6 +162,7 @@ import com.quranapp.android.utils.reader.ReaderChapterRevelationFilter
 import com.quranapp.android.utils.reader.ReaderChapterSajdaFilter
 import com.quranapp.android.utils.reader.factory.ReaderFactory
 import com.quranapp.android.utils.reader.filteredByChapterIndex
+import com.quranapp.android.viewmodel.ReadHistoryViewModel
 import com.quranapp.android.viewmodel.ReaderIndexViewModel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
@@ -156,7 +174,9 @@ private enum class ReaderIndexTab {
     chapters,
     juz,
     hizb,
-    favourites
+    tajweed,
+    favourites,
+    library
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -176,7 +196,9 @@ fun ReaderIndexScreen(
             ReaderIndexTab.chapters,
             ReaderIndexTab.juz,
             ReaderIndexTab.hizb,
+            ReaderIndexTab.tajweed,
             ReaderIndexTab.favourites,
+            ReaderIndexTab.library,
         )
     }
 
@@ -186,7 +208,9 @@ fun ReaderIndexScreen(
     val chaptersListState = rememberLazyGridState()
     val juzListState = rememberLazyGridState()
     val hizbListState = rememberLazyGridState()
+    val tajweedListState = rememberLazyListState()
     val favListState = rememberLazyGridState()
+    val libraryScrollState = rememberScrollState()
 
     val scope = rememberCoroutineScope()
 
@@ -211,7 +235,9 @@ fun ReaderIndexScreen(
         },
         floatingActionButton = {
             ReaderIndexSortFab(
-                visible = selectedTab != ReaderIndexTab.favourites,
+                visible = selectedTab != ReaderIndexTab.tajweed &&
+                    selectedTab != ReaderIndexTab.favourites &&
+                    selectedTab != ReaderIndexTab.library,
                 onClick = {
                     listReversed[selectedTab] =
                         !listReversed.getOrDefault(selectedTab, false)
@@ -268,11 +294,24 @@ fun ReaderIndexScreen(
                             nestedScrollConnection = scrollBehavior.nestedScrollConnection
                         )
 
-                        3 -> ReaderIndexFavChaptersList(
+                        3 -> TajweedHubContent(
+                            listState = tajweedListState,
+                            contentTopPadding = ReaderIndexTabHeight + 16.dp,
+                            bottomBarInset = fabBottomPadding,
+                            nestedScrollConnection = scrollBehavior.nestedScrollConnection,
+                        )
+
+                        4 -> ReaderIndexFavChaptersList(
                             viewModel = viewModel,
                             surahs = surahs,
                             listState = favListState,
                             nestedScrollConnection = scrollBehavior.nestedScrollConnection
+                        )
+
+                        5 -> ReaderIndexLibraryContent(
+                            scrollState = libraryScrollState,
+                            nestedScrollConnection = scrollBehavior.nestedScrollConnection,
+                            bottomBarInset = fabBottomPadding,
                         )
                     }
                 }
@@ -287,7 +326,9 @@ fun ReaderIndexScreen(
                                     0 -> chaptersListState.animateScrollToItem(0)
                                     1 -> juzListState.animateScrollToItem(0)
                                     2 -> hizbListState.animateScrollToItem(0)
-                                    3 -> favListState.animateScrollToItem(0)
+                                    3 -> tajweedListState.animateScrollToItem(0)
+                                    4 -> favListState.animateScrollToItem(0)
+                                    5 -> libraryScrollState.animateScrollTo(0)
                                 }
                             }
                         } else {
@@ -429,11 +470,13 @@ private fun ReaderIndexTabs(
     selectedTabIndex: Int,
     onTabSelected: (Int) -> Unit,
 ) {
-    val tabs = listOf(
-        Res.string.strTitleReaderChapters,
-        Res.string.strTitleReaderJuz,
-        Res.string.strTitleReaderHizb,
-        Res.string.favourites,
+    val tabLabels = listOf(
+        stringResource(Res.string.strTitleReaderChapters),
+        stringResource(Res.string.strTitleReaderJuz),
+        stringResource(Res.string.strTitleReaderHizb),
+        "Tajwid",
+        stringResource(Res.string.favourites),
+        stringResource(Res.string.library),
     )
     val borderColor = colorScheme.outlineVariant
 
@@ -455,11 +498,11 @@ private fun ReaderIndexTabs(
     ) {
         CenteredSecondaryScrollableTabRow(
             selectedTabIndex = selectedTabIndex,
-            tabCount = tabs.size,
+            tabCount = tabLabels.size,
             containerColor = colorScheme.surfaceContainer
         ) { index, tabModifier ->
             val isSelected = selectedTabIndex == index
-            val titleRes = tabs[index]
+            val titleText = tabLabels[index]
 
             Tab(
                 modifier = tabModifier,
@@ -469,7 +512,7 @@ private fun ReaderIndexTabs(
                 onClick = { onTabSelected(index) },
                 text = {
                     Text(
-                        text = stringResource(titleRes),
+                        text = titleText,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -542,6 +585,12 @@ private fun ReaderIndexChaptersList(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                item(key = "home_last_read_shortcut", span = { GridItemSpan(maxLineSpan) }) {
+                    HomeLastReadShortcutCard(
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Row(
                         modifier = Modifier
@@ -613,6 +662,201 @@ private fun ReaderIndexChaptersList(
                 filters = chapterFilters,
                 onSetFilters = { viewModel.setChapterIndexFilters(it) },
             )
+        }
+    }
+}
+
+@Composable
+private fun HomeLastReadShortcutCard(
+    modifier: Modifier = Modifier,
+) {
+    val historyViewModel = appViewModel<ReadHistoryViewModel>()
+    val chapterNames by historyViewModel.chapterNames.collectAsStateWithLifecycle()
+    val recentHistories by historyViewModel.recentHistories.collectAsStateWithLifecycle()
+    val lastRead = recentHistories.firstOrNull()
+
+    if (lastRead == null) {
+        Surface(
+            modifier = modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = colorScheme.primaryContainer.alpha(0.55f),
+            border = BorderStroke(1.dp, colorScheme.primary.alpha(0.22f)),
+            onClick = {
+                Platform.navigator.navigate(
+                    AppRoute.Reader(
+                        ReaderFactory.chapter(1) {
+                            readerMode = ReaderMode.Guided
+                        }
+                    )
+                )
+            },
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    modifier = Modifier.size(42.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    color = colorScheme.primary,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(Res.drawable.dr_icon_read_quran),
+                            contentDescription = null,
+                            tint = colorScheme.onPrimary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.continue_reading),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.primary,
+                    )
+                    Text(
+                        text = "Mulai Membaca · Al-Fatihah",
+                        style = MaterialTheme.typography.titleSmall.merge(tightTextStyle),
+                        fontWeight = FontWeight.Bold,
+                        color = colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                Icon(
+                    painter = painterResource(Res.drawable.dr_icon_chevron_right),
+                    contentDescription = null,
+                    tint = colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+        return
+    }
+
+    val chapterName = chapterNames[lastRead.chapterNo].orEmpty()
+    val readerMode = ReaderMode.fromValue(lastRead.readerMode)
+    val title = lastRead.titleLabel(chapterName)
+    val subtitle = lastRead.subtitleLabel(chapterName)
+    val modeLabel = when (readerMode) {
+        ReaderMode.Guided -> "Guided"
+        ReaderMode.VerseByVerse -> "Per Ayat"
+        ReaderMode.Reading -> "Mushaf"
+        ReaderMode.Translation -> "Terjemahan"
+    }
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = colorScheme.primaryContainer.alpha(0.55f),
+        border = BorderStroke(1.dp, colorScheme.primary.alpha(0.24f)),
+        onClick = {
+            ReaderFactory.fromHistory(lastRead)?.let {
+                Platform.navigator.navigate(AppRoute.Reader(it))
+            }
+        },
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                modifier = Modifier.size(44.dp),
+                shape = MaterialTheme.shapes.medium,
+                color = colorScheme.primary,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(readerMode.iconRes()),
+                        contentDescription = null,
+                        tint = colorScheme.onPrimary,
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.dr_icon_history),
+                        contentDescription = null,
+                        tint = colorScheme.primary,
+                        modifier = Modifier.size(13.dp),
+                    )
+                    Text(
+                        text = stringResource(Res.string.continue_reading),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.primary,
+                    )
+                    Text(
+                        text = "· $modeLabel",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall.merge(tightTextStyle),
+                    fontWeight = FontWeight.Bold,
+                    color = colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall.merge(tightTextStyle),
+                        color = colorScheme.onSurface.alpha(0.78f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = colorScheme.surface.alpha(0.75f),
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable {
+                            Platform.navigator.navigate(AppRoute.Screen(AppRoutes.READ_HISTORY))
+                        },
+                ) {
+                    Text(
+                        text = "Riwayat",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                    )
+                }
+            }
         }
     }
 }
@@ -1014,6 +1258,30 @@ private fun ReaderIndexFavChaptersList(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ReaderIndexLibraryContent(
+    scrollState: androidx.compose.foundation.ScrollState,
+    nestedScrollConnection: NestedScrollConnection,
+    bottomBarInset: Dp,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colorScheme.background)
+            .nestedScroll(nestedScrollConnection)
+            .verticalScroll(scrollState)
+            .padding(
+                top = ReaderIndexTabHeight + 20.dp,
+                bottom = bottomBarInset + 128.dp,
+            ),
+        verticalArrangement = Arrangement.spacedBy(30.dp),
+    ) {
+        LibrarySectionReadHistory()
+        LibrarySectionBookmarks()
+        LibrarySectionCollections()
     }
 }
 

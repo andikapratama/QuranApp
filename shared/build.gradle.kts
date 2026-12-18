@@ -152,6 +152,7 @@ kotlin {
             implementation(libs.dataStore)
 
             implementation(libs.paging)
+            implementation(libs.play.services.auth)
         }
 
         named("androidHostTest") {

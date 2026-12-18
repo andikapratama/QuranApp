@@ -2,7 +2,6 @@ package com.quranapp.android.backup
 
 import com.quranapp.android.locale.LOCALE_DEFAULT
 import com.quranapp.android.locale.NumeralSystem
-import com.quranapp.android.navigation.HomeTab
 import com.quranapp.android.platform.AppThemeMode
 import com.quranapp.android.reader.ReaderMode
 import com.quranapp.android.reader.ReadingLayout
@@ -92,14 +91,9 @@ object SettingsContract {
             true,
             allowed = NumeralSystem.entries.map { it.storageKey }.toSet(),
         ),
-        SettingSpec(
-            START_HOME_TAB,
-            SettingKind.TEXT,
-            true,
-            allowed = HomeTab.entries.map { it.key }.toSet(),
-        ),
+        SettingSpec(START_HOME_TAB, SettingKind.TEXT, false),
         SettingSpec(DEVELOPER_MODE, SettingKind.BOOLEAN, true),
-        SettingSpec(DAILY_REMINDER, SettingKind.BOOLEAN, true),
+        SettingSpec(DAILY_REMINDER, SettingKind.BOOLEAN, false),
         SettingSpec(
             THEME,
             SettingKind.TEXT,
@@ -361,6 +355,7 @@ object SettingsContract {
         if (spec.path == STYLE && sourceKey == styleKey) {
             val text = element.contentOrNull() ?: return null
             val value = when (text) {
+                ReaderMode.Guided.name -> ReaderMode.Guided.value
                 ReaderMode.VerseByVerse.name -> ReaderMode.VerseByVerse.value
                 ReaderMode.Reading.name -> ReaderMode.Reading.value
                 ReaderMode.Translation.name -> ReaderMode.Translation.value

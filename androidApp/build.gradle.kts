@@ -14,14 +14,14 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.quranapp.android"
+        applicationId = "com.quranapp.guided"
         minSdk = 24
         targetSdk = 36
 
         versionCode = providers.gradleProperty("quranapp.versionCode").get().toInt()
         versionName = providers.gradleProperty("quranapp.versionName").get()
 
-        resValue("string", "app_name", "QuranApp")
+        resValue("string", "app_name", "Quran Guided")
 
         // Rasterizing vectors during the build is not reproducible.
         vectorDrawables.generatedDensities()
@@ -71,7 +71,7 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
 
-            resValue("string", "app_name", "QuranApp Debug")
+            resValue("string", "app_name", "Quran Guided")
 
             /* ---------------------------------------------------------------- */
             resValue("string", "cleartextTrafficPermitted", "true")

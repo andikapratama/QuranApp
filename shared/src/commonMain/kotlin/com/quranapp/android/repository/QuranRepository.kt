@@ -16,8 +16,10 @@ import com.quranapp.android.db.relations.SurahWithLocalizations
 import com.quranapp.android.db.relations.VerseWithDetails
 import com.quranapp.android.locale.appFallbackLanguageCodes
 import com.quranapp.android.preferences.ReaderPreferences
+import com.quranapp.android.reader.guided.MsiQuranRepository
 import com.quranapp.android.search.SearchNormalizer
 import com.quranapp.android.utils.quran.QuranMeta
+import com.quranapp.android.utils.reader.QuranScripts
 import com.quranapp.android.utils.reader.toQuranMushafId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -154,7 +156,7 @@ class QuranRepository(
         }
 
         val wordsFlat = if (arabicEnabled && verseIds.isNotEmpty()) {
-            ayahWordDao.getWordsForAyahs(verseIds, scriptCode)
+            loadWordsForAyahIdsInternal(verseIds, scriptCode)
         } else {
             emptyList()
         }
@@ -215,7 +217,7 @@ class QuranRepository(
 
         val wordsFlat = if (arabicEnabled) {
             verseIds.chunked(ARBITRARY_BATCH_CHUNK_SIZE).flatMap { verseIdChunk ->
-                ayahWordDao.getWordsForAyahs(verseIdChunk, scriptCode)
+                loadWordsForAyahIdsInternal(verseIdChunk, scriptCode)
             }
         } else emptyList()
 
@@ -256,6 +258,17 @@ class QuranRepository(
         verseNo: Int,
         scriptCode: String
     ): List<AyahWordEntity> {
+        if (scriptCode == QuranScripts.LPMQ_MSI) {
+            val ayahId = QuranMeta.getAyahId(chapterNo, verseNo)
+            val targetCount = ayahWordDao.getLastWordIndexForAyah(ayahId, QuranScripts.UTHMANI)
+            return MsiQuranRepository.getAyahWordEntities(
+                ayahId = ayahId,
+                surahNo = chapterNo,
+                ayahNo = verseNo,
+                targetWordCountExcludingEnd = targetCount,
+            )
+        }
+
         val words = ayahWordDao.getWordsForAyah(chapterNo, verseNo, scriptCode)
             .sortedBy { it.wordIndex }
 
@@ -269,6 +282,17 @@ class QuranRepository(
     }
 
     suspend fun getWordsForAyahById(ayahId: Int, scriptCode: String): List<AyahWordEntity> {
+        if (scriptCode == QuranScripts.LPMQ_MSI) {
+            val (surahNo, ayahNo) = QuranMeta.getVerseNoFromAyahId(ayahId)
+            val targetCount = ayahWordDao.getLastWordIndexForAyah(ayahId, QuranScripts.UTHMANI)
+            return MsiQuranRepository.getAyahWordEntities(
+                ayahId = ayahId,
+                surahNo = surahNo,
+                ayahNo = ayahNo,
+                targetWordCountExcludingEnd = targetCount,
+            )
+        }
+
         val words = ayahWordDao.getWordsForAyahById(ayahId, scriptCode)
             .sortedBy { it.wordIndex }
 
@@ -279,6 +303,36 @@ class QuranRepository(
                 isLastWordOfAyah = it.wordIndex == lastWordIndex
             }
         }
+    }
+
+    private suspend fun loadWordsForAyahIdsInternal(
+        ayahIds: List<Int>,
+        scriptCode: String,
+    ): List<AyahWordEntity> {
+        if (scriptCode != QuranScripts.LPMQ_MSI) {
+            return ayahWordDao.getWordsForAyahs(ayahIds, scriptCode)
+        }
+        val uthmaniFlat = ayahWordDao.getWordsForAyahs(ayahIds, QuranScripts.UTHMANI)
+        val targetEndByAyahId = HashMap<Int, Int>(ayahIds.size)
+        for (w in uthmaniFlat) {
+            val cur = targetEndByAyahId[w.ayahId]
+            if (cur == null || w.wordIndex > cur) {
+                targetEndByAyahId[w.ayahId] = w.wordIndex
+            }
+        }
+        val out = ArrayList<AyahWordEntity>(ayahIds.size * 12)
+        for (ayahId in ayahIds) {
+            val (surahNo, ayahNo) = QuranMeta.getVerseNoFromAyahId(ayahId)
+            out.addAll(
+                MsiQuranRepository.getAyahWordEntities(
+                    ayahId = ayahId,
+                    surahNo = surahNo,
+                    ayahNo = ayahNo,
+                    targetWordCountExcludingEnd = targetEndByAyahId[ayahId],
+                )
+            )
+        }
+        return out
     }
 
     suspend fun getWbwWordsForAyahs(
@@ -320,6 +374,11 @@ class QuranRepository(
         if (startAyah > endAyah) return emptyList()
 
         if (startAyah == endAyah) {
+            if (scriptCode == QuranScripts.LPMQ_MSI) {
+                val allWords = wordCache?.get(startAyah) ?: getWordsForAyahById(startAyah, scriptCode)
+                return allWords.filter { it.wordIndex in startWi..endWi }
+            }
+
             val lastWordIndex = if (wordCache != null) {
                 (wordCache[startAyah] ?: getWordsForAyahById(startAyah, scriptCode))
                     .lastOrNull()?.wordIndex
@@ -376,7 +435,7 @@ class QuranRepository(
             } else {
                 val middleIds = middle.map { it.ayahId }
                 if (middleIds.isNotEmpty()) {
-                    val flat = ayahWordDao.getWordsForAyahs(middleIds, scriptCode)
+                    val flat = loadWordsForAyahIdsInternal(middleIds, scriptCode)
                     val byId = groupWordsByAyahIdWithLastFlags(flat)
                     for (ayah in middle) {
                         byId[ayah.ayahId]?.mapTo(out) { it }
@@ -602,7 +661,7 @@ class QuranRepository(
         }
 
         if (ids.isEmpty()) return emptyMap()
-        val flat = ayahWordDao.getWordsForAyahs(ids.toList(), scriptCode)
+        val flat = loadWordsForAyahIdsInternal(ids.toList(), scriptCode)
         return groupWordsByAyahIdWithLastFlags(flat)
     }
 

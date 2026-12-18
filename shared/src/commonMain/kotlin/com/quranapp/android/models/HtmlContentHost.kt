@@ -42,13 +42,6 @@ expect fun rememberChapterInfoHtmlBindings(
 ): HtmlContentBindings
 
 @Composable
-expect fun rememberScienceHtmlBindings(
-    scriptCode: String,
-    atlasPngImages: Map<String, ByteArray>,
-    onOpenReference: (chapterNo: Int, fromVerse: Int, toVerse: Int) -> Unit,
-): HtmlContentBindings
-
-@Composable
 expect fun rememberTafsirHtmlBindings(
     tafsirKey: String,
     scriptCode: String,

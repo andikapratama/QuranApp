@@ -14,7 +14,6 @@ sealed class ReaderLayoutItem() {
 
     data class ChapterInfo(val chapterNo: Int, override val key: String) : ReaderLayoutItem()
     data class Bismillah(override val key: String) : ReaderLayoutItem()
-    data class IsVotd(override val key: String) : ReaderLayoutItem()
     data class ChapterTitle(val chapterNo: Int, override val key: String) : ReaderLayoutItem()
 
     data class VerseUI(

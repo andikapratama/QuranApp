@@ -6,7 +6,6 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.quranapp.android.locale.LOCALE_DEFAULT
-import com.quranapp.android.navigation.HomeTab
 import com.quranapp.android.utils.app.ResourceDownloadProxy
 
 object AppPreferences {
@@ -28,10 +27,6 @@ object AppPreferences {
     val KEY_NUMERAL_SYSTEM = PrefKey(stringPreferencesKey("app_numeral_system"), "")
     val KEY_LEGACY_APP_CONFIGS_MIGRATED =
         PrefKey(booleanPreferencesKey("app_configs.legacy_migrated_v1"), false)
-    val KEY_START_HOME_TAB = PrefKey(
-        stringPreferencesKey("app.start_home_tab"),
-        HomeTab.DEFAULT.key,
-    )
     val KEY_LAST_SEEN_APP_VERSION = PrefKey(intPreferencesKey("app.last_seen_version"), -1)
     val KEY_DISMISSED_FEATURES = PrefKey(stringSetPreferencesKey("app.dismissed_features"), emptySet())
     val KEY_DISMISSED_DYNAMIC_FEATURES =
@@ -129,18 +124,5 @@ object AppPreferences {
         val primary = observeResourceDownloadProxy()
         val active = observeActiveResourceDownloadProxy()
         return active ?: primary.takeIf { it.isConcrete } ?: ResourceDownloadProxy.ALFAAZ_PLUS
-    }
-
-    fun getStartHomeTab(): HomeTab {
-        return HomeTab.fromKey(DataStoreManager.read(KEY_START_HOME_TAB))
-    }
-
-    suspend fun setStartHomeTab(tab: HomeTab) {
-        DataStoreManager.write(KEY_START_HOME_TAB, tab.key)
-    }
-
-    @Composable
-    fun observeStartHomeTab(): HomeTab {
-        return HomeTab.fromKey(DataStoreManager.observe(KEY_START_HOME_TAB))
     }
 }

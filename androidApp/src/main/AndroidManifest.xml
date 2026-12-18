@@ -40,20 +40,6 @@
                 android:resource="@xml/automotive_app_desc" />
 
         <receiver
-                android:name=".widgets.VotdWidgetReceiver"
-                android:description="@string/desc_votd_widget"
-                android:exported="true"
-                android:label="@string/strTitleVOTD">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-
-            <meta-data
-                    android:name="android.appwidget.provider"
-                    android:resource="@xml/votd_widget_info" />
-        </receiver>
-
-        <receiver
                 android:name=".widgets.RecitationPlayerWidgetReceiver"
                 android:description="@string/desc_recitation_player_widget"
                 android:exported="true"
@@ -92,23 +78,6 @@
         <activity android:name=".activities.ActivityBookmark" />
         <activity android:name=".activities.ActivityCollections" />
         <activity android:name=".activities.ActivityReadHistory" />
-        <activity
-                android:name=".activities.reference.ActivityReference"
-                android:exported="true">
-            <intent-filter>
-                <action android:name="com.quranapp.android.action.OPEN_REFERENCE" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
-        <activity android:name=".activities.reference.ActivityProphets" />
-        <activity android:name=".activities.reference.ActivityExclusiveVerses" />
-        <activity android:name=".activities.reference.ActivityPropheticDuas" />
-        <activity android:name=".activities.reference.ActivityQuranScience" />
-        <activity android:name=".activities.reference.ActivityQuranScienceContent" />
-        <activity android:name=".activities.reference.ActivityQuranicTopics">
-
-        </activity>
         <activity
                 android:name=".activities.ActivityTafsir"
                 android:exported="true"
@@ -190,6 +159,7 @@
         <activity android:name=".activities.ActivityExportImport" />
         <activity android:name=".activities.ActivityShareAsImage" />
         <activity android:name=".activities.ActivityAppLogs" />
+        <activity android:name=".activities.ActivityTajweed" />
 
         <provider
                 android:name="androidx.core.content.FileProvider"

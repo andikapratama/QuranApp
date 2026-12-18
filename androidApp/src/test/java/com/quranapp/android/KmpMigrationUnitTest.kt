@@ -8,7 +8,6 @@ import com.quranapp.android.utils.miscellenous.formatFileSize
 import com.quranapp.android.utils.miscellenous.htmlToPlainText
 import com.quranapp.android.utils.reader.atlas.PngDimensions
 import com.quranapp.android.viewmodel.ScriptsViewModel
-import com.quranapp.android.viewmodel.TopicsTree
 import okio.Path.Companion.toPath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -86,11 +85,6 @@ class KmpMigrationUnitTest {
 
     @Test
     fun kmpModels_andEnumsWorkWithoutAndroidRuntime() {
-        assertEquals(TopicsTree.Ontology, TopicsTree.fromRouteName("ontology"))
-        assertEquals(TopicsTree.Thematic, TopicsTree.fromRouteName("thematic"))
-        assertEquals(TopicsTree.Ontology, TopicsTree.fromRouteName(null))
-        assertEquals(TopicsTree.Ontology, TopicsTree.fromRouteName("invalid"))
-
         val dims = PngDimensions(width = 100_000, height = 50_000, colorType = 6)
         assertEquals(5_000_000_000L, dims.pixels)
 

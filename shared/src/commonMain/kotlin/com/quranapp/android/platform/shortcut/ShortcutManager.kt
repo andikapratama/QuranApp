@@ -2,7 +2,6 @@ package com.quranapp.android.platform.shortcut
 
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.continue_reading_2
-import com.quranapp.android.generated.resources.strTitleVOTD
 import com.quranapp.android.utils.quran.QuranMeta
 import org.jetbrains.compose.resources.getString
 
@@ -19,7 +18,6 @@ interface ShortcutManager {
     fun disableShortcuts(ids: List<String>, disabledMessage: String? = null) {}
     fun enableShortcuts(ids: List<String>) {}
 
-    suspend fun pushVotdShortcut(chapterNo: Int, verseNo: Int)
     suspend fun pushLastVersesShortcut(
         readType: String,
         readerMode: String?,
@@ -44,35 +42,6 @@ abstract class BaseShortcutManager : ShortcutManager {
     override fun disableShortcuts(ids: List<String>, disabledMessage: String?) {}
 
     override fun enableShortcuts(ids: List<String>) {}
-
-    override suspend fun pushVotdShortcut(chapterNo: Int, verseNo: Int) {
-        val label = try {
-            getString(Res.string.strTitleVOTD)
-        } catch (_: Exception) {
-            "Verse of the Day"
-        }
-
-        val shortcut = AppShortcut(
-            id = ShortcutConstants.ID_VOTD,
-            shortLabel = label,
-            longLabel = label,
-            icon = ShortcutIcon.Resource(name = "dr_ic_shortcut_votd"),
-            intent = ShortcutIntent.Activity(
-                destination = ShortcutConstants.DESTINATION_READER,
-                action = "android.intent.action.VIEW",
-                extras = mapOf(
-                    "chapterNo" to chapterNo,
-                    "verseNo" to verseNo,
-                    "read_type" to "chapter",
-                    "chapter_no" to chapterNo,
-                    "initial_verse_chapter" to chapterNo,
-                    "initial_verse_no" to verseNo,
-                ),
-            ),
-        )
-
-        pushShortcut(shortcut)
-    }
 
     override suspend fun pushLastVersesShortcut(
         readType: String,

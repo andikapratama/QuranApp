@@ -2,13 +2,14 @@ package com.quranapp.android.reader
 
 
 enum class ReaderMode(val value: String) {
+    Guided("mode_guided"),
     VerseByVerse("mode_vbv"),
     Reading("mode_reading"),
     Translation("mode_translation");
 
     companion object {
         fun fromValue(value: String): ReaderMode {
-            return entries.find { it.value == value } ?: VerseByVerse
+            return entries.find { it.value == value } ?: Guided
         }
 
         fun fromLegacyStyleInt(style: Int): ReaderMode = when (style) {
