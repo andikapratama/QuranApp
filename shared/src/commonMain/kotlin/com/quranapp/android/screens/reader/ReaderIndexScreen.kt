@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,9 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -48,19 +43,16 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,41 +62,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.quranapp.android.components.IndexMenuButton
-import com.quranapp.android.components.common.CenteredSecondaryScrollableTabRow
+import com.quranapp.android.components.MainDestinationTopBar
 import com.quranapp.android.components.common.Chip
 import com.quranapp.android.components.common.Loader
-import com.quranapp.android.components.common.dialogs.AlertDialog
-import com.quranapp.android.components.common.dialogs.AlertDialogAction
-import com.quranapp.android.components.common.dialogs.AlertDialogActionStyle
 import com.quranapp.android.components.common.dialogs.BottomSheet
-import com.quranapp.android.components.reader.navigator.ChapterCard
-import com.quranapp.android.components.reader.navigator.FilterField
-import com.quranapp.android.components.library.LibrarySectionBookmarks
-import com.quranapp.android.components.library.LibrarySectionCollections
-import com.quranapp.android.components.library.LibrarySectionReadHistory
 import com.quranapp.android.components.library.iconRes
 import com.quranapp.android.components.library.subtitleLabel
 import com.quranapp.android.components.library.titleLabel
 import com.quranapp.android.components.player.MINI_PLAYER_HEIGHT
 import com.quranapp.android.components.player.rememberMiniPlayerVisibilityState
+import com.quranapp.android.components.reader.navigator.ChapterCard
+import com.quranapp.android.components.reader.navigator.FilterField
 import com.quranapp.android.components.reader.navigator.HizbCard
 import com.quranapp.android.components.reader.navigator.JuzCard
 import com.quranapp.android.db.relations.NavigationUnit
@@ -122,22 +96,13 @@ import com.quranapp.android.generated.resources.dr_icon_chevron_right
 import com.quranapp.android.generated.resources.dr_icon_filter
 import com.quranapp.android.generated.resources.dr_icon_history
 import com.quranapp.android.generated.resources.dr_icon_read_quran
-import com.quranapp.android.generated.resources.dr_icon_search
 import com.quranapp.android.generated.resources.dr_icon_sort
-import com.quranapp.android.generated.resources.favourites
 import com.quranapp.android.generated.resources.filterSectionLength
-import com.quranapp.android.generated.resources.icon_star_outlined
-import com.quranapp.android.generated.resources.library
-import com.quranapp.android.generated.resources.msgNoFavouriteChapters
-import com.quranapp.android.generated.resources.quran_kareem
 import com.quranapp.android.generated.resources.sajda
-import com.quranapp.android.generated.resources.strHintSearch
 import com.quranapp.android.generated.resources.strHintSearchBy
 import com.quranapp.android.generated.resources.strHintSearchChapter
 import com.quranapp.android.generated.resources.strHintSearchHizb
-import com.quranapp.android.generated.resources.strLabelCancel
 import com.quranapp.android.generated.resources.strLabelDone
-import com.quranapp.android.generated.resources.strLabelRemove
 import com.quranapp.android.generated.resources.strTitleChapInfoRevType
 import com.quranapp.android.generated.resources.strTitleFilters
 import com.quranapp.android.generated.resources.strTitleHolyQuran
@@ -146,14 +111,12 @@ import com.quranapp.android.generated.resources.strTitleMakki
 import com.quranapp.android.generated.resources.strTitleReaderChapters
 import com.quranapp.android.generated.resources.strTitleReaderHizb
 import com.quranapp.android.generated.resources.strTitleReaderJuz
-import com.quranapp.android.generated.resources.titleRemoveFromFavourites
 import com.quranapp.android.generated.resources.withSajda
 import com.quranapp.android.generated.resources.withoutSajda
 import com.quranapp.android.navigation.AppRoute
 import com.quranapp.android.navigation.AppRoutes
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.reader.ReaderMode
-import com.quranapp.android.screens.tajweed.TajweedHubContent
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.tightTextStyle
 import com.quranapp.android.utils.reader.ReaderChapterIndexFilters
@@ -168,15 +131,10 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private val ReaderIndexTabHeight = 48.dp
-
 private enum class ReaderIndexTab {
     chapters,
     juz,
     hizb,
-    tajweed,
-    favourites,
-    library
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -184,7 +142,6 @@ private enum class ReaderIndexTab {
 fun ReaderIndexScreen(
     bottomBarInset: Dp = 0.dp,
 ) {
-    val density = LocalDensity.current
     val viewModel = appViewModel<ReaderIndexViewModel>()
 
     val surahs by viewModel.surahs.collectAsState()
@@ -196,9 +153,6 @@ fun ReaderIndexScreen(
             ReaderIndexTab.chapters,
             ReaderIndexTab.juz,
             ReaderIndexTab.hizb,
-            ReaderIndexTab.tajweed,
-            ReaderIndexTab.favourites,
-            ReaderIndexTab.library,
         )
     }
 
@@ -208,36 +162,46 @@ fun ReaderIndexScreen(
     val chaptersListState = rememberLazyGridState()
     val juzListState = rememberLazyGridState()
     val hizbListState = rememberLazyGridState()
-    val tajweedListState = rememberLazyListState()
-    val favListState = rememberLazyGridState()
-    val libraryScrollState = rememberScrollState()
 
     val scope = rememberCoroutineScope()
-
-    val topAppBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
-        state = topAppBarState,
-        snapAnimationSpec = null
-    )
 
     val selectedTab = tabs[pagerState.currentPage]
     val playerVisibilityState = rememberMiniPlayerVisibilityState()
     val fabBottomPadding = bottomBarInset + if (playerVisibilityState.isVisible) MINI_PLAYER_HEIGHT else 0.dp
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = colorScheme.background,
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(
-            WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+            WindowInsetsSides.Horizontal,
         ),
         topBar = {
-            ReaderIndexTopBar(scrollBehavior)
+            Column {
+                MainDestinationTopBar(
+                    title = stringResource(Res.string.strTitleHolyQuran),
+                )
+                ReaderIndexTabs(
+                    selectedTabIndex = pagerState.currentPage,
+                    onTabSelected = { index ->
+                        if (index == pagerState.currentPage) {
+                            scope.launch {
+                                when (index) {
+                                    0 -> chaptersListState.animateScrollToItem(0)
+                                    1 -> juzListState.animateScrollToItem(0)
+                                    2 -> hizbListState.animateScrollToItem(0)
+                                }
+                            }
+                        } else {
+                            scope.launch {
+                                pagerState.animateScrollToPage(index)
+                            }
+                        }
+                    },
+                )
+            }
         },
         floatingActionButton = {
             ReaderIndexSortFab(
-                visible = selectedTab != ReaderIndexTab.tajweed &&
-                    selectedTab != ReaderIndexTab.favourites &&
-                    selectedTab != ReaderIndexTab.library,
+                visible = true,
                 onClick = {
                     listReversed[selectedTab] =
                         !listReversed.getOrDefault(selectedTab, false)
@@ -247,7 +211,6 @@ fun ReaderIndexScreen(
                             ReaderIndexTab.chapters -> chaptersListState.scrollToItem(0)
                             ReaderIndexTab.juz -> juzListState.scrollToItem(0)
                             ReaderIndexTab.hizb -> hizbListState.scrollToItem(0)
-                            else -> {}
                         }
                     }
                 },
@@ -255,88 +218,35 @@ fun ReaderIndexScreen(
             )
         }
     ) { paddingValues ->
-        Column(
+        HorizontalPager(
+            state = pagerState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) {
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.fillMaxSize()
-                ) { page ->
-                    when (page) {
-                        0 -> ReaderIndexChaptersList(
-                            viewModel = viewModel,
-                            surahs = surahs,
-                            reversed = listReversed.getOrDefault(ReaderIndexTab.chapters, false),
-                            listState = chaptersListState,
-                            nestedScrollConnection = scrollBehavior.nestedScrollConnection
-                        )
+                .padding(paddingValues),
+        ) { page ->
+            when (page) {
+                0 -> ReaderIndexChaptersList(
+                    viewModel = viewModel,
+                    surahs = surahs,
+                    reversed = listReversed.getOrDefault(ReaderIndexTab.chapters, false),
+                    listState = chaptersListState,
+                    bottomPadding = fabBottomPadding + 80.dp,
+                )
 
-                        1 -> ReaderIndexJuzList(
-                            viewModel = viewModel,
-                            juzs = juzs,
-                            reversed = listReversed.getOrDefault(ReaderIndexTab.juz, false),
-                            listState = juzListState,
-                            nestedScrollConnection = scrollBehavior.nestedScrollConnection
-                        )
+                1 -> ReaderIndexJuzList(
+                    viewModel = viewModel,
+                    juzs = juzs,
+                    reversed = listReversed.getOrDefault(ReaderIndexTab.juz, false),
+                    listState = juzListState,
+                    bottomPadding = fabBottomPadding + 80.dp,
+                )
 
-                        2 -> ReaderIndexHizbList(
-                            viewModel = viewModel,
-                            hizbs = hizbs,
-                            reversed = listReversed.getOrDefault(ReaderIndexTab.hizb, false),
-                            listState = hizbListState,
-                            nestedScrollConnection = scrollBehavior.nestedScrollConnection
-                        )
-
-                        3 -> TajweedHubContent(
-                            listState = tajweedListState,
-                            contentTopPadding = ReaderIndexTabHeight + 16.dp,
-                            bottomBarInset = fabBottomPadding,
-                            nestedScrollConnection = scrollBehavior.nestedScrollConnection,
-                        )
-
-                        4 -> ReaderIndexFavChaptersList(
-                            viewModel = viewModel,
-                            surahs = surahs,
-                            listState = favListState,
-                            nestedScrollConnection = scrollBehavior.nestedScrollConnection
-                        )
-
-                        5 -> ReaderIndexLibraryContent(
-                            scrollState = libraryScrollState,
-                            nestedScrollConnection = scrollBehavior.nestedScrollConnection,
-                            bottomBarInset = fabBottomPadding,
-                        )
-                    }
-                }
-
-                ReaderIndexTabs(
-                    modifier = Modifier.align(Alignment.TopCenter),
-                    selectedTabIndex = pagerState.currentPage,
-                    onTabSelected = { index ->
-                        if (index == pagerState.currentPage) {
-                            scope.launch {
-                                when (index) {
-                                    0 -> chaptersListState.animateScrollToItem(0)
-                                    1 -> juzListState.animateScrollToItem(0)
-                                    2 -> hizbListState.animateScrollToItem(0)
-                                    3 -> tajweedListState.animateScrollToItem(0)
-                                    4 -> favListState.animateScrollToItem(0)
-                                    5 -> libraryScrollState.animateScrollTo(0)
-                                }
-                            }
-                        } else {
-                            scope.launch {
-                                pagerState.animateScrollToPage(index)
-                            }
-                        }
-                    }
+                2 -> ReaderIndexHizbList(
+                    viewModel = viewModel,
+                    hizbs = hizbs,
+                    reversed = listReversed.getOrDefault(ReaderIndexTab.hizb, false),
+                    listState = hizbListState,
+                    bottomPadding = fabBottomPadding + 80.dp,
                 )
             }
         }
@@ -345,167 +255,26 @@ fun ReaderIndexScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ReaderIndexTopBar(
-    scrollBehavior: TopAppBarScrollBehavior
-) {
-    val density = LocalDensity.current
-    val collapsedFraction = scrollBehavior.state.collapsedFraction
-
-    var expandedHeightPx by remember { mutableIntStateOf(0) }
-    var collapsedHeightPx by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(expandedHeightPx, collapsedHeightPx) {
-        if (expandedHeightPx > 0 && collapsedHeightPx > 0) {
-            scrollBehavior.state.heightOffsetLimit =
-                -(expandedHeightPx - collapsedHeightPx).coerceAtLeast(0).toFloat()
-        }
-    }
-
-    val padding = lerp(
-        start = 24.dp,
-        stop = 0.dp,
-        fraction = collapsedFraction
-    )
-
-    val iconBottomSpacing = lerp(
-        start = 8.dp,
-        stop = 0.dp,
-        fraction = collapsedFraction
-    )
-
-    val heightModifier = if (expandedHeightPx > 0 && collapsedHeightPx > 0) {
-        val expandedHeight = with(density) { expandedHeightPx.toDp() }
-        val collapsedHeight = with(density) { collapsedHeightPx.toDp() }
-        Modifier.height(lerp(expandedHeight, collapsedHeight, collapsedFraction))
-    } else {
-        Modifier
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colorScheme.surfaceContainer)
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .then(heightModifier)
-            .clipToBounds(),
-    ) {
-        ReaderIndexHeader(
-            padding = padding,
-            iconBottomSpacing = iconBottomSpacing,
-            modifier = Modifier.onSizeChanged { size ->
-                if (collapsedFraction == 0f) {
-                    expandedHeightPx = size.height
-                }
-            },
-        )
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .onSizeChanged { size ->
-                    collapsedHeightPx = size.height
-                }
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            IconButton(
-                onClick = {
-                    Platform.navigator.navigate(AppRoute.Screen(AppRoutes.SEARCH))
-                },
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-            ) {
-                Icon(
-                    painter = painterResource(Res.drawable.dr_icon_search),
-                    contentDescription = stringResource(Res.string.strHintSearch),
-                    tint = colorScheme.onSurface
-                )
-            }
-
-            Spacer(
-                modifier = Modifier.weight(1f)
-            )
-
-            IndexMenuButton()
-        }
-    }
-}
-
-@Composable
-private fun ReaderIndexHeader(
-    padding: Dp,
-    iconBottomSpacing: Dp,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = padding),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Image(
-            painter = painterResource(Res.drawable.quran_kareem),
-            contentDescription = stringResource(Res.string.strTitleHolyQuran),
-            modifier = Modifier
-                .height(100.dp),
-            contentScale = ContentScale.Fit,
-            colorFilter = ColorFilter.tint(colorScheme.primary)
-        )
-
-        Spacer(modifier = Modifier.height(iconBottomSpacing))
-
-        Text(
-            text = stringResource(Res.string.strTitleHolyQuran),
-            style = MaterialTheme.typography.titleSmall.merge(tightTextStyle),
-            color = colorScheme.onSurface
-        )
-    }
-}
-
-@Composable
 private fun ReaderIndexTabs(
-    modifier: Modifier = Modifier,
     selectedTabIndex: Int,
     onTabSelected: (Int) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val tabLabels = listOf(
         stringResource(Res.string.strTitleReaderChapters),
         stringResource(Res.string.strTitleReaderJuz),
         stringResource(Res.string.strTitleReaderHizb),
-        "Tajwid",
-        stringResource(Res.string.favourites),
-        stringResource(Res.string.library),
     )
-    val borderColor = colorScheme.outlineVariant
 
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(colorScheme.surfaceContainer)
-            .drawBehind {
-                val strokeWidth = 1.dp.toPx()
-
-                drawLine(
-                    color = borderColor,
-                    start = Offset(0f, 0f),
-                    end = Offset(size.width, 0f),
-                    strokeWidth = strokeWidth
-                )
-            },
-        shadowElevation = 2.dp,
+    PrimaryTabRow(
+        selectedTabIndex = selectedTabIndex,
+        modifier = modifier.fillMaxWidth(),
+        containerColor = colorScheme.surfaceContainer,
+        contentColor = colorScheme.primary,
     ) {
-        CenteredSecondaryScrollableTabRow(
-            selectedTabIndex = selectedTabIndex,
-            tabCount = tabLabels.size,
-            containerColor = colorScheme.surfaceContainer
-        ) { index, tabModifier ->
+        tabLabels.forEachIndexed { index, titleText ->
             val isSelected = selectedTabIndex == index
-            val titleText = tabLabels[index]
-
             Tab(
-                modifier = tabModifier,
                 selected = isSelected,
                 selectedContentColor = colorScheme.primary,
                 unselectedContentColor = colorScheme.onSurfaceVariant,
@@ -513,12 +282,12 @@ private fun ReaderIndexTabs(
                 text = {
                     Text(
                         text = titleText,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                }
+                },
             )
         }
     }
@@ -531,7 +300,7 @@ private fun ReaderIndexChaptersList(
     surahs: List<SurahWithLocalizations>,
     reversed: Boolean,
     listState: LazyGridState,
-    nestedScrollConnection: NestedScrollConnection,
+    bottomPadding: Dp,
     modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
@@ -573,14 +342,12 @@ private fun ReaderIndexChaptersList(
             LazyVerticalGrid(
                 columns = GridCells.Fixed(cellCount),
                 state = listState,
-                modifier = modifier
-                    .fillMaxSize()
-                    .nestedScroll(nestedScrollConnection),
+                modifier = modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
-                    top = ReaderIndexTabHeight + 16.dp,
-                    bottom = 128.dp
+                    top = 14.dp,
+                    bottom = bottomPadding,
                 ),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1015,7 +782,7 @@ private fun ReaderIndexJuzList(
     juzs: List<NavigationUnit>,
     reversed: Boolean,
     listState: LazyGridState,
-    nestedScrollConnection: NestedScrollConnection,
+    bottomPadding: Dp,
     modifier: Modifier = Modifier
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -1041,14 +808,12 @@ private fun ReaderIndexJuzList(
         LazyVerticalGrid(
             columns = GridCells.Fixed(if (maxWidth < 600.dp) 1 else 2),
             state = listState,
-            modifier = modifier
-                .fillMaxSize()
-                .nestedScroll(nestedScrollConnection),
+            modifier = modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = ReaderIndexTabHeight + 16.dp,
-                bottom = 128.dp
+                top = 14.dp,
+                bottom = bottomPadding,
             ),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1083,7 +848,7 @@ private fun ReaderIndexHizbList(
     hizbs: List<NavigationUnit>,
     reversed: Boolean,
     listState: LazyGridState,
-    nestedScrollConnection: NestedScrollConnection,
+    bottomPadding: Dp,
     modifier: Modifier = Modifier
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -1109,14 +874,12 @@ private fun ReaderIndexHizbList(
         LazyVerticalGrid(
             columns = GridCells.Fixed(if (maxWidth < 300.dp) 1 else 2),
             state = listState,
-            modifier = modifier
-                .fillMaxSize()
-                .nestedScroll(nestedScrollConnection),
+            modifier = modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = ReaderIndexTabHeight + 16.dp,
-                bottom = 128.dp
+                top = 14.dp,
+                bottom = bottomPadding,
             ),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1142,146 +905,6 @@ private fun ReaderIndexHizbList(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun ReaderIndexFavChaptersList(
-    viewModel: ReaderIndexViewModel,
-    surahs: List<SurahWithLocalizations>,
-    listState: LazyGridState,
-    nestedScrollConnection: NestedScrollConnection,
-    modifier: Modifier = Modifier
-) {
-    val scope = rememberCoroutineScope()
-    val favChapters by viewModel.favouriteChapters.collectAsStateWithLifecycle()
-
-    val favSurahs = remember(surahs, favChapters) {
-        favChapters.mapNotNull { chapterNo ->
-            surahs.find { it.surah.surahNo == chapterNo }
-        }
-    }
-
-    when {
-        favChapters.isEmpty() -> {
-            Box(
-                modifier = modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(32.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(Res.drawable.icon_star_outlined),
-                        contentDescription = null,
-                        tint = colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(56.dp)
-                    )
-                    Text(
-                        text = stringResource(Res.string.msgNoFavouriteChapters),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colorScheme.onSurface,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        }
-
-        else -> {
-            BoxWithConstraints {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(if (maxWidth < 600.dp) 1 else 2),
-                    state = listState,
-                    modifier = modifier
-                        .fillMaxSize()
-                        .nestedScroll(nestedScrollConnection),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = ReaderIndexTabHeight + 16.dp,
-                        bottom = 16.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(favSurahs, key = { it.surah.surahNo }) { surah ->
-                        var confirmRemove by remember { mutableStateOf(false) }
-
-                        ChapterCard(
-                            surah = surah,
-                            isFavourite = true,
-                            onClick = {
-                                Platform.navigator.navigate(
-                                    AppRoute.Reader(
-                                        ReaderFactory.chapter(
-                                            surah.surah.surahNo
-                                        )
-                                    )
-                                )
-                            },
-                            onToggleFavourite = { confirmRemove = true }
-                        )
-
-                        if (confirmRemove) {
-                            AlertDialog(
-                                isOpen = true,
-                                onClose = { confirmRemove = false },
-                                title = stringResource(Res.string.titleRemoveFromFavourites),
-                                actions = listOf(
-                                    AlertDialogAction(
-                                        text = stringResource(Res.string.strLabelCancel),
-                                    ),
-                                    AlertDialogAction(
-                                        text = stringResource(Res.string.strLabelRemove),
-                                        style = AlertDialogActionStyle.Danger,
-                                        onClick = {
-                                            scope.launch {
-                                                viewModel.removeFromFavourites(
-                                                    surah.surah.surahNo,
-                                                    favChapters,
-                                                )
-                                            }
-                                        },
-                                    ),
-                                ),
-                            ) {
-                                Text(
-                                    text = surah.getCurrentName(),
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReaderIndexLibraryContent(
-    scrollState: androidx.compose.foundation.ScrollState,
-    nestedScrollConnection: NestedScrollConnection,
-    bottomBarInset: Dp,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colorScheme.background)
-            .nestedScroll(nestedScrollConnection)
-            .verticalScroll(scrollState)
-            .padding(
-                top = ReaderIndexTabHeight + 20.dp,
-                bottom = bottomBarInset + 128.dp,
-            ),
-        verticalArrangement = Arrangement.spacedBy(30.dp),
-    ) {
-        LibrarySectionReadHistory()
-        LibrarySectionBookmarks()
-        LibrarySectionCollections()
     }
 }
 

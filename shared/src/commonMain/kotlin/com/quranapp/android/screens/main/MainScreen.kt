@@ -1,27 +1,187 @@
 package com.quranapp.android.screens.main
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import com.quranapp.android.components.MainBottomNavigationBar
+import com.quranapp.android.components.MainDestination
+import com.quranapp.android.components.MainDestinationTopBar
+import com.quranapp.android.components.MainNavigationRail
+import com.quranapp.android.components.library.LibrarySectionBookmarks
+import com.quranapp.android.components.library.LibrarySectionCollections
+import com.quranapp.android.components.library.LibrarySectionFavourites
+import com.quranapp.android.components.library.LibrarySectionReadHistory
+import com.quranapp.android.components.mainBottomNavigationOuterHeight
 import com.quranapp.android.components.miscellenous.LastCrashReportDialog
+import com.quranapp.android.components.player.MINI_PLAYER_HEIGHT
 import com.quranapp.android.components.player.RecitationPlayerSheet
+import com.quranapp.android.components.player.rememberMiniPlayerVisibilityState
+import com.quranapp.android.generated.resources.Res
+import com.quranapp.android.generated.resources.library
 import com.quranapp.android.screens.reader.ReaderIndexScreen
+import com.quranapp.android.screens.tajweed.TajweedHubContent
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun MainScreen() {
+    var currentDestination by rememberSaveable { mutableStateOf(MainDestination.QURAN) }
+
     val navBarBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottomBarOuterHeight = mainBottomNavigationOuterHeight()
+
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = currentDestination != MainDestination.QURAN,
+        onBackCompleted = { currentDestination = MainDestination.QURAN },
+    )
 
     LastCrashReportDialog()
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        ReaderIndexScreen(bottomBarInset = navBarBottomInset)
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val useNavigationRail = maxWidth >= 720.dp
+        val contentBottomInset = if (useNavigationRail) navBarBottomInset else bottomBarOuterHeight
 
-        RecitationPlayerSheet(
-            collapsedBottomInset = navBarBottomInset,
+        if (useNavigationRail) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                MainNavigationRail(
+                    currentDestination = currentDestination,
+                    onSelectDestination = { currentDestination = it },
+                )
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize(),
+                ) {
+                    MainDestinationContent(
+                        destination = currentDestination,
+                        bottomBarInset = contentBottomInset,
+                    )
+
+                    RecitationPlayerSheet(
+                        collapsedBottomInset = contentBottomInset,
+                    )
+                }
+            }
+        } else {
+            Box(modifier = Modifier.fillMaxSize()) {
+                MainDestinationContent(
+                    destination = currentDestination,
+                    bottomBarInset = contentBottomInset,
+                )
+
+                RecitationPlayerSheet(
+                    collapsedBottomInset = contentBottomInset,
+                )
+
+                MainBottomNavigationBar(
+                    currentDestination = currentDestination,
+                    onSelectDestination = { currentDestination = it },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MainDestinationContent(
+    destination: MainDestination,
+    bottomBarInset: Dp,
+) {
+    when (destination) {
+        MainDestination.QURAN -> {
+            ReaderIndexScreen(bottomBarInset = bottomBarInset)
+        }
+
+        MainDestination.LEARN -> {
+            LearnHomeScreen(bottomBarInset = bottomBarInset)
+        }
+
+        MainDestination.LIBRARY -> {
+            LibraryHomeScreen(bottomBarInset = bottomBarInset)
+        }
+    }
+}
+
+@Composable
+private fun LearnHomeScreen(
+    bottomBarInset: Dp,
+) {
+    val listState = rememberLazyListState()
+    val playerVisibilityState = rememberMiniPlayerVisibilityState()
+    val effectiveBottomInset = bottomBarInset + if (playerVisibilityState.isVisible) MINI_PLAYER_HEIGHT else 0.dp
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colorScheme.background),
+    ) {
+        MainDestinationTopBar(title = "Learn")
+
+        TajweedHubContent(
+            listState = listState,
+            contentTopPadding = 16.dp,
+            bottomBarInset = effectiveBottomInset,
+            modifier = Modifier.weight(1f),
         )
+    }
+}
+
+@Composable
+private fun LibraryHomeScreen(
+    bottomBarInset: Dp,
+) {
+    val scrollState = rememberScrollState()
+    val playerVisibilityState = rememberMiniPlayerVisibilityState()
+    val effectiveBottomInset = bottomBarInset + if (playerVisibilityState.isVisible) MINI_PLAYER_HEIGHT else 0.dp
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colorScheme.background),
+    ) {
+        MainDestinationTopBar(title = stringResource(Res.string.library))
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(
+                    top = 20.dp,
+                    bottom = effectiveBottomInset + 32.dp,
+                ),
+            verticalArrangement = Arrangement.spacedBy(28.dp),
+        ) {
+            LibrarySectionFavourites()
+            LibrarySectionReadHistory()
+            LibrarySectionBookmarks()
+            LibrarySectionCollections()
+        }
     }
 }
