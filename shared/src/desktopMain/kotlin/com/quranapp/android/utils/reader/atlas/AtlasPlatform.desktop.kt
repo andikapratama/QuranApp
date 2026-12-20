@@ -25,9 +25,14 @@ actual class AtlasBitmap(
     actual fun getHeight(): Int = if (bitmap.isClosed) 0 else bitmap.height
 
     actual fun isRecycled(): Boolean = bitmap.isClosed
+
+    override fun equals(other: Any?): Boolean =
+        this === other || (other is AtlasBitmap && bitmap === other.bitmap)
+
+    override fun hashCode(): Int = System.identityHashCode(bitmap)
 }
 
-internal actual fun AtlasPixels.platformBitmap(): AtlasBitmap = AtlasBitmap(bitmap)
+internal actual fun AtlasPixels.platformBitmap(): AtlasBitmap = atlasBitmap
 
 internal actual fun AtlasBitmap.toComposeImage(): ImageBitmap = bitmap.asComposeImageBitmap()
 

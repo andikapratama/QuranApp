@@ -110,8 +110,6 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quranapp.android.components.common.Loader
-import com.quranapp.android.components.reader.Bismillah
-import com.quranapp.android.components.reader.ChapterTitle
 import com.quranapp.android.components.reader.LocalOnVersePlay
 import com.quranapp.android.components.reader.LocalRecitation
 import com.quranapp.android.components.reader.LocalTransientVerseHighlight
@@ -185,8 +183,7 @@ import kotlin.math.abs
 private sealed class GuidedListItem {
     abstract val key: String
 
-    data class Title(val surahNo: Int, override val key: String = "g_title_$surahNo") : GuidedListItem()
-    data class BismillahItem(val surahNo: Int, override val key: String = "g_bismillah_$surahNo") : GuidedListItem()
+    data class SurahSeparator(val surahNo: Int, override val key: String = "g_surah_sep_$surahNo") : GuidedListItem()
     data class AyahBlock(
         val ayah: GuidedAyah,
         val transliterationRaw: String? = null,
@@ -337,11 +334,8 @@ fun ReaderLayoutGuided(
 
             val items = ArrayList<GuidedListItem>()
             for ((surahNo, ayahRange) in ranges) {
-                if (ayahRange.first == 1) {
-                    items.add(GuidedListItem.Title(surahNo))
-                    if (surahNo != 1 && surahNo != 9) {
-                        items.add(GuidedListItem.BismillahItem(surahNo))
-                    }
+                if (ranges.size > 1 && ayahRange.first == 1) {
+                    items.add(GuidedListItem.SurahSeparator(surahNo))
                 }
                 val msiAyahs = MsiQuranRepository.getAyahRange(surahNo, ayahRange.first, ayahRange.last)
                 val flowBuffer = ArrayList<GuidedListItem.AyahBlock>()
@@ -736,8 +730,8 @@ fun ReaderLayoutGuided(
             }
         }
         if (idx >= 0) {
-            val scrollIdx = if (idx > 0 && (loaded[idx - 1] is GuidedListItem.BismillahItem || loaded[idx - 1] is GuidedListItem.Title)) {
-                (idx - 2).coerceAtLeast(0).takeIf { loaded[it] is GuidedListItem.Title } ?: (idx - 1)
+            val scrollIdx = if (idx > 0 && loaded[idx - 1] is GuidedListItem.SurahSeparator) {
+                idx - 1
             } else idx
             listState.scrollToItem(scrollIdx)
             readerVm.completeVerseNavigation(ChapterVersePair(chapterNo, verseNo))
@@ -1035,8 +1029,7 @@ fun ReaderLayoutGuided(
                 contentType = { it::class },
             ) { item ->
                 when (item) {
-                    is GuidedListItem.Title -> ChapterTitle(item.surahNo)
-                    is GuidedListItem.BismillahItem -> Bismillah()
+                    is GuidedListItem.SurahSeparator -> GuidedSurahSeparator(item.surahNo)
                     is GuidedListItem.AyahBlock -> {
                         val isPlayingThisAyah = isAnyPlaying &&
                                 playingVerse.chapterNo == item.ayah.surahNo &&
@@ -1371,17 +1364,6 @@ fun ReaderLayoutGuided(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
-                            Text(
-                                text = hint.chunkArabic,
-                                style = TextStyle(
-                                    fontFamily = lpmqFontFamily,
-                                    fontSize = 18.sp,
-                                    lineHeight = 28.sp,
-                                ),
-                                color = colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
                             val hintTranslit = hint.transliterationRaw?.takeIf { it.isNotBlank() }
                             if (hintTranslit != null) {
                                 val colors = colorScheme
@@ -2141,13 +2123,14 @@ internal fun GuidedWordCell(
         val hasMadd6Overlay = renderLayers.madd6WaveFull != null &&
                 renderLayers.madd6WaveMask != null &&
                 renderLayers.baseWithoutMadd6Wave != null
+        val needsUnifiedCanvas = hasMadd6Overlay || renderLayers.crispOverlay != null
 
-        if (hasMadd6Overlay) {
+        if (needsUnifiedCanvas) {
             GuidedWordOverlayCanvas(
-                baseText = renderLayers.baseWithoutMadd6Wave!!,
+                baseText = renderLayers.baseWithoutMadd6Wave ?: renderLayers.base,
                 crispOverlay = renderLayers.crispOverlay,
-                waveFullText = renderLayers.madd6WaveFull!!,
-                waveMaskText = renderLayers.madd6WaveMask!!,
+                waveFullText = renderLayers.madd6WaveFull,
+                waveMaskText = renderLayers.madd6WaveMask,
                 arabicTextStyle = LocalTextStyle.current.merge(arabicTextStyle),
                 onAnchorPositioned = if (pacerRegistry != null && wordKey != null) { pos ->
                     latestWordRootPos = pos
@@ -2181,20 +2164,22 @@ internal fun GuidedWordCell(
                     Modifier
                 },
             )
-            if (renderLayers.crispOverlay != null) {
-                Text(
-                    text = renderLayers.crispOverlay,
-                    style = arabicTextStyle,
-                    softWrap = false,
-                    maxLines = 1,
-                )
-            }
         }
 
         if (visibleMaddBadges.isNotEmpty() || showTaMarbutahCue) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                // Strip FirstBaseline alignment line from overhead cues (هْ / Madd badges) so Box's
+                // FirstBaseline ALWAYS comes strictly from the main Arabic word (prevents FlowRow
+                // alignByBaseline() from yanking Ta Marbutah / Madd-badged words downward!).
                 Row(
-                    modifier = Modifier.align(Alignment.TopCenter),
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            layout(placeable.width, placeable.height) {
+                                placeable.place(0, 0)
+                            }
+                        },
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -2223,17 +2208,17 @@ internal fun GuidedWordCell(
 }
 
 /**
- * Unified HarfBuzz-aligned word renderer for words carrying a Mad Lazim (6-beat `ۤ`) violet wave:
- * base word omits `ۤ`, offscreen layer draws intact `ۤ` cluster and masks base letters out.
- * Measuring all layers with ONE [TextMeasurer], ONE [TextStyle], and identical run boundaries
- * guarantees 0px shift and 0% fringe.
+ * Unified HarfBuzz-aligned word renderer for words with a crisp overlay (stop-harakah dimming,
+ * silent tanwin dimming) and/or a Mad Lazim (6-beat `ۤ`) violet wave.
+ * Measuring all layers with ONE [TextMeasurer], ONE [TextStyle], shared [FirstBaseline], and
+ * shared RTL right-edge guarantees 0px drift across Skia and Android.
  */
 @Composable
 private fun GuidedWordOverlayCanvas(
     baseText: AnnotatedString,
     crispOverlay: AnnotatedString?,
-    waveFullText: AnnotatedString,
-    waveMaskText: AnnotatedString,
+    waveFullText: AnnotatedString?,
+    waveMaskText: AnnotatedString?,
     arabicTextStyle: TextStyle,
     onAnchorPositioned: ((Offset) -> Unit)? = null,
     onAnchorLayout: ((androidx.compose.ui.text.TextLayoutResult, Offset) -> Unit)? = null,
@@ -2264,33 +2249,41 @@ private fun GuidedWordOverlayCanvas(
         }
     }
     val waveFullLayout = remember(waveFullText, arabicTextStyle, layoutDirection) {
-        textMeasurer.measure(
-            text = waveFullText,
-            style = arabicTextStyle,
-            softWrap = false,
-            maxLines = 1,
-            layoutDirection = layoutDirection,
-        )
+        waveFullText?.let {
+            textMeasurer.measure(
+                text = it,
+                style = arabicTextStyle,
+                softWrap = false,
+                maxLines = 1,
+                layoutDirection = layoutDirection,
+            )
+        }
     }
     val waveMaskLayout = remember(waveMaskText, arabicTextStyle, layoutDirection) {
-        textMeasurer.measure(
-            text = waveMaskText,
-            style = arabicTextStyle,
-            softWrap = false,
-            maxLines = 1,
-            layoutDirection = layoutDirection,
-        )
+        waveMaskText?.let {
+            textMeasurer.measure(
+                text = it,
+                style = arabicTextStyle,
+                softWrap = false,
+                maxLines = 1,
+                layoutDirection = layoutDirection,
+            )
+        }
     }
 
-    val widthPx = maxOf(baseLayout.size.width, waveFullLayout.size.width)
+    val widthPx = maxOf(
+        baseLayout.size.width,
+        crispLayout?.size?.width ?: 0,
+        waveFullLayout?.size?.width ?: 0,
+    )
     val targetBaseline = maxOf(
         baseLayout.firstBaseline,
-        waveFullLayout.firstBaseline,
+        waveFullLayout?.firstBaseline ?: 0f,
         crispLayout?.firstBaseline ?: 0f,
     )
     val maxBelowBaseline = maxOf(
         baseLayout.size.height - baseLayout.firstBaseline,
-        waveFullLayout.size.height - waveFullLayout.firstBaseline,
+        waveFullLayout?.let { it.size.height - it.firstBaseline } ?: 0f,
         crispLayout?.let { it.size.height - it.firstBaseline } ?: 0f,
     )
     val heightPx = ceil(targetBaseline + maxBelowBaseline).toInt()
@@ -2307,10 +2300,11 @@ private fun GuidedWordOverlayCanvas(
         return Offset(x, targetBaseline - layout.firstBaseline)
     }
 
+    val anchorLayoutResult = waveFullLayout ?: baseLayout
     if (onAnchorLayout != null) {
-        val anchorOffset = offsetFor(waveFullLayout)
-        LaunchedEffect(waveFullLayout, anchorOffset, onAnchorLayout) {
-            onAnchorLayout(waveFullLayout, anchorOffset)
+        val anchorOffset = offsetFor(anchorLayoutResult)
+        LaunchedEffect(anchorLayoutResult, anchorOffset, onAnchorLayout) {
+            onAnchorLayout(anchorLayoutResult, anchorOffset)
         }
     }
 
@@ -2343,29 +2337,70 @@ private fun GuidedWordOverlayCanvas(
                 drawText(textLayoutResult = crispLayout, topLeft = offsetFor(crispLayout))
             }
         }
-        Canvas(
-            modifier = Modifier
-                .matchParentSize()
-                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen),
+        if (waveFullLayout != null && waveMaskLayout != null) {
+            Canvas(
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen),
+            ) {
+                val waveMaskOffset = offsetFor(waveMaskLayout)
+                drawText(textLayoutResult = waveFullLayout, topLeft = offsetFor(waveFullLayout))
+                drawText(
+                    textLayoutResult = waveMaskLayout,
+                    topLeft = waveMaskOffset,
+                    blendMode = BlendMode.DstOut,
+                )
+                drawText(
+                    textLayoutResult = waveMaskLayout,
+                    topLeft = waveMaskOffset,
+                    drawStyle = Stroke(
+                        width = maskFringePx,
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round,
+                    ),
+                    blendMode = BlendMode.DstOut,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GuidedSurahSeparator(surahNo: Int) {
+    val surahName by produceState<String?>(null, surahNo) {
+        value = withContext(Dispatchers.IO) {
+            DatabaseProvider.getQuranRepository()
+                .getSurahWithLocalizations(surahNo)
+                ?.getCurrentName()
+        }
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        HorizontalDivider(
+            modifier = Modifier.weight(1f),
+            color = colorScheme.outlineVariant.alpha(0.5f),
+        )
+        Surface(
+            shape = CircleShape,
+            color = colorScheme.surfaceContainerHigh,
         ) {
-            val waveMaskOffset = offsetFor(waveMaskLayout)
-            drawText(textLayoutResult = waveFullLayout, topLeft = offsetFor(waveFullLayout))
-            drawText(
-                textLayoutResult = waveMaskLayout,
-                topLeft = waveMaskOffset,
-                blendMode = BlendMode.DstOut,
-            )
-            drawText(
-                textLayoutResult = waveMaskLayout,
-                topLeft = waveMaskOffset,
-                drawStyle = Stroke(
-                    width = maskFringePx,
-                    cap = StrokeCap.Round,
-                    join = StrokeJoin.Round,
-                ),
-                blendMode = BlendMode.DstOut,
+            Text(
+                text = surahName?.let { "$surahNo · $it" } ?: surahNo.toString(),
+                style = typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.primary,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             )
         }
+        HorizontalDivider(
+            modifier = Modifier.weight(1f),
+            color = colorScheme.outlineVariant.alpha(0.5f),
+        )
     }
 }
 

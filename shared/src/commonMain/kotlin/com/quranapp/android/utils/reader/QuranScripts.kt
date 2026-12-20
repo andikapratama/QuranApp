@@ -8,7 +8,7 @@ object QuranScripts {
     const val KFQPC_V1 = "kfqpc_v1"
     const val KFQPC_V2 = "kfqpc_v2"
     const val KFQPC_V4 = "kfqpc_v4_tajweed"
-    const val DEFAULT = UTHMANI
+    const val DEFAULT = LPMQ_MSI
 
     val supported: Set<String> = setOf(
         LPMQ_MSI,

@@ -76,13 +76,17 @@ fun TextStyleProvider(
         )
     }
 
-    CompositionLocalProvider(
-        LocalQuranTextStyle provides QuranTextStyle(
+    val quranTextStyle = remember(pageTextStyles, transliterationStyle, translationStyle, wbwMult) {
+        QuranTextStyle(
             quran = { pageTextStyles[it] },
             wbwTrltStyle = transliterationStyle,
             wbwTrStyle = translationStyle,
             wbwMaxWith = (90 * wbwMult / 100).coerceAtLeast(90F).dp
         )
+    }
+
+    CompositionLocalProvider(
+        LocalQuranTextStyle provides quranTextStyle
     ) {
         content()
     }

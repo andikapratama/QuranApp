@@ -13,6 +13,7 @@ actual class AtlasPixels(
 ) {
     actual val width: Int = bitmap.width
     actual val height: Int = bitmap.height
+    internal val atlasBitmap: AtlasBitmap = AtlasBitmap(bitmap)
 }
 
 internal actual fun AtlasPixels.release() {
