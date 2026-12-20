@@ -137,6 +137,7 @@ import com.quranapp.android.generated.resources.guided_play_verse_short
 import com.quranapp.android.generated.resources.guided_pointer_banner
 import com.quranapp.android.generated.resources.guided_reset
 import com.quranapp.android.generated.resources.guided_sajdah_label
+import com.quranapp.android.generated.resources.guided_sajdah_pill
 import com.quranapp.android.generated.resources.guided_stop_chunk
 import com.quranapp.android.generated.resources.ic_pause
 import com.quranapp.android.generated.resources.ic_play
@@ -3222,87 +3223,100 @@ private fun SajdahProstrationBadge(
     onClick: () -> Unit,
 ) {
     val label = stringResource(Res.string.guided_sajdah_label)
+    val pillText = stringResource(Res.string.guided_sajdah_pill)
     val tint = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
-    val bg = tint.alpha(if (isDark) 0.18f else 0.14f)
+    val bg = tint.alpha(if (isDark) 0.18f else 0.13f)
+    val border = tint.alpha(if (isDark) 0.38f else 0.30f)
 
     SimpleTooltip(text = label) {
-        Box(
-            modifier = Modifier
-                .padding(start = 5.dp)
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(bg)
-                .clickable(onClick = onClick)
-                .semantics { contentDescription = label },
-            contentAlignment = Alignment.Center,
-        ) {
-            // Bold human pictogram in sujud (prostration): clearly distinct from Arabic strokes
-            // with solid rounded head, sloped torso, bent knee + tucked toes, forearm/hand, and prayer mat.
-            Canvas(modifier = Modifier.size(20.dp)) {
-                val w = size.width
-                val h = size.height
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(
+                modifier = Modifier
+                    .padding(start = 6.dp)
+                    .clip(CircleShape)
+                    .background(bg)
+                    .border(1.dp, border, CircleShape)
+                    .clickable(onClick = onClick)
+                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                    .semantics { contentDescription = label },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                // Clear, generous sujud pictogram so Sajdah verses stand out immediately
+                Canvas(modifier = Modifier.size(24.dp)) {
+                    val w = size.width
+                    val h = size.height
 
-                // Prayer mat / floor bar
-                drawRoundRect(
-                    color = tint.alpha(0.45f),
-                    topLeft = Offset(w * 0.04f, h * 0.80f),
-                    size = androidx.compose.ui.geometry.Size(w * 0.92f, h * 0.08f),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(h * 0.04f, h * 0.04f),
-                )
+                    // Prayer mat / floor bar
+                    drawRoundRect(
+                        color = tint.alpha(0.45f),
+                        topLeft = Offset(w * 0.04f, h * 0.80f),
+                        size = androidx.compose.ui.geometry.Size(w * 0.92f, h * 0.08f),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(h * 0.04f, h * 0.04f),
+                    )
 
-                // Head resting near mat (right side)
-                drawCircle(
-                    color = tint,
-                    radius = w * 0.11f,
-                    center = Offset(w * 0.81f, h * 0.66f),
-                )
+                    // Head resting near mat (right side)
+                    drawCircle(
+                        color = tint,
+                        radius = w * 0.11f,
+                        center = Offset(w * 0.81f, h * 0.66f),
+                    )
 
-                // Bold rounded torso sloping from raised hips down to shoulders
-                val torso = Path().apply {
-                    moveTo(w * 0.34f, h * 0.34f)
-                    quadraticTo(w * 0.52f, h * 0.32f, w * 0.64f, h * 0.56f)
+                    // Bold rounded torso sloping from raised hips down to shoulders
+                    val torso = Path().apply {
+                        moveTo(w * 0.34f, h * 0.34f)
+                        quadraticTo(w * 0.52f, h * 0.32f, w * 0.64f, h * 0.56f)
+                    }
+                    drawPath(
+                        path = torso,
+                        color = tint,
+                        style = Stroke(
+                            width = w * 0.17f,
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round,
+                        ),
+                    )
+
+                    // Thigh -> knee on mat -> shin -> tucked upright toes
+                    val leg = Path().apply {
+                        moveTo(w * 0.32f, h * 0.37f)
+                        lineTo(w * 0.35f, h * 0.72f)
+                        lineTo(w * 0.12f, h * 0.72f)
+                        lineTo(w * 0.09f, h * 0.62f)
+                    }
+                    drawPath(
+                        path = leg,
+                        color = tint,
+                        style = Stroke(
+                            width = w * 0.125f,
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round,
+                        ),
+                    )
+
+                    // Bent arm with palm flat on mat beside forehead
+                    val arm = Path().apply {
+                        moveTo(w * 0.61f, h * 0.56f)
+                        lineTo(w * 0.56f, h * 0.73f)
+                        lineTo(w * 0.70f, h * 0.73f)
+                    }
+                    drawPath(
+                        path = arm,
+                        color = tint,
+                        style = Stroke(
+                            width = w * 0.095f,
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round,
+                        ),
+                    )
                 }
-                drawPath(
-                    path = torso,
-                    color = tint,
-                    style = Stroke(
-                        width = w * 0.17f,
-                        cap = StrokeCap.Round,
-                        join = StrokeJoin.Round,
-                    ),
-                )
 
-                // Thigh -> knee on mat -> shin -> tucked upright toes
-                val leg = Path().apply {
-                    moveTo(w * 0.32f, h * 0.37f)
-                    lineTo(w * 0.35f, h * 0.72f)
-                    lineTo(w * 0.12f, h * 0.72f)
-                    lineTo(w * 0.09f, h * 0.62f)
-                }
-                drawPath(
-                    path = leg,
+                Text(
+                    text = pillText,
+                    style = typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
                     color = tint,
-                    style = Stroke(
-                        width = w * 0.125f,
-                        cap = StrokeCap.Round,
-                        join = StrokeJoin.Round,
-                    ),
-                )
-
-                // Bent arm with palm flat on mat beside forehead
-                val arm = Path().apply {
-                    moveTo(w * 0.61f, h * 0.56f)
-                    lineTo(w * 0.56f, h * 0.73f)
-                    lineTo(w * 0.70f, h * 0.73f)
-                }
-                drawPath(
-                    path = arm,
-                    color = tint,
-                    style = Stroke(
-                        width = w * 0.095f,
-                        cap = StrokeCap.Round,
-                        join = StrokeJoin.Round,
-                    ),
+                    maxLines = 1,
                 )
             }
         }
