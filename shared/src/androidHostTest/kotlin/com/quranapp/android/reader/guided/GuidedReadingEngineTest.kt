@@ -260,6 +260,16 @@ class GuidedReadingEngineTest {
             "Expected silent carrier و in الصَّلٰوةَ to be dimmed",
             salahWord.spans.any { it.role == CharVisualRole.SILENT_LETTER && wawIdx in it.startIndex until it.endIndexExclusive },
         )
+
+        // 102:1 اَلْهٰىكُمُ -> bare Alif Maqsurah ى after dagger alif stays full contrast (not dimmed)
+        val takathur1 = GuidedReadingEngine.analyzeAyah(102, 1, ayah(102, 1), easy)
+        val alhakumu = takathur1.chunks.first().words.first()
+        val maksuraIdx = alhakumu.displayText.indexOf('\u0649')
+        assertTrue(maksuraIdx >= 0)
+        assertFalse(
+            "Expected bare ى after ٰ in اَلْهٰىكُمُ NOT to be dimmed",
+            alhakumu.spans.any { it.role == CharVisualRole.SILENT_LETTER && maksuraIdx in it.startIndex until it.endIndexExclusive },
+        )
     }
 
     @Test
