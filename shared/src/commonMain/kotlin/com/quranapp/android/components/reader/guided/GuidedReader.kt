@@ -2320,6 +2320,9 @@ internal fun GuidedWordCell(
                     renderLayers.madd6WaveMask != null &&
                     renderLayers.baseWithoutMadd6Wave != null
             val needsUnifiedCanvas = hasMadd6Overlay || renderLayers.crispOverlay != null
+            val resolvedArabicStyle = LocalTextStyle.current.merge(arabicTextStyle).let { style ->
+                if (style.color == Color.Unspecified) style.copy(color = baseColor) else style
+            }
 
             if (needsUnifiedCanvas) {
                 GuidedWordOverlayCanvas(
@@ -2327,7 +2330,7 @@ internal fun GuidedWordCell(
                     crispOverlay = renderLayers.crispOverlay,
                     waveFullText = renderLayers.madd6WaveFull,
                     waveMaskText = renderLayers.madd6WaveMask,
-                    arabicTextStyle = LocalTextStyle.current.merge(arabicTextStyle),
+                    arabicTextStyle = resolvedArabicStyle,
                     onAnchorPositioned = if (pacerRegistry != null && wordKey != null) { pos ->
                         latestWordRootPos = pos
                         syncPacerAnchor()
@@ -2341,7 +2344,7 @@ internal fun GuidedWordCell(
             } else {
                 Text(
                     text = renderLayers.base,
-                    style = arabicTextStyle,
+                    style = resolvedArabicStyle,
                     softWrap = false,
                     maxLines = 1,
                     onTextLayout = { layout ->
@@ -2765,6 +2768,7 @@ private fun buildGuidedWordRenderLayers(
 
     val baseAnnotated = buildAnnotatedString {
         append(text)
+        addStyle(SpanStyle(color = baseColor), 0, text.length)
         // Apply Ghunnah soft-blue accents (whole grapheme clusters)
         if (config.ghunnahAccentEnabled) {
             for (span in mappedSpans) {
