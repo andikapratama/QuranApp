@@ -44,7 +44,19 @@ object GuidedReadingPreferences {
     )
     val KEY_PACER_BEAT_MS = PrefKey(
         intPreferencesKey("guided.pacer_beat_ms"),
-        PacerTempoPreset.STEADY.beatMs,
+        PacerTempoPreset.TADWIR.beatMs,
+    )
+    val KEY_PACER_TICK_SOUND = PrefKey(
+        booleanPreferencesKey("guided.pacer_tick_sound"),
+        false,
+    )
+    val KEY_PACER_SHOW_TRANSLIT = PrefKey(
+        booleanPreferencesKey("guided.pacer_show_translit"),
+        false,
+    )
+    val KEY_PACER_SHOW_TRANSLATION = PrefKey(
+        booleanPreferencesKey("guided.pacer_show_translation"),
+        false,
     )
 
     suspend fun applyPreset(preset: GuidedAssistPreset) {
@@ -209,6 +221,27 @@ object GuidedReadingPreferences {
 
     @Composable
     fun observePacerBeatMs(): Int = DataStoreManager.observe(KEY_PACER_BEAT_MS)
+
+    suspend fun setPacerTickSoundEnabled(enabled: Boolean) {
+        DataStoreManager.write(KEY_PACER_TICK_SOUND, enabled)
+    }
+
+    @Composable
+    fun observePacerTickSoundEnabled(): Boolean = DataStoreManager.observe(KEY_PACER_TICK_SOUND)
+
+    suspend fun setPacerShowTranslit(enabled: Boolean) {
+        DataStoreManager.write(KEY_PACER_SHOW_TRANSLIT, enabled)
+    }
+
+    @Composable
+    fun observePacerShowTranslit(): Boolean = DataStoreManager.observe(KEY_PACER_SHOW_TRANSLIT)
+
+    suspend fun setPacerShowTranslation(enabled: Boolean) {
+        DataStoreManager.write(KEY_PACER_SHOW_TRANSLATION, enabled)
+    }
+
+    @Composable
+    fun observePacerShowTranslation(): Boolean = DataStoreManager.observe(KEY_PACER_SHOW_TRANSLATION)
 
     fun configFlow(): Flow<GuidedReadingConfig> {
         val partA = combine(

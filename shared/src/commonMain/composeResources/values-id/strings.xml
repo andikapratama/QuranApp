@@ -759,8 +759,17 @@
     <string name="guided_pacer_prev_chunk">Penggalan sebelumnya</string>
     <string name="guided_pacer_next_chunk">Penggalan berikutnya</string>
     <string name="guided_pacer_tempo_slow">Lambat</string>
-    <string name="guided_pacer_tempo_steady">Sedang</string>
-    <string name="guided_pacer_tempo_tartil">Tartil</string>
+    <string name="guided_pacer_tempo_slow_term">Tahqiq</string>
+    <string name="guided_pacer_tempo_normal">Normal</string>
+    <string name="guided_pacer_tempo_normal_term">Tadwir</string>
+    <string name="guided_pacer_tempo_fast">Cepat</string>
+    <string name="guided_pacer_tempo_fast_term">Hadr</string>
+    <string name="guided_pacer_speed_label">Kecepatan</string>
+    <string name="guided_pacer_tick_sound">Ketukan</string>
+    <string name="guided_pacer_tick_sound_on">Suara ketukan aktif</string>
+    <string name="guided_pacer_tick_sound_off">Suara ketukan mati</string>
+    <string name="guided_pacer_show_translit">Latin</string>
+    <string name="guided_pacer_show_translation">Arti</string>
     <string name="guided_pacer_slower">Lebih lambat</string>
     <string name="guided_pacer_faster">Lebih cepat</string>
     <string name="guided_pacer_practice_chunk">Latih ketukan penggalan</string>
@@ -771,5 +780,4 @@
     <string name="guided_pacer_beat_qalqalah">Qalqalah</string>
     <string name="guided_pacer_beat_stop">Nafas</string>
     <string name="guided_pacer_beat_saktah">Saktah</string>
-    <string name="guided_pacer_bpm">%1$d BPM</string>
 </resources>

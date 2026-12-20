@@ -103,18 +103,41 @@ data class PacerTimeline(
     }
 }
 
-enum class PacerTempoPreset(val beatMs: Int) {
-    SLOW(580),
-    STEADY(420),
-    TARTIL(310);
+/**
+ * Classical Quran recitation tempo levels (*Maratib al-Qira'ah*):
+ * - [TAHQIQ]: Slow & deliberate for careful learning (0.7×)
+ * - [TADWIR]: Balanced everyday steady pace (1.0×)
+ * - [HADR]: Brisk fluent flow (1.3×)
+ */
+enum class PacerTempoPreset(val speed: Float) {
+    TAHQIQ(0.7f),
+    TADWIR(1.0f),
+    HADR(1.3f);
+
+    val beatMs: Int get() = beatMsFromSpeed(speed)
 
     companion object {
-        const val MIN_BEAT_MS = 220
-        const val MAX_BEAT_MS = 760
-        const val STEP_MS = 40
+        const val BASE_BEAT_MS = 420f
+        const val MIN_SPEED = 0.5f
+        const val MAX_SPEED = 1.6f
+        const val SPEED_STEP = 0.05f
+        const val MIN_BEAT_MS = 262
+        const val MAX_BEAT_MS = 840
 
-        fun nearest(beatMs: Int): PacerTempoPreset =
-            entries.minByOrNull { kotlin.math.abs(it.beatMs - beatMs) } ?: STEADY
+        fun beatMsFromSpeed(speed: Float): Int {
+            val clamped = speed.coerceIn(MIN_SPEED, MAX_SPEED)
+            return kotlin.math.round(BASE_BEAT_MS / clamped).toInt().coerceIn(MIN_BEAT_MS, MAX_BEAT_MS)
+        }
+
+        fun speedFromBeatMs(beatMs: Int): Float {
+            val clampedMs = beatMs.coerceIn(MIN_BEAT_MS, MAX_BEAT_MS)
+            val raw = BASE_BEAT_MS / clampedMs.toFloat()
+            val snapped = kotlin.math.round(raw / SPEED_STEP) * SPEED_STEP
+            return snapped.coerceIn(MIN_SPEED, MAX_SPEED)
+        }
+
+        fun nearest(speed: Float): PacerTempoPreset =
+            entries.minByOrNull { kotlin.math.abs(it.speed - speed) } ?: TADWIR
     }
 }
 

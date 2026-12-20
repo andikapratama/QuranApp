@@ -153,6 +153,9 @@ import com.quranapp.android.reader.guided.GuidedTransliterationMode
 import com.quranapp.android.reader.guided.GuidedWbwTranslationRepository
 import com.quranapp.android.reader.guided.GuidedWord
 import com.quranapp.android.reader.guided.MsiQuranRepository
+import com.quranapp.android.reader.guided.PacerBeatKind
+import com.quranapp.android.reader.guided.PacerBeatSound
+import com.quranapp.android.reader.guided.PacerTempoPreset
 import com.quranapp.android.reader.guided.PacerTimeline
 import com.quranapp.android.reader.guided.PartialTanwinDim
 import com.quranapp.android.reader.guided.StopEndingTreatment
@@ -241,6 +244,10 @@ fun ReaderLayoutGuided(
     val uiState by readerVm.uiState.collectAsStateWithLifecycle()
     val viewType = uiState.viewType
     val config = GuidedReadingPreferences.observeConfig()
+    val pacerBeatMs = GuidedReadingPreferences.observePacerBeatMs()
+    val pacerTickSoundEnabled = GuidedReadingPreferences.observePacerTickSoundEnabled()
+    val pacerShowTranslit = GuidedReadingPreferences.observePacerShowTranslit()
+    val pacerShowTranslation = GuidedReadingPreferences.observePacerShowTranslation()
     val arabicSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
     val isDark = ThemeUtils.observeDarkTheme()
     val appLocale = LocalAppLocale.current
@@ -285,6 +292,8 @@ fun ReaderLayoutGuided(
         config.transliterationMode,
         config.translationMode,
         config.continuousFlowEnabled,
+        pacerShowTranslit,
+        pacerShowTranslation,
         appLocale.language,
     ) {
         if (viewType == null) {
@@ -304,8 +313,8 @@ fun ReaderLayoutGuided(
                 is ReaderViewType.Hizb -> readerVm.repository.getChapterVerseRangesInHizb(viewType.hizbNo)
             }
 
-            val needsTranslit = config.transliterationMode != GuidedTransliterationMode.OFF
-            val needsTranslation = config.translationMode != GuidedTranslationMode.OFF
+            val needsTranslit = config.transliterationMode != GuidedTransliterationMode.OFF || pacerShowTranslit
+            val needsTranslation = config.translationMode != GuidedTranslationMode.OFF || pacerShowTranslation
             val translitByAyahId: Map<Int, String> = if (needsTranslit) {
                 val ayahIds = ranges.flatMap { (surahNo, ayahRange) ->
                     ayahRange.map { ayahNo -> QuranMeta.getAyahId(surahNo, ayahNo) }
@@ -427,8 +436,11 @@ fun ReaderLayoutGuided(
     }
 
     // Beat Pacer (Bouncing Dot / Ketukan Harakat) state — supports both Full-Surah flow & Single-Chunk loop
-    val pacerBeatMs = GuidedReadingPreferences.observePacerBeatMs()
-    val latestPacerBeatMs by rememberUpdatedState(pacerBeatMs)
+    var livePacerSpeedPreview by remember { mutableStateOf<Float?>(null) }
+    val effectivePacerSpeed = livePacerSpeedPreview ?: PacerTempoPreset.speedFromBeatMs(pacerBeatMs)
+    val effectivePacerBeatMs = PacerTempoPreset.beatMsFromSpeed(effectivePacerSpeed)
+    val latestPacerBeatMs by rememberUpdatedState(effectivePacerBeatMs)
+    val latestPacerTickSound by rememberUpdatedState(pacerTickSoundEnabled)
     var surahPacerOpen by readerVm.guidedPacerOpen
     var isSurahPacerPlaying by remember { mutableStateOf(false) }
     var practicingChunkId by remember { mutableStateOf<String?>(null) }
@@ -447,6 +459,25 @@ fun ReaderLayoutGuided(
                 is GuidedListItem.FlowGroup -> item.ayahs.forEach { block ->
                     block.ayah.chunks.forEach { map[it.id] = it }
                 }
+                else -> Unit
+            }
+        }
+        map
+    }
+
+    val chunkTextMetaById = remember(listItems) {
+        val map = HashMap<String, Pair<String?, String?>>()
+        fun indexBlock(block: GuidedListItem.AyahBlock) {
+            block.ayah.chunks.forEachIndexed { idx, chunk ->
+                val translit = block.chunkTransliterations.getOrNull(idx)?.takeIf { it.isNotBlank() }
+                val transl = block.chunkTranslations.getOrNull(idx)?.takeIf { it.isNotBlank() }
+                map[chunk.id] = translit to transl
+            }
+        }
+        listItems?.forEach { item ->
+            when (item) {
+                is GuidedListItem.AyahBlock -> indexBlock(item)
+                is GuidedListItem.FlowGroup -> item.ayahs.forEach(::indexBlock)
                 else -> Unit
             }
         }
@@ -513,12 +544,13 @@ fun ReaderLayoutGuided(
         }
     }
 
-    // 60fps monotonic clock driving the Beat Pacer (updates only pacerCurrentBeat)
+    // 60fps monotonic clock driving the Beat Pacer + optional wooden beat tick sound
     LaunchedEffect(isAnyPacerPlaying, activePacerTimeline, practicingChunkId) {
         if (!isAnyPacerPlaying || activePacerTimeline.isEmpty) return@LaunchedEffect
         val isLoopingChunk = practicingChunkId != null
         val total = activePacerTimeline.totalBeats.coerceAtLeast(0.1f)
         var lastFrameNanos = 0L
+        var lastTickKey = -1L
         while (true) {
             withFrameNanos { frameNanos ->
                 if (lastFrameNanos != 0L) {
@@ -528,13 +560,46 @@ fun ReaderLayoutGuided(
                     if (nextBeat >= total) {
                         if (isLoopingChunk) {
                             pacerCurrentBeat = nextBeat % total
+                            lastTickKey = -1L
                         } else {
                             pacerCurrentBeat = 0f
                             isSurahPacerPlaying = false
+                            lastTickKey = -1L
                         }
                     } else {
                         pacerCurrentBeat = nextBeat
                     }
+                }
+                if (latestPacerTickSound && (isLoopingChunk || isSurahPacerPlaying)) {
+                    val stepIdx = activePacerTimeline.stepIndexAtBeat(pacerCurrentBeat)
+                    val step = activePacerTimeline.steps.getOrNull(stepIdx)
+                    if (step != null &&
+                        step.kind != PacerBeatKind.STOP_PAUSE &&
+                        step.kind != PacerBeatKind.SAKTAH_PAUSE
+                    ) {
+                        val subBeat = if (step.bounceCount > 1) {
+                            val frac = ((pacerCurrentBeat - step.startBeat) / step.beats.coerceAtLeast(0.01f))
+                                .coerceIn(0f, 0.9999f)
+                            kotlin.math.floor(frac * step.bounceCount).toInt()
+                        } else {
+                            0
+                        }
+                        val tickKey = (stepIdx.toLong() shl 8) or subBeat.toLong()
+                        if (tickKey != lastTickKey) {
+                            lastTickKey = tickKey
+                            val isAccent = subBeat == 0 && (
+                                step.kind == PacerBeatKind.MADD_2 ||
+                                    step.kind == PacerBeatKind.MADD_4 ||
+                                    step.kind == PacerBeatKind.MADD_6 ||
+                                    step.kind == PacerBeatKind.GHUNNAH
+                            )
+                            PacerBeatSound.playTick(accent = isAccent)
+                        }
+                    } else {
+                        lastTickKey = -1L
+                    }
+                } else {
+                    lastTickKey = -1L
                 }
                 lastFrameNanos = frameNanos
             }
@@ -1383,12 +1448,23 @@ fun ReaderLayoutGuided(
                             }
                             if (practicingChunkId == hint.chunkId) {
                                 ChunkPracticePacerStrip(
-                                    beatMs = pacerBeatMs,
+                                    speed = effectivePacerSpeed,
+                                    tickSoundEnabled = pacerTickSoundEnabled,
                                     currentStep = currentPacerStep,
                                     isDark = isDark,
                                     useLatinDigits = config.useLatinVerseNumbers,
-                                    onSetBeatMs = { ms ->
-                                        scope.launch { GuidedReadingPreferences.setPacerBeatMs(ms) }
+                                    onSetSpeed = { newSpeed ->
+                                        livePacerSpeedPreview = null
+                                        scope.launch {
+                                            GuidedReadingPreferences.setPacerBeatMs(
+                                                PacerTempoPreset.beatMsFromSpeed(newSpeed)
+                                            )
+                                        }
+                                    },
+                                    onToggleTickSound = {
+                                        scope.launch {
+                                            GuidedReadingPreferences.setPacerTickSoundEnabled(!pacerTickSoundEnabled)
+                                        }
                                     },
                                 )
                             }
@@ -1483,9 +1559,15 @@ fun ReaderLayoutGuided(
                 .padding(horizontal = 14.dp)
                 .padding(bottom = 14.dp),
         ) {
+            val activeChunkTextMeta = currentPacedChunkId?.let { chunkTextMetaById[it] }
             GuidedSurahPacerBar(
                 isPlaying = isSurahPacerPlaying,
-                beatMs = pacerBeatMs,
+                speed = effectivePacerSpeed,
+                tickSoundEnabled = pacerTickSoundEnabled,
+                showTranslit = pacerShowTranslit,
+                showTranslation = pacerShowTranslation,
+                activeTranslitRaw = activeChunkTextMeta?.first,
+                activeTranslationText = activeChunkTextMeta?.second,
                 currentStep = currentPacerStep,
                 isDark = isDark,
                 useLatinDigits = config.useLatinVerseNumbers,
@@ -1511,8 +1593,31 @@ fun ReaderLayoutGuided(
                         }
                     }
                 },
-                onSetBeatMs = { ms ->
-                    scope.launch { GuidedReadingPreferences.setPacerBeatMs(ms) }
+                onPreviewSpeed = { newSpeed ->
+                    livePacerSpeedPreview = newSpeed
+                },
+                onCommitSpeed = { newSpeed ->
+                    livePacerSpeedPreview = null
+                    scope.launch {
+                        GuidedReadingPreferences.setPacerBeatMs(
+                            PacerTempoPreset.beatMsFromSpeed(newSpeed)
+                        )
+                    }
+                },
+                onToggleTickSound = {
+                    scope.launch {
+                        GuidedReadingPreferences.setPacerTickSoundEnabled(!pacerTickSoundEnabled)
+                    }
+                },
+                onToggleShowTranslit = {
+                    scope.launch {
+                        GuidedReadingPreferences.setPacerShowTranslit(!pacerShowTranslit)
+                    }
+                },
+                onToggleShowTranslation = {
+                    scope.launch {
+                        GuidedReadingPreferences.setPacerShowTranslation(!pacerShowTranslation)
+                    }
                 },
                 onClose = {
                     surahPacerOpen = false

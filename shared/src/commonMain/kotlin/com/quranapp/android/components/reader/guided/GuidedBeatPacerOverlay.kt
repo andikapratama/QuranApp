@@ -11,20 +11,26 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.shapes
 import androidx.compose.material3.MaterialTheme.typography
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,12 +39,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,7 +61,6 @@ import com.quranapp.android.generated.resources.guided_pacer_beat_madd
 import com.quranapp.android.generated.resources.guided_pacer_beat_qalqalah
 import com.quranapp.android.generated.resources.guided_pacer_beat_saktah
 import com.quranapp.android.generated.resources.guided_pacer_beat_stop
-import com.quranapp.android.generated.resources.guided_pacer_bpm
 import com.quranapp.android.generated.resources.guided_pacer_close
 import com.quranapp.android.generated.resources.guided_pacer_faster
 import com.quranapp.android.generated.resources.guided_pacer_looping
@@ -59,10 +68,18 @@ import com.quranapp.android.generated.resources.guided_pacer_next_chunk
 import com.quranapp.android.generated.resources.guided_pacer_pause
 import com.quranapp.android.generated.resources.guided_pacer_play
 import com.quranapp.android.generated.resources.guided_pacer_prev_chunk
+import com.quranapp.android.generated.resources.guided_pacer_show_translation
+import com.quranapp.android.generated.resources.guided_pacer_show_translit
 import com.quranapp.android.generated.resources.guided_pacer_slower
+import com.quranapp.android.generated.resources.guided_pacer_speed_label
+import com.quranapp.android.generated.resources.guided_pacer_tempo_fast
+import com.quranapp.android.generated.resources.guided_pacer_tempo_fast_term
+import com.quranapp.android.generated.resources.guided_pacer_tempo_normal
+import com.quranapp.android.generated.resources.guided_pacer_tempo_normal_term
 import com.quranapp.android.generated.resources.guided_pacer_tempo_slow
-import com.quranapp.android.generated.resources.guided_pacer_tempo_steady
-import com.quranapp.android.generated.resources.guided_pacer_tempo_tartil
+import com.quranapp.android.generated.resources.guided_pacer_tempo_slow_term
+import com.quranapp.android.generated.resources.guided_pacer_tick_sound_off
+import com.quranapp.android.generated.resources.guided_pacer_tick_sound_on
 import com.quranapp.android.generated.resources.guided_pacer_title
 import com.quranapp.android.generated.resources.ic_pause
 import com.quranapp.android.generated.resources.ic_play
@@ -71,6 +88,8 @@ import com.quranapp.android.reader.guided.PacerStep
 import com.quranapp.android.reader.guided.PacerTempoPreset
 import com.quranapp.android.reader.guided.PacerTimeline
 import com.quranapp.android.theme.alpha
+import com.quranapp.android.utils.reader.TranslUtils
+import com.quranapp.android.utils.reader.buildTranslationAnnotatedString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.PI
@@ -466,28 +485,106 @@ internal fun GuidedBeatPacerOverlayCanvas(
     }
 }
 
+internal fun formatSpeedMultiplier(speed: Float): String {
+    val hundredths = (speed * 100f).roundToInt()
+    val whole = hundredths / 100
+    val frac = hundredths % 100
+    return if (frac % 10 == 0) {
+        "$whole.${frac / 10}×"
+    } else {
+        "$whole.${frac.toString().padStart(2, '0')}×"
+    }
+}
+
+@Composable
+internal fun TickSoundIcon(
+    enabled: Boolean,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 16.dp,
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+        // Speaker cone
+        val speaker = Path().apply {
+            moveTo(w * 0.14f, h * 0.38f)
+            lineTo(w * 0.32f, h * 0.38f)
+            lineTo(w * 0.54f, h * 0.20f)
+            lineTo(w * 0.54f, h * 0.80f)
+            lineTo(w * 0.32f, h * 0.62f)
+            lineTo(w * 0.14f, h * 0.62f)
+            close()
+        }
+        drawPath(speaker, color = tint, style = stroke)
+
+        if (enabled) {
+            // Sound wave arcs
+            val wave1 = Path().apply {
+                moveTo(w * 0.67f, h * 0.35f)
+                quadraticTo(w * 0.77f, h * 0.50f, w * 0.67f, h * 0.65f)
+            }
+            val wave2 = Path().apply {
+                moveTo(w * 0.78f, h * 0.24f)
+                quadraticTo(w * 0.92f, h * 0.50f, w * 0.78f, h * 0.76f)
+            }
+            drawPath(wave1, color = tint, style = stroke)
+            drawPath(wave2, color = tint.copy(alpha = 0.75f), style = stroke)
+        } else {
+            // Muted slash
+            drawLine(
+                color = tint.copy(alpha = 0.8f),
+                start = Offset(w * 0.66f, h * 0.34f),
+                end = Offset(w * 0.90f, h * 0.66f),
+                strokeWidth = 1.5.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+            drawLine(
+                color = tint.copy(alpha = 0.8f),
+                start = Offset(w * 0.90f, h * 0.34f),
+                end = Offset(w * 0.66f, h * 0.66f),
+                strokeWidth = 1.5.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+        }
+    }
+}
+
 /**
  * Floating Full-Surah Beat Pacer control dock at the bottom of the Guided Reader.
  */
 @Composable
 internal fun GuidedSurahPacerBar(
     isPlaying: Boolean,
-    beatMs: Int,
+    speed: Float,
+    tickSoundEnabled: Boolean,
+    showTranslit: Boolean,
+    showTranslation: Boolean,
+    activeTranslitRaw: String?,
+    activeTranslationText: String?,
     currentStep: PacerStep?,
     isDark: Boolean,
     useLatinDigits: Boolean,
     onTogglePlay: () -> Unit,
     onPrevChunk: () -> Unit,
     onNextChunk: () -> Unit,
-    onSetBeatMs: (Int) -> Unit,
+    onPreviewSpeed: (Float) -> Unit,
+    onCommitSpeed: (Float) -> Unit,
+    onToggleTickSound: () -> Unit,
+    onToggleShowTranslit: () -> Unit,
+    onToggleShowTranslation: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val activePreset = PacerTempoPreset.nearest(beatMs)
-    val bpm = (60_000f / beatMs.coerceAtLeast(100)).roundToInt()
     val statusColor = currentStep?.let {
         pacerBeatColor(it.kind, isDark, colorScheme.primary)
     } ?: colorScheme.primary
+    var sliderValue by remember(speed) { mutableFloatStateOf(speed) }
+
+    val hasLiveTranslit = showTranslit && !activeTranslitRaw.isNullOrBlank()
+    val hasLiveTranslation = showTranslation && !activeTranslationText.isNullOrBlank()
 
     Surface(
         shape = shapes.large,
@@ -499,16 +596,56 @@ internal fun GuidedSurahPacerBar(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 12.dp, vertical = 9.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // Top row: Live status pill + Transport controls + Close
+            // Optional live phrase Transliteration & Meaning strip synced to the active paced chunk
+            if (hasLiveTranslit || hasLiveTranslation) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colorScheme.surfaceContainerHighest.alpha(0.55f))
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    if (hasLiveTranslit && activeTranslitRaw != null) {
+                        val colors = colorScheme
+                        val formattedTranslit = remember(activeTranslitRaw, colors) {
+                            buildTranslationAnnotatedString(
+                                text = activeTranslitRaw,
+                                slug = TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION,
+                                colorScheme = colors,
+                                actions = null,
+                            )
+                        }
+                        Text(
+                            text = formattedTranslit,
+                            style = typography.bodyMedium,
+                            color = colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (hasLiveTranslation && activeTranslationText != null) {
+                        Text(
+                            text = "\"$activeTranslationText\"",
+                            style = typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = colorScheme.secondary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+
+            // Row 1: Live beat badge + Transport controls + Tick sound toggle + Close
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                // Live Tajweed beat badge
                 Surface(
                     shape = CircleShape,
                     color = statusColor.alpha(if (isDark) 0.20f else 0.12f),
@@ -535,7 +672,29 @@ internal fun GuidedSurahPacerBar(
                     }
                 }
 
-                // Prev phrase (RTL: right chevron goes earlier/rightward in Arabic, or standard prev)
+                val tickDesc = stringResource(
+                    if (tickSoundEnabled) Res.string.guided_pacer_tick_sound_on
+                    else Res.string.guided_pacer_tick_sound_off
+                )
+                IconButton(
+                    onClick = onToggleTickSound,
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (tickSoundEnabled) colorScheme.primaryContainer
+                            else Color.Transparent
+                        )
+                        .semantics { contentDescription = tickDesc },
+                ) {
+                    TickSoundIcon(
+                        enabled = tickSoundEnabled,
+                        tint = if (tickSoundEnabled) colorScheme.primary else colorScheme.onSurfaceVariant,
+                        size = 17.dp,
+                    )
+                }
+
+                // Prev phrase (RTL: right chevron goes earlier/rightward in Arabic)
                 IconButton(
                     onClick = onPrevChunk,
                     modifier = Modifier.size(34.dp),
@@ -597,47 +756,143 @@ internal fun GuidedSurahPacerBar(
                 }
             }
 
-            // Bottom row: Tempo presets (Slow / Steady / Tartil) + fine - / + BPM adjuster
+            // Row 2: Fine Speed Slider with clear Speed label & multiplier (0.5× – 1.6×)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(Res.string.guided_pacer_speed_label),
+                    style = typography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = colorScheme.onSurfaceVariant,
+                )
+                Slider(
+                    value = sliderValue,
+                    onValueChange = { raw ->
+                        val snapped = (kotlin.math.round(raw / PacerTempoPreset.SPEED_STEP) * PacerTempoPreset.SPEED_STEP)
+                            .coerceIn(PacerTempoPreset.MIN_SPEED, PacerTempoPreset.MAX_SPEED)
+                        sliderValue = snapped
+                        onPreviewSpeed(snapped)
+                    },
+                    onValueChangeFinished = {
+                        onCommitSpeed(sliderValue)
+                    },
+                    valueRange = PacerTempoPreset.MIN_SPEED..PacerTempoPreset.MAX_SPEED,
+                    steps = 21,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(26.dp),
+                )
+                Text(
+                    text = formatSpeedMultiplier(sliderValue),
+                    style = typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.primary,
+                    modifier = Modifier.width(42.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                )
+            }
+
+            HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.35f), thickness = 0.5.dp)
+
+            // Row 3: Classical speed presets (Slow·Tahqiq / Normal·Tadwir / Fast·Hadr) + Translit / Meaning toggles
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 PacerTempoPreset.entries.forEach { preset ->
-                    val selected = activePreset == preset && abs(beatMs - preset.beatMs) <= 35
-                    val label = when (preset) {
-                        PacerTempoPreset.SLOW -> stringResource(Res.string.guided_pacer_tempo_slow)
-                        PacerTempoPreset.STEADY -> stringResource(Res.string.guided_pacer_tempo_steady)
-                        PacerTempoPreset.TARTIL -> stringResource(Res.string.guided_pacer_tempo_tartil)
+                    val selected = abs(sliderValue - preset.speed) < 0.03f
+                    val primaryLabel = when (preset) {
+                        PacerTempoPreset.TAHQIQ -> stringResource(Res.string.guided_pacer_tempo_slow)
+                        PacerTempoPreset.TADWIR -> stringResource(Res.string.guided_pacer_tempo_normal)
+                        PacerTempoPreset.HADR -> stringResource(Res.string.guided_pacer_tempo_fast)
+                    }
+                    val termLabel = when (preset) {
+                        PacerTempoPreset.TAHQIQ -> stringResource(Res.string.guided_pacer_tempo_slow_term)
+                        PacerTempoPreset.TADWIR -> stringResource(Res.string.guided_pacer_tempo_normal_term)
+                        PacerTempoPreset.HADR -> stringResource(Res.string.guided_pacer_tempo_fast_term)
                     }
                     Surface(
-                        shape = RoundedCornerShape(999.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = if (selected) {
                             colorScheme.primaryContainer
                         } else {
-                            colorScheme.surfaceContainerHighest.alpha(0.65f)
+                            colorScheme.surfaceContainerHighest.alpha(0.60f)
                         },
                         modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .clickable { onSetBeatMs(preset.beatMs) },
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable {
+                                sliderValue = preset.speed
+                                onPreviewSpeed(preset.speed)
+                                onCommitSpeed(preset.speed)
+                            },
                     ) {
-                        Text(
-                            text = label,
-                            style = typography.labelSmall,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        )
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                        ) {
+                            Text(
+                                text = primaryLabel,
+                                style = typography.labelSmall,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurface,
+                                maxLines = 1,
+                            )
+                            Text(
+                                text = termLabel,
+                                fontSize = 9.sp,
+                                lineHeight = 10.sp,
+                                color = if (selected) {
+                                    colorScheme.onPrimaryContainer.alpha(0.80f)
+                                } else {
+                                    colorScheme.onSurfaceVariant.alpha(0.75f)
+                                },
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
 
                 Spacer(Modifier.weight(1f))
 
-                PacerTempoMiniStepper(
-                    beatMs = beatMs,
-                    bpm = bpm,
-                    onSetBeatMs = onSetBeatMs,
-                )
+                // Toggle live transliteration in Pacer box
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = if (showTranslit) colorScheme.secondaryContainer else colorScheme.surfaceContainerHighest.alpha(0.55f),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable(onClick = onToggleShowTranslit),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.guided_pacer_show_translit),
+                        style = typography.labelSmall,
+                        fontWeight = if (showTranslit) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (showTranslit) colorScheme.onSecondaryContainer else colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                        maxLines = 1,
+                    )
+                }
+
+                // Toggle live translation/meaning in Pacer box
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = if (showTranslation) colorScheme.secondaryContainer else colorScheme.surfaceContainerHighest.alpha(0.55f),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable(onClick = onToggleShowTranslation),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.guided_pacer_show_translation),
+                        style = typography.labelSmall,
+                        fontWeight = if (showTranslation) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (showTranslation) colorScheme.onSecondaryContainer else colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
@@ -648,17 +903,22 @@ internal fun GuidedSurahPacerBar(
  */
 @Composable
 internal fun ChunkPracticePacerStrip(
-    beatMs: Int,
+    speed: Float,
+    tickSoundEnabled: Boolean,
     currentStep: PacerStep?,
     isDark: Boolean,
     useLatinDigits: Boolean,
-    onSetBeatMs: (Int) -> Unit,
+    onSetSpeed: (Float) -> Unit,
+    onToggleTickSound: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val bpm = (60_000f / beatMs.coerceAtLeast(100)).roundToInt()
     val statusColor = currentStep?.let {
         pacerBeatColor(it.kind, isDark, colorScheme.primary)
     } ?: colorScheme.primary
+    val tickDesc = stringResource(
+        if (tickSoundEnabled) Res.string.guided_pacer_tick_sound_on
+        else Res.string.guided_pacer_tick_sound_off
+    )
 
     Row(
         modifier = modifier
@@ -688,19 +948,32 @@ internal fun ChunkPracticePacerStrip(
             maxLines = 1,
             modifier = Modifier.weight(1f),
         )
-        PacerTempoMiniStepper(
-            beatMs = beatMs,
-            bpm = bpm,
-            onSetBeatMs = onSetBeatMs,
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(if (tickSoundEnabled) colorScheme.primaryContainer else Color.Transparent)
+                .clickable(onClick = onToggleTickSound)
+                .semantics { contentDescription = tickDesc },
+        ) {
+            TickSoundIcon(
+                enabled = tickSoundEnabled,
+                tint = if (tickSoundEnabled) colorScheme.primary else colorScheme.onSurfaceVariant,
+                size = 14.dp,
+            )
+        }
+        PacerSpeedMiniStepper(
+            speed = speed,
+            onSetSpeed = onSetSpeed,
         )
     }
 }
 
 @Composable
-private fun PacerTempoMiniStepper(
-    beatMs: Int,
-    bpm: Int,
-    onSetBeatMs: (Int) -> Unit,
+private fun PacerSpeedMiniStepper(
+    speed: Float,
+    onSetSpeed: (Float) -> Unit,
 ) {
     val slowerDesc = stringResource(Res.string.guided_pacer_slower)
     val fasterDesc = stringResource(Res.string.guided_pacer_faster)
@@ -716,7 +989,9 @@ private fun PacerTempoMiniStepper(
                 .clip(CircleShape)
                 .clickable(
                     onClickLabel = slowerDesc,
-                    onClick = { onSetBeatMs(beatMs + PacerTempoPreset.STEP_MS) },
+                    onClick = {
+                        onSetSpeed((speed - PacerTempoPreset.SPEED_STEP).coerceIn(PacerTempoPreset.MIN_SPEED, PacerTempoPreset.MAX_SPEED))
+                    },
                 ),
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -730,11 +1005,11 @@ private fun PacerTempoMiniStepper(
         }
 
         Text(
-            text = stringResource(Res.string.guided_pacer_bpm, bpm),
+            text = formatSpeedMultiplier(speed),
             style = typography.labelSmall,
-            fontWeight = FontWeight.Medium,
+            fontWeight = FontWeight.SemiBold,
             color = colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(54.dp),
+            modifier = Modifier.width(38.dp),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             maxLines = 1,
         )
@@ -747,7 +1022,9 @@ private fun PacerTempoMiniStepper(
                 .clip(CircleShape)
                 .clickable(
                     onClickLabel = fasterDesc,
-                    onClick = { onSetBeatMs(beatMs - PacerTempoPreset.STEP_MS) },
+                    onClick = {
+                        onSetSpeed((speed + PacerTempoPreset.SPEED_STEP).coerceIn(PacerTempoPreset.MIN_SPEED, PacerTempoPreset.MAX_SPEED))
+                    },
                 ),
         ) {
             Box(contentAlignment = Alignment.Center) {

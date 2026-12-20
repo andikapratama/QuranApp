@@ -764,8 +764,17 @@
     <string name="guided_pacer_prev_chunk">Previous phrase</string>
     <string name="guided_pacer_next_chunk">Next phrase</string>
     <string name="guided_pacer_tempo_slow">Slow</string>
-    <string name="guided_pacer_tempo_steady">Steady</string>
-    <string name="guided_pacer_tempo_tartil">Tartil</string>
+    <string name="guided_pacer_tempo_slow_term">Tahqiq</string>
+    <string name="guided_pacer_tempo_normal">Normal</string>
+    <string name="guided_pacer_tempo_normal_term">Tadwir</string>
+    <string name="guided_pacer_tempo_fast">Fast</string>
+    <string name="guided_pacer_tempo_fast_term">Hadr</string>
+    <string name="guided_pacer_speed_label">Speed</string>
+    <string name="guided_pacer_tick_sound">Beat tick</string>
+    <string name="guided_pacer_tick_sound_on">Beat tick sound on</string>
+    <string name="guided_pacer_tick_sound_off">Beat tick sound off</string>
+    <string name="guided_pacer_show_translit">Translit</string>
+    <string name="guided_pacer_show_translation">Meaning</string>
     <string name="guided_pacer_slower">Slower</string>
     <string name="guided_pacer_faster">Faster</string>
     <string name="guided_pacer_practice_chunk">Practice phrase beat</string>
@@ -776,5 +785,4 @@
     <string name="guided_pacer_beat_qalqalah">Qalqalah</string>
     <string name="guided_pacer_beat_stop">Breathe</string>
     <string name="guided_pacer_beat_saktah">Saktah</string>
-    <string name="guided_pacer_bpm">%1$d BPM</string>
 </resources>
