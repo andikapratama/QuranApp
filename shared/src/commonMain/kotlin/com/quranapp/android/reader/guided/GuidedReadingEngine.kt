@@ -901,10 +901,13 @@ object GuidedReadingEngine {
 
             // Carrier letters under Dagger Alif (Alif Khanjariyah ٰ):
             // - Silent و (e.g. الصَّلٰوةَ, الزَّكٰوةَ): beginners often misread و as 'w'.
-            // - Word-final bare ى (e.g. عَلٰى, مُوْسٰى, وَالضُّحٰى): looks like ي ('y'/'i') at word end,
-            //   so dimming helps beginners read just the 'aa' from ٰ.
-            // - Mid-word bare ى (e.g. 102:1 اَلْهٰىكُمُ, 104:5 اَدْرٰىكَ) stays full contrast so
-            //   the medial cursive stroke in LPMQ isn't visually broken.
+            // - SCRIPT-SPECIFIC (LPMQ Isep Misbah / MSI ONLY):
+            //   In MSI/LPMQ, dagger alif sits on the preceding letter (هٰىكُمُ) and medial ى merges
+            //   into a tiny connecting stroke between adjacent glyphs, so dimming medial ى creates
+            //   a broken faded gap. Only word-final bare ى (e.g. عَلٰى, مُوْسٰى, وَالضُّحٰى) draws
+            //   the full curved ى shape that beginners confuse with ي ('i'), so only word-final ى
+            //   is dimmed here. Re-evaluate per script when adding Uthmani/IndoPak Guided support
+            //   (e.g. Uthmani writes أَلْهَىٰكُمُ with ٰ directly on ىٰ).
             if (prev != null && prev.hasDaggerAlif && c.isBare) {
                 if (c.baseChar == ALIF_MAKSURA && idx == clusters.lastIndex) {
                     silentClusterIndices.add(idx)
