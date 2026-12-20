@@ -268,6 +268,9 @@ data class GuidedWord(
     val isVerseEnd: Boolean,
     val hasQalqalah: Boolean,
     val hasGhunnah: Boolean,
+    val hasIqlab: Boolean = false,
+    val hasMidVerseNunWiqayah: Boolean = false,
+    val gharibBadge: String? = null,
     val partialTanwinDim: PartialTanwinDim? = null,
     val wordHints: List<String>,
 )
@@ -283,11 +286,18 @@ data class GuidedChunk(
     val trailingWaqafNative: String,
     val trailingMuanaqahIndex: Int?,
     val endsVerse: Boolean,
+    val hasSajdah: Boolean = false,
 ) {
     val isMultiWordChunk: Boolean get() = words.size > 1
 
     fun primaryRuleHint(isIndonesian: Boolean = false): String {
         val parts = LinkedHashSet<String>()
+        if (hasSajdah) {
+            parts.add(
+                if (isIndonesian) "Ayat Sajdah — disunnahkan sujud tilawah"
+                else "Sajdah Tilawah — recommended prostration verse"
+            )
+        }
         linkReasons.forEach { parts.add(it.localizedHint(isIndonesian)) }
         words.forEach { w ->
             w.wordHints.forEach { parts.add(it) }

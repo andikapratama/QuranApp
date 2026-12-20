@@ -786,4 +786,9 @@
     <string name="guided_pacer_beat_qalqalah">Qalqalah</string>
     <string name="guided_pacer_beat_stop">Nafas</string>
     <string name="guided_pacer_beat_saktah">Saktah</string>
+    <string name="guided_play_chunk">Putar penggalan</string>
+    <string name="guided_stop_chunk">Hentikan penggalan</string>
+    <string name="guided_play_chunk_short">Penggal</string>
+    <string name="guided_play_verse_short">Ayat</string>
+    <string name="guided_sajdah_label">Ayat Sajdah — disunnahkan sujud tilawah</string>
 </resources>

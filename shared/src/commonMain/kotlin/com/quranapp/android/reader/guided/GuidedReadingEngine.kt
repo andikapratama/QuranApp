@@ -163,12 +163,123 @@ object GuidedReadingEngine {
         val isBare: Boolean get() = marks.isEmpty()
     }
 
+    // Exact letter-name spelling + beat counts for all 30 Huruf Muqatta'ah verses (Hafs 'an 'Asim).
+    private val MUQATTAAH_SPELLING: Map<Pair<Int, Int>, Pair<String, String>> = mapOf(
+        (2 to 1) to ("Alif · Lām (6) · Mīm (6)" to "Alif · Lām (6) · Mīm (6)"),
+        (3 to 1) to ("Alif · Lām (6) · Mīm (6)" to "Alif · Lām (6) · Mīm (6)"),
+        (7 to 1) to ("Alif · Lām (6) · Mīm (6) · Shād (6)" to "Alif · Lām (6) · Mīm (6) · Shād (6)"),
+        (10 to 1) to ("Alif · Lām (6) · Rā (2)" to "Alif · Lām (6) · Rā (2)"),
+        (11 to 1) to ("Alif · Lām (6) · Rā (2)" to "Alif · Lām (6) · Rā (2)"),
+        (12 to 1) to ("Alif · Lām (6) · Rā (2)" to "Alif · Lām (6) · Rā (2)"),
+        (13 to 1) to ("Alif · Lām (6) · Mīm (6) · Rā (2)" to "Alif · Lām (6) · Mīm (6) · Rā (2)"),
+        (14 to 1) to ("Alif · Lām (6) · Rā (2)" to "Alif · Lām (6) · Rā (2)"),
+        (15 to 1) to ("Alif · Lām (6) · Rā (2)" to "Alif · Lām (6) · Rā (2)"),
+        (19 to 1) to ("Kāf (6) · Hā (2) · Yā (2) · 'Aīn (6) · Shād (6)" to "Kāf (6) · Hā (2) · Yā (2) · 'Aīn (6) · Shād (6)"),
+        (20 to 1) to ("Ṭā (2) · Hā (2)" to "Ṭā (2) · Hā (2)"),
+        (26 to 1) to ("Ṭā (2) · Sīn (6) · Mīm (6)" to "Ṭā (2) · Sīn (6) · Mīm (6)"),
+        (27 to 1) to ("Ṭā (2) · Sīn (6)" to "Ṭā (2) · Sīn (6)"),
+        (28 to 1) to ("Ṭā (2) · Sīn (6) · Mīm (6)" to "Ṭā (2) · Sīn (6) · Mīm (6)"),
+        (29 to 1) to ("Alif · Lām (6) · Mīm (6)" to "Alif · Lām (6) · Mīm (6)"),
+        (30 to 1) to ("Alif · Lām (6) · Mīm (6)" to "Alif · Lām (6) · Mīm (6)"),
+        (31 to 1) to ("Alif · Lām (6) · Mīm (6)" to "Alif · Lām (6) · Mīm (6)"),
+        (32 to 1) to ("Alif · Lām (6) · Mīm (6)" to "Alif · Lām (6) · Mīm (6)"),
+        (36 to 1) to ("Yā (2) · Sīn (6)" to "Yā (2) · Sīn (6)"),
+        (38 to 1) to ("Shād (6)" to "Shād (6)"),
+        (40 to 1) to ("Ḥā (2) · Mīm (6)" to "Ḥā (2) · Mīm (6)"),
+        (41 to 1) to ("Ḥā (2) · Mīm (6)" to "Ḥā (2) · Mīm (6)"),
+        (42 to 1) to ("Ḥā (2) · Mīm (6)" to "Ḥā (2) · Mīm (6)"),
+        (42 to 2) to ("'Aīn (6) · Sīn (6) · Qāf (6)" to "'Aīn (6) · Sīn (6) · Qāf (6)"),
+        (43 to 1) to ("Ḥā (2) · Mīm (6)" to "Ḥā (2) · Mīm (6)"),
+        (44 to 1) to ("Ḥā (2) · Mīm (6)" to "Ḥā (2) · Mīm (6)"),
+        (45 to 1) to ("Ḥā (2) · Mīm (6)" to "Ḥā (2) · Mīm (6)"),
+        (46 to 1) to ("Ḥā (2) · Mīm (6)" to "Ḥā (2) · Mīm (6)"),
+        (50 to 1) to ("Qāf (6)" to "Qāf (6)"),
+        (68 to 1) to ("Nūn (6)" to "Nūn (6)"),
+    )
+
+    private data class GharibNote(
+        val badge: String?,
+        val hintEn: String,
+        val hintId: String,
+    )
+
+    private fun detectGharibNote(surahNo: Int, ayahNo: Int, wordText: String): GharibNote? {
+        return when (surahNo to ayahNo) {
+            (11 to 41) -> if ('\u06EA' in wordText || wordText.contains("مَجْر")) {
+                GharibNote(
+                    badge = "ē",
+                    hintEn = "Imalah (Gharib) — pronounce 'rā' slanted toward 'ē' (maj-rē-hā)",
+                    hintId = "Imalah (Gharib) — baca 'rā' condong ke 'ē' (maj-rē-hā)",
+                )
+            } else null
+
+            (12 to 11) -> if ('\u06EB' in wordText || wordText.contains("تَأْمَن")) {
+                GharibNote(
+                    badge = "★",
+                    hintEn = "Isymam (Gharib) — briefly round your lips silently during the 'm' hum",
+                    hintId = "Isymam (Gharib) — monyongkan bibir sejenak tanpa suara saat dengung 'm'",
+                )
+            } else null
+
+            (41 to 44) -> if ('\u06EC' in wordText || wordText.contains("عْجَمِي")) {
+                GharibNote(
+                    badge = "★",
+                    hintEn = "Tashil (Gharib) — soften the 2nd hamzah smoothly (a-ha'jamiyyun)",
+                    hintId = "Tashil (Gharib) — lunakkan bunyi hamzah kedua (a-ha'jamiyyun)",
+                )
+            } else null
+
+            (49 to 11) -> if (wordText.contains("اسْمُ")) {
+                GharibNote(
+                    badge = "lis",
+                    hintEn = "Naql (Gharib) — read smoothly as 'bi'sa-lis-mu' (kasrah on lam)",
+                    hintId = "Naql (Gharib) — dibaca 'bi'sa-lis-mu' (lam berharakat kasrah)",
+                )
+            } else null
+
+            (2 to 245) -> if ('\u06E3' in wordText || wordText.contains("يَبْص")) {
+                GharibNote(
+                    badge = "س",
+                    hintEn = "Read with 'sīn' (س) — wayabsuṭu",
+                    hintId = "Dibaca dengan huruf 'sīn' (س) — wayabsuṭu",
+                )
+            } else null
+
+            (7 to 69) -> if ('\u06E3' in wordText || wordText.contains("بَص")) {
+                GharibNote(
+                    badge = "س",
+                    hintEn = "Read with 'sīn' (س) — basṭatan",
+                    hintId = "Dibaca dengan huruf 'sīn' (س) — basṭatan",
+                )
+            } else null
+
+            (52 to 37) -> if ('\u06E3' in wordText || wordText.contains("مُص")) {
+                GharibNote(
+                    badge = "ص",
+                    hintEn = "Popular Hafs reading uses 'ṣād' (ص) — al-muṣayṭirūn ('sīn' is also valid)",
+                    hintId = "Bacaan populer memakai 'ṣād' (ص) — al-muṣayṭirūn ('sīn' juga sah)",
+                )
+            } else null
+
+            (30 to 54) -> if (wordText.contains("ضَعْف")) {
+                GharibNote(
+                    badge = null,
+                    hintEn = "Popular Hafs reading uses fathah 'ḍa'f' (dammah 'ḍu'f' is also valid)",
+                    hintId = "Bacaan populer memakai fathah 'ḍa'f' (dammah 'ḍu'f' juga sah)",
+                )
+            } else null
+
+            else -> null
+        }
+    }
+
     fun analyzeAyah(
         surahNo: Int,
         ayahNo: Int,
         msiText: String,
         config: GuidedReadingConfig,
     ): GuidedAyah {
+        val hasSajdahMark = '\u06E9' in msiText
         val rawTokens = tokenizeMsi(msiText)
         if (rawTokens.isEmpty()) {
             return GuidedAyah(surahNo = surahNo, ayahNo = ayahNo, chunks = emptyList())
@@ -406,6 +517,7 @@ object GuidedReadingEngine {
                     trailingWaqafNative = lastWord.nativeTrailingWaqaf,
                     trailingMuanaqahIndex = lastWord.muanaqahIndex,
                     endsVerse = lastWord.isVerseEnd,
+                    hasSajdah = lastWord.isVerseEnd && hasSajdahMark,
                 )
             )
             chunkIndex++
@@ -773,6 +885,25 @@ object GuidedReadingEngine {
         val hints = ArrayList<String>()
         var hasQalqalah = false
         var hasGhunnah = false
+        var hasIqlab = false
+        val hasMidVerseNunWiqayah = token.leadingNunWiqayah && !isStartAfterBreak
+
+        // Huruf Muqatta'ah spelling & beat breakdown (all 30 verses)
+        val muqattaahSpelling = if (wordIndex == 0) MUQATTAAH_SPELLING[surahNo to ayahNo] else null
+        if (muqattaahSpelling != null) {
+            hints.add(
+                guidedHint(
+                    "Read letter names: ${muqattaahSpelling.first}",
+                    "Baca nama hurufnya: ${muqattaahSpelling.second}",
+                )
+            )
+        }
+
+        // Famous Gharib special readings (~8 Hafs exceptions)
+        val gharibNote = detectGharibNote(surahNo, ayahNo, text)
+        if (gharibNote != null) {
+            hints.add(guidedHint(gharibNote.hintEn, gharibNote.hintId))
+        }
         var stopEnding = StopEndingTreatment.NONE
 
         val isStandardMode = config.waqafLevel == WaqafLevel.STANDARD &&
@@ -964,6 +1095,42 @@ object GuidedReadingEngine {
         ) {
             if (clusters.isNotEmpty() && clusters.last().baseChar in setOf(NUN, MIM, DAL, TA, THA, DHAL, TTA, BA, LAM, QAF, RA, KAF)) {
                 silentClusterIndices.add(clusters.lastIndex)
+            }
+        }
+
+        // 7. Intra-word consonant merges (all 46 MSI occurrences):
+        // - Idgham Kamil: دْ+تّ (اَرَدْتُّمْ), قْ+كّ (نَخْلُقْكُّمْ), كْ+كّ (يُدْرِكْكُّمُ), هْ+هّ (يُوَجِّهْهُّ)
+        //   -> dim silent 1st letter & suppress Qalqalah.
+        // - Idgham Naqis: طْ+تّ (بَسَطْتَّ, فَرَّطْتُّمْ, اَحَطْتُّ)
+        //   -> keep heavy ط visible, suppress Qalqalah bounce, add hint.
+        val suppressedQalqalahIndices = HashSet<Int>()
+        for (idx in 0 until clusters.lastIndex) {
+            val c = clusters[idx]
+            val next = clusters[idx + 1]
+            if (!c.hasSukun || !next.hasShadda) continue
+            val isKamilMerge =
+                (c.baseChar == DAL && next.baseChar == TA) ||
+                        (c.baseChar == QAF && next.baseChar == KAF) ||
+                        (c.baseChar == KAF && next.baseChar == KAF) ||
+                        (c.baseChar == HEH && next.baseChar == HEH)
+            val isNaqisMerge = c.baseChar == TTA && next.baseChar == TA
+            if (isKamilMerge) {
+                silentClusterIndices.add(idx)
+                suppressedQalqalahIndices.add(idx)
+                hints.add(
+                    guidedHint(
+                        "Idgham — merge silent letter smoothly into the next doubled letter",
+                        "Idgham — huruf sukun dilebur sempurna ke huruf bertasydid berikutnya",
+                    )
+                )
+            } else if (isNaqisMerge) {
+                suppressedQalqalahIndices.add(idx)
+                hints.add(
+                    guidedHint(
+                        "Idgham Naqis — blend heavy 'ṭ' into 't' without Qalqalah bounce",
+                        "Idgham Naqis — leburkan 'ṭ' tebal ke 't' tanpa pantulan qalqalah",
+                    )
+                )
             }
         }
 
@@ -1234,11 +1401,12 @@ object GuidedReadingEngine {
             if (c.baseChar == NUN && (c.hasSukun || c.isBare || c.hasIqlabMeem) && next != null) {
                 if (c.hasIqlabMeem || next.baseChar == BA) {
                     hasGhunnah = true
+                    hasIqlab = true
                     spans.add(CharVisualSpan(c.baseIndex, c.endExclusive, CharVisualRole.GHUNNAH_ACCENT))
                     hints.add(
                         guidedHint(
-                            "Iqlab — turn nun into a humming mim (2 beats)",
-                            "Iqlab — bunyi nun berubah menjadi mim berdengung 2 harakat",
+                            "Iqlab — turn 'n' into 'm' (close lips) and hum 2 beats",
+                            "Iqlab — bunyi 'n' berubah menjadi 'm' (rapatkan bibir) dengung 2 harakat",
                         )
                     )
                 } else if (next.baseChar in IKHFA_LETTERS) {
@@ -1255,6 +1423,9 @@ object GuidedReadingEngine {
         }
 
         // Cross-word Ghunnah accent on outgoing trigger letter
+        if (outgoingLink == CrossWordLinkType.IQLAB) {
+            hasIqlab = true
+        }
         if (outgoingLink in setOf(
                 CrossWordLinkType.IDGHAM_BIGHUNNAH,
                 CrossWordLinkType.IQLAB,
@@ -1287,7 +1458,7 @@ object GuidedReadingEngine {
         // --- F. Optional Micro-Dot: Qalqalah (ق ط ب ج د with sukun or at stop) ---
         for (idx in clusters.indices) {
             val c = clusters[idx]
-            if (idx in silentClusterIndices) continue
+            if (idx in silentClusterIndices || idx in suppressedQalqalahIndices) continue
             val isQalqalahSukun = c.baseChar in QALQALAH_LETTERS && c.hasSukun
             val isQalqalahKubra = isStopAtEnd && idx == clusters.lastIndex && c.baseChar in QALQALAH_LETTERS
             if (isQalqalahSukun || isQalqalahKubra) {
@@ -1321,6 +1492,9 @@ object GuidedReadingEngine {
             isVerseEnd = isVerseEnd,
             hasQalqalah = hasQalqalah,
             hasGhunnah = hasGhunnah,
+            hasIqlab = hasIqlab,
+            hasMidVerseNunWiqayah = hasMidVerseNunWiqayah,
+            gharibBadge = gharibNote?.badge,
             partialTanwinDim = partialTanwinDim,
             wordHints = hints.distinct(),
         )

@@ -33,6 +33,8 @@ data class VerseTiming(
     val hasWordSegments: Boolean
         get() = !segments.isNullOrEmpty()
 
+    fun getWordSegments(): List<VerseSegment> = seg
+
     val durationMs: Long
         get() {
             if (

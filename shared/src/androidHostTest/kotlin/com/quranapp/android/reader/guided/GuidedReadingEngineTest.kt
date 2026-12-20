@@ -502,4 +502,68 @@ class GuidedReadingEngineTest {
         assertEquals(TanwinDimReason.MAD_IWAD, afwajan.partialTanwinDim?.reason)
         assertEquals('\u064E', afwajan.partialTanwinDim?.replacementSingleVowel)
     }
+
+    @Test
+    fun beginnerTrapsSajdahGharibIqlabMuqattaahAndIntraWordMerges() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+
+        // 1. Leading Nun Wiqayah ۨ at verse start (104:2 ۨالَّذِيْ) is omitted + Hamzatul Wasl gets 'a'
+        val h2 = GuidedReadingEngine.analyzeAyah(104, 2, ayah(104, 2), easy)
+        val alladhi = h2.chunks.first().words.first()
+        assertFalse(alladhi.displayText.startsWith('\u06E8'))
+        assertEquals("a", alladhi.ghostStartVowel)
+        assertFalse(alladhi.hasMidVerseNunWiqayah)
+
+        // 2. Huruf Muqatta'ah spelling hints (2:1, 19:1, 42:2)
+        val b1 = GuidedReadingEngine.analyzeAyah(2, 1, ayah(2, 1), easy)
+        assertTrue(b1.chunks.first().words.first().wordHints.any { it.contains("Lām (6)") && it.contains("Mīm (6)") })
+        val s42a2 = GuidedReadingEngine.analyzeAyah(42, 2, ayah(42, 2), easy)
+        assertTrue(s42a2.chunks.first().words.first().wordHints.any { it.contains("'Aīn (6)") && it.contains("Qāf (6)") })
+
+        // 3. Iqlab flag (intra-word 104:4 لَيُنْۢبَذَنَّ and cross-word 7:69 مِنْۢ بَعْدِ)
+        val h4 = GuidedReadingEngine.analyzeAyah(104, 4, ayah(104, 4), easy)
+        assertTrue(h4.chunks.flatMap { it.words }.any { it.hasIqlab })
+        val a7_69 = GuidedReadingEngine.analyzeAyah(7, 69, ayah(7, 69), easy)
+        assertTrue(a7_69.chunks.flatMap { it.words }.any { it.hasIqlab })
+
+        // 4. Gharib badges & hints (11:41 Imalah, 12:11 Isymam, 41:44 Tashil, 49:11 Naql, 2:245 Sin)
+        val hud41 = GuidedReadingEngine.analyzeAyah(11, 41, ayah(11, 41), easy)
+        assertTrue(hud41.chunks.flatMap { it.words }.any { it.gharibBadge == "ē" })
+        val yusuf11 = GuidedReadingEngine.analyzeAyah(12, 11, ayah(12, 11), easy)
+        assertTrue(yusuf11.chunks.flatMap { it.words }.any { it.gharibBadge == "★" })
+        val fussilat44 = GuidedReadingEngine.analyzeAyah(41, 44, ayah(41, 44), easy)
+        assertTrue(fussilat44.chunks.flatMap { it.words }.any { it.gharibBadge == "★" })
+        val hujurat11 = GuidedReadingEngine.analyzeAyah(49, 11, ayah(49, 11), easy)
+        assertTrue(hujurat11.chunks.flatMap { it.words }.any { it.gharibBadge == "lis" })
+        val b245 = GuidedReadingEngine.analyzeAyah(2, 245, ayah(2, 245), easy)
+        assertTrue(b245.chunks.flatMap { it.words }.any { it.gharibBadge == "س" })
+
+        // 5. Sajdah Tilawah (all 15 verses — check 7:206 and 96:19)
+        val alaq19 = GuidedReadingEngine.analyzeAyah(96, 19, ayah(96, 19), easy)
+        assertTrue(alaq19.chunks.last().hasSajdah)
+        val araf206 = GuidedReadingEngine.analyzeAyah(7, 206, ayah(7, 206), easy)
+        assertTrue(araf206.chunks.last().hasSajdah)
+
+        // 6. Intra-word consonant merges:
+        //    - 77:20 نَخْلُقْكُّمْ (Idgham Kamil): قْ dimmed AND Qalqalah suppressed
+        val mursalat20 = GuidedReadingEngine.analyzeAyah(77, 20, ayah(77, 20), easy)
+        val nakhluq = mursalat20.chunks.flatMap { it.words }.first { it.displayText.contains("نَخْلُق") }
+        val qafIdx = nakhluq.displayText.indexOf('\u0642')
+        assertTrue(nakhluq.spans.any { it.role == CharVisualRole.SILENT_LETTER && qafIdx in it.startIndex until it.endIndexExclusive })
+        assertFalse(nakhluq.spans.any { it.role == CharVisualRole.QALQALAH && qafIdx in it.startIndex until it.endIndexExclusive })
+
+        //    - 2:233 اَرَدْتُّمْ (Idgham Kamil): دْ dimmed AND Qalqalah suppressed
+        val b233 = GuidedReadingEngine.analyzeAyah(2, 233, ayah(2, 233), easy)
+        val aradtum = b233.chunks.flatMap { it.words }.first { it.displayText.contains("اَرَدْت") }
+        val dalIdx = aradtum.displayText.indexOf('\u062F')
+        assertTrue(aradtum.spans.any { it.role == CharVisualRole.SILENT_LETTER && dalIdx in it.startIndex until it.endIndexExclusive })
+        assertFalse(aradtum.spans.any { it.role == CharVisualRole.QALQALAH && dalIdx in it.startIndex until it.endIndexExclusive })
+
+        //    - 5:28 بَسَطْتَّ (Idgham Naqis): طْ NOT dimmed, Qalqalah suppressed
+        val maidah28 = GuidedReadingEngine.analyzeAyah(5, 28, ayah(5, 28), easy)
+        val basatta = maidah28.chunks.flatMap { it.words }.first { it.displayText.contains("بَسَطْت") }
+        val ttaIdx = basatta.displayText.indexOf('\u0637')
+        assertFalse(basatta.spans.any { it.role == CharVisualRole.SILENT_LETTER && ttaIdx in it.startIndex until it.endIndexExclusive })
+        assertFalse(basatta.spans.any { it.role == CharVisualRole.QALQALAH && ttaIdx in it.startIndex until it.endIndexExclusive })
+    }
 }

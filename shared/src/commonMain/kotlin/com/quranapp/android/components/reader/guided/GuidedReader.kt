@@ -34,6 +34,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -112,6 +113,7 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quranapp.android.components.common.Loader
+import com.quranapp.android.components.common.dialogs.SimpleTooltip
 import com.quranapp.android.components.reader.LocalOnVersePlay
 import com.quranapp.android.components.reader.LocalRecitation
 import com.quranapp.android.components.reader.LocalTransientVerseHighlight
@@ -128,9 +130,14 @@ import com.quranapp.android.generated.resources.guided_learn_rule
 import com.quranapp.android.generated.resources.guided_pacer_practice_chunk
 import com.quranapp.android.generated.resources.guided_pacer_stop_practice
 import com.quranapp.android.generated.resources.guided_pause_verse
+import com.quranapp.android.generated.resources.guided_play_chunk
+import com.quranapp.android.generated.resources.guided_play_chunk_short
 import com.quranapp.android.generated.resources.guided_play_verse
+import com.quranapp.android.generated.resources.guided_play_verse_short
 import com.quranapp.android.generated.resources.guided_pointer_banner
 import com.quranapp.android.generated.resources.guided_reset
+import com.quranapp.android.generated.resources.guided_sajdah_label
+import com.quranapp.android.generated.resources.guided_stop_chunk
 import com.quranapp.android.generated.resources.ic_pause
 import com.quranapp.android.generated.resources.ic_play
 import com.quranapp.android.generated.resources.lpmq_isep_misbah
@@ -161,6 +168,7 @@ import com.quranapp.android.reader.guided.PartialTanwinDim
 import com.quranapp.android.reader.guided.StopEndingTreatment
 import com.quranapp.android.reader.guided.TanwinDimReason
 import com.quranapp.android.reader.guided.WaqafDisplayStyle
+import com.quranapp.android.reader.guided.WaqafLevel
 import com.quranapp.android.screens.tajweed.TajweedRouteExtras
 import com.quranapp.android.tajweed.TajweedCurriculum
 import com.quranapp.android.tajweed.localized
@@ -205,6 +213,9 @@ private sealed class GuidedListItem {
 private data class ChunkHintBanner(
     val chunkId: String,
     val chunkArabic: String,
+    val startWordIdx: Int,
+    val endWordIdx: Int,
+    val totalWordsInAyah: Int,
     val transliterationRaw: String?,
     val translationText: String?,
     val hintText: String,
@@ -215,15 +226,21 @@ private data class ChunkHintBanner(
 
 private fun buildChunkHintBanner(
     chunk: GuidedChunk,
+    totalWordsInAyah: Int,
     transliterationRaw: String?,
     translationText: String?,
     isIndonesian: Boolean,
     overrideHintText: String? = null,
 ): ChunkHintBanner {
     val lesson = TajweedCurriculum.lessonForChunk(chunk)?.localized(isIndonesian)
+    val startWord = chunk.words.firstOrNull()?.wordIndexInAyah ?: 0
+    val endWord = chunk.words.lastOrNull()?.wordIndexInAyah ?: startWord
     return ChunkHintBanner(
         chunkId = chunk.id,
         chunkArabic = chunk.words.joinToString(" ") { it.displayText },
+        startWordIdx = startWord,
+        endWordIdx = endWord,
+        totalWordsInAyah = totalWordsInAyah.coerceAtLeast(endWord + 1),
         transliterationRaw = transliterationRaw,
         translationText = translationText,
         hintText = overrideHintText ?: chunk.primaryRuleHint(isIndonesian = isIndonesian),
@@ -253,6 +270,11 @@ fun ReaderLayoutGuided(
     val isIndonesian = appLocale.language == "id" || appLocale.language == "in"
     val saktahHintText = stringResource(Res.string.guided_hint_saktah)
     val muanaqahHintText = stringResource(Res.string.guided_hint_muanaqah)
+    val sajdahHintText = stringResource(Res.string.guided_sajdah_label)
+    val chunkAudioPlayer = remember { GuidedChunkAudioPlayer() }
+    DisposableEffect(chunkAudioPlayer) {
+        onDispose { chunkAudioPlayer.release() }
+    }
 
     // Live 2-finger pinch-to-zoom state
     var pinchZoomMult by remember { mutableStateOf<Float?>(null) }
@@ -670,6 +692,7 @@ fun ReaderLayoutGuided(
                 val transl = block.chunkTranslations.getOrNull(idx)?.takeIf { it.isNotBlank() }
                 activeHint = buildChunkHintBanner(
                     chunk = chunk,
+                    totalWordsInAyah = block.ayah.chunks.sumOf { it.words.size },
                     transliterationRaw = translit,
                     translationText = transl,
                     isIndonesian = isIndonesian,
@@ -717,6 +740,24 @@ fun ReaderLayoutGuided(
                 }
             }
         }
+    }
+
+    val totalWordsByAyah = remember(listItems) {
+        val out = HashMap<Pair<Int, Int>, Int>()
+        listItems.orEmpty().forEach { item ->
+            when (item) {
+                is GuidedListItem.AyahBlock -> {
+                    out[item.ayah.surahNo to item.ayah.ayahNo] = item.ayah.chunks.sumOf { it.words.size }
+                }
+                is GuidedListItem.FlowGroup -> {
+                    item.ayahs.forEach { block ->
+                        out[block.ayah.surahNo to block.ayah.ayahNo] = block.ayah.chunks.sumOf { it.words.size }
+                    }
+                }
+                else -> Unit
+            }
+        }
+        out
     }
 
     LaunchedEffect(navigateToVerse, listItems) {
@@ -1077,6 +1118,7 @@ fun ReaderLayoutGuided(
                                         if (showOnFocusBanner) {
                                             activeHint = buildChunkHintBanner(
                                                 chunk = chunk,
+                                                totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
                                                 transliterationRaw = chunkTranslit,
                                                 translationText = chunkTransl,
                                                 isIndonesian = isIndonesian,
@@ -1091,6 +1133,7 @@ fun ReaderLayoutGuided(
                                     }
                                     activeHint = buildChunkHintBanner(
                                         chunk = chunk,
+                                        totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
                                         transliterationRaw = chunkTranslit,
                                         translationText = chunkTransl,
                                         isIndonesian = isIndonesian,
@@ -1104,6 +1147,7 @@ fun ReaderLayoutGuided(
                                     }
                                     activeHint = buildChunkHintBanner(
                                         chunk = chunk,
+                                        totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
                                         transliterationRaw = chunkTranslit,
                                         translationText = chunkTransl,
                                         isIndonesian = isIndonesian,
@@ -1114,6 +1158,7 @@ fun ReaderLayoutGuided(
                                         activeChunkId = null
                                         activeHint = null
                                         practicingChunkId = null
+                                        chunkAudioPlayer.stop()
                                     } else {
                                         activeChunkId = chunk.id
                                         if (practicingChunkId != null) {
@@ -1122,6 +1167,7 @@ fun ReaderLayoutGuided(
                                         }
                                         activeHint = buildChunkHintBanner(
                                             chunk = chunk,
+                                            totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
                                             transliterationRaw = chunkTranslit,
                                             translationText = chunkTransl,
                                             isIndonesian = isIndonesian,
@@ -1140,6 +1186,7 @@ fun ReaderLayoutGuided(
                                 }
                                 activeHint = buildChunkHintBanner(
                                     chunk = chunk,
+                                    totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
                                     transliterationRaw = chunkTranslit,
                                     translationText = chunkTransl,
                                     isIndonesian = isIndonesian,
@@ -1197,6 +1244,7 @@ fun ReaderLayoutGuided(
                                         if (showOnFocusBanner) {
                                             activeHint = buildChunkHintBanner(
                                                 chunk = chunk,
+                                                totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
                                                 transliterationRaw = chunkTranslit,
                                                 translationText = chunkTransl,
                                                 isIndonesian = isIndonesian,
@@ -1211,6 +1259,7 @@ fun ReaderLayoutGuided(
                                     }
                                     activeHint = buildChunkHintBanner(
                                         chunk = chunk,
+                                        totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
                                         transliterationRaw = chunkTranslit,
                                         translationText = chunkTransl,
                                         isIndonesian = isIndonesian,
@@ -1224,6 +1273,7 @@ fun ReaderLayoutGuided(
                                     }
                                     activeHint = buildChunkHintBanner(
                                         chunk = chunk,
+                                        totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
                                         transliterationRaw = chunkTranslit,
                                         translationText = chunkTransl,
                                         isIndonesian = isIndonesian,
@@ -1234,6 +1284,7 @@ fun ReaderLayoutGuided(
                                         activeChunkId = null
                                         activeHint = null
                                         practicingChunkId = null
+                                        chunkAudioPlayer.stop()
                                     } else {
                                         activeChunkId = chunk.id
                                         if (practicingChunkId != null) {
@@ -1242,6 +1293,7 @@ fun ReaderLayoutGuided(
                                         }
                                         activeHint = buildChunkHintBanner(
                                             chunk = chunk,
+                                            totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
                                             transliterationRaw = chunkTranslit,
                                             translationText = chunkTransl,
                                             isIndonesian = isIndonesian,
@@ -1260,6 +1312,7 @@ fun ReaderLayoutGuided(
                                 }
                                 activeHint = buildChunkHintBanner(
                                     chunk = chunk,
+                                    totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
                                     transliterationRaw = chunkTranslit,
                                     translationText = chunkTransl,
                                     isIndonesian = isIndonesian,
@@ -1485,35 +1538,133 @@ fun ReaderLayoutGuided(
                             )
                         }
 
+                        val isPlayingThisChunk = chunkAudioPlayer.activeChunkId == hint.chunkId &&
+                                (chunkAudioPlayer.isPlaying || chunkAudioPlayer.isLoading)
+                        val isLoadingThisChunk = chunkAudioPlayer.activeChunkId == hint.chunkId &&
+                                chunkAudioPlayer.isLoading
                         val isPlayingThisHintVerse = isAnyPlaying &&
                                 playingVerse.chapterNo == hint.verse.chapterNo &&
                                 playingVerse.verseNo == hint.verse.verseNo
-                        IconButton(
-                            onClick = {
-                                if (isPlayingThisHintVerse) {
-                                    playerState.controller.pause()
-                                } else {
-                                    pendingPlayVerse = hint.verse
-                                    onVersePlay?.invoke()
-                                    playerState.controller.start(hint.verse)
-                                }
-                            },
-                            modifier = Modifier.size(34.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(
-                                    if (isPlayingThisHintVerse) Res.drawable.ic_pause else Res.drawable.ic_play
-                                ),
-                                contentDescription = stringResource(
-                                    if (isPlayingThisHintVerse) Res.string.guided_pause_verse else Res.string.guided_play_verse,
-                                ),
-                                tint = colorScheme.primary,
-                                modifier = Modifier.size(18.dp),
+
+                        // Primary: Play just this chunk (falls back to full verse if reciter lacks word timings)
+                        SimpleTooltip(
+                            text = stringResource(
+                                if (isPlayingThisChunk) Res.string.guided_stop_chunk else Res.string.guided_play_chunk,
                             )
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = if (isPlayingThisChunk) colorScheme.primary else colorScheme.primaryContainer,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        if (isPlayingThisChunk) {
+                                            chunkAudioPlayer.stop()
+                                        } else {
+                                            if (isAnyPlaying) {
+                                                playerState.controller.pause()
+                                            }
+                                            scope.launch {
+                                                val started = chunkAudioPlayer.playChunk(
+                                                    chunkId = hint.chunkId,
+                                                    surahNo = hint.verse.chapterNo,
+                                                    ayahNo = hint.verse.verseNo,
+                                                    startWordIdx = hint.startWordIdx,
+                                                    endWordIdx = hint.endWordIdx,
+                                                    totalWordsInAyah = hint.totalWordsInAyah,
+                                                    settings = playerState.controller.state.value.settings,
+                                                )
+                                                if (!started) {
+                                                    pendingPlayVerse = hint.verse
+                                                    onVersePlay?.invoke()
+                                                    playerState.controller.start(hint.verse)
+                                                }
+                                            }
+                                        }
+                                    },
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    if (isLoadingThisChunk) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(14.dp),
+                                            strokeWidth = 1.8.dp,
+                                            color = colorScheme.onPrimary,
+                                        )
+                                    } else {
+                                        Icon(
+                                            painter = painterResource(
+                                                if (isPlayingThisChunk) Res.drawable.ic_pause else Res.drawable.ic_play
+                                            ),
+                                            contentDescription = stringResource(
+                                                if (isPlayingThisChunk) Res.string.guided_stop_chunk else Res.string.guided_play_chunk,
+                                            ),
+                                            tint = if (isPlayingThisChunk) colorScheme.onPrimary else colorScheme.primary,
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                    }
+                                    Text(
+                                        text = stringResource(Res.string.guided_play_chunk_short),
+                                        style = typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (isPlayingThisChunk) colorScheme.onPrimary else colorScheme.primary,
+                                    )
+                                }
+                            }
+                        }
+
+                        // Secondary: Play full verse continuously
+                        SimpleTooltip(
+                            text = stringResource(
+                                if (isPlayingThisHintVerse) Res.string.guided_pause_verse else Res.string.guided_play_verse,
+                            )
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = if (isPlayingThisHintVerse) colorScheme.secondaryContainer else colorScheme.surfaceContainerHigh,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        chunkAudioPlayer.stop()
+                                        if (isPlayingThisHintVerse) {
+                                            playerState.controller.pause()
+                                        } else {
+                                            pendingPlayVerse = hint.verse
+                                            onVersePlay?.invoke()
+                                            playerState.controller.start(hint.verse)
+                                        }
+                                    },
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(
+                                            if (isPlayingThisHintVerse) Res.drawable.ic_pause else Res.drawable.ic_play
+                                        ),
+                                        contentDescription = stringResource(
+                                            if (isPlayingThisHintVerse) Res.string.guided_pause_verse else Res.string.guided_play_verse,
+                                        ),
+                                        tint = if (isPlayingThisHintVerse) colorScheme.primary else colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(13.dp),
+                                    )
+                                    Text(
+                                        text = stringResource(Res.string.guided_play_verse_short),
+                                        style = typography.labelSmall,
+                                        color = if (isPlayingThisHintVerse) colorScheme.primary else colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
                         }
 
                         IconButton(
                             onClick = {
+                                chunkAudioPlayer.stop()
                                 activeHint = null
                                 activeChunkId = null
                                 practicingChunkId = null
@@ -1998,6 +2149,14 @@ private fun GuidedChunkCell(
             )
         }
 
+        // Sajdah Tilawah prostration icon (Easy/Intermediate) next to verse end rosette
+        if (chunk.hasSajdah && config.waqafLevel != WaqafLevel.STANDARD) {
+            SajdahProstrationBadge(
+                isDark = isDark,
+                onClick = onTap,
+            )
+        }
+
         // Verse end rosette badge (Arabic-Indic or regular Latin numerals)
         if (chunk.endsVerse) {
             AyahEndBadge(
@@ -2039,6 +2198,10 @@ internal fun GuidedWordCell(
     }
 
     val showTaMarbutahCue = config.stopHarakahDimEnabled && word.stopEnding == StopEndingTreatment.TA_MARBUTAH_TO_HA
+    val showIqlabCue = config.ghunnahAccentEnabled && word.hasIqlab
+    val showNunWiqayahCue = config.dimTanwinNunWiqayah && word.hasMidVerseNunWiqayah
+    val gharibBadge = if (config.waqafLevel != WaqafLevel.STANDARD) word.gharibBadge else null
+    val gharibAmber = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
 
     val renderLayers = remember(
         word.displayText,
@@ -2167,7 +2330,7 @@ internal fun GuidedWordCell(
                 )
             }
 
-            if (visibleMaddBadges.isNotEmpty() || showTaMarbutahCue) {
+            if (visibleMaddBadges.isNotEmpty() || showTaMarbutahCue || showIqlabCue || showNunWiqayahCue || gharibBadge != null) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -2181,6 +2344,39 @@ internal fun GuidedWordCell(
                                 lineHeight = (taMarbutahFontSp * 1.25f).sp,
                                 color = baseColor.alpha(0.62f),
                             )
+                        }
+                        if (showIqlabCue) {
+                            Text(
+                                text = "م",
+                                fontFamily = arabicTextStyle.fontFamily,
+                                fontSize = (taMarbutahFontSp * 0.92f).sp,
+                                lineHeight = (taMarbutahFontSp * 1.15f).sp,
+                                color = ghunnahBlue.alpha(0.88f),
+                            )
+                        }
+                        if (showNunWiqayahCue) {
+                            Text(
+                                text = "نِ",
+                                fontFamily = arabicTextStyle.fontFamily,
+                                fontSize = (taMarbutahFontSp * 0.88f).sp,
+                                lineHeight = (taMarbutahFontSp * 1.15f).sp,
+                                color = baseColor.alpha(0.68f),
+                            )
+                        }
+                        if (gharibBadge != null) {
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = gharibAmber.alpha(if (isDark) 0.22f else 0.14f),
+                            ) {
+                                Text(
+                                    text = gharibBadge,
+                                    fontSize = maddBadgeFontSp.sp,
+                                    lineHeight = (maddBadgeFontSp * 1.15f).sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = gharibAmber,
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 0.5.dp),
+                                )
+                            }
                         }
                         visibleMaddBadges.forEach { badge ->
                             Text(
@@ -3017,6 +3213,75 @@ internal fun WaqafDividerCue(
         }
 
         WaqafDisplayStyle.NONE -> {}
+    }
+}
+
+@Composable
+private fun SajdahProstrationBadge(
+    isDark: Boolean,
+    onClick: () -> Unit,
+) {
+    val label = stringResource(Res.string.guided_sajdah_label)
+    val tint = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
+    val bg = tint.alpha(if (isDark) 0.18f else 0.12f)
+
+    SimpleTooltip(text = label) {
+        Box(
+            modifier = Modifier
+                .padding(start = 5.dp)
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(bg)
+                .clickable(onClick = onClick)
+                .semantics { contentDescription = label },
+            contentAlignment = Alignment.Center,
+        ) {
+            // Minimalist prostrating silhouette (sujud): floor line, forehead/head low on right,
+            // arched back, and folded knees/feet on left.
+            Canvas(modifier = Modifier.size(17.dp)) {
+                val w = size.width
+                val h = size.height
+                val strokeW = 1.6.dp.toPx()
+
+                // Floor line
+                drawLine(
+                    color = tint.alpha(0.6f),
+                    start = Offset(w * 0.08f, h * 0.84f),
+                    end = Offset(w * 0.92f, h * 0.84f),
+                    strokeWidth = 1.1.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+
+                // Head resting near ground (right side)
+                drawCircle(
+                    color = tint,
+                    radius = w * 0.12f,
+                    center = Offset(w * 0.75f, h * 0.67f),
+                )
+
+                // Body in sujud: folded feet/shins on ground -> raised knees/hips -> curved back down toward hands
+                val body = Path().apply {
+                    // Feet/shins resting on floor (left)
+                    moveTo(w * 0.14f, h * 0.78f)
+                    lineTo(w * 0.36f, h * 0.78f)
+                    // Thighs up to hips
+                    lineTo(w * 0.28f, h * 0.42f)
+                    // Arched back sloping down to shoulders/hands on ground
+                    quadraticTo(w * 0.48f, h * 0.26f, w * 0.63f, h * 0.56f)
+                    // Forearm reaching ground under forehead
+                    lineTo(w * 0.60f, h * 0.78f)
+                }
+                drawPath(
+                    path = body,
+                    color = tint,
+                    style = Stroke(
+                        width = strokeW,
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round,
+                    ),
+                )
+            }
+        }
     }
 }
 

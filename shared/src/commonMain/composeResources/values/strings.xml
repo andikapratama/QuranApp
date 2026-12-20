@@ -790,4 +790,9 @@
     <string name="guided_pacer_beat_qalqalah">Qalqalah</string>
     <string name="guided_pacer_beat_stop">Breathe</string>
     <string name="guided_pacer_beat_saktah">Saktah</string>
+    <string name="guided_play_chunk">Play phrase</string>
+    <string name="guided_stop_chunk">Stop phrase</string>
+    <string name="guided_play_chunk_short">Phrase</string>
+    <string name="guided_play_verse_short">Verse</string>
+    <string name="guided_sajdah_label">Sajdah Tilawah — prostration verse (Sunnah to prostrate)</string>
 </resources>
