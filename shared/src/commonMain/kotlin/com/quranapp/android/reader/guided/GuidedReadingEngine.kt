@@ -899,17 +899,18 @@ object GuidedReadingEngine {
                 silentClusterIndices.add(idx)
             }
 
-            // Silent carrier و under Dagger Alif (Alif Khanjariyah ٰ):
-            // e.g. الصَّلٰوةَ / الزَّكٰوةَ (beginners often misread و as 'w').
-            // Bare Alif Maqsurah ى after ٰ (e.g. اَلْهٰىكُمُ, مُوْسٰى, عَلٰى) is a normal long-'aa'
-            // carrier in MSI/LPMQ — keep full contrast so medial cursive strokes stay unbroken.
-            if (prev != null &&
-                prev.hasDaggerAlif &&
-                c.isBare &&
-                c.baseChar == WAW &&
-                (next?.baseChar == TA_MARBUTAH || next?.baseChar == ALIF || next == null)
-            ) {
-                silentClusterIndices.add(idx)
+            // Carrier letters under Dagger Alif (Alif Khanjariyah ٰ):
+            // - Silent و (e.g. الصَّلٰوةَ, الزَّكٰوةَ): beginners often misread و as 'w'.
+            // - Word-final bare ى (e.g. عَلٰى, مُوْسٰى, وَالضُّحٰى): looks like ي ('y'/'i') at word end,
+            //   so dimming helps beginners read just the 'aa' from ٰ.
+            // - Mid-word bare ى (e.g. 102:1 اَلْهٰىكُمُ, 104:5 اَدْرٰىكَ) stays full contrast so
+            //   the medial cursive stroke in LPMQ isn't visually broken.
+            if (prev != null && prev.hasDaggerAlif && c.isBare) {
+                if (c.baseChar == ALIF_MAKSURA && idx == clusters.lastIndex) {
+                    silentClusterIndices.add(idx)
+                } else if (c.baseChar == WAW && (next?.baseChar == TA_MARBUTAH || next?.baseChar == ALIF || next == null)) {
+                    silentClusterIndices.add(idx)
+                }
             }
             // Silent bare ى after Tanwin Fathah (e.g. هُدًى, ضُحًى)
             if (prev != null && prev.hasFathatan && c.baseChar == ALIF_MAKSURA && c.isBare) {
