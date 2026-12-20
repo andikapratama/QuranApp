@@ -276,6 +276,9 @@ private fun ChapterVerseList(
                     val isActive = verseNo == activeVerseNo
 
                     Card(
+                        onClick = {
+                            onVerseSelected(currentChapter.surahNo, verseNo)
+                        },
                         modifier = Modifier
                             .fillMaxWidth(),
                         shape = RoundedCornerShape(8.dp),
@@ -288,9 +291,7 @@ private fun ChapterVerseList(
                         Text(
                             stringResource(Res.string.strLabelVerseNo, verseNo),
                             modifier = Modifier
-                                .clickable {
-                                    onVerseSelected(currentChapter.surahNo, verseNo)
-                                }
+                                .fillMaxWidth()
                                 .padding(10.dp),
                             style = typography.bodyMedium.copy(
                                 fontWeight = FontWeight.Medium

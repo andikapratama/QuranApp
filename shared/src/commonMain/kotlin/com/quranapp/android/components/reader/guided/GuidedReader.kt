@@ -184,6 +184,7 @@ import com.quranapp.android.viewmodel.ReaderViewType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.Font
@@ -644,7 +645,8 @@ fun ReaderLayoutGuided(
                 }
             }
             if (idx >= 0) {
-                listState.animateScrollToItem(idx)
+                val headerOffset = if (config.pointerFocusEnabled) 1 else 0
+                listState.animateScrollToItem(idx + headerOffset)
             }
         } else if (chunkRect.bottom + clearanceBottom > bottomGuard) {
             val scrollDelta = (chunkRect.top - (containerRootTop + with(density) { 120.dp.toPx() }))
@@ -710,11 +712,14 @@ fun ReaderLayoutGuided(
         { navigateToVerseState.value != null }
     }
 
-    LaunchedEffect(listState, listItems) {
+    LaunchedEffect(listState, listItems, config.pointerFocusEnabled) {
         val loaded = listItems ?: return@LaunchedEffect
+        val headerOffset = if (config.pointerFocusEnabled) 1 else 0
         listState.onScrollIdle(isNavigating = isNavigating) {
             for (visibleItem in listState.layoutInfo.visibleItemsInfo) {
-                when (val item = loaded.getOrNull(visibleItem.index)) {
+                val dataIndex = visibleItem.index - headerOffset
+                if (dataIndex < 0) continue
+                when (val item = loaded.getOrNull(dataIndex)) {
                     is GuidedListItem.AyahBlock -> {
                         readerVm.updateLastKnownVerse(
                             ChapterVersePair(item.ayah.surahNo, item.ayah.ayahNo)
@@ -761,7 +766,7 @@ fun ReaderLayoutGuided(
         out
     }
 
-    LaunchedEffect(navigateToVerse, listItems) {
+    LaunchedEffect(navigateToVerse, listItems, config.pointerFocusEnabled) {
         val (chapterNo, verseNo) = navigateToVerse ?: return@LaunchedEffect
         val loaded = listItems ?: return@LaunchedEffect
         val idx = loaded.indexOfFirst { item ->
@@ -774,10 +779,34 @@ fun ReaderLayoutGuided(
             }
         }
         if (idx >= 0) {
+            val headerOffset = if (config.pointerFocusEnabled) 1 else 0
             val scrollIdx = if (idx > 0 && loaded[idx - 1] is GuidedListItem.SurahSeparator) {
                 idx - 1
             } else idx
-            listState.scrollToItem(scrollIdx)
+            val targetLazyIndex = scrollIdx + headerOffset
+
+            // Wait until LazyColumn is attached and has at least targetLazyIndex + 1 items
+            snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > targetLazyIndex }
+            listState.scrollToItem(targetLazyIndex)
+
+            // If target verse lives inside a multi-verse FlowGroup, refine scroll to its exact chunk
+            val targetItem = loaded[idx]
+            if (targetItem is GuidedListItem.FlowGroup) {
+                withFrameNanos {}
+                withFrameNanos {}
+                val firstChunkId = targetItem.ayahs
+                    .firstOrNull { it.ayah.surahNo == chapterNo && it.ayah.ayahNo == verseNo }
+                    ?.ayah?.chunks?.firstOrNull()?.id
+                val chunkRect = firstChunkId?.let { chunkBounds[it] }
+                if (chunkRect != null) {
+                    val desiredTop = containerRootTop + with(density) { 16.dp.toPx() }
+                    val delta = chunkRect.top - desiredTop
+                    if (abs(delta) > 6f) {
+                        listState.scrollBy(delta)
+                    }
+                }
+            }
+
             readerVm.completeVerseNavigation(ChapterVersePair(chapterNo, verseNo))
         }
     }
@@ -790,9 +819,10 @@ fun ReaderLayoutGuided(
     // Guard against jumping to a previously-playing verse while an async StartCommand is in flight
     var pendingPlayVerse by remember { mutableStateOf<ChapterVersePair?>(null) }
 
-    LaunchedEffect(listState, autoScrollSpeed, playerVerseSync, listItems, playerState) {
+    LaunchedEffect(listState, autoScrollSpeed, playerVerseSync, listItems, playerState, config.pointerFocusEnabled) {
         val loaded = listItems ?: return@LaunchedEffect
         if (autoScrollSpeed != null || !playerVerseSync) return@LaunchedEffect
+        val headerOffset = if (config.pointerFocusEnabled) 1 else 0
 
         snapshotFlow {
             Triple(
@@ -827,13 +857,14 @@ fun ReaderLayoutGuided(
                     }
                 }
                 if (idx >= 0) {
+                    val targetLazyIndex = idx + headerOffset
                     val layoutInfo = listState.layoutInfo
-                    val visible = layoutInfo.visibleItemsInfo.firstOrNull { it.index == idx }
+                    val visible = layoutInfo.visibleItemsInfo.firstOrNull { it.index == targetLazyIndex }
                     val fullyVisible = visible != null &&
                             visible.offset >= layoutInfo.viewportStartOffset &&
                             visible.offset + visible.size <= layoutInfo.viewportEndOffset
                     if (!fullyVisible) {
-                        listState.animateScrollToItem(idx)
+                        listState.animateScrollToItem(targetLazyIndex)
                     }
                 }
             }

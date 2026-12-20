@@ -9,6 +9,7 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 enum class SimpleTooltipPosition {
@@ -48,8 +49,9 @@ fun SimpleTooltip(
         tooltip = {
             PlainTooltip {
                 Text(
-                    text,
-                    style = MaterialTheme.typography.bodyLarge
+                    text = text,
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
                 )
             }
         },
