@@ -279,6 +279,9 @@ internal fun NavigationVerseList(
                     val isActive = it == activeVerse
 
                     Card(
+                        onClick = {
+                            onVerseSelected(it.chapterNo, it.verseNo)
+                        },
                         modifier = Modifier
                             .fillMaxWidth(),
                         shape = RoundedCornerShape(8.dp),
@@ -295,9 +298,7 @@ internal fun NavigationVerseList(
                                 it.verseNo
                             ),
                             modifier = Modifier
-                                .clickable {
-                                    onVerseSelected(it.chapterNo, it.verseNo)
-                                }
+                                .fillMaxWidth()
                                 .padding(10.dp),
                             style = typography.bodyMedium.copy(
                                 fontWeight = FontWeight.Medium

@@ -2079,7 +2079,18 @@ private fun GuidedChunkCell(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .onGloballyPositioned { coords ->
-                    onBoundsChanged(coords.boundsInRoot())
+                    // Use unclipped root bounds (`positionInRoot` + `size`) instead of `boundsInRoot()`
+                    // because `boundsInRoot()` clips to the LazyColumn viewport and returns Rect.Zero
+                    // for offscreen chunks inside a multi-verse FlowGroup (breaking jump-to-verse & pacer).
+                    val pos = coords.positionInRoot()
+                    onBoundsChanged(
+                        Rect(
+                            left = pos.x,
+                            top = pos.y,
+                            right = pos.x + coords.size.width.toFloat(),
+                            bottom = pos.y + coords.size.height.toFloat(),
+                        )
+                    )
                 }
                 .clip(RoundedCornerShape(12.dp))
                 .background(pillBg)
