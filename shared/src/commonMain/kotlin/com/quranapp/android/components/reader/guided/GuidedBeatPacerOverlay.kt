@@ -108,7 +108,11 @@ internal class PacerAnchorRegistry {
         anchors.clear()
     }
 
-    fun resolvePoint(wordKey: String, displayCharIndex: Int): Offset? {
+    fun resolvePoint(
+        wordKey: String,
+        displayCharIndex: Int,
+        clearanceAboveTextPx: Float = 0f,
+    ): Offset? {
         val anchor = anchors[wordKey] ?: return null
         val textLen = anchor.textLayoutResult.layoutInput.text.length
         if (textLen <= 0) return null
@@ -121,8 +125,10 @@ internal class PacerAnchorRegistry {
         val box = runCatching { anchor.textLayoutResult.getBoundingBox(clamped) }.getOrNull()
             ?: return null
         val centerX = (box.left + box.right) * 0.5f
-        val railY = (anchor.textLayoutResult.firstBaseline - anchor.fontSizePx * 0.90f)
-            .coerceAtLeast(anchor.fontSizePx * 0.14f)
+        // Always anchor strictly above both the Text box top (0f) and tall LPMQ ascenders/diacritics
+        // (baseline - 1.32 * fontSize) so the bouncing dot never collides with Arabic glyphs or Madd waves.
+        val safeTopY = minOf(0f, anchor.textLayoutResult.firstBaseline - anchor.fontSizePx * 1.32f)
+        val railY = safeTopY - clearanceAboveTextPx
         return Offset(
             x = anchor.rootTopLeft.x + anchor.textOffset.x + centerX,
             y = anchor.rootTopLeft.y + anchor.textOffset.y + railY,
@@ -244,8 +250,9 @@ internal fun GuidedBeatPacerOverlayCanvas(
         if (stepIdx < 0) return@Canvas
         val step = timeline.steps[stepIdx]
 
-        val startRoot = registry.resolvePoint(step.wordKey, step.startCharIndex) ?: return@Canvas
-        val endRoot = registry.resolvePoint(step.wordKey, step.anchorCharIndex) ?: startRoot
+        val clearancePx = 7.dp.toPx()
+        val startRoot = registry.resolvePoint(step.wordKey, step.startCharIndex, clearancePx) ?: return@Canvas
+        val endRoot = registry.resolvePoint(step.wordKey, step.anchorCharIndex, clearancePx) ?: startRoot
         val containerOffset = containerRootOffsetProvider()
 
         val startLocal = startRoot - containerOffset
@@ -290,16 +297,16 @@ internal fun GuidedBeatPacerOverlayCanvas(
                 val arc = sin(PI * subT).toFloat()
 
                 val bounceHeightPx = when (step.kind) {
-                    PacerBeatKind.MADD_6 -> 15.dp.toPx()
-                    PacerBeatKind.MADD_4 -> 13.dp.toPx()
-                    else -> 11.dp.toPx()
+                    PacerBeatKind.MADD_6 -> 11.dp.toPx()
+                    PacerBeatKind.MADD_4 -> 9.5.dp.toPx()
+                    else -> 8.dp.toPx()
                 }
                 val basePos = Offset(
                     x = startLocal.x + (endLocal.x - startLocal.x) * stepProgress,
                     y = startLocal.y + (endLocal.y - startLocal.y) * stepProgress,
                 )
                 val dotCenter = Offset(basePos.x, basePos.y - arc * bounceHeightPx)
-                val dotRadius = 9.5.dp.toPx()
+                val dotRadius = 8.5.dp.toPx()
 
                 // Expanding beat ripple on each harakat count
                 if (isPlaying) {
@@ -346,9 +353,9 @@ internal fun GuidedBeatPacerOverlayCanvas(
 
             PacerBeatKind.QALQALAH -> {
                 val arc = sin(PI * stepProgress).toFloat()
-                val bouncePx = 11.dp.toPx()
+                val bouncePx = 8.5.dp.toPx()
                 val dotCenter = Offset(startLocal.x, startLocal.y - arc * bouncePx)
-                val dotRadius = 7.dp.toPx()
+                val dotRadius = 6.5.dp.toPx()
 
                 if (isPlaying) {
                     drawCircle(
@@ -382,14 +389,14 @@ internal fun GuidedBeatPacerOverlayCanvas(
                     nextStep.kind != PacerBeatKind.STOP_PAUSE &&
                     nextStep.kind != PacerBeatKind.SAKTAH_PAUSE
                 ) {
-                    registry.resolvePoint(nextStep.wordKey, nextStep.startCharIndex)
+                    registry.resolvePoint(nextStep.wordKey, nextStep.startCharIndex, clearancePx)
                 } else null
                 val nextLocal = nextRoot?.minus(containerOffset)
 
                 val sameLine = nextLocal != null && abs(nextLocal.y - startLocal.y) < lineBreakThresholdPx
                 val dotCenter = if (nextLocal != null && sameLine && isPlaying) {
-                    // Smooth horizontal glide with a gentle 6.5dp karaoke hop
-                    val hopPx = 6.5.dp.toPx() * sin(PI * stepProgress).toFloat()
+                    // Smooth horizontal glide with a gentle 5.5dp karaoke hop
+                    val hopPx = 5.5.dp.toPx() * sin(PI * stepProgress).toFloat()
                     Offset(
                         x = startLocal.x + (nextLocal.x - startLocal.x) * stepProgress,
                         y = startLocal.y + (nextLocal.y - startLocal.y) * stepProgress - hopPx,
@@ -397,17 +404,17 @@ internal fun GuidedBeatPacerOverlayCanvas(
                 } else if (nextLocal != null && !sameLine && isPlaying && stepProgress > 0.72f) {
                     // Graceful line-wrap glide to the right side of the next RTL line
                     val wrapT = ((stepProgress - 0.72f) / 0.28f).coerceIn(0f, 1f)
-                    val arcPx = 10.dp.toPx() * sin(PI * wrapT).toFloat()
+                    val arcPx = 8.dp.toPx() * sin(PI * wrapT).toFloat()
                     Offset(
                         x = startLocal.x + (nextLocal.x - startLocal.x) * wrapT,
                         y = startLocal.y + (nextLocal.y - startLocal.y) * wrapT - arcPx,
                     )
                 } else {
-                    val hopPx = if (isPlaying) 6.dp.toPx() * sin(PI * stepProgress).toFloat() else 0f
+                    val hopPx = if (isPlaying) 5.5.dp.toPx() * sin(PI * stepProgress).toFloat() else 0f
                     Offset(startLocal.x, startLocal.y - hopPx)
                 }
 
-                val dotRadius = 6.2.dp.toPx()
+                val dotRadius = 5.5.dp.toPx()
                 drawCircle(
                     color = dotColor.copy(alpha = 0.24f),
                     radius = dotRadius * 1.6f,

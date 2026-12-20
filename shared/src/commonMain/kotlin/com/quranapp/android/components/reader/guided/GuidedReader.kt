@@ -1,6 +1,7 @@
 package com.quranapp.android.components.reader.guided
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
@@ -1604,11 +1605,18 @@ private fun GuidedAyahView(
             .padding(horizontal = 14.dp, vertical = 6.dp),
     ) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            val isPacerActive = LocalPacerAnchorRegistry.current != null
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(config.chunkGapDp.dp, Alignment.Start),
-                // Vertical spacing includes anti-occlusion pointer lane beneath every line
-                verticalArrangement = Arrangement.spacedBy(if (config.pointerFocusEnabled) 18.dp else 10.dp),
+                // Vertical spacing reserves anti-occlusion pointer lane & overhead pacer lane
+                verticalArrangement = Arrangement.spacedBy(
+                    when {
+                        config.pointerFocusEnabled -> 18.dp
+                        isPacerActive -> 14.dp
+                        else -> 10.dp
+                    }
+                ),
             ) {
                 ayah.chunks.forEachIndexed { chunkIdx, chunk ->
                     val isThisActive = activeChunkId == chunk.id
@@ -1706,10 +1714,17 @@ private fun GuidedFlowGroupView(
             .padding(horizontal = 14.dp, vertical = 5.dp),
     ) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            val isPacerActive = LocalPacerAnchorRegistry.current != null
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(config.chunkGapDp.dp, Alignment.Start),
-                verticalArrangement = Arrangement.spacedBy(if (config.pointerFocusEnabled) 18.dp else 10.dp),
+                verticalArrangement = Arrangement.spacedBy(
+                    when {
+                        config.pointerFocusEnabled -> 18.dp
+                        isPacerActive -> 14.dp
+                        else -> 10.dp
+                    }
+                ),
             ) {
                 ayahBlocks.forEach { block ->
                     val isPlayingThisAyah = playingVerse != null &&
@@ -1790,6 +1805,9 @@ private fun GuidedChunkCell(
         else -> null
     }
 
+    val isPacerActive = LocalPacerAnchorRegistry.current != null
+    val pillTopPadding by animateDpAsState(if (isPacerActive) 22.dp else 4.dp)
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.alpha(chunkAlpha),
@@ -1814,13 +1832,13 @@ private fun GuidedChunkCell(
                 .padding(
                     start = if (showBox || isActive) 14.dp else 6.dp,
                     end = if (showBox || isActive) 14.dp else 6.dp,
-                    top = 4.dp,
+                    top = pillTopPadding,
                     bottom = 6.dp,
                 ),
         ) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.Start),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(if (isPacerActive) 22.dp else 4.dp),
             ) {
                 chunk.words.forEachIndexed { wordIdx, word ->
                     GuidedWordCell(
