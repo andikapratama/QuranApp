@@ -82,7 +82,9 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -2114,95 +2116,106 @@ internal fun GuidedWordCell(
 
     // Authentic MSI Arabic Word — extra 2dp horizontal breathing room prevents leftward Arabic tail
     // overhang (final ن, ي, س, ق, ل) from crowding or clipping at chunk edges.
-    // Rare top cues (هْ / optional Madd badges) sit inside LPMQ's natural top headroom so every
-    // chunk pill keeps tight, balanced top padding and uniform height across the page.
-    Box(
-        contentAlignment = Alignment.CenterStart,
+    // Custom Layout explicitly exports ONLY the main Arabic word's FirstBaseline so overhead cues
+    // (هْ / Madd badges) can NEVER hijack FlowRow's alignByBaseline() via FirstBaseline's min merger.
+    Layout(
         modifier = modifier.padding(horizontal = 2.dp),
-    ) {
-        val hasMadd6Overlay = renderLayers.madd6WaveFull != null &&
-                renderLayers.madd6WaveMask != null &&
-                renderLayers.baseWithoutMadd6Wave != null
-        val needsUnifiedCanvas = hasMadd6Overlay || renderLayers.crispOverlay != null
+        content = {
+            val hasMadd6Overlay = renderLayers.madd6WaveFull != null &&
+                    renderLayers.madd6WaveMask != null &&
+                    renderLayers.baseWithoutMadd6Wave != null
+            val needsUnifiedCanvas = hasMadd6Overlay || renderLayers.crispOverlay != null
 
-        if (needsUnifiedCanvas) {
-            GuidedWordOverlayCanvas(
-                baseText = renderLayers.baseWithoutMadd6Wave ?: renderLayers.base,
-                crispOverlay = renderLayers.crispOverlay,
-                waveFullText = renderLayers.madd6WaveFull,
-                waveMaskText = renderLayers.madd6WaveMask,
-                arabicTextStyle = LocalTextStyle.current.merge(arabicTextStyle),
-                onAnchorPositioned = if (pacerRegistry != null && wordKey != null) { pos ->
-                    latestWordRootPos = pos
-                    syncPacerAnchor()
-                } else null,
-                onAnchorLayout = if (pacerRegistry != null && wordKey != null) { layout, offset ->
-                    latestTextLayout = layout
-                    latestTextOffset = offset
-                    syncPacerAnchor()
-                } else null,
-            )
-        } else {
-            Text(
-                text = renderLayers.base,
-                style = arabicTextStyle,
-                softWrap = false,
-                maxLines = 1,
-                onTextLayout = { layout ->
-                    latestTextLayout = layout
-                    latestTextOffset = Offset.Zero
-                    if (pacerRegistry != null && wordKey != null) {
+            if (needsUnifiedCanvas) {
+                GuidedWordOverlayCanvas(
+                    baseText = renderLayers.baseWithoutMadd6Wave ?: renderLayers.base,
+                    crispOverlay = renderLayers.crispOverlay,
+                    waveFullText = renderLayers.madd6WaveFull,
+                    waveMaskText = renderLayers.madd6WaveMask,
+                    arabicTextStyle = LocalTextStyle.current.merge(arabicTextStyle),
+                    onAnchorPositioned = if (pacerRegistry != null && wordKey != null) { pos ->
+                        latestWordRootPos = pos
                         syncPacerAnchor()
-                    }
-                },
-                modifier = if (pacerRegistry != null && wordKey != null) {
-                    Modifier.onGloballyPositioned { coords ->
-                        latestWordRootPos = coords.positionInRoot()
+                    } else null,
+                    onAnchorLayout = if (pacerRegistry != null && wordKey != null) { layout, offset ->
+                        latestTextLayout = layout
+                        latestTextOffset = offset
                         syncPacerAnchor()
-                    }
-                } else {
-                    Modifier
-                },
-            )
-        }
+                    } else null,
+                )
+            } else {
+                Text(
+                    text = renderLayers.base,
+                    style = arabicTextStyle,
+                    softWrap = false,
+                    maxLines = 1,
+                    onTextLayout = { layout ->
+                        latestTextLayout = layout
+                        latestTextOffset = Offset.Zero
+                        if (pacerRegistry != null && wordKey != null) {
+                            syncPacerAnchor()
+                        }
+                    },
+                    modifier = if (pacerRegistry != null && wordKey != null) {
+                        Modifier.onGloballyPositioned { coords ->
+                            latestWordRootPos = coords.positionInRoot()
+                            syncPacerAnchor()
+                        }
+                    } else {
+                        Modifier
+                    },
+                )
+            }
 
-        if (visibleMaddBadges.isNotEmpty() || showTaMarbutahCue) {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                // Strip FirstBaseline alignment line from overhead cues (هْ / Madd badges) so Box's
-                // FirstBaseline ALWAYS comes strictly from the main Arabic word (prevents FlowRow
-                // alignByBaseline() from yanking Ta Marbutah / Madd-badged words downward!).
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .layout { measurable, constraints ->
-                            val placeable = measurable.measure(constraints)
-                            layout(placeable.width, placeable.height) {
-                                placeable.place(0, 0)
-                            }
-                        },
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (showTaMarbutahCue) {
-                        Text(
-                            text = "هْ",
-                            fontFamily = arabicTextStyle.fontFamily,
-                            fontSize = taMarbutahFontSp.sp,
-                            lineHeight = (taMarbutahFontSp * 1.25f).sp,
-                            color = baseColor.alpha(0.62f),
-                        )
-                    }
-                    visibleMaddBadges.forEach { badge ->
-                        Text(
-                            text = badge.label,
-                            fontSize = maddBadgeFontSp.sp,
-                            lineHeight = (maddBadgeFontSp * 1.15f).sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = baseColor.alpha(0.58f),
-                        )
+            if (visibleMaddBadges.isNotEmpty() || showTaMarbutahCue) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (showTaMarbutahCue) {
+                            Text(
+                                text = "هْ",
+                                fontFamily = arabicTextStyle.fontFamily,
+                                fontSize = taMarbutahFontSp.sp,
+                                lineHeight = (taMarbutahFontSp * 1.25f).sp,
+                                color = baseColor.alpha(0.62f),
+                            )
+                        }
+                        visibleMaddBadges.forEach { badge ->
+                            Text(
+                                text = badge.label,
+                                fontSize = maddBadgeFontSp.sp,
+                                lineHeight = (maddBadgeFontSp * 1.15f).sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = baseColor.alpha(0.58f),
+                            )
+                        }
                     }
                 }
             }
+        },
+    ) { measurables, constraints ->
+        val wordPlaceable = measurables[0].measure(constraints)
+        val badgePlaceable = measurables.getOrNull(1)?.measure(
+            constraints.copy(minWidth = 0, minHeight = 0)
+        )
+        val width = maxOf(wordPlaceable.width, badgePlaceable?.width ?: 0)
+        val height = wordPlaceable.height
+        val wordBaseline = wordPlaceable[FirstBaseline]
+        val alignmentLines: Map<AlignmentLine, Int> = if (wordBaseline != AlignmentLine.Unspecified) {
+            mapOf(FirstBaseline to wordBaseline)
+        } else {
+            emptyMap()
+        }
+        layout(width, height, alignmentLines) {
+            val wordX = if (layoutDirection == LayoutDirection.Rtl) {
+                width - wordPlaceable.width
+            } else {
+                0
+            }
+            wordPlaceable.place(wordX, 0)
+            badgePlaceable?.place((width - badgePlaceable.width) / 2, 0)
         }
     }
 }
