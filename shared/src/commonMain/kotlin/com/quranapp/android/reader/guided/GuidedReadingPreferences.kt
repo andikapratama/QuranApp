@@ -42,6 +42,10 @@ object GuidedReadingPreferences {
         stringPreferencesKey("guided.translation_mode"),
         GuidedTranslationMode.ON_FOCUS.key,
     )
+    val KEY_PACER_BEAT_MS = PrefKey(
+        intPreferencesKey("guided.pacer_beat_ms"),
+        PacerTempoPreset.STEADY.beatMs,
+    )
 
     suspend fun applyPreset(preset: GuidedAssistPreset) {
         val cfg = GuidedReadingConfig.forPreset(preset)
@@ -197,6 +201,14 @@ object GuidedReadingPreferences {
         DataStoreManager.write(KEY_TRANSLATION_MODE, mode.key)
         CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
     }
+
+    suspend fun setPacerBeatMs(beatMs: Int) {
+        val clamped = beatMs.coerceIn(PacerTempoPreset.MIN_BEAT_MS, PacerTempoPreset.MAX_BEAT_MS)
+        DataStoreManager.write(KEY_PACER_BEAT_MS, clamped)
+    }
+
+    @Composable
+    fun observePacerBeatMs(): Int = DataStoreManager.observe(KEY_PACER_BEAT_MS)
 
     fun configFlow(): Flow<GuidedReadingConfig> {
         val partA = combine(

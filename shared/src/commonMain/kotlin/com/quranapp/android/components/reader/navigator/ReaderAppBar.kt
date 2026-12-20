@@ -67,6 +67,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quranapp.android.components.ChapterIcon
 import com.quranapp.android.components.JuzIcon
 import com.quranapp.android.components.common.dialogs.SimpleTooltip
+import com.quranapp.android.components.reader.guided.BeatPacerIcon
 import com.quranapp.android.components.reader.guided.GuidedAssistSheet
 import com.quranapp.android.components.reader.guided.presetShortLabel
 import com.quranapp.android.db.DatabaseProvider
@@ -78,6 +79,7 @@ import com.quranapp.android.generated.resources.dr_icon_chevron_left
 import com.quranapp.android.generated.resources.dr_icon_chevron_right
 import com.quranapp.android.generated.resources.dr_icon_settings
 import com.quranapp.android.generated.resources.guided_assist_chip
+import com.quranapp.android.generated.resources.guided_pacer_chip
 import com.quranapp.android.generated.resources.reader_mode_guided
 import com.quranapp.android.generated.resources.theme_dark
 import com.quranapp.android.generated.resources.theme_light
@@ -491,6 +493,31 @@ private fun StickyHeaderModeGuided(
                 contentDescription = null,
                 tint = colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(14.dp),
+            )
+        }
+
+        val isPacerOpen by readerVm.guidedPacerOpen
+        Row(
+            modifier = Modifier
+                .clip(shapes.extraLarge)
+                .background(
+                    if (isPacerOpen) colorScheme.primary
+                    else colorScheme.secondaryContainer.alpha(0.65f)
+                )
+                .clickable { readerVm.guidedPacerOpen.value = !isPacerOpen }
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            BeatPacerIcon(
+                tint = if (isPacerOpen) colorScheme.onPrimary else colorScheme.onSecondaryContainer,
+                size = 15.dp,
+            )
+            Text(
+                text = stringResource(Res.string.guided_pacer_chip),
+                style = typography.labelMedium,
+                color = if (isPacerOpen) colorScheme.onPrimary else colorScheme.onSecondaryContainer,
+                maxLines = 1,
             )
         }
 

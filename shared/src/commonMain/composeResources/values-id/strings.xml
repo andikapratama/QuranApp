@@ -749,4 +749,27 @@
     <string name="tajweed_quiz_study_lesson">Pelajari Materi</string>
     <string name="tajweed_quiz_next_question">Soal Berikutnya</string>
     <string name="tajweed_quiz_view_score">Lihat Skor</string>
+
+    <!-- Guided Beat Pacer -->
+    <string name="guided_pacer_chip">Ketukan</string>
+    <string name="guided_pacer_title">Ketukan Harakat</string>
+    <string name="guided_pacer_play">Mulai ketukan</string>
+    <string name="guided_pacer_pause">Jeda ketukan</string>
+    <string name="guided_pacer_close">Tutup ketukan</string>
+    <string name="guided_pacer_prev_chunk">Penggalan sebelumnya</string>
+    <string name="guided_pacer_next_chunk">Penggalan berikutnya</string>
+    <string name="guided_pacer_tempo_slow">Lambat</string>
+    <string name="guided_pacer_tempo_steady">Sedang</string>
+    <string name="guided_pacer_tempo_tartil">Tartil</string>
+    <string name="guided_pacer_slower">Lebih lambat</string>
+    <string name="guided_pacer_faster">Lebih cepat</string>
+    <string name="guided_pacer_practice_chunk">Latih ketukan penggalan</string>
+    <string name="guided_pacer_stop_practice">Hentikan latihan ketukan</string>
+    <string name="guided_pacer_looping">Mengulang penggalan</string>
+    <string name="guided_pacer_beat_ghunnah">Dengung · 2</string>
+    <string name="guided_pacer_beat_madd">Mad · %1$d</string>
+    <string name="guided_pacer_beat_qalqalah">Qalqalah</string>
+    <string name="guided_pacer_beat_stop">Nafas</string>
+    <string name="guided_pacer_beat_saktah">Saktah</string>
+    <string name="guided_pacer_bpm">%1$d BPM</string>
 </resources>

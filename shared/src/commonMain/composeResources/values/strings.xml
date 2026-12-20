@@ -754,4 +754,27 @@
     <string name="tajweed_quiz_study_lesson">Study Lesson</string>
     <string name="tajweed_quiz_next_question">Next Question</string>
     <string name="tajweed_quiz_view_score">View Score</string>
+
+    <!-- Guided Beat Pacer -->
+    <string name="guided_pacer_chip">Pacer</string>
+    <string name="guided_pacer_title">Beat Pacer</string>
+    <string name="guided_pacer_play">Start beat pacer</string>
+    <string name="guided_pacer_pause">Pause beat pacer</string>
+    <string name="guided_pacer_close">Close beat pacer</string>
+    <string name="guided_pacer_prev_chunk">Previous phrase</string>
+    <string name="guided_pacer_next_chunk">Next phrase</string>
+    <string name="guided_pacer_tempo_slow">Slow</string>
+    <string name="guided_pacer_tempo_steady">Steady</string>
+    <string name="guided_pacer_tempo_tartil">Tartil</string>
+    <string name="guided_pacer_slower">Slower</string>
+    <string name="guided_pacer_faster">Faster</string>
+    <string name="guided_pacer_practice_chunk">Practice phrase beat</string>
+    <string name="guided_pacer_stop_practice">Stop phrase practice</string>
+    <string name="guided_pacer_looping">Looping phrase</string>
+    <string name="guided_pacer_beat_ghunnah">Ghunnah · 2</string>
+    <string name="guided_pacer_beat_madd">Madd · %1$d</string>
+    <string name="guided_pacer_beat_qalqalah">Qalqalah</string>
+    <string name="guided_pacer_beat_stop">Breathe</string>
+    <string name="guided_pacer_beat_saktah">Saktah</string>
+    <string name="guided_pacer_bpm">%1$d BPM</string>
 </resources>
