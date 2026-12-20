@@ -1038,7 +1038,12 @@ object GuidedReadingEngine {
             }
         }
 
-        // --- D. Madd Beat Markers (2, 4, 6) ---
+        // --- D. Madd Beat Markers (Most popular Hafs 'an 'Asim Tawassut recitation: 2, 4, 6) ---
+        // For every variable-length Madd, we pick the single most widely heard standard recitation
+        // (Mishary, Husary, Minshawi, Sudais, Kemenag Murattal):
+        //   - Mad Wajib Muttasil (4-5) -> 4, Mad Jaiz / Shilah Thawilah (2/4/5) -> 4,
+        //   - Mad 'Aridh Lissukun & Mad Lin (2/4/6) -> 4, Mad Lazim & Ain in Muqatta'ah (4/6) -> 6,
+        //   - Mad Thabi'i / Badal / Shilah Qashirah / 'Iwad -> 2.
         val maddCoveredClusters = HashSet<Int>()
 
         for (idx in clusters.indices) {
@@ -1046,11 +1051,11 @@ object GuidedReadingEngine {
             val next = clusters.getOrNull(idx + 1)
             val prev = clusters.getOrNull(idx - 1)
 
-            // 6-beat Mad Lazim: SMALL_HIGH_MADDA (ۤ) followed by shaddah or sukun, OR Muqatta'at
+            // 6-beat Mad Lazim: SMALL_HIGH_MADDA (ۤ) followed by shaddah or sukun, OR Muqatta'at (including 42:2 عۤسۤقۤ)
             if (c.hasMaddahWajibOrLazim) {
                 val isLazim = (next != null && (next.hasShadda || next.hasSukun)) ||
                         (c.hasShadda) ||
-                        (ayahNo == 1 && clusters.all { !it.hasShortVowel }) // Muqatta'at like الۤمّۤ, قۤ, نۤ
+                        ((ayahNo == 1 || (surahNo == 42 && ayahNo == 2)) && clusters.all { !it.hasShortVowel })
                 if (isLazim) {
                     maddBadges.add(
                         MaddBadge(

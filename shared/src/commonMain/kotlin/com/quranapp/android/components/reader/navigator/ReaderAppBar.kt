@@ -86,6 +86,8 @@ import com.quranapp.android.generated.resources.theme_light
 import com.quranapp.android.generated.resources.theme_switch_to_dark
 import com.quranapp.android.generated.resources.theme_switch_to_light
 import com.quranapp.android.generated.resources.dr_icon_translations
+import com.quranapp.android.generated.resources.enterFullscreen
+import com.quranapp.android.generated.resources.ic_expand
 import com.quranapp.android.generated.resources.ic_mode_mushaf
 import com.quranapp.android.generated.resources.ic_mode_translation
 import com.quranapp.android.generated.resources.ic_mode_verse
@@ -158,6 +160,7 @@ fun ReaderAppBar(
     readerVm: ReaderViewModel,
     isWideScreen: Boolean,
     scrollBehavior: TopAppBarScrollBehavior,
+    onEnterFullscreen: () -> Unit = {},
 ) {
     val appBarDims = rememberAppBarDimensions(isWideScreen)
 
@@ -254,6 +257,16 @@ fun ReaderAppBar(
                                         if (isDarkTheme) Res.string.theme_switch_to_light else Res.string.theme_switch_to_dark,
                                     ),
                                     modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+
+                        SimpleTooltip(text = stringResource(Res.string.enterFullscreen)) {
+                            IconButton(onClick = onEnterFullscreen) {
+                                Icon(
+                                    painter = painterResource(Res.drawable.ic_expand),
+                                    contentDescription = stringResource(Res.string.enterFullscreen),
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                         }

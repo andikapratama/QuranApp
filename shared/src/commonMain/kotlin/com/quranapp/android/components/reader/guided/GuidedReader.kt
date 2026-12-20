@@ -927,19 +927,6 @@ fun ReaderLayoutGuided(
     val isAnyPlaying = playerState.isAnyPlayingState.value
     val pageBackgroundColor = if (isDark) colorScheme.background else Color(0xFFFAF9F6)
 
-    // Keep audio recitation and visual beat pacer mutually exclusive so they don't compete
-    LaunchedEffect(isAnyPlaying) {
-        if (isAnyPlaying) {
-            isSurahPacerPlaying = false
-            practicingChunkId = null
-        }
-    }
-    LaunchedEffect(isAnyPacerPlaying) {
-        if (isAnyPacerPlaying && isAnyPlaying) {
-            playerState.controller.pause()
-        }
-    }
-
     val effectiveActiveChunkId = when {
         practicingChunkId != null -> practicingChunkId
         surahPacerOpen -> currentPacedChunkId
@@ -1257,6 +1244,7 @@ fun ReaderLayoutGuided(
                 containerRootOffsetProvider = { Offset(containerRootLeft, containerRootTop) },
                 isDark = isDark,
                 primaryColor = colorScheme.primary,
+                useLatinDigits = config.useLatinVerseNumbers,
             )
         }
 
@@ -1293,7 +1281,7 @@ fun ReaderLayoutGuided(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(horizontal = 14.dp)
-                .padding(bottom = 64.dp),
+                .padding(bottom = 14.dp),
         ) {
             activeHint?.let { hint ->
                 Surface(
@@ -1398,6 +1386,7 @@ fun ReaderLayoutGuided(
                                     beatMs = pacerBeatMs,
                                     currentStep = currentPacerStep,
                                     isDark = isDark,
+                                    useLatinDigits = config.useLatinVerseNumbers,
                                     onSetBeatMs = { ms ->
                                         scope.launch { GuidedReadingPreferences.setPacerBeatMs(ms) }
                                     },
@@ -1492,13 +1481,14 @@ fun ReaderLayoutGuided(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(horizontal = 14.dp)
-                .padding(bottom = if (isAnyPlaying) 76.dp else 18.dp),
+                .padding(bottom = 14.dp),
         ) {
             GuidedSurahPacerBar(
                 isPlaying = isSurahPacerPlaying,
                 beatMs = pacerBeatMs,
                 currentStep = currentPacerStep,
                 isDark = isDark,
+                useLatinDigits = config.useLatinVerseNumbers,
                 onTogglePlay = {
                     if (!isSurahPacerPlaying && activePacerTimeline.totalBeats > 0f && pacerCurrentBeat >= activePacerTimeline.totalBeats) {
                         pacerCurrentBeat = 0f

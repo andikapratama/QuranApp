@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
@@ -75,9 +76,6 @@ import com.quranapp.android.components.player.RecitationPlayerVisibilityState
 import com.quranapp.android.components.player.rememberMiniPlayerVisibilityState
 import com.quranapp.android.components.reader.ReaderLayout
 import com.quranapp.android.components.reader.ReaderProvider
-import com.quranapp.android.components.reader.dialogs.AutoScrollSheet
-import com.quranapp.android.components.reader.guided.GuidedAssistSheet
-import com.quranapp.android.components.reader.guided.presetShortLabel
 import com.quranapp.android.components.reader.navigator.FullscreenReaderHeader
 import com.quranapp.android.components.reader.navigator.ReaderAppBar
 import com.quranapp.android.components.reader.navigator.ReaderNavigator
@@ -85,13 +83,9 @@ import com.quranapp.android.components.reader.navigator.rememberAppBarDimensions
 import com.quranapp.android.extensions.appViewModel
 import com.quranapp.android.extensions.isExpandedTwoPane
 import com.quranapp.android.generated.resources.Res
-import com.quranapp.android.generated.resources.autoScroll
 import com.quranapp.android.generated.resources.dr_icon_chevron_down
-import com.quranapp.android.generated.resources.enterFullscreen
 import com.quranapp.android.generated.resources.exitFullscreen
-import com.quranapp.android.generated.resources.ic_expand
 import com.quranapp.android.generated.resources.ic_shrink
-import com.quranapp.android.generated.resources.icon_scroll_down
 import com.quranapp.android.generated.resources.tajweedColors
 import com.quranapp.android.generated.resources.tajweed_connected_madd
 import com.quranapp.android.generated.resources.tajweed_ghunna
@@ -104,7 +98,6 @@ import com.quranapp.android.generated.resources.tajweed_tafkhim
 import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.reader.ReaderMode
 import com.quranapp.android.reader.ReadingLayout
-import com.quranapp.android.reader.guided.GuidedReadingPreferences
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.observeDarkTheme
@@ -222,6 +215,7 @@ fun ReaderScreen(
                             readerVm = readerVm,
                             isWideScreen = showTwoPane,
                             scrollBehavior = scrollBehavior,
+                            onEnterFullscreen = { isFullscreen = true },
                         )
                     }
                 },
@@ -416,30 +410,14 @@ private fun BoxScope.FloatingBar(
     totalBottomOffset: Dp
 ) {
     val readerMode by readerVm.readerMode.collectAsStateWithLifecycle()
-    val readingLayout = ReaderPreferences.observeReadingLayout()
-    val guidedConfig = GuidedReadingPreferences.observeConfig()
-    val scope = rememberCoroutineScope()
-    var autoScrollSheetOpen by rememberSaveable { mutableStateOf(false) }
-    var guidedAssistSheetOpen by rememberSaveable { mutableStateOf(false) }
-    var autoScrollSpeed by readerVm.autoScrollSpeed
-
-    val hideControls = isFullscreen && autoScrollSpeed != null
     val floatingButtonsAlpha = if (isFullscreen) {
-        if (tajweedBarVisible) 1f else 0.65f
+        if (tajweedBarVisible) 1f else 0.72f
     } else {
         (1f - chromeCollapsedFraction).coerceIn(0f, 1f)
     }
 
-    val supportsAutoScroll = readerMode == ReaderMode.Guided ||
-            readerMode == ReaderMode.VerseByVerse ||
-            readerMode == ReaderMode.Translation ||
-            (readerMode == ReaderMode.Reading && readingLayout == ReadingLayout.Flow)
-
-    LaunchedEffect(supportsAutoScroll) {
-        if (!supportsAutoScroll) {
-            autoScrollSpeed = null
-            autoScrollSheetOpen = false
-        }
+    LaunchedEffect(Unit) {
+        readerVm.autoScrollSpeed.value = null
     }
 
     val tajweedSupported = readerMode != ReaderMode.Translation &&
@@ -465,16 +443,36 @@ private fun BoxScope.FloatingBar(
         )
     }
 
-    Column(
-        Modifier
-            .align(Alignment.BottomCenter)
-            .padding(bottom = totalBottomOffset)
-            .padding(
-                horizontal = 12.dp,
-                vertical = 6.dp
-            ),
-    ) {
-        AnimatedVisibility(!hideControls) {
+    // In fullscreen mode, keep Exit Fullscreen cleanly in the top-end corner so it never overlaps
+    // bottom controls (Beat Pacer, Focus Info Box, or Recitation Mini-Player).
+    if (isFullscreen) {
+        val statusTopInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        FloatingPillButton(
+            tooltip = stringResource(Res.string.exitFullscreen),
+            onClick = { onChangeFullscreen(false) },
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = statusTopInset + 8.dp, end = 12.dp)
+                .alpha(0.78f),
+        ) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_shrink),
+                contentDescription = stringResource(Res.string.exitFullscreen),
+                modifier = Modifier.size(16.dp),
+            )
+        }
+    }
+
+    if (tajweedSupported) {
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = totalBottomOffset)
+                .padding(
+                    horizontal = 12.dp,
+                    vertical = 6.dp
+                ),
+        ) {
             if (isFullscreen || floatingButtonsAlpha > 0.01f) {
                 Row(
                     modifier = Modifier
@@ -483,141 +481,63 @@ private fun BoxScope.FloatingBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Box(Modifier.weight(1f)) {
-                        if (readerMode == ReaderMode.Guided) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                FloatingPillButton(
-                                    tooltip = "Tunjuk Ngaji (Pointer Mode)",
-                                    onClick = {
-                                        scope.launch {
-                                            GuidedReadingPreferences.setPointerFocus(!guidedConfig.pointerFocusEnabled)
-                                        }
-                                    },
-                                ) {
-                                    Text(
-                                        text = if (guidedConfig.pointerFocusEnabled) "Pointer ON" else "Pointer",
-                                        color = if (guidedConfig.pointerFocusEnabled) colorScheme.primary else colorScheme.onSurface,
-                                    )
-                                }
-
-                                FloatingPillButton(
-                                    tooltip = "Reading Assist Preset & Controls",
-                                    onClick = { guidedAssistSheetOpen = true },
-                                ) {
-                                    Text(presetShortLabel(guidedConfig.preset))
-                                }
-                            }
-                        } else if (tajweedSupported) {
-                            FloatingPillButton(
-                                tooltip = stringResource(Res.string.tajweedColors),
-                                onClick = {
-                                    onChangeTajweedBarVisible(!tajweedBarVisible)
-                                },
-                            ) {
-                                Text(stringResource(Res.string.tajweedColors))
-                                Icon(
-                                    painterResource(Res.drawable.dr_icon_chevron_down),
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .rotate(if (tajweedBarVisible) 0f else 180f)
-                                        .size(16.dp),
-                                )
-                            }
-                        }
+                    FloatingPillButton(
+                        tooltip = stringResource(Res.string.tajweedColors),
+                        onClick = {
+                            onChangeTajweedBarVisible(!tajweedBarVisible)
+                        },
+                    ) {
+                        Text(stringResource(Res.string.tajweedColors))
+                        Icon(
+                            painterResource(Res.drawable.dr_icon_chevron_down),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .rotate(if (tajweedBarVisible) 0f else 180f)
+                                .size(16.dp),
+                        )
                     }
+                }
+            }
 
-                    if (supportsAutoScroll) {
-                        FloatingPillButton(
-                            tooltip = stringResource(Res.string.autoScroll),
-                            onClick = { autoScrollSheetOpen = true },
+            AnimatedVisibility(tajweedBarVisible) {
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                        .shadow(4.dp, shape = shapes.large)
+                        .background(
+                            colorScheme.surfaceContainer,
+                            shape = shapes.large
+                        )
+                        .border(
+                            BorderStroke(1.dp, colorScheme.outlineVariant),
+                            shape = shapes.large
+                        )
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    rulesMap.forEach { [color, label] ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Icon(
-                                painter = painterResource(Res.drawable.icon_scroll_down),
-                                contentDescription = stringResource(Res.string.autoScroll),
-                                modifier = Modifier.size(16.dp),
+                            Box(
+                                Modifier
+                                    .size(12.dp)
+                                    .background(color, shape = shapes.small)
+                            )
+                            Text(
+                                stringResource(label),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colorScheme.onSurfaceVariant
                             )
                         }
                     }
-
-                    FloatingPillButton(
-                        tooltip = stringResource(
-                            if (isFullscreen) Res.string.exitFullscreen
-                            else Res.string.enterFullscreen
-                        ),
-                        onClick = {
-                            onChangeFullscreen(!isFullscreen)
-                        },
-                    ) {
-                        Icon(
-                            painter = painterResource(
-                                if (isFullscreen) Res.drawable.ic_shrink
-                                else Res.drawable.ic_expand
-                            ),
-                            contentDescription = stringResource(
-                                if (isFullscreen) Res.string.exitFullscreen
-                                else Res.string.enterFullscreen
-                            ),
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
-            }
-        }
-
-        AnimatedVisibility(tajweedSupported && tajweedBarVisible) {
-            FlowRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = if (hideControls) 0.dp else 8.dp)
-                    .shadow(4.dp, shape = shapes.large)
-                    .background(
-                        colorScheme.surfaceContainer,
-                        shape = shapes.large
-                    )
-                    .border(
-                        BorderStroke(1.dp, colorScheme.outlineVariant),
-                        shape = shapes.large
-                    )
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                rulesMap.forEach { [color, label] ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Box(
-                            Modifier
-                                .size(12.dp)
-                                .background(color, shape = shapes.small)
-                        )
-                        Text(
-                            stringResource(label),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colorScheme.onSurfaceVariant
-                        )
-                    }
                 }
             }
         }
     }
-
-    AutoScrollSheet(
-        readerVm = readerVm,
-        isOpen = autoScrollSheetOpen,
-    ) {
-        autoScrollSheetOpen = false
-    }
-
-    GuidedAssistSheet(
-        isOpen = guidedAssistSheetOpen,
-        config = guidedConfig,
-        onDismiss = { guidedAssistSheetOpen = false },
-    )
 }
 
 @Composable

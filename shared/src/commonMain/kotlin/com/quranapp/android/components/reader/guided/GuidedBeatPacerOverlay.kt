@@ -153,18 +153,44 @@ internal fun pacerBeatColor(
     PacerBeatKind.SAKTAH_PAUSE -> if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
 }
 
+internal fun formatPacerDigits(value: Int, useLatinDigits: Boolean): String {
+    val raw = value.toString()
+    if (useLatinDigits) return raw
+    return buildString(raw.length) {
+        for (ch in raw) {
+            if (ch in '0'..'9') {
+                append('\u0660' + (ch - '0'))
+            } else {
+                append(ch)
+            }
+        }
+    }
+}
+
 @Composable
-internal fun pacerStepLabel(step: PacerStep?): String {
+internal fun pacerStepLabel(step: PacerStep?, useLatinDigits: Boolean): String {
     if (step == null) return stringResource(Res.string.guided_pacer_title)
     return when (step.kind) {
-        PacerBeatKind.GHUNNAH -> stringResource(Res.string.guided_pacer_beat_ghunnah)
-        PacerBeatKind.MADD_2 -> stringResource(Res.string.guided_pacer_beat_madd, 2)
-        PacerBeatKind.MADD_4 -> stringResource(Res.string.guided_pacer_beat_madd, 4)
-        PacerBeatKind.MADD_6 -> stringResource(Res.string.guided_pacer_beat_madd, 6)
+        PacerBeatKind.GHUNNAH -> stringResource(
+            Res.string.guided_pacer_beat_ghunnah,
+            formatPacerDigits(2, useLatinDigits),
+        )
+        PacerBeatKind.MADD_2 -> stringResource(
+            Res.string.guided_pacer_beat_madd,
+            formatPacerDigits(2, useLatinDigits),
+        )
+        PacerBeatKind.MADD_4 -> stringResource(
+            Res.string.guided_pacer_beat_madd,
+            formatPacerDigits(4, useLatinDigits),
+        )
+        PacerBeatKind.MADD_6 -> stringResource(
+            Res.string.guided_pacer_beat_madd,
+            formatPacerDigits(6, useLatinDigits),
+        )
         PacerBeatKind.QALQALAH -> stringResource(Res.string.guided_pacer_beat_qalqalah)
         PacerBeatKind.STOP_PAUSE -> stringResource(Res.string.guided_pacer_beat_stop)
         PacerBeatKind.SAKTAH_PAUSE -> stringResource(Res.string.guided_pacer_beat_saktah)
-        PacerBeatKind.SYLLABLE -> "${step.surahNo}:${step.ayahNo}"
+        PacerBeatKind.SYLLABLE -> "${formatPacerDigits(step.surahNo, useLatinDigits)}:${formatPacerDigits(step.ayahNo, useLatinDigits)}"
     }
 }
 
@@ -226,20 +252,24 @@ internal fun GuidedBeatPacerOverlayCanvas(
     containerRootOffsetProvider: () -> Offset,
     isDark: Boolean,
     primaryColor: Color,
+    useLatinDigits: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val textMeasurer = rememberTextMeasurer()
-    val counterStyle = remember {
+    val counterStyle = remember(useLatinDigits) {
         TextStyle(
             color = Color.White,
-            fontSize = 10.sp,
+            fontSize = if (useLatinDigits) 10.sp else 11.sp,
             fontWeight = FontWeight.Bold,
-            lineHeight = 11.sp,
+            lineHeight = 12.sp,
         )
     }
-    val counterLayouts = remember(textMeasurer, counterStyle) {
+    val counterLayouts = remember(textMeasurer, counterStyle, useLatinDigits) {
         (1..6).associateWith { num ->
-            textMeasurer.measure(text = num.toString(), style = counterStyle)
+            textMeasurer.measure(
+                text = formatPacerDigits(num, useLatinDigits),
+                style = counterStyle,
+            )
         }
     }
 
@@ -445,6 +475,7 @@ internal fun GuidedSurahPacerBar(
     beatMs: Int,
     currentStep: PacerStep?,
     isDark: Boolean,
+    useLatinDigits: Boolean,
     onTogglePlay: () -> Unit,
     onPrevChunk: () -> Unit,
     onNextChunk: () -> Unit,
@@ -495,7 +526,7 @@ internal fun GuidedSurahPacerBar(
                                 .background(statusColor),
                         )
                         Text(
-                            text = pacerStepLabel(currentStep),
+                            text = pacerStepLabel(currentStep, useLatinDigits),
                             style = typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = statusColor,
@@ -620,6 +651,7 @@ internal fun ChunkPracticePacerStrip(
     beatMs: Int,
     currentStep: PacerStep?,
     isDark: Boolean,
+    useLatinDigits: Boolean,
     onSetBeatMs: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -646,7 +678,7 @@ internal fun ChunkPracticePacerStrip(
         )
         Text(
             text = if (currentStep != null && currentStep.kind != PacerBeatKind.SYLLABLE) {
-                pacerStepLabel(currentStep)
+                pacerStepLabel(currentStep, useLatinDigits)
             } else {
                 stringResource(Res.string.guided_pacer_looping)
             },

@@ -98,6 +98,34 @@ class GuidedBeatPacerTest {
     }
 
     @Test
+    fun ashShuraAyah2AinSinQafIsRecognizedAsSixBeatMadLazim() {
+        val ayah = GuidedReadingEngine.analyzeAyah(
+            surahNo = 42,
+            ayahNo = 2,
+            msiText = "عۤسۤقۤ  ۗ",
+            config = easyConfig,
+        )
+        val word = ayah.chunks.first().words.first()
+        assertTrue(
+            "Expected 6-beat Mad Lazim badges on 42:2 عۤسۤقۤ",
+            word.maddBadges.isNotEmpty() && word.maddBadges.all { it.label == "6" },
+        )
+
+        val timeline = GuidedBeatPacer.buildTimelineForAyahs(listOf(ayah))
+        val nonPause = timeline.steps.filter { it.kind != PacerBeatKind.STOP_PAUSE }
+        assertEquals(
+            listOf(
+                PacerBeatKind.MADD_6,
+                PacerBeatKind.GHUNNAH,
+                PacerBeatKind.MADD_6,
+                PacerBeatKind.GHUNNAH,
+                PacerBeatKind.MADD_6,
+            ),
+            nonPause.map { it.kind },
+        )
+    }
+
+    @Test
     fun ghunnahFollowedByMaddJaizPreservesBothSteps() {
         val ayah = GuidedReadingEngine.analyzeAyah(
             surahNo = 108,

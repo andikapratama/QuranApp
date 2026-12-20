@@ -771,8 +771,8 @@
     <string name="guided_pacer_practice_chunk">Practice phrase beat</string>
     <string name="guided_pacer_stop_practice">Stop phrase practice</string>
     <string name="guided_pacer_looping">Looping phrase</string>
-    <string name="guided_pacer_beat_ghunnah">Ghunnah · 2</string>
-    <string name="guided_pacer_beat_madd">Madd · %1$d</string>
+    <string name="guided_pacer_beat_ghunnah">Ghunnah · %1$s</string>
+    <string name="guided_pacer_beat_madd">Madd · %1$s</string>
     <string name="guided_pacer_beat_qalqalah">Qalqalah</string>
     <string name="guided_pacer_beat_stop">Breathe</string>
     <string name="guided_pacer_beat_saktah">Saktah</string>
