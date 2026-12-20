@@ -3242,73 +3242,60 @@ private fun SajdahProstrationBadge(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                // Clear, generous sujud pictogram so Sajdah verses stand out immediately
-                Canvas(modifier = Modifier.size(24.dp)) {
+                // Clean geometric filled prostration (sujud) silhouette
+                Canvas(modifier = Modifier.size(width = 30.dp, height = 18.dp)) {
                     val w = size.width
                     val h = size.height
+                    val floorY = h * 0.90f
 
-                    // Prayer mat / floor bar
-                    drawRoundRect(
-                        color = tint.alpha(0.45f),
-                        topLeft = Offset(w * 0.04f, h * 0.80f),
-                        size = androidx.compose.ui.geometry.Size(w * 0.92f, h * 0.08f),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(h * 0.04f, h * 0.04f),
-                    )
-
-                    // Head resting near mat (right side)
+                    // Detached circular head resting on baseline (right)
+                    val headR = h * 0.205f
                     drawCircle(
                         color = tint,
-                        radius = w * 0.11f,
-                        center = Offset(w * 0.81f, h * 0.66f),
+                        radius = headR,
+                        center = Offset(w * 0.85f, floorY - headR),
                     )
 
-                    // Bold rounded torso sloping from raised hips down to shoulders
-                    val torso = Path().apply {
-                        moveTo(w * 0.34f, h * 0.34f)
-                        quadraticTo(w * 0.52f, h * 0.32f, w * 0.64f, h * 0.56f)
+                    // Solid filled prostrating body silhouette (foot -> shin -> thigh -> hip -> back -> shoulder -> arm -> flat palm)
+                    val footR = h * 0.098f
+                    val footCx = w * 0.10f
+                    val footCy = floorY - footR
+                    val body = Path().apply {
+                        moveTo(footCx, floorY)
+                        arcTo(
+                            rect = Rect(
+                                left = footCx - footR,
+                                top = footCy - footR,
+                                right = footCx + footR,
+                                bottom = footCy + footR,
+                            ),
+                            startAngleDegrees = 90f,
+                            sweepAngleDegrees = 180f,
+                            forceMoveTo = false,
+                        )
+                        // Top of shin -> vertical thigh up to rounded hip
+                        lineTo(w * 0.24f, floorY - 2f * footR)
+                        lineTo(w * 0.24f, h * 0.34f)
+                        quadraticTo(w * 0.24f, h * 0.09f, w * 0.41f, h * 0.14f)
+                        // Sloped back down to rounded shoulder cap
+                        lineTo(w * 0.69f, h * 0.34f)
+                        quadraticTo(w * 0.78f, h * 0.43f, w * 0.72f, h * 0.56f)
+                        quadraticTo(w * 0.67f, h * 0.63f, w * 0.60f, h * 0.61f)
+                        // Forearm down to flat palm on baseline
+                        lineTo(w * 0.66f, floorY - h * 0.09f)
+                        quadraticTo(w * 0.71f, floorY - h * 0.09f, w * 0.71f, floorY)
+                        lineTo(w * 0.56f, floorY)
+                        // Outer forearm back up to rounded elbow -> underside of torso
+                        lineTo(w * 0.46f, h * 0.64f)
+                        quadraticTo(w * 0.44f, h * 0.56f, w * 0.48f, h * 0.51f)
+                        lineTo(w * 0.36f, h * 0.45f)
+                        // Inner thigh straight down to rounded knee on baseline
+                        lineTo(w * 0.36f, floorY - h * 0.07f)
+                        quadraticTo(w * 0.36f, floorY, w * 0.31f, floorY)
+                        lineTo(footCx, floorY)
+                        close()
                     }
-                    drawPath(
-                        path = torso,
-                        color = tint,
-                        style = Stroke(
-                            width = w * 0.17f,
-                            cap = StrokeCap.Round,
-                            join = StrokeJoin.Round,
-                        ),
-                    )
-
-                    // Thigh -> knee on mat -> shin -> tucked upright toes
-                    val leg = Path().apply {
-                        moveTo(w * 0.32f, h * 0.37f)
-                        lineTo(w * 0.35f, h * 0.72f)
-                        lineTo(w * 0.12f, h * 0.72f)
-                        lineTo(w * 0.09f, h * 0.62f)
-                    }
-                    drawPath(
-                        path = leg,
-                        color = tint,
-                        style = Stroke(
-                            width = w * 0.125f,
-                            cap = StrokeCap.Round,
-                            join = StrokeJoin.Round,
-                        ),
-                    )
-
-                    // Bent arm with palm flat on mat beside forehead
-                    val arm = Path().apply {
-                        moveTo(w * 0.61f, h * 0.56f)
-                        lineTo(w * 0.56f, h * 0.73f)
-                        lineTo(w * 0.70f, h * 0.73f)
-                    }
-                    drawPath(
-                        path = arm,
-                        color = tint,
-                        style = Stroke(
-                            width = w * 0.095f,
-                            cap = StrokeCap.Round,
-                            join = StrokeJoin.Round,
-                        ),
-                    )
+                    drawPath(path = body, color = tint)
                 }
 
                 Text(
