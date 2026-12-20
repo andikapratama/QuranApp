@@ -8,8 +8,6 @@ import androidx.lifecycle.viewModelScope
 import com.quranapp.android.components.reader.QuranPageItem
 import com.quranapp.android.components.reader.ReaderLayoutItem
 import com.quranapp.android.components.reader.ReaderPreparedData
-import com.quranapp.android.components.reader.ReadingFlowPageItem
-import com.quranapp.android.components.reader.TranslationPageItem
 import com.quranapp.android.db.entities.user.ReadHistoryEntity
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.strMsgInvalidChapterNo
@@ -33,7 +31,6 @@ import com.quranapp.android.utils.reader.ReaderItemsBuilder
 import com.quranapp.android.utils.reader.ReaderLaunchParams
 import com.quranapp.android.utils.reader.ReaderObserveAction
 import com.quranapp.android.utils.reader.TextBuilderParams
-import com.quranapp.android.utils.reader.TranslationPageBuilderParams
 import com.quranapp.android.utils.reader.VerseActions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -158,13 +155,6 @@ class ReaderViewModel() : ReaderProviderViewModel() {
     private var _pageItems = MutableStateFlow<Map<Int, QuranPageItem>>(emptyMap())
     val pageItems = _pageItems.asStateFlow()
 
-    private var _translationPageItems = MutableStateFlow<Map<Int, TranslationPageItem>>(emptyMap())
-    val translationPageItems = _translationPageItems.asStateFlow()
-
-    private var _readingFlowPageItems = MutableStateFlow<Map<Int, ReadingFlowPageItem>>(emptyMap())
-    val readingFlowPageItems = _readingFlowPageItems.asStateFlow()
-
-    private var lastTranslationReaderContentKey: String? = null
     private var lastPersistedReadHistory: ReadHistoryEntity? = null
 
     @Volatile
@@ -224,7 +214,6 @@ class ReaderViewModel() : ReaderProviderViewModel() {
                     }
 
                     ReaderMode.Reading -> ReaderChangeManager.mushafModeFlow()
-                    ReaderMode.Translation -> ReaderChangeManager.translationModeFlow()
                 }
             }
             .collectLatest { action ->
@@ -254,24 +243,6 @@ class ReaderViewModel() : ReaderProviderViewModel() {
                             switchScript(layout)
                         } else if (_mushafSession.value.pageCount <= 0) {
                             ensureSessionPageCount(layout)
-                        }
-                    }
-
-                    is ReaderObserveAction.BuildTranslation -> {
-                        val layout = action.cfg.script
-
-                        if (_mushafSession.value.layout != layout) {
-                            lastTranslationReaderContentKey = null
-                            switchScript(layout)
-                        } else if (_mushafSession.value.pageCount <= 0) {
-                            ensureSessionPageCount(layout)
-                        }
-
-                        val key = action.cfg.toCacheKey()
-
-                        if (lastTranslationReaderContentKey != key) {
-                            _translationPageItems.value = emptyMap()
-                            lastTranslationReaderContentKey = key
                         }
                     }
                 }
@@ -393,8 +364,7 @@ class ReaderViewModel() : ReaderProviderViewModel() {
         _uiState.update { state }
 
         when (effectiveReaderMode) {
-            ReaderMode.Reading,
-            ReaderMode.Translation -> {
+            ReaderMode.Reading -> {
                 val script = QuranScript(
                     ReaderPreferences.getQuranScript(),
                     ReaderPreferences.getQuranScriptVariant(),
@@ -404,9 +374,6 @@ class ReaderViewModel() : ReaderProviderViewModel() {
                     val pageCount = mushafPageCount(script.toMushafId())
 
                     _pageItems.value = emptyMap()
-                    _translationPageItems.value = emptyMap()
-                    _readingFlowPageItems.value = emptyMap()
-                    lastTranslationReaderContentKey = null
 
                     _mushafSession.update {
                         it.copy(
@@ -514,9 +481,6 @@ class ReaderViewModel() : ReaderProviderViewModel() {
 
             if (old.layout != script) {
                 _pageItems.value = emptyMap()
-                _translationPageItems.value = emptyMap()
-                _readingFlowPageItems.value = emptyMap()
-                lastTranslationReaderContentKey = null
             }
 
             _mushafSession.value = old.copy(
@@ -578,7 +542,7 @@ class ReaderViewModel() : ReaderProviderViewModel() {
 
         readHistoryScope.launch {
             val mode = readerMode.value ?: ReaderPreferences.getReaderMode()
-            val isPageBasedMode = mode == ReaderMode.Reading || mode == ReaderMode.Translation
+            val isPageBasedMode = mode == ReaderMode.Reading
             val mushafCode = if (isPageBasedMode) ReaderPreferences.getQuranScript() else null
             val mushafVariant =
                 if (isPageBasedMode) ReaderPreferences.getQuranScriptVariant()?.value else null
@@ -693,8 +657,7 @@ class ReaderViewModel() : ReaderProviderViewModel() {
         consumeVerseNavigation()
 
         when (to) {
-            ReaderMode.Reading,
-            ReaderMode.Translation -> {
+            ReaderMode.Reading -> {
                 selectedNavigationTabIndex.intValue = 3
                 requestVerseNavigation(chapterNo, verseNo)
             }
@@ -793,7 +756,7 @@ class ReaderViewModel() : ReaderProviderViewModel() {
         val (chapterNo, verseNo) = verse
 
         when (mode) {
-            ReaderMode.Reading, ReaderMode.Translation -> {
+            ReaderMode.Reading -> {
                 requestVerseNavigation(chapterNo, verseNo, highlightAfterNavigation = false)
             }
 
@@ -907,87 +870,6 @@ class ReaderViewModel() : ReaderProviderViewModel() {
         }
     }
 
-    suspend fun fetchTranslationPages(
-        anchorPages: Collection<Int>,
-        buildParams: TranslationPageBuilderParams,
-    ) {
-        val session = _mushafSession.value
-        val totalPages = session.pageCount
-
-        val targets = mushafPrefetchTargets(anchorPages, totalPages)
-        if (targets.isEmpty()) return
-
-        val missing = pagesLoadingMutex.withLock {
-            targets.filter { page ->
-                !_translationPageItems.value.containsKey(page)
-            }
-        }
-
-        if (missing.isEmpty()) return
-
-        val slug = ReaderPreferences.primaryTranslationSlug()
-
-        val built = withContext(Dispatchers.IO) {
-            ReaderItemsBuilder.buildTranslationPages(
-                repository,
-                missing,
-                slug,
-                buildParams,
-            )
-        }
-
-        withContext(Dispatchers.Main.immediate) {
-            // Same race as mushaf/reading-flow: a script switch clears pages mid-build.
-            if (_mushafSession.value.version == session.version) {
-                _translationPageItems.update { old -> old + built }
-            }
-        }
-    }
-
-    suspend fun fetchReadingFlowPages(
-        anchorPages: Collection<Int>,
-        isDark: Boolean,
-    ) {
-        val session = _mushafSession.value
-        val totalPages = session.pageCount
-        val targets = mushafPrefetchTargets(anchorPages, totalPages)
-        if (targets.isEmpty()) return
-
-        val cacheKey = "${session.layout.scriptCode}_${session.layout.variant}"
-
-        val missing = pagesLoadingMutex.withLock {
-            targets.filter { page ->
-                val item = _readingFlowPageItems.value[page]
-                item == null || item.cacheKey != cacheKey
-            }
-        }
-
-        val built = withContext(Dispatchers.IO) {
-            FontResolver.prefetch(session.layout.scriptCode, targets.toList(), isDark)
-
-            if (missing.isEmpty()) {
-                emptyMap()
-            } else {
-                ReaderItemsBuilder.buildReadingFlowPages(
-                    repository,
-                    missing,
-                    cacheKey,
-                )
-            }
-        }
-
-        if (built.isEmpty()) return
-
-        withContext(Dispatchers.Main.immediate) {
-            // A script switch clears the page cache. Ignore an older build that finishes
-            // after that clear — stale KFQPC/PUA words painted with the new fontFamily
-            // look like reserved blank "script" with no ink.
-            if (_mushafSession.value.version == session.version) {
-                _readingFlowPageItems.update { old -> old + built }
-            }
-        }
-    }
-
     private suspend fun ensureSessionPageCount(script: QuranScript) {
         val current = _mushafSession.value
 
@@ -1056,8 +938,6 @@ class ReaderViewModel() : ReaderProviderViewModel() {
 
     private fun clearPageCaches() {
         _pageItems.value = emptyMap()
-        _translationPageItems.value = emptyMap()
-        _readingFlowPageItems.value = emptyMap()
     }
 
     private suspend fun resolveAnchorVerse(session: MushafSession): ChapterVersePair? {

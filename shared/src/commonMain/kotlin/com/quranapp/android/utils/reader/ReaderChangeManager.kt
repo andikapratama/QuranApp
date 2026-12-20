@@ -22,16 +22,6 @@ data class MushafModeConfig(
     val script: QuranScript,
 )
 
-data class TranslationModeConfig(
-    val script: QuranScript,
-    val translations: Set<String>,
-    val translationSize: Float,
-) {
-    fun toCacheKey(): String {
-        return "${script.scriptCode}_${script.variant}_${translations.joinToString()}_$translationSize"
-    }
-}
-
 sealed interface ReaderObserveAction {
     data class BuildVerse(
         val cfg: VerseModeConfig
@@ -39,10 +29,6 @@ sealed interface ReaderObserveAction {
 
     data class SwitchMushaf(
         val cfg: MushafModeConfig
-    ) : ReaderObserveAction
-
-    data class BuildTranslation(
-        val cfg: TranslationModeConfig
     ) : ReaderObserveAction
 }
 
@@ -78,23 +64,6 @@ object ReaderChangeManager {
                 )
             }
             .distinctUntilChanged()
-    }
-
-    fun translationModeFlow(): Flow<ReaderObserveAction> {
-        return combine(
-            scriptFlow(),
-            translationSlugsFlow(),
-            translationSizeFlow(),
-        ) { script, slugs, size ->
-
-            ReaderObserveAction.BuildTranslation(
-                TranslationModeConfig(
-                    script = script,
-                    translations = slugs,
-                    translationSize = size,
-                )
-            )
-        }.distinctUntilChanged()
     }
 
     private fun scriptFlow(): Flow<QuranScript> {

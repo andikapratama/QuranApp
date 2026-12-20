@@ -129,14 +129,6 @@ object Platform {
     lateinit var navigator: AppNavigator
         private set
 
-    @Volatile
-    lateinit var verseRenderer: VerseRenderer
-        private set
-
-    @Volatile
-    lateinit var imageExporter: ShareImageExporter
-        private set
-
     fun installFiles(files: AppFileSystem) {
         this.files = files
     }
@@ -153,8 +145,6 @@ object Platform {
         system: SystemServices,
         environment: SystemEnvironment,
         navigator: AppNavigator,
-        verseRenderer: VerseRenderer,
-        imageExporter: ShareImageExporter,
     ) {
         this.assets = assets
         this.files = files
@@ -167,7 +157,5 @@ object Platform {
         this.system = system
         this.environment = environment
         this.navigator = navigator
-        this.verseRenderer = verseRenderer
-        this.imageExporter = imageExporter
     }
 }

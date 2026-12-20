@@ -167,7 +167,6 @@ class BackupContractTest {
                 SettingsContract.ARABIC_ENABLED to JsonPrimitive(true),
                 SettingsContract.STYLE to JsonPrimitive("mode_vbv"),
                 SettingsContract.KEEP_SCREEN_ON to JsonPrimitive(true),
-                SettingsContract.READING_LAYOUT to JsonPrimitive("page"),
                 SettingsContract.NUMERAL_SYSTEM to JsonPrimitive("latn"),
                 SettingsContract.DEVELOPER_MODE to JsonPrimitive(true),
                 SettingsContract.PLAYBACK_SPEED to JsonPrimitive(1.0),

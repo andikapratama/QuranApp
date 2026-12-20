@@ -97,7 +97,6 @@ import com.quranapp.android.generated.resources.tajweed_silent_letter
 import com.quranapp.android.generated.resources.tajweed_tafkhim
 import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.reader.ReaderMode
-import com.quranapp.android.reader.ReadingLayout
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.observeDarkTheme
@@ -136,10 +135,7 @@ fun ReaderScreen(
     val syncIndicatorLocked = playerVerseSyncPref && isSyncing
 
     val readerMode by readerVm.readerMode.collectAsStateWithLifecycle()
-    val readingLayout = ReaderPreferences.observeReadingLayout()
-    val usesFlowingPages = readerMode == ReaderMode.Guided ||
-            readerMode == ReaderMode.Translation ||
-            (readerMode == ReaderMode.Reading && readingLayout == ReadingLayout.Flow)
+    val usesFlowingPages = readerMode == ReaderMode.Guided
 
     var isFullscreen by rememberSaveable { mutableStateOf(false) }
     var tajweedBarVisible by rememberSaveable { mutableStateOf(false) }
@@ -309,7 +305,7 @@ private fun ReaderContentColumn(
     onSyncStateChanged: (Boolean) -> Unit,
 ) {
     Column(modifier = modifier) {
-        if ((isFullscreen || isWideScreen) && (readerMode == ReaderMode.Reading || readerMode == ReaderMode.Translation)) {
+        if ((isFullscreen || isWideScreen) && readerMode == ReaderMode.Reading) {
             FullscreenReaderHeader(
                 readerVm = readerVm,
             )
@@ -420,8 +416,7 @@ private fun BoxScope.FloatingBar(
         readerVm.autoScrollSpeed.value = null
     }
 
-    val tajweedSupported = readerMode != ReaderMode.Translation &&
-            readerMode != ReaderMode.Guided &&
+    val tajweedSupported = readerMode != ReaderMode.Guided &&
             ReaderPreferences.observeQuranScript() == QuranScriptUtils.SCRIPT_KFQPC_V4
 
     LaunchedEffect(tajweedSupported) {

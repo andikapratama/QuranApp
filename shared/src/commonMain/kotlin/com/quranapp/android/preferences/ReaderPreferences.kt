@@ -7,7 +7,6 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.quranapp.android.reader.ReaderMode
-import com.quranapp.android.reader.ReadingLayout
 import com.quranapp.android.utils.miscellenous.Keys
 import com.quranapp.android.utils.reader.QuranScriptVariant
 import com.quranapp.android.utils.reader.QuranScripts
@@ -60,8 +59,8 @@ object ReaderPreferences {
     val KEY_READER_MODE =
         PrefKey(stringPreferencesKey(Keys.READER_KEY_READER_MODE), ReaderMode.Guided.value)
 
-    val KEY_READING_LAYOUT =
-        PrefKey(stringPreferencesKey(Keys.READER_KEY_READING_LAYOUT), ReadingLayout.Page.value)
+    val KEY_SHOW_MUSHAF_PAGE_MODE =
+        PrefKey(booleanPreferencesKey("reader.show_mushaf_page_mode"), false)
 
     val KEY_TAFSIR =
         PrefKey(stringPreferencesKey("key.tafsir"), "")
@@ -210,12 +209,15 @@ object ReaderPreferences {
         return DataStoreManager.flow(KEY_READER_MODE).map { ReaderMode.fromValue(it) }
     }
 
-    suspend fun getReadingLayout(): ReadingLayout {
-        return ReadingLayout.fromValue(DataStoreManager.readFirst(KEY_READING_LAYOUT))
+    suspend fun getShowMushafPageMode(): Boolean {
+        return DataStoreManager.readFirst(KEY_SHOW_MUSHAF_PAGE_MODE)
     }
 
-    suspend fun setReadingLayout(layout: ReadingLayout) {
-        DataStoreManager.write(KEY_READING_LAYOUT, layout.value)
+    suspend fun setShowMushafPageMode(enabled: Boolean) {
+        DataStoreManager.write(KEY_SHOW_MUSHAF_PAGE_MODE, enabled)
+        if (!enabled && getReaderMode() == ReaderMode.Reading) {
+            setReaderMode(ReaderMode.Guided)
+        }
     }
 
     suspend fun getTafsirId(): String? {
@@ -376,8 +378,8 @@ object ReaderPreferences {
     }
 
     @Composable
-    fun observeReadingLayout(): ReadingLayout {
-        return ReadingLayout.fromValue(DataStoreManager.observe(KEY_READING_LAYOUT))
+    fun observeShowMushafPageMode(): Boolean {
+        return DataStoreManager.observe(KEY_SHOW_MUSHAF_PAGE_MODE)
     }
 
     @Composable

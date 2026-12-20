@@ -203,23 +203,6 @@ private fun VodSheetContent(
             )
 
             VodOptionItem(
-                iconRes = Res.drawable.ic_image,
-                labelRes = Res.string.shareAsImage,
-                onClick = {
-                    onDismiss()
-                    Platform.navigator.navigate(
-                        AppRoute.Screen(
-                            screen = AppRoutes.SHARE_AS_IMAGE,
-                            extras = mapOf(
-                                Keys.READER_KEY_CHAPTER_NO to verse.chapterNo,
-                                Keys.READER_KEY_VERSE_NO to verse.verseNo,
-                            )
-                        )
-                    )
-                },
-            )
-
-            VodOptionItem(
                 iconRes = Res.drawable.dr_icon_share,
                 labelRes = Res.string.strLabelShare,
                 onClick = onShare,

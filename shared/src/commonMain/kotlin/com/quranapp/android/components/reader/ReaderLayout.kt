@@ -49,9 +49,7 @@ import com.quranapp.android.db.entities.user.BookmarkKey
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.vector_1
 import com.quranapp.android.models.ChapterVersePair
-import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.reader.ReaderMode
-import com.quranapp.android.reader.ReadingLayout
 import com.quranapp.android.utils.reader.MUSHAF_FONT_WIDTH_DP_MAX
 import com.quranapp.android.viewmodel.ReaderUiState
 import com.quranapp.android.viewmodel.ReaderViewModel
@@ -123,36 +121,18 @@ fun ReaderLayout(
             }
 
             ReaderMode.Reading -> {
-                val readingLayout = ReaderPreferences.observeReadingLayout()
+                BoxWithConstraints(modifier = Modifier.fillMaxHeight()) {
+                    val contentWidth = maxWidth
+                        .coerceAtMost(MUSHAF_FONT_WIDTH_DP_MAX.dp)
+                        .coerceAtLeast(1.dp)
 
-                if (readingLayout == ReadingLayout.Flow) {
-                    ReaderLayoutReadingFlow(
+                    ReaderLayoutPageMode(
                         readerVm,
+                        contentWidth,
                         nestedScrollConnection,
                         onSyncStateChanged,
                     )
-                } else {
-                    BoxWithConstraints(modifier = Modifier.fillMaxHeight()) {
-                        val contentWidth = maxWidth
-                            .coerceAtMost(MUSHAF_FONT_WIDTH_DP_MAX.dp)
-                            .coerceAtLeast(1.dp)
-
-                        ReaderLayoutPageMode(
-                            readerVm,
-                            contentWidth,
-                            nestedScrollConnection,
-                            onSyncStateChanged,
-                        )
-                    }
                 }
-            }
-
-            ReaderMode.Translation -> {
-                ReaderLayoutTranslationPageMode(
-                    readerVm,
-                    nestedScrollConnection,
-                    onSyncStateChanged,
-                )
             }
 
             else -> ReaderLayoutVerseMode(

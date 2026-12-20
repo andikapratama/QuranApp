@@ -4,7 +4,6 @@ import com.quranapp.android.locale.LOCALE_DEFAULT
 import com.quranapp.android.locale.NumeralSystem
 import com.quranapp.android.platform.AppThemeMode
 import com.quranapp.android.reader.ReaderMode
-import com.quranapp.android.reader.ReadingLayout
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.utils.app.ResourceDownloadProxy
 import com.quranapp.android.utils.mediaplayer.AudioEndBehaviour
@@ -57,7 +56,6 @@ object SettingsContract {
     const val ARABIC_ENABLED = "reader.text.arabic.enabled"
     const val STYLE = "reader.display.styleId"
     const val KEEP_SCREEN_ON = "reader.display.keepScreenOn"
-    const val READING_LAYOUT = "reader.display.layoutId"
     const val PLAYBACK_SPEED = "audio.playback.speed"
     const val AUDIO_MODE = "audio.playback.mode"
     const val END_BEHAVIOUR = "audio.playback.endBehaviour"
@@ -140,12 +138,6 @@ object SettingsContract {
             v1Key = "reader.style",
         ),
         SettingSpec(KEEP_SCREEN_ON, SettingKind.BOOLEAN, true),
-        SettingSpec(
-            READING_LAYOUT,
-            SettingKind.TEXT,
-            true,
-            allowed = ReadingLayout.entries.map { it.value }.toSet(),
-        ),
         SettingSpec(
             PLAYBACK_SPEED,
             SettingKind.NUMBER,
@@ -358,7 +350,7 @@ object SettingsContract {
                 ReaderMode.Guided.name -> ReaderMode.Guided.value
                 ReaderMode.VerseByVerse.name -> ReaderMode.VerseByVerse.value
                 ReaderMode.Reading.name -> ReaderMode.Reading.value
-                ReaderMode.Translation.name -> ReaderMode.Translation.value
+                "Translation", "mode_translation" -> ReaderMode.Guided.value
                 else -> text
             }
             return JsonPrimitive(value)

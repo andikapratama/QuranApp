@@ -28,9 +28,9 @@ compose.desktop {
         val isMacOs = System.getProperty("os.name").startsWith("Mac", ignoreCase = true)
         if (isMacOs) {
             jvmArgs(
-                "-Xdock:name=Quran Guided",
+                "-Xdock:name=Smooth Quran",
                 "-Xdock:icon=${project.file("icons/app_icon.icns").absolutePath}",
-                "-Dapple.awt.application.name=Quran Guided",
+                "-Dapple.awt.application.name=Smooth Quran",
                 "-Dapple.laf.useScreenMenuBar=true",
                 "-Dapple.awt.application.appearance=system",
             )
@@ -38,9 +38,9 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "Quran Guided"
+            packageName = "Smooth Quran"
             packageVersion = "1.0.0"
-            description = "Quran Guided Reading Mode"
+            description = "Smooth Quran — Guided Recitation"
 
             macOS {
                 bundleID = "com.quranapp.guided.desktop"

@@ -12,6 +12,5 @@ object AppRoutes {
     const val READ_HISTORY = "read_history"
     const val CHAP_INFO = "chap_info"
     const val TAFSIR = "tafsir"
-    const val SHARE_AS_IMAGE = "share_as_image"
     const val TAJWEED = "tajweed"
 }

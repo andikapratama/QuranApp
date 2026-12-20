@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import com.quranapp.android.db.entities.user.ReadHistoryEntity
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.ic_mode_mushaf
-import com.quranapp.android.generated.resources.ic_mode_translation
 import com.quranapp.android.generated.resources.ic_mode_verse
 import com.quranapp.android.generated.resources.ic_reading_flow
 import com.quranapp.android.generated.resources.labelHizbNo
@@ -21,7 +20,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun ReadHistoryEntity.titleLabel(chapterName: String): String {
-    if (readerMode == ReaderMode.Reading.value || readerMode == ReaderMode.Translation.value) {
+    if (readerMode == ReaderMode.Reading.value) {
         return pageNo?.let { stringResource(Res.string.strLabelPageNo, it) } ?: "-"
     } else {
         return when (ReadType.fromValue(readType)) {
@@ -41,13 +40,11 @@ fun ReaderMode.accentColor() = when (this) {
     ReaderMode.Guided -> colorScheme.primary
     ReaderMode.VerseByVerse -> colorScheme.primary
     ReaderMode.Reading -> colorScheme.secondary
-    ReaderMode.Translation -> colorScheme.tertiary
 }
 
 fun ReaderMode.iconRes() = when (this) {
     ReaderMode.Guided -> Res.drawable.ic_reading_flow
     ReaderMode.Reading -> Res.drawable.ic_mode_mushaf
-    ReaderMode.Translation -> Res.drawable.ic_mode_translation
     ReaderMode.VerseByVerse -> Res.drawable.ic_mode_verse
 }
 
@@ -58,7 +55,7 @@ fun ReadHistoryEntity.subtitleLabel(chapterName: String): String? {
     } else {
         stringResource(Res.string.strLabelVerses, fromVerseNo, toVerseNo)
     }
-    if (readerMode == ReaderMode.Reading.value || readerMode == ReaderMode.Translation.value) {
+    if (readerMode == ReaderMode.Reading.value) {
         val location = if (chapterNo > 0 && fromVerseNo > 0) {
             val chapterLabel = chapterName.ifBlank { chapterNo.toString() }
             "$chapterLabel · $verseLabel"

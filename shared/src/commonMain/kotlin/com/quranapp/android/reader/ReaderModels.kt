@@ -4,8 +4,7 @@ package com.quranapp.android.reader
 enum class ReaderMode(val value: String) {
     Guided("mode_guided"),
     VerseByVerse("mode_vbv"),
-    Reading("mode_reading"),
-    Translation("mode_translation");
+    Reading("mode_reading");
 
     companion object {
         fun fromValue(value: String): ReaderMode {
@@ -15,18 +14,6 @@ enum class ReaderMode(val value: String) {
         fun fromLegacyStyleInt(style: Int): ReaderMode = when (style) {
             0x2 -> Reading
             else -> VerseByVerse
-        }
-    }
-}
-
-/* Layout used inside [ReaderMode.Reading]. */
-enum class ReadingLayout(val value: String) {
-    Page("page"),
-    Flow("flow");
-
-    companion object {
-        fun fromValue(value: String): ReadingLayout {
-            return entries.find { it.value == value } ?: Page
         }
     }
 }

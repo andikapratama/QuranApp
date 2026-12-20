@@ -102,7 +102,6 @@ import com.quranapp.android.generated.resources.home_history
 import com.quranapp.android.generated.resources.home_start_reading_fatihah
 import com.quranapp.android.generated.resources.reader_mode_guided
 import com.quranapp.android.generated.resources.reader_mode_mushaf
-import com.quranapp.android.generated.resources.reader_mode_translation
 import com.quranapp.android.generated.resources.reader_mode_vbv
 import com.quranapp.android.generated.resources.sajda
 import com.quranapp.android.generated.resources.strHintSearchBy
@@ -525,7 +524,6 @@ private fun HomeLastReadShortcutCard(
         ReaderMode.Guided -> stringResource(Res.string.reader_mode_guided)
         ReaderMode.VerseByVerse -> stringResource(Res.string.reader_mode_vbv)
         ReaderMode.Reading -> stringResource(Res.string.reader_mode_mushaf)
-        ReaderMode.Translation -> stringResource(Res.string.reader_mode_translation)
     }
 
     Surface(

@@ -64,7 +64,7 @@ fun ReaderNavigator(
     fun navigateChapter(chapterNo: Int) {
         scope.launch {
             when (readerMode) {
-                ReaderMode.Reading, ReaderMode.Translation -> {
+                ReaderMode.Reading -> {
                     val page = readerVm.resolvePageNo(chapterNo, 1)
                     if (page != null) readerVm.requestPageNavigation(page)
                 }
@@ -81,7 +81,7 @@ fun ReaderNavigator(
     fun navigateVerse(chapterNo: Int, verseNo: Int) {
         scope.launch {
             when (readerMode) {
-                ReaderMode.Reading, ReaderMode.Translation -> {
+                ReaderMode.Reading -> {
                     readerVm.requestVerseNavigation(chapterNo, verseNo)
                 }
 
@@ -131,7 +131,7 @@ fun ReaderNavigator(
     fun navigateJuz(juzNo: Int) {
         scope.launch {
             when (readerMode) {
-                ReaderMode.Reading, ReaderMode.Translation -> {
+                ReaderMode.Reading -> {
                     val page = withContext(Dispatchers.IO) {
                         readerVm.repository.getFirstPageOfJuz(juzNo)
                     }
@@ -150,7 +150,7 @@ fun ReaderNavigator(
     fun navigateHizb(hizbNo: Int) {
         scope.launch {
             when (readerMode) {
-                ReaderMode.Reading, ReaderMode.Translation -> {
+                ReaderMode.Reading -> {
                     val page = withContext(Dispatchers.IO) {
                         readerVm.repository.getFirstPageOfHizb(hizbNo)
                     }

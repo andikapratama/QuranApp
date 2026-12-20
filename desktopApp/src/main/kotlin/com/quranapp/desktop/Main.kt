@@ -53,7 +53,6 @@ import com.quranapp.android.screens.reader.ReaderScreen
 import com.quranapp.android.screens.search.SearchScreen
 import com.quranapp.android.screens.settings.AppLogsScreen
 import com.quranapp.android.screens.settings.SettingsScreen
-import com.quranapp.android.screens.shareimage.ShareAsImageScreen
 import com.quranapp.android.screens.storageCleanup.StorageCleanupScreen
 import com.quranapp.android.screens.tafsir.TafsirReaderScreen
 import com.quranapp.android.screens.tajweed.TajweedRouteExtras
@@ -83,7 +82,7 @@ private fun loadAppIcon(): BufferedImage? = runCatching {
 }.getOrNull()
 
 fun main() {
-    System.setProperty("apple.awt.application.name", "Quran Guided")
+    System.setProperty("apple.awt.application.name", "Smooth Quran")
     System.setProperty("apple.laf.useScreenMenuBar", "true")
     System.setProperty("apple.awt.application.appearance", "system")
 
@@ -129,7 +128,7 @@ fun main() {
                 exitApplication()
             },
             state = windowState,
-            title = "Quran Guided",
+            title = "Smooth Quran",
             icon = windowIcon,
             onPreviewKeyEvent = { event ->
                 if (event.type == KeyEventType.KeyDown) {
@@ -193,7 +192,7 @@ fun main() {
                     )
                     Separator()
                     Item(
-                        text = "About Quran Guided",
+                        text = "About Smooth Quran",
                         onClick = { navigator.navigate(AppRoute.Screen(AppRoutes.ABOUT)) },
                     )
                 }
@@ -317,15 +316,6 @@ private fun DesktopScreenRouter(entry: DesktopNavEntry) {
                     }
 
                     TafsirReaderScreen()
-                }
-
-                AppRoutes.SHARE_AS_IMAGE -> {
-                    val chapterNo = (route.extras[Keys.READER_KEY_CHAPTER_NO] as? Number)?.toInt() ?: 1
-                    val verseNo = (route.extras[Keys.READER_KEY_VERSE_NO] as? Number)?.toInt() ?: 1
-                    ShareAsImageScreen(
-                        chapterNo = chapterNo,
-                        verseNo = verseNo,
-                    )
                 }
 
                 AppRoutes.TAJWEED -> {

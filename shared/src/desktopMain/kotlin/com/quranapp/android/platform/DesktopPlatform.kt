@@ -129,8 +129,6 @@ fun installDesktopPlatform(
         system = systemServices,
         environment = DesktopSystemEnvironment(),
         navigator = navigator,
-        verseRenderer = DesktopVerseRenderer(),
-        imageExporter = DesktopShareImageExporter(),
     )
 
     return directories

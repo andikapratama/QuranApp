@@ -566,6 +566,7 @@
     <string name="tajweed_qalqala">Qalqalah</string>
     <string name="tajweed_tafkhim">Tafkhim</string>
     <string name="byteProgress" formatted="false">%1$s / %2$s</string>
+    <string name="app_name">Quran Lancar</string>
     <string name="appearance">Tampilan</string>
     <string name="startHomeTab">Tab awal saat dibuka</string>
     <string name="cloudSyncGoogleDrive">Sinkronisasi Cloud (Google Drive)</string>
@@ -589,8 +590,13 @@
     <string name="reader_mode_guided">Terpandu</string>
     <string name="reader_mode_vbv">Per Ayat</string>
     <string name="reader_mode_mushaf">Mushaf</string>
-    <string name="reader_mode_translation">Terjemahan</string>
     <string name="guided_assist_chip">Bantu: %1$s</string>
+    <string name="settings_guided_assist_title">Asisten Baca Terpandu</string>
+    <string name="settings_show_mushaf_page_title">Mode Halaman Mushaf</string>
+    <string name="settings_show_mushaf_page_desc">Tampilkan tab Mushaf halaman cetak klasik di bilah pembaca</string>
+    <string name="settings_cloud_sync_connected_email">Terhubung · %1$s</string>
+    <string name="settings_cloud_sync_connected">Terhubung ke Google Drive</string>
+    <string name="settings_cloud_sync_desc">Sinkronkan bacaan, tajwid &amp; bookmark lintas perangkat</string>
 
     <!-- Guided Reading Assist Sheet -->
     <string name="guided_sheet_title">Bantuan Baca (MSI)</string>

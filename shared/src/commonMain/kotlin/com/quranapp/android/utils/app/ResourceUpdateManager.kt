@@ -6,7 +6,6 @@ import com.quranapp.android.api.models.ResourcesVersions
 import com.quranapp.android.utils.mediaplayer.RecitationModelManager
 import com.quranapp.android.utils.mediaplayer.RecitationVersionManager
 import com.quranapp.android.utils.mediaplayer.WbwAudioRepository
-import com.quranapp.android.utils.share.VerseTemplateManager
 import com.quranapp.android.utils.tafsir.TafsirManager
 import com.quranapp.android.utils.translation.TranslationVersionManager
 import com.quranapp.android.utils.wbw.WbwManager
@@ -169,17 +168,6 @@ class ResourceUpdateManager private constructor() {
                         WbwAudioRepository.refreshTimingsFromRemote()
                     } catch (e: Exception) {
                         Logger.saveError(e, "ResourceUpdateManager.updateWbwAudio")
-                    }
-                }
-            }
-
-            // templates
-            launch {
-                if (force || local == null || remote.templatesVersion > local.templatesVersion) {
-                    try {
-                        VerseTemplateManager.getAvailable(forceRefresh = true)
-                    } catch (e: Exception) {
-                        Logger.saveError(e, "ResourceUpdateManager.updateTemplates")
                     }
                 }
             }

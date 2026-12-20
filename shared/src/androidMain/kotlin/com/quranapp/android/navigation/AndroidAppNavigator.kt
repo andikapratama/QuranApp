@@ -34,7 +34,6 @@ fun resolveActivityClassname(screen: String): String = when (screen) {
     AppRoutes.READ_HISTORY -> "ActivityReadHistory"
     AppRoutes.CHAP_INFO -> "ActivityChapInfo"
     AppRoutes.TAFSIR -> "ActivityTafsir"
-    AppRoutes.SHARE_AS_IMAGE -> "ActivityShareAsImage"
     AppRoutes.TAJWEED -> "ActivityTajweed"
     else -> null
 }.let {

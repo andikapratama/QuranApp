@@ -157,7 +157,6 @@
         <activity android:name=".activities.ActivityAbout" />
         <activity android:name=".activities.ActivityStorageCleanup" />
         <activity android:name=".activities.ActivityExportImport" />
-        <activity android:name=".activities.ActivityShareAsImage" />
         <activity android:name=".activities.ActivityAppLogs" />
         <activity android:name=".activities.ActivityTajweed" />
 

@@ -152,7 +152,7 @@ object ReaderFactory {
             mainHistoryId = historyId
         }
 
-        if ((mode == ReaderMode.Reading || mode == ReaderMode.Translation) &&
+        if (mode == ReaderMode.Reading &&
             pageNo != null && pageNo > 0 && entity.mushafCode != null
         ) {
             return mushafPage(

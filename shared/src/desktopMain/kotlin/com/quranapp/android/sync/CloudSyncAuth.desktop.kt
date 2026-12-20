@@ -205,7 +205,7 @@ private suspend fun performDesktopOAuthFlow(): CloudAuthTokenResult = withContex
             val reader = BufferedReader(InputStreamReader(client.getInputStream(), StandardCharsets.UTF_8))
             val firstLine = reader.readLine().orEmpty()
             val html = "<html><body style='font-family:sans-serif;text-align:center;padding:40px'>" +
-                "<h2>Quran Guided</h2><p>Otentikasi selesai. Anda dapat menutup tab ini.</p></body></html>"
+                "<h2>Smooth Quran</h2><p>Otentikasi selesai. Anda dapat menutup tab ini.</p></body></html>"
             val httpResp = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n" +
                 "Content-Length: ${html.toByteArray().size}\r\nConnection: close\r\n\r\n$html"
             client.getOutputStream().write(httpResp.toByteArray(StandardCharsets.UTF_8))

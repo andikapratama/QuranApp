@@ -5,7 +5,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import com.quranapp.android.db.entities.quran.AyahWordEntity
 import com.quranapp.android.db.entities.wbw.WbwWordEntity
-import com.quranapp.android.db.relations.SurahWithLocalizations
 import com.quranapp.android.db.relations.VerseWithDetails
 import com.quranapp.android.utils.reader.atlas.AtlasGlyphPlacement
 
@@ -68,53 +67,4 @@ data class QuranPageItem(
     val juzNo: Int,
     val lines: List<QuranPageLineItem>,
     val cacheKey: String,
-)
-
-sealed class ReadingFlowSection {
-    object Divider : ReadingFlowSection()
-    data class Title(val swl: SurahWithLocalizations) : ReadingFlowSection()
-    object Bismillah : ReadingFlowSection()
-
-    data class Words(
-        val words: List<AyahWordEntity>,
-        val atlasPlacements: Map<Int, List<AtlasGlyphPlacement>>,
-    ) : ReadingFlowSection()
-}
-
-data class ReadingFlowPageItem(
-    val pageNo: Int,
-    val juzNo: Int,
-    val hizbNos: List<Int>,
-    val chapterNames: String,
-    val sections: List<ReadingFlowSection>,
-    val cacheKey: String,
-)
-
-data class TranslationPageVerse(
-    val chapterNo: Int,
-    val verseNo: Int,
-    /** Index within annotatedText (inclusive). */
-    val rangeStart: Int,
-    /** Index within annotatedText (Exclusive). */
-    val rangeEnd: Int,
-)
-
-sealed class TranslationPageSection {
-    object Divider : TranslationPageSection()
-    data class Title(val swl: SurahWithLocalizations) : TranslationPageSection()
-    object Bismillah : TranslationPageSection()
-
-    data class Text(
-        val annotatedText: AnnotatedString,
-        val verses: List<TranslationPageVerse>,
-    ) : TranslationPageSection()
-}
-
-data class TranslationPageItem(
-    val pageNo: Int,
-    val juzNo: Int,
-    val hizbNos: List<Int>,
-    val chapterNames: String,
-    val translationSlug: String,
-    val sections: List<TranslationPageSection>,
 )

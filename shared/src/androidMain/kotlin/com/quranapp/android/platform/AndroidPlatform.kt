@@ -72,8 +72,6 @@ fun installAndroidPlatform(context: Context) {
         system = AndroidSystemServices(app),
         environment = AndroidSystemEnvironment(app),
         navigator = AndroidAppNavigator(app),
-        verseRenderer = AndroidVerseRenderer(),
-        imageExporter = AndroidShareImageExporter(app),
     )
 }
 

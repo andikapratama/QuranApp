@@ -9,7 +9,6 @@ import com.quranapp.android.preferences.AppPreferences
 import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.preferences.RecitationPreferences
 import com.quranapp.android.reader.ReaderMode
-import com.quranapp.android.reader.ReadingLayout
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.utils.app.ResourceDownloadProxy
 import com.quranapp.android.utils.mediaplayer.AudioEndBehaviour
@@ -124,8 +123,6 @@ class BackupImportService() {
             JsonPrimitive(ReaderPreferences.getArabicTextEnabled())
         values[SettingsContract.STYLE] = JsonPrimitive(ReaderPreferences.getReaderMode().value)
         values[SettingsContract.KEEP_SCREEN_ON] = JsonPrimitive(ReaderPreferences.getKeepScreenOn())
-        values[SettingsContract.READING_LAYOUT] =
-            JsonPrimitive(ReaderPreferences.getReadingLayout().value)
         values[SettingsContract.PLAYBACK_SPEED] = JsonPrimitive(RecitationPreferences.getSpeed())
         values[SettingsContract.REPEAT_COUNT] = JsonPrimitive(
             RecitationPreferences.getRepeatCount().coerceIn(0, 9)
@@ -231,18 +228,12 @@ class BackupImportService() {
 
             SettingsContract.STYLE -> {
                 ReaderPreferences.setReaderMode(
-                    ReaderMode.entries.first { it.value == (setting.value as SettingValue.Text).value }
+                    ReaderMode.fromValue((setting.value as SettingValue.Text).value)
                 )
             }
 
             SettingsContract.KEEP_SCREEN_ON -> {
                 ReaderPreferences.setKeepScreenOn((setting.value as SettingValue.Bool).value)
-            }
-
-            SettingsContract.READING_LAYOUT -> {
-                ReaderPreferences.setReadingLayout(
-                    ReadingLayout.entries.first { it.value == (setting.value as SettingValue.Text).value }
-                )
             }
 
             SettingsContract.PLAYBACK_SPEED -> {

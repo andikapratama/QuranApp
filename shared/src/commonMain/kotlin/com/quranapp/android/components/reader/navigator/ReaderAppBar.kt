@@ -76,28 +76,23 @@ import com.quranapp.android.generated.resources.col_moon_star
 import com.quranapp.android.generated.resources.col_sun
 import com.quranapp.android.generated.resources.dr_icon_chevron_down
 import com.quranapp.android.generated.resources.dr_icon_chevron_left
-import com.quranapp.android.generated.resources.dr_icon_chevron_right
 import com.quranapp.android.generated.resources.dr_icon_settings
+import com.quranapp.android.generated.resources.dr_icon_translations
 import com.quranapp.android.generated.resources.guided_assist_chip
 import com.quranapp.android.generated.resources.guided_pacer_chip
 import com.quranapp.android.generated.resources.reader_mode_guided
+import com.quranapp.android.generated.resources.reader_mode_mushaf
+import com.quranapp.android.generated.resources.reader_mode_vbv
 import com.quranapp.android.generated.resources.theme_dark
 import com.quranapp.android.generated.resources.theme_light
 import com.quranapp.android.generated.resources.theme_switch_to_dark
 import com.quranapp.android.generated.resources.theme_switch_to_light
-import com.quranapp.android.generated.resources.dr_icon_translations
 import com.quranapp.android.generated.resources.enterFullscreen
 import com.quranapp.android.generated.resources.ic_expand
 import com.quranapp.android.generated.resources.ic_mode_mushaf
-import com.quranapp.android.generated.resources.ic_mode_translation
 import com.quranapp.android.generated.resources.ic_mode_verse
 import com.quranapp.android.generated.resources.ic_reading_flow
 import com.quranapp.android.generated.resources.labelHizbNo
-import com.quranapp.android.generated.resources.labelTranslation
-import com.quranapp.android.generated.resources.modeMushaf
-import com.quranapp.android.generated.resources.modeVerseByVerse
-import com.quranapp.android.generated.resources.readingLayoutFlow
-import com.quranapp.android.generated.resources.readingLayoutPage
 import com.quranapp.android.generated.resources.strDescGoBack
 import com.quranapp.android.generated.resources.strLabelJuzNo
 import com.quranapp.android.generated.resources.strLabelPageNo
@@ -110,7 +105,6 @@ import com.quranapp.android.platform.Platform
 import com.quranapp.android.platform.rememberBackInvoker
 import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.reader.ReaderMode
-import com.quranapp.android.reader.ReadingLayout
 import com.quranapp.android.reader.guided.GuidedReadingPreferences
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
@@ -219,15 +213,7 @@ fun ReaderAppBar(
                                     StickyHeaderModeGuided(readerVm, uiState, true) {}
                                 }
 
-                                ReaderMode.Reading -> {
-                                    ReadingLayoutSwitch(
-                                        Modifier.padding(end = 4.dp)
-                                    )
-                                }
-
-                                ReaderMode.Translation -> {
-                                    TranslationModeTranslationButton()
-                                }
+                                ReaderMode.Reading -> Unit
 
                                 else -> {
                                     StickyHeaderModeVbV(readerVm, uiState, true) {}
@@ -315,14 +301,6 @@ fun ReaderAppBar(
                                 }
                             }
 
-                            ReaderMode.Translation -> {
-                                StickyHeaderModeTranslation(readerVm) {
-                                    if (!isWideScreen) {
-                                        showNavigatorSheet = true
-                                    }
-                                }
-                            }
-
                             else -> {
                                 StickyHeaderModeVbV(readerVm, uiState, false) {
                                     if (!isWideScreen) {
@@ -402,30 +380,35 @@ private fun ModeTabs(
     readerMode: ReaderMode?
 ) {
     val scope = rememberCoroutineScope()
+    val showMushafPageMode = ReaderPreferences.observeShowMushafPageMode()
+    val visibleModes = remember(showMushafPageMode, readerMode) {
+        buildList {
+            add(ReaderMode.Guided)
+            add(ReaderMode.VerseByVerse)
+            if (showMushafPageMode || readerMode == ReaderMode.Reading) {
+                add(ReaderMode.Reading)
+            }
+        }
+    }
+    val showLabels = visibleModes.size <= 2
 
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
             .background(colorScheme.background)
-            .padding(4.dp),
+            .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        listOf(
-            ReaderMode.Guided,
-            ReaderMode.VerseByVerse,
-            ReaderMode.Reading,
-            ReaderMode.Translation,
-        ).forEach { mode ->
+        visibleModes.forEach { mode ->
             val isSelected = mode == readerMode
             val label = when (mode) {
                 ReaderMode.Guided -> stringResource(Res.string.reader_mode_guided)
-                ReaderMode.VerseByVerse -> stringResource(Res.string.modeVerseByVerse)
-                ReaderMode.Reading -> stringResource(Res.string.modeMushaf)
-                ReaderMode.Translation -> stringResource(Res.string.labelTranslation)
+                ReaderMode.VerseByVerse -> stringResource(Res.string.reader_mode_vbv)
+                ReaderMode.Reading -> stringResource(Res.string.reader_mode_mushaf)
             }
 
             SimpleTooltip(label) {
-                Box(
+                Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
                         .background(
@@ -433,7 +416,7 @@ private fun ModeTabs(
                         )
                         .border(
                             1.dp,
-                            if (isSelected) colorScheme.outline.alpha(0.1f) else Color.Transparent,
+                            if (isSelected) colorScheme.outline.alpha(0.14f) else Color.Transparent,
                             RoundedCornerShape(999.dp)
                         )
                         .clickable(
@@ -445,8 +428,12 @@ private fun ModeTabs(
                                 }
                             },
                         )
-                        .padding(horizontal = 14.dp, vertical = 4.dp),
-                    contentAlignment = Alignment.Center,
+                        .padding(
+                            horizontal = if (showLabels) 12.dp else 13.dp,
+                            vertical = 5.dp,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     Icon(
                         painterResource(
@@ -454,15 +441,20 @@ private fun ModeTabs(
                                 ReaderMode.Guided -> Res.drawable.ic_reading_flow
                                 ReaderMode.VerseByVerse -> Res.drawable.ic_mode_verse
                                 ReaderMode.Reading -> Res.drawable.ic_mode_mushaf
-                                ReaderMode.Translation -> Res.drawable.ic_mode_translation
                             },
                         ),
                         contentDescription = label,
-                        modifier = Modifier.size(24.dp),
-                        tint = if (isSelected) colorScheme.onSurface else colorScheme.onSurface.alpha(
-                            0.6f
-                        )
+                        modifier = Modifier.size(if (showLabels) 18.dp else 22.dp),
+                        tint = if (isSelected) colorScheme.primary else colorScheme.onSurface.alpha(0.62f),
                     )
+                    if (showLabels) {
+                        Text(
+                            text = label,
+                            style = typography.labelMedium,
+                            maxLines = 1,
+                            color = if (isSelected) colorScheme.onSurface else colorScheme.onSurface.alpha(0.68f),
+                        )
+                    }
                 }
             }
         }
@@ -740,8 +732,6 @@ private fun StickyHeaderModeMushaf(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ReadingLayoutSwitch()
-
         Text(
             chaptersOfPage,
             style = typography.labelMedium.copy(
@@ -809,107 +799,6 @@ private fun StickyHeaderModeMushaf(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun StickyHeaderModeTranslation(
-    readerVm: ReaderViewModel,
-    onNavigatorRequest: () -> Unit
-) {
-    val mushafSession by readerVm.mushafSession.collectAsState()
-    val currentPageNo = mushafSession.currentPageNo
-
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        TranslationModeTranslationButton()
-
-        Spacer(
-            Modifier.weight(1f)
-        )
-
-        TextButton(
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color.Transparent,
-                contentColor = colorScheme.onSurface
-            ),
-            onClick = onNavigatorRequest,
-        ) {
-            Column(
-                horizontalAlignment = Alignment.End,
-            ) {
-                if (currentPageNo != null) {
-                    Text(
-                        stringResource(Res.string.strLabelPageNo, currentPageNo),
-                        style = typography.labelLarge,
-                        color = colorScheme.primary,
-                    )
-                }
-            }
-
-            Icon(
-                painterResource(Res.drawable.dr_icon_chevron_down),
-                contentDescription = null,
-                tint = colorScheme.primary,
-            )
-        }
-    }
-}
-
-@Composable
-fun TranslationModeTranslationButton() {
-    val translationSlug = ReaderPreferences.observePrimaryTranslationSlug()
-
-    val bookName by produceState("", translationSlug) {
-        value = DatabaseProvider.getTranslationRepository().let {
-            it.getBook(translationSlug).displayName
-        }
-    }
-
-    Row(
-        Modifier
-            .background(colorScheme.background, shapes.extraLarge)
-            .clip(shapes.extraLarge)
-            .clickable(
-                onClick = {
-                    openReaderSetting(SettingRoutes.TRANSLATIONS)
-                }
-            )
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            painter = painterResource(Res.drawable.dr_icon_translations),
-            contentDescription = stringResource(Res.string.strLabelSelectTranslations),
-            tint = colorScheme.onSurface.alpha(0.75f),
-            modifier = Modifier
-                .padding(end = 8.dp)
-                .size(18.dp)
-        )
-
-        Text(
-            bookName,
-            style = typography.labelMedium,
-            color = colorScheme.onSurface.alpha(0.75f),
-            maxLines = 1,
-            modifier = Modifier
-                .basicMarquee(
-                    initialDelayMillis = 900,
-                    repeatDelayMillis = 1_200,
-                )
-        )
-
-        Icon(
-            painterResource(Res.drawable.dr_icon_chevron_right),
-            contentDescription = null,
-            tint = colorScheme.onSurface.alpha(0.75f),
-            modifier = Modifier.size(18.dp)
-        )
     }
 }
 
@@ -1029,72 +918,6 @@ fun FullscreenReaderHeader(
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.End,
         )
-    }
-}
-
-@Composable
-private fun ReadingLayoutSwitch(modifier: Modifier = Modifier) {
-    val layout = ReaderPreferences.observeReadingLayout()
-    val scope = rememberCoroutineScope()
-
-    val outerRadius = 12.dp
-    val padding = 3.dp
-    val innerRadius = (outerRadius - padding).coerceAtLeast(0.dp)
-
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(outerRadius))
-            .background(colorScheme.background)
-            .padding(padding),
-        horizontalArrangement = Arrangement.spacedBy(padding),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ReadingLayout.entries.forEach { option ->
-            val selected = option == layout
-            val label = stringResource(
-                if (option == ReadingLayout.Page) Res.string.readingLayoutPage
-                else Res.string.readingLayoutFlow
-            )
-            val icon = if (option == ReadingLayout.Page) {
-                Res.drawable.ic_mode_mushaf
-            } else {
-                Res.drawable.ic_reading_flow
-            }
-
-            SimpleTooltip(label) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(innerRadius))
-                        .background(
-                            if (selected) colorScheme.surfaceContainer else Color.Transparent,
-                        )
-                        .border(
-                            1.dp,
-                            if (selected) colorScheme.outline.alpha(0.1f) else Color.Transparent,
-                            RoundedCornerShape(innerRadius)
-                        )
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {
-                                if (!selected) {
-                                    scope.launch { ReaderPreferences.setReadingLayout(option) }
-                                }
-                            },
-                        )
-                        .padding(6.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(icon),
-                        contentDescription = label,
-                        modifier = Modifier.size(22.dp),
-                        tint = if (selected) colorScheme.onSurface
-                        else colorScheme.onSurface.alpha(0.6f),
-                    )
-                }
-            }
-        }
     }
 }
 

@@ -48,8 +48,13 @@ import com.quranapp.android.generated.resources.strLabelSystemDefault
 import com.quranapp.android.generated.resources.strTitleAppLanguage
 import com.quranapp.android.generated.resources.strTitleAppSettings
 import com.quranapp.android.generated.resources.appearance
+import com.quranapp.android.generated.resources.settings_cloud_sync_connected
+import com.quranapp.android.generated.resources.settings_cloud_sync_connected_email
+import com.quranapp.android.generated.resources.settings_cloud_sync_desc
+import com.quranapp.android.generated.resources.settings_guided_assist_title
+import com.quranapp.android.generated.resources.settings_show_mushaf_page_desc
+import com.quranapp.android.generated.resources.settings_show_mushaf_page_title
 import com.quranapp.android.generated.resources.strTitleReaderSettings
-import com.quranapp.android.generated.resources.strTitleScripts
 import com.quranapp.android.generated.resources.strTitleSettings
 import com.quranapp.android.generated.resources.strTitleTafsir
 import com.quranapp.android.generated.resources.strTitleTranslations
@@ -70,8 +75,6 @@ import com.quranapp.android.theme.observeThemeMode
 import com.quranapp.android.utils.app.FeatureBadgeManager
 import com.quranapp.android.utils.app.FeatureNode
 import com.quranapp.android.utils.reader.ReaderTextSizeUtils
-import com.quranapp.android.utils.reader.getQuranScriptName
-import com.quranapp.android.utils.reader.getQuranScriptVariantName
 import com.quranapp.android.utils.tafsir.TafsirManager
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -112,8 +115,6 @@ fun SettingsMainScreen(
 
     val arabicTextSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
     val translationTextSizeMult = ReaderPreferences.observeTranlationTextSizeMultiplier()
-    val selectedScript = ReaderPreferences.observeQuranScript()
-    val selectedScriptVariant = ReaderPreferences.observeQuranScriptVariant()
     val cloudSyncConnected = CloudSyncPreferences.observeConnected()
     val cloudSyncEmail = CloudSyncPreferences.observeAccountEmail()
 
@@ -148,9 +149,13 @@ fun SettingsMainScreen(
                 SettingsItem(
                     title = Res.string.cloudSyncGoogleDrive,
                     subtitleStr = if (cloudSyncConnected) {
-                        if (cloudSyncEmail.isNotBlank()) "Terhubung · $cloudSyncEmail" else "Terhubung ke Google Drive"
+                        if (cloudSyncEmail.isNotBlank()) {
+                            stringResource(Res.string.settings_cloud_sync_connected_email, cloudSyncEmail)
+                        } else {
+                            stringResource(Res.string.settings_cloud_sync_connected)
+                        }
                     } else {
-                        "Sinkronkan bacaan, tajwid & bookmark lintas perangkat"
+                        stringResource(Res.string.settings_cloud_sync_desc)
                     },
                     icon = Res.drawable.ic_auto_backup,
                 ) { navController.navigate(SettingRoutes.CLOUD_SYNC) }
@@ -169,9 +174,9 @@ fun SettingsMainScreen(
             ListItemCategoryLabel(title = stringResource(Res.string.strTitleReaderSettings))
 
             SettingsItem(
-                title = Res.string.strTitleScripts,
+                title = Res.string.settings_guided_assist_title,
                 icon = Res.drawable.dr_icon_quran_script,
-                subtitleStr = "Guided Reading Assist: ${presetShortLabel(guidedConfig.preset)}",
+                subtitleStr = presetShortLabel(guidedConfig.preset),
             ) { showGuidedAssistSheet = true }
 
             SettingsItem(
@@ -204,21 +209,20 @@ fun SettingsMainScreen(
             }
 
             SettingsItem(
-                title = Res.string.strTitleScripts,
-                icon = Res.drawable.dr_icon_quran_script,
-                subtitleStr = selectedScript.getQuranScriptName() +
-                        (selectedScriptVariant?.let { " | ${it.getQuranScriptVariantName()}" }
-                            ?: "")
-
-            ) {
-                navController.navigate(SettingRoutes.SCRIPT)
-            }
-
-            SettingsItem(
                 title = Res.string.wordByWord,
                 icon = Res.drawable.ic_verse_end,
             ) {
                 navController.navigate(SettingRoutes.WWB)
+            }
+
+            SwitchItem(
+                title = Res.string.settings_show_mushaf_page_title,
+                subtitle = Res.string.settings_show_mushaf_page_desc,
+                checked = ReaderPreferences.observeShowMushafPageMode(),
+            ) {
+                coroutineScope.launch {
+                    ReaderPreferences.setShowMushafPageMode(it)
+                }
             }
 
             SwitchItem(
