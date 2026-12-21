@@ -2306,6 +2306,50 @@ internal fun GuidedWordCell(
         )
     }
 
+    val cueAnchorCharIndex: Int? = remember(
+        renderLayers.base.text,
+        showTaMarbutahCue,
+        showIqlabCue,
+        showNunWiqayahCue,
+        gharibBadge,
+        visibleMaddBadges,
+    ) {
+        val text = renderLayers.base.text
+        if (text.isEmpty()) return@remember null
+        val cueCount = (if (showTaMarbutahCue) 1 else 0) +
+                (if (showIqlabCue) 1 else 0) +
+                (if (showNunWiqayahCue) 1 else 0) +
+                (if (gharibBadge != null) 1 else 0) +
+                (if (visibleMaddBadges.isNotEmpty()) 1 else 0)
+        if (cueCount != 1) return@remember null
+
+        when {
+            showIqlabCue -> {
+                val meemIdx = text.indexOfFirst { it == '\u06E2' || it == '\u06ED' }
+                if (meemIdx > 0) {
+                    var base = meemIdx - 1
+                    while (base > 0 && isArabicDiacriticForCueAnchor(text[base])) base--
+                    // Handle rare MSI placement where ۢ sits after بِ (e.g. 3:112 الْاَنْبِۢيَاۤءَ)
+                    if (text[base] == '\u0628' && base > 0) {
+                        var prevBase = base - 1
+                        while (prevBase > 0 && isArabicDiacriticForCueAnchor(text[prevBase])) prevBase--
+                        if (text[prevBase] == '\u0646') base = prevBase
+                    }
+                    base
+                } else {
+                    val baIdx = text.indexOf('\u0628')
+                    val nunBeforeBa = if (baIdx > 0) text.lastIndexOf('\u0646', baIdx - 1) else -1
+                    if (nunBeforeBa >= 0) nunBeforeBa
+                    else text.indexOfLast { !isArabicDiacriticForCueAnchor(it) }.takeIf { it >= 0 }
+                }
+            }
+
+            showTaMarbutahCue -> text.lastIndexOf('\u0629').takeIf { it >= 0 }
+            showNunWiqayahCue -> 0
+            else -> null
+        }
+    }
+
     val arabicFontSp = arabicTextStyle.fontSize.value
     val cueArabicFontSp = (arabicFontSp * 0.44f).coerceIn(11f, 24f)
     val cueLabelFontSp = (arabicFontSp * 0.34f).coerceIn(9.5f, 17f)
@@ -2319,9 +2363,9 @@ internal fun GuidedWordCell(
             onDispose { pacerRegistry.unregister(wordKey) }
         }
     }
-    var latestWordRootPos by remember(wordKey) { mutableStateOf<Offset?>(null) }
-    var latestTextLayout by remember(wordKey) { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
-    var latestTextOffset by remember(wordKey) { mutableStateOf(Offset.Zero) }
+    var latestWordRootPos by remember(wordKey, word.displayText) { mutableStateOf<Offset?>(null) }
+    var latestTextLayout by remember(wordKey, word.displayText) { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+    var latestTextOffset by remember(wordKey, word.displayText) { mutableStateOf(Offset.Zero) }
 
     fun syncPacerAnchor() {
         val reg = pacerRegistry ?: return
@@ -2378,10 +2422,14 @@ internal fun GuidedWordCell(
                         latestWordRootPos = pos
                         syncPacerAnchor()
                     } else null,
-                    onAnchorLayout = if (pacerRegistry != null && wordKey != null) { layout, offset ->
-                        latestTextLayout = layout
-                        latestTextOffset = offset
-                        syncPacerAnchor()
+                    onAnchorLayout = if ((pacerRegistry != null && wordKey != null) || cueAnchorCharIndex != null) {
+                        { layout, offset ->
+                            latestTextLayout = layout
+                            latestTextOffset = offset
+                            if (pacerRegistry != null && wordKey != null) {
+                                syncPacerAnchor()
+                            }
+                        }
                     } else null,
                 )
             } else {
@@ -2511,7 +2559,19 @@ internal fun GuidedWordCell(
             }
             wordPlaceable.place(wordX, 0)
             if (badgePlaceable != null) {
-                val badgeX = when (badgeAlign) {
+                val anchoredX = cueAnchorCharIndex?.let { idx ->
+                    val tl = latestTextLayout
+                    if (tl != null && idx in 0 until tl.layoutInput.text.length) {
+                        val box = tl.getBoundingBox(idx)
+                        if (box.width > 0f) {
+                            val targetCenterX = wordX + latestTextOffset.x + (box.left + box.right) / 2f
+                            (targetCenterX - badgePlaceable.width / 2f)
+                                .roundToInt()
+                                .coerceIn(0, (width - badgePlaceable.width).coerceAtLeast(0))
+                        } else null
+                    } else null
+                }
+                val badgeX = anchoredX ?: when (badgeAlign) {
                     OverheadCueAlign.END -> if (layoutDirection == LayoutDirection.Rtl) {
                         0
                     } else {
@@ -2533,6 +2593,11 @@ internal fun GuidedWordCell(
 }
 
 private enum class OverheadCueAlign { START, CENTER, END }
+
+private fun isArabicDiacriticForCueAnchor(ch: Char): Boolean {
+    val cp = ch.code
+    return (cp in 0x064B..0x065F) || cp == 0x0670 || (cp in 0x06D6..0x06ED)
+}
 
 /**
  * Unified HarfBuzz-aligned word renderer for words with a crisp overlay (stop-harakah dimming,
