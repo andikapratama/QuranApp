@@ -127,6 +127,7 @@ import com.quranapp.android.generated.resources.guided_dismiss_hint
 import com.quranapp.android.generated.resources.guided_hint_muanaqah
 import com.quranapp.android.generated.resources.guided_hint_saktah
 import com.quranapp.android.generated.resources.guided_learn_rule
+import com.quranapp.android.generated.resources.guided_muanaqah_pill
 import com.quranapp.android.generated.resources.guided_pacer_practice_chunk
 import com.quranapp.android.generated.resources.guided_pacer_stop_practice
 import com.quranapp.android.generated.resources.guided_pause_verse
@@ -138,6 +139,7 @@ import com.quranapp.android.generated.resources.guided_pointer_banner
 import com.quranapp.android.generated.resources.guided_reset
 import com.quranapp.android.generated.resources.guided_sajdah_label
 import com.quranapp.android.generated.resources.guided_sajdah_pill
+import com.quranapp.android.generated.resources.guided_saktah_pill
 import com.quranapp.android.generated.resources.guided_stop_chunk
 import com.quranapp.android.generated.resources.ic_pause
 import com.quranapp.android.generated.resources.ic_play
@@ -2240,10 +2242,12 @@ internal fun GuidedWordCell(
         }.distinctBy { it.label }
     }
 
+    val appLocale = LocalAppLocale.current
+    val isIndonesian = appLocale.language == "id" || appLocale.language == "in"
     val showTaMarbutahCue = config.stopHarakahDimEnabled && word.stopEnding == StopEndingTreatment.TA_MARBUTAH_TO_HA
     val showIqlabCue = config.ghunnahAccentEnabled && word.hasIqlab
     val showNunWiqayahCue = config.dimTanwinNunWiqayah && word.hasMidVerseNunWiqayah
-    val gharibBadge = if (config.waqafLevel != WaqafLevel.STANDARD) word.gharibBadge else null
+    val gharibBadge = if (config.waqafLevel != WaqafLevel.STANDARD) word.localizedGharibBadge(isIndonesian) else null
     val gharibAmber = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
 
     val renderLayers = remember(
@@ -2276,7 +2280,8 @@ internal fun GuidedWordCell(
     }
 
     val arabicFontSp = arabicTextStyle.fontSize.value
-    val taMarbutahFontSp = (arabicFontSp * 0.52f).coerceIn(12f, 30f)
+    val cueArabicFontSp = (arabicFontSp * 0.44f).coerceIn(11f, 24f)
+    val cueLabelFontSp = (arabicFontSp * 0.34f).coerceIn(9.5f, 17f)
     val maddBadgeFontSp = (arabicFontSp * 0.38f).coerceIn(10f, 20f)
     val pacerRegistry = LocalPacerAnchorRegistry.current
     val density = LocalDensity.current
@@ -2377,50 +2382,71 @@ internal fun GuidedWordCell(
             }
 
             if (visibleMaddBadges.isNotEmpty() || showTaMarbutahCue || showIqlabCue || showNunWiqayahCue || gharibBadge != null) {
+                val neutralPillBg = baseColor.alpha(if (isDark) 0.11f else 0.065f)
+                val neutralPillBorder = baseColor.alpha(if (isDark) 0.22f else 0.15f)
+                val neutralPillFg = baseColor.alpha(if (isDark) 0.78f else 0.72f)
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (showTaMarbutahCue) {
-                            Text(
-                                text = "هْ",
-                                fontFamily = arabicTextStyle.fontFamily,
-                                fontSize = taMarbutahFontSp.sp,
-                                lineHeight = (taMarbutahFontSp * 1.25f).sp,
-                                color = baseColor.alpha(0.62f),
+                            OverheadCuePill(
+                                arabicCue = "هْ",
+                                phoneticLabel = "h",
+                                arabicFontFamily = arabicTextStyle.fontFamily,
+                                arabicFontSp = cueArabicFontSp,
+                                labelFontSp = cueLabelFontSp,
+                                contentColor = neutralPillFg,
+                                containerColor = neutralPillBg,
+                                borderColor = neutralPillBorder,
                             )
                         }
                         if (showIqlabCue) {
-                            Text(
-                                text = "م",
-                                fontFamily = arabicTextStyle.fontFamily,
-                                fontSize = (taMarbutahFontSp * 0.92f).sp,
-                                lineHeight = (taMarbutahFontSp * 1.15f).sp,
-                                color = ghunnahBlue.alpha(0.88f),
+                            OverheadCuePill(
+                                arabicCue = "م",
+                                phoneticLabel = "m",
+                                arabicFontFamily = arabicTextStyle.fontFamily,
+                                arabicFontSp = cueArabicFontSp,
+                                labelFontSp = cueLabelFontSp,
+                                contentColor = ghunnahBlue,
+                                containerColor = ghunnahBlue.alpha(if (isDark) 0.18f else 0.11f),
+                                borderColor = ghunnahBlue.alpha(if (isDark) 0.38f else 0.28f),
                             )
                         }
                         if (showNunWiqayahCue) {
-                            Text(
-                                text = "نِ",
-                                fontFamily = arabicTextStyle.fontFamily,
-                                fontSize = (taMarbutahFontSp * 0.88f).sp,
-                                lineHeight = (taMarbutahFontSp * 1.15f).sp,
-                                color = baseColor.alpha(0.68f),
+                            OverheadCuePill(
+                                arabicCue = "نِ",
+                                phoneticLabel = "+ni",
+                                arabicFontFamily = arabicTextStyle.fontFamily,
+                                arabicFontSp = cueArabicFontSp,
+                                labelFontSp = cueLabelFontSp,
+                                contentColor = neutralPillFg,
+                                containerColor = neutralPillBg,
+                                borderColor = neutralPillBorder,
                             )
                         }
                         if (gharibBadge != null) {
-                            Surface(
-                                shape = RoundedCornerShape(4.dp),
-                                color = gharibAmber.alpha(if (isDark) 0.22f else 0.14f),
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(gharibAmber.alpha(if (isDark) 0.20f else 0.13f))
+                                    .border(
+                                        0.7.dp,
+                                        gharibAmber.alpha(if (isDark) 0.42f else 0.32f),
+                                        RoundedCornerShape(6.dp),
+                                    )
+                                    .padding(horizontal = 6.dp, vertical = 1.5.dp),
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Text(
                                     text = gharibBadge,
-                                    fontSize = maddBadgeFontSp.sp,
-                                    lineHeight = (maddBadgeFontSp * 1.15f).sp,
-                                    fontWeight = FontWeight.Bold,
+                                    fontSize = cueLabelFontSp.sp,
+                                    lineHeight = (cueLabelFontSp * 1.15f).sp,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = gharibAmber,
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 0.5.dp),
+                                    maxLines = 1,
+                                    softWrap = false,
                                 )
                             }
                         }
@@ -3210,41 +3236,85 @@ internal fun WaqafDividerCue(
         }
 
         WaqafDisplayStyle.MUANAQAH_PAIR -> {
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = 5.dp)
-                    .size(20.dp)
-                    .clip(CircleShape)
-                    .background(colorScheme.tertiaryContainer.alpha(0.75f))
-                    .clickable(onClick = onClick),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = (muanaqahIndex ?: 1).toString(),
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colorScheme.onTertiaryContainer,
-                )
+            // Glanceable paired stop pill with authentic 3-dot Mu'anaqah mark (∴) + "Pick one"
+            val pillText = stringResource(Res.string.guided_muanaqah_pill)
+            val tint = colorScheme.tertiary
+            val bg = tint.alpha(if (isDark) 0.18f else 0.11f)
+            val border = tint.alpha(if (isDark) 0.38f else 0.28f)
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(
+                    modifier = Modifier
+                        .padding(horizontal = 5.dp)
+                        .clip(CircleShape)
+                        .background(bg)
+                        .border(1.dp, border, CircleShape)
+                        .clickable(onClick = onClick)
+                        .padding(horizontal = 8.dp, vertical = 3.5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    // Authentic 3-dot triangle (∴) matching Mushaf Mu'anaqah sign
+                    Canvas(modifier = Modifier.size(width = 10.dp, height = 9.dp)) {
+                        val r = size.height * 0.18f
+                        drawCircle(color = tint, radius = r, center = Offset(size.width * 0.50f, size.height * 0.22f))
+                        drawCircle(color = tint, radius = r, center = Offset(size.width * 0.22f, size.height * 0.78f))
+                        drawCircle(color = tint, radius = r, center = Offset(size.width * 0.78f, size.height * 0.78f))
+                    }
+                    Text(
+                        text = pillText,
+                        style = typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = tint,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
             }
         }
 
         WaqafDisplayStyle.SAKTAH_BADGE -> {
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = 5.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(colorScheme.secondaryContainer)
-                    .border(0.8.dp, colorScheme.secondary.alpha(0.5f), RoundedCornerShape(6.dp))
-                    .clickable(onClick = onClick)
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "س",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colorScheme.onSecondaryContainer,
-                )
+            // Glanceable Saktah pill matching Sajdah / Pacer amber palette: pause bars + "Pause, no breath"
+            val pillText = stringResource(Res.string.guided_saktah_pill)
+            val saktahAmber = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
+            val bg = saktahAmber.alpha(if (isDark) 0.18f else 0.13f)
+            val border = saktahAmber.alpha(if (isDark) 0.38f else 0.30f)
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(
+                    modifier = Modifier
+                        .padding(horizontal = 5.dp)
+                        .clip(CircleShape)
+                        .background(bg)
+                        .border(1.dp, border, CircleShape)
+                        .clickable(onClick = onClick)
+                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .width(2.2.dp)
+                                .height(9.dp)
+                                .clip(RoundedCornerShape(1.dp))
+                                .background(saktahAmber),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .width(2.2.dp)
+                                .height(9.dp)
+                                .clip(RoundedCornerShape(1.dp))
+                                .background(saktahAmber),
+                        )
+                    }
+                    Text(
+                        text = pillText,
+                        style = typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = saktahAmber,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
             }
         }
 
@@ -3264,6 +3334,55 @@ internal fun WaqafDividerCue(
 }
 
 @Composable
+private fun OverheadCuePill(
+    arabicCue: String,
+    phoneticLabel: String,
+    arabicFontFamily: FontFamily?,
+    arabicFontSp: Float,
+    labelFontSp: Float,
+    contentColor: Color,
+    containerColor: Color,
+    borderColor: Color,
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(containerColor)
+            .border(0.6.dp, borderColor, RoundedCornerShape(6.dp))
+            .padding(horizontal = 5.dp, vertical = 1.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Text(
+            text = arabicCue,
+            fontFamily = arabicFontFamily,
+            fontSize = arabicFontSp.sp,
+            lineHeight = (arabicFontSp * 1.15f).sp,
+            color = contentColor,
+            maxLines = 1,
+            softWrap = false,
+        )
+        Text(
+            text = "·",
+            fontSize = labelFontSp.sp,
+            lineHeight = (labelFontSp * 1.1f).sp,
+            color = contentColor.alpha(0.55f),
+            maxLines = 1,
+            softWrap = false,
+        )
+        Text(
+            text = phoneticLabel,
+            fontSize = labelFontSp.sp,
+            lineHeight = (labelFontSp * 1.1f).sp,
+            fontWeight = FontWeight.SemiBold,
+            color = contentColor,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+@Composable
 private fun SajdahProstrationBadge(
     isDark: Boolean,
     onClick: () -> Unit,
@@ -3274,84 +3393,83 @@ private fun SajdahProstrationBadge(
     val bg = tint.alpha(if (isDark) 0.18f else 0.13f)
     val border = tint.alpha(if (isDark) 0.38f else 0.30f)
 
-    SimpleTooltip(text = label) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Row(
-                modifier = Modifier
-                    .padding(start = 6.dp)
-                    .clip(CircleShape)
-                    .background(bg)
-                    .border(1.dp, border, CircleShape)
-                    .clickable(onClick = onClick)
-                    .padding(horizontal = 9.dp, vertical = 4.dp)
-                    .semantics { contentDescription = label },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                // Clean geometric filled prostration (sujud) silhouette
-                Canvas(modifier = Modifier.size(width = 30.dp, height = 18.dp)) {
-                    val w = size.width
-                    val h = size.height
-                    val floorY = h * 0.90f
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            modifier = Modifier
+                .padding(start = 6.dp)
+                .clip(CircleShape)
+                .background(bg)
+                .border(1.dp, border, CircleShape)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 9.dp, vertical = 4.dp)
+                .semantics { contentDescription = label },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            // Clean geometric filled prostration (sujud) silhouette
+            Canvas(modifier = Modifier.size(width = 30.dp, height = 18.dp)) {
+                val w = size.width
+                val h = size.height
+                val floorY = h * 0.90f
 
-                    // Detached circular head resting on baseline (right)
-                    val headR = h * 0.205f
-                    drawCircle(
-                        color = tint,
-                        radius = headR,
-                        center = Offset(w * 0.85f, floorY - headR),
-                    )
-
-                    // Solid filled prostrating body silhouette (foot -> shin -> thigh -> hip -> back -> shoulder -> arm -> flat palm)
-                    val footR = h * 0.098f
-                    val footCx = w * 0.10f
-                    val footCy = floorY - footR
-                    val body = Path().apply {
-                        moveTo(footCx, floorY)
-                        arcTo(
-                            rect = Rect(
-                                left = footCx - footR,
-                                top = footCy - footR,
-                                right = footCx + footR,
-                                bottom = footCy + footR,
-                            ),
-                            startAngleDegrees = 90f,
-                            sweepAngleDegrees = 180f,
-                            forceMoveTo = false,
-                        )
-                        // Top of shin -> vertical thigh up to rounded hip
-                        lineTo(w * 0.24f, floorY - 2f * footR)
-                        lineTo(w * 0.24f, h * 0.34f)
-                        quadraticTo(w * 0.24f, h * 0.09f, w * 0.41f, h * 0.14f)
-                        // Sloped back down to rounded shoulder cap
-                        lineTo(w * 0.69f, h * 0.34f)
-                        quadraticTo(w * 0.78f, h * 0.43f, w * 0.72f, h * 0.56f)
-                        quadraticTo(w * 0.67f, h * 0.63f, w * 0.60f, h * 0.61f)
-                        // Forearm down to flat palm on baseline
-                        lineTo(w * 0.66f, floorY - h * 0.09f)
-                        quadraticTo(w * 0.71f, floorY - h * 0.09f, w * 0.71f, floorY)
-                        lineTo(w * 0.56f, floorY)
-                        // Outer forearm back up to rounded elbow -> underside of torso
-                        lineTo(w * 0.46f, h * 0.64f)
-                        quadraticTo(w * 0.44f, h * 0.56f, w * 0.48f, h * 0.51f)
-                        lineTo(w * 0.36f, h * 0.45f)
-                        // Inner thigh straight down to rounded knee on baseline
-                        lineTo(w * 0.36f, floorY - h * 0.07f)
-                        quadraticTo(w * 0.36f, floorY, w * 0.31f, floorY)
-                        lineTo(footCx, floorY)
-                        close()
-                    }
-                    drawPath(path = body, color = tint)
-                }
-
-                Text(
-                    text = pillText,
-                    style = typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
+                // Detached circular head resting on baseline (right)
+                val headR = h * 0.205f
+                drawCircle(
                     color = tint,
-                    maxLines = 1,
+                    radius = headR,
+                    center = Offset(w * 0.85f, floorY - headR),
                 )
+
+                // Solid filled prostrating body silhouette (foot -> shin -> thigh -> hip -> back -> shoulder -> arm -> flat palm)
+                val footR = h * 0.098f
+                val footCx = w * 0.10f
+                val footCy = floorY - footR
+                val body = Path().apply {
+                    moveTo(footCx, floorY)
+                    arcTo(
+                        rect = Rect(
+                            left = footCx - footR,
+                            top = footCy - footR,
+                            right = footCx + footR,
+                            bottom = footCy + footR,
+                        ),
+                        startAngleDegrees = 90f,
+                        sweepAngleDegrees = 180f,
+                        forceMoveTo = false,
+                    )
+                    // Top of shin -> vertical thigh up to rounded hip
+                    lineTo(w * 0.24f, floorY - 2f * footR)
+                    lineTo(w * 0.24f, h * 0.34f)
+                    quadraticTo(w * 0.24f, h * 0.09f, w * 0.41f, h * 0.14f)
+                    // Sloped back down to rounded shoulder cap
+                    lineTo(w * 0.69f, h * 0.34f)
+                    quadraticTo(w * 0.78f, h * 0.43f, w * 0.72f, h * 0.56f)
+                    quadraticTo(w * 0.67f, h * 0.63f, w * 0.60f, h * 0.61f)
+                    // Forearm down to flat palm on baseline
+                    lineTo(w * 0.66f, floorY - h * 0.09f)
+                    quadraticTo(w * 0.71f, floorY - h * 0.09f, w * 0.71f, floorY)
+                    lineTo(w * 0.56f, floorY)
+                    // Outer forearm back up to rounded elbow -> underside of torso
+                    lineTo(w * 0.46f, h * 0.64f)
+                    quadraticTo(w * 0.44f, h * 0.56f, w * 0.48f, h * 0.51f)
+                    lineTo(w * 0.36f, h * 0.45f)
+                    // Inner thigh straight down to rounded knee on baseline
+                    lineTo(w * 0.36f, floorY - h * 0.07f)
+                    quadraticTo(w * 0.36f, floorY, w * 0.31f, floorY)
+                    lineTo(footCx, floorY)
+                    close()
+                }
+                drawPath(path = body, color = tint)
             }
+
+            Text(
+                text = pillText,
+                style = typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = tint,
+                maxLines = 1,
+                softWrap = false,
+            )
         }
     }
 }

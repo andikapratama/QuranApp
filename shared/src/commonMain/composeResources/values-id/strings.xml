@@ -671,7 +671,7 @@
 
     <!-- Guided Reader Hints & Controls -->
     <string name="guided_hint_saktah">Saktah (س) — berhenti sejenak tanpa mengambil napas</string>
-    <string name="guided_hint_muanaqah">Waqaf Mu\'anaqah (∴) — boleh berhenti di salah satu tanda (1 atau 2), jangan keduanya</string>
+    <string name="guided_hint_muanaqah">Waqaf Mu\'anaqah (∴) — boleh berhenti di salah satu tanda, jangan keduanya</string>
     <string name="guided_learn_rule">Pelajari: %1$s →</string>
     <string name="guided_play_verse">Putar ayat</string>
     <string name="guided_pause_verse">Jeda ayat</string>
@@ -790,6 +790,8 @@
     <string name="guided_stop_chunk">Hentikan penggalan</string>
     <string name="guided_play_chunk_short">Penggal</string>
     <string name="guided_play_verse_short">Ayat</string>
-    <string name="guided_sajdah_pill">Sujud</string>
+    <string name="guided_sajdah_pill">Bersujudlah</string>
     <string name="guided_sajdah_label">Ayat Sajdah — disunnahkan sujud tilawah</string>
+    <string name="guided_saktah_pill">Jeda, tahan napas</string>
+    <string name="guided_muanaqah_pill">Pilih satu</string>
 </resources>

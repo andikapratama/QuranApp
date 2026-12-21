@@ -675,7 +675,7 @@
 
     <!-- Guided Reader Hints & Controls -->
     <string name="guided_hint_saktah">Saktah (س) — pause briefly without taking a breath</string>
-    <string name="guided_hint_muanaqah">Waqaf Mu\'anaqah (∴) — pause at one of the two signs (1 or 2), not both</string>
+    <string name="guided_hint_muanaqah">Waqaf Mu\'anaqah (∴) — stop at one of the two marks, not both</string>
     <string name="guided_learn_rule">Learn: %1$s →</string>
     <string name="guided_play_verse">Play verse</string>
     <string name="guided_pause_verse">Pause verse</string>
@@ -794,6 +794,8 @@
     <string name="guided_stop_chunk">Stop phrase</string>
     <string name="guided_play_chunk_short">Phrase</string>
     <string name="guided_play_verse_short">Verse</string>
-    <string name="guided_sajdah_pill">Sajdah</string>
+    <string name="guided_sajdah_pill">Do Sajdah</string>
     <string name="guided_sajdah_label">Sajdah Tilawah — prostration verse (Sunnah to prostrate)</string>
+    <string name="guided_saktah_pill">Pause, no breath</string>
+    <string name="guided_muanaqah_pill">Pick one</string>
 </resources>

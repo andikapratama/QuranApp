@@ -150,8 +150,8 @@ enum class WaqafDisplayStyle {
     SOLID_STOP,        // Red stop square + stop-harakah dimming
     DASHED_OPTIONAL,   // Amber pause (optional breath, no stop-harakah dimming)
     NO_STOP_FLOW,      // Green RTL flow arrow (لا — keep reading!)
-    MUANAQAH_PAIR,     // ① / ② paired marker
-    SAKTAH_BADGE,      // س / Saktah brief silent pause
+    MUANAQAH_PAIR,     // ∴ Pick one / Pilih satu
+    SAKTAH_BADGE,      // ⏸ Pause, no breath / Jeda, tahan napas
     NATIVE_GLYPH,      // Level 3: original MSI waqaf sign
 }
 
@@ -271,9 +271,13 @@ data class GuidedWord(
     val hasIqlab: Boolean = false,
     val hasMidVerseNunWiqayah: Boolean = false,
     val gharibBadge: String? = null,
+    val gharibBadgeId: String? = null,
     val partialTanwinDim: PartialTanwinDim? = null,
     val wordHints: List<String>,
-)
+) {
+    fun localizedGharibBadge(isIndonesian: Boolean): String? =
+        if (isIndonesian) gharibBadgeId ?: gharibBadge else gharibBadge
+}
 
 data class GuidedChunk(
     val id: String,

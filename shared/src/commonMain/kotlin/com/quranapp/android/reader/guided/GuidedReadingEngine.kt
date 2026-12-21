@@ -198,7 +198,8 @@ object GuidedReadingEngine {
     )
 
     private data class GharibNote(
-        val badge: String?,
+        val badgeEn: String?,
+        val badgeId: String?,
         val hintEn: String,
         val hintId: String,
     )
@@ -207,7 +208,8 @@ object GuidedReadingEngine {
         return when (surahNo to ayahNo) {
             (11 to 41) -> if ('\u06EA' in wordText || wordText.contains("مَجْر")) {
                 GharibNote(
-                    badge = "ē",
+                    badgeEn = "Read 'rē'",
+                    badgeId = "Baca 'rē'",
                     hintEn = "Imalah (Gharib) — pronounce 'rā' slanted toward 'ē' (maj-rē-hā)",
                     hintId = "Imalah (Gharib) — baca 'rā' condong ke 'ē' (maj-rē-hā)",
                 )
@@ -215,7 +217,8 @@ object GuidedReadingEngine {
 
             (12 to 11) -> if ('\u06EB' in wordText || wordText.contains("تَأْمَن")) {
                 GharibNote(
-                    badge = "★",
+                    badgeEn = "Round lips",
+                    badgeId = "Monyongkan bibir",
                     hintEn = "Isymam (Gharib) — briefly round your lips silently during the 'm' hum",
                     hintId = "Isymam (Gharib) — monyongkan bibir sejenak tanpa suara saat dengung 'm'",
                 )
@@ -223,7 +226,8 @@ object GuidedReadingEngine {
 
             (41 to 44) -> if ('\u06EC' in wordText || wordText.contains("عْجَمِي")) {
                 GharibNote(
-                    badge = "★",
+                    badgeEn = "Soften 2nd 'a'",
+                    badgeId = "Lunakkan hamzah",
                     hintEn = "Tashil (Gharib) — soften the 2nd hamzah smoothly (a-ha'jamiyyun)",
                     hintId = "Tashil (Gharib) — lunakkan bunyi hamzah kedua (a-ha'jamiyyun)",
                 )
@@ -231,7 +235,8 @@ object GuidedReadingEngine {
 
             (49 to 11) -> if (wordText.contains("اسْمُ")) {
                 GharibNote(
-                    badge = "lis",
+                    badgeEn = "Read 'lismu'",
+                    badgeId = "Baca 'lismu'",
                     hintEn = "Naql (Gharib) — read smoothly as 'bi'sa-lis-mu' (kasrah on lam)",
                     hintId = "Naql (Gharib) — dibaca 'bi'sa-lis-mu' (lam berharakat kasrah)",
                 )
@@ -239,7 +244,8 @@ object GuidedReadingEngine {
 
             (2 to 245) -> if ('\u06E3' in wordText || wordText.contains("يَبْص")) {
                 GharibNote(
-                    badge = "س",
+                    badgeEn = "Read 's'",
+                    badgeId = "Baca 's'",
                     hintEn = "Read with 'sīn' (س) — wayabsuṭu",
                     hintId = "Dibaca dengan huruf 'sīn' (س) — wayabsuṭu",
                 )
@@ -247,7 +253,8 @@ object GuidedReadingEngine {
 
             (7 to 69) -> if ('\u06E3' in wordText || wordText.contains("بَص")) {
                 GharibNote(
-                    badge = "س",
+                    badgeEn = "Read 's'",
+                    badgeId = "Baca 's'",
                     hintEn = "Read with 'sīn' (س) — basṭatan",
                     hintId = "Dibaca dengan huruf 'sīn' (س) — basṭatan",
                 )
@@ -255,7 +262,8 @@ object GuidedReadingEngine {
 
             (52 to 37) -> if ('\u06E3' in wordText || wordText.contains("مُص")) {
                 GharibNote(
-                    badge = "ص",
+                    badgeEn = "Read 'ṣ'",
+                    badgeId = "Baca 'ṣ'",
                     hintEn = "Popular Hafs reading uses 'ṣād' (ص) — al-muṣayṭirūn ('sīn' is also valid)",
                     hintId = "Bacaan populer memakai 'ṣād' (ص) — al-muṣayṭirūn ('sīn' juga sah)",
                 )
@@ -263,7 +271,8 @@ object GuidedReadingEngine {
 
             (30 to 54) -> if (wordText.contains("ضَعْف")) {
                 GharibNote(
-                    badge = null,
+                    badgeEn = null,
+                    badgeId = null,
                     hintEn = "Popular Hafs reading uses fathah 'ḍa'f' (dammah 'ḍu'f' is also valid)",
                     hintId = "Bacaan populer memakai fathah 'ḍa'f' (dammah 'ḍu'f' juga sah)",
                 )
@@ -1494,7 +1503,8 @@ object GuidedReadingEngine {
             hasGhunnah = hasGhunnah,
             hasIqlab = hasIqlab,
             hasMidVerseNunWiqayah = hasMidVerseNunWiqayah,
-            gharibBadge = gharibNote?.badge,
+            gharibBadge = gharibNote?.badgeEn,
+            gharibBadgeId = gharibNote?.badgeId,
             partialTanwinDim = partialTanwinDim,
             wordHints = hints.distinct(),
         )
