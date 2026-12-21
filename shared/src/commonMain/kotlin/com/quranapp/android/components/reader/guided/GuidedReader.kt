@@ -2246,9 +2246,26 @@ internal fun GuidedWordCell(
     val isIndonesian = appLocale.language == "id" || appLocale.language == "in"
     val showTaMarbutahCue = config.stopHarakahDimEnabled && word.stopEnding == StopEndingTreatment.TA_MARBUTAH_TO_HA
     val showIqlabCue = config.ghunnahAccentEnabled && word.hasIqlab
+    val isIqlabAtWordEnd = showIqlabCue && remember(word.displayText) {
+        val meemIdx = word.displayText.indexOf('\u06E2')
+        val lastBaIdx = word.displayText.lastIndexOf('\u0628')
+        if (meemIdx >= 0) {
+            lastBaIdx < meemIdx
+        } else {
+            val nunIdx = word.displayText.indexOf('\u0646')
+            !(nunIdx >= 0 && lastBaIdx > nunIdx)
+        }
+    }
     val showNunWiqayahCue = config.dimTanwinNunWiqayah && word.hasMidVerseNunWiqayah
     val gharibBadge = if (config.waqafLevel != WaqafLevel.STANDARD) word.localizedGharibBadge(isIndonesian) else null
     val gharibAmber = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
+    val badgeAlign = when {
+        (showTaMarbutahCue || isIqlabAtWordEnd) && !showNunWiqayahCue && gharibBadge == null && visibleMaddBadges.isEmpty() ->
+            OverheadCueAlign.END
+        showNunWiqayahCue && !showTaMarbutahCue && !showIqlabCue && gharibBadge == null && visibleMaddBadges.isEmpty() ->
+            OverheadCueAlign.START
+        else -> OverheadCueAlign.CENTER
+    }
 
     val renderLayers = remember(
         word.displayText,
@@ -2414,18 +2431,6 @@ internal fun GuidedWordCell(
                                 borderColor = ghunnahBlue.alpha(if (isDark) 0.38f else 0.28f),
                             )
                         }
-                        if (showNunWiqayahCue) {
-                            OverheadCuePill(
-                                arabicCue = "نِ",
-                                phoneticLabel = "+ni",
-                                arabicFontFamily = arabicTextStyle.fontFamily,
-                                arabicFontSp = cueArabicFontSp,
-                                labelFontSp = cueLabelFontSp,
-                                contentColor = neutralPillFg,
-                                containerColor = neutralPillBg,
-                                borderColor = neutralPillBorder,
-                            )
-                        }
                         if (gharibBadge != null) {
                             Box(
                                 modifier = Modifier
@@ -2459,6 +2464,18 @@ internal fun GuidedWordCell(
                                 color = baseColor.alpha(0.58f),
                             )
                         }
+                        if (showNunWiqayahCue) {
+                            OverheadCuePill(
+                                arabicCue = "نِ",
+                                phoneticLabel = "+ni",
+                                arabicFontFamily = arabicTextStyle.fontFamily,
+                                arabicFontSp = cueArabicFontSp,
+                                labelFontSp = cueLabelFontSp,
+                                contentColor = neutralPillFg,
+                                containerColor = neutralPillBg,
+                                borderColor = neutralPillBorder,
+                            )
+                        }
                     }
                 }
             }
@@ -2483,10 +2500,29 @@ internal fun GuidedWordCell(
                 0
             }
             wordPlaceable.place(wordX, 0)
-            badgePlaceable?.place((width - badgePlaceable.width) / 2, 0)
+            if (badgePlaceable != null) {
+                val badgeX = when (badgeAlign) {
+                    OverheadCueAlign.END -> if (layoutDirection == LayoutDirection.Rtl) {
+                        0
+                    } else {
+                        width - badgePlaceable.width
+                    }
+
+                    OverheadCueAlign.START -> if (layoutDirection == LayoutDirection.Rtl) {
+                        width - badgePlaceable.width
+                    } else {
+                        0
+                    }
+
+                    OverheadCueAlign.CENTER -> (width - badgePlaceable.width) / 2
+                }
+                badgePlaceable.place(badgeX, 0)
+            }
         }
     }
 }
+
+private enum class OverheadCueAlign { START, CENTER, END }
 
 /**
  * Unified HarfBuzz-aligned word renderer for words with a crisp overlay (stop-harakah dimming,
