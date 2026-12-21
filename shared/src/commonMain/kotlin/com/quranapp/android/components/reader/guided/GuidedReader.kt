@@ -1080,6 +1080,10 @@ fun ReaderLayoutGuided(
             .background(pageBackgroundColor)
             .then(pointerTrackingModifier),
     ) {
+        val listBottomPadding by animateDpAsState(
+            targetValue = if (activeHint != null || surahPacerOpen) 180.dp else 16.dp,
+        )
+
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -1089,7 +1093,7 @@ fun ReaderLayoutGuided(
                     else Modifier.nestedScroll(nestedScrollConnection)
                 )
                 .readerAutoScroll(listState, readerVm),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 240.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = listBottomPadding),
         ) {
             if (config.pointerFocusEnabled) {
                 item(key = "guided_pointer_banner") {

@@ -280,7 +280,7 @@ private fun ReaderLayoutVerseMode(
                     else Modifier.nestedScroll(nestedScrollConnection)
                 )
                 .readerAutoScroll(listState, readerVm),
-            contentPadding = PaddingValues(top = 16.dp, bottom = 240.dp)
+            contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
         ) {
             items(
                 items = items,
