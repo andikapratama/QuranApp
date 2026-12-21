@@ -34,6 +34,8 @@ import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_quran_script
 import com.quranapp.android.generated.resources.guided_chunk_boxes_sub
 import com.quranapp.android.generated.resources.guided_chunk_boxes_title
+import com.quranapp.android.generated.resources.guided_cue_phonetic_labels_sub
+import com.quranapp.android.generated.resources.guided_cue_phonetic_labels_title
 import com.quranapp.android.generated.resources.guided_dim_allah_alif_sub
 import com.quranapp.android.generated.resources.guided_dim_allah_alif_title
 import com.quranapp.android.generated.resources.guided_flowing_verses_sub
@@ -534,6 +536,13 @@ fun GuidedAssistSheet(
                 subtitle = stringResource(Res.string.guided_ghost_vowels_sub),
                 checked = config.ghostVowelsEnabled,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setGhostVowels(it) } },
+            )
+
+            GuidedToggleRow(
+                title = stringResource(Res.string.guided_cue_phonetic_labels_title),
+                subtitle = stringResource(Res.string.guided_cue_phonetic_labels_sub),
+                checked = config.showCuePhoneticLabels,
+                onCheckedChange = { scope.launch { GuidedReadingPreferences.setShowCuePhoneticLabels(it) } },
             )
 
             GuidedToggleRow(

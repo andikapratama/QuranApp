@@ -23,6 +23,7 @@ object GuidedReadingPreferences {
     val KEY_DIM_TANWIN_MAD_IWAD = PrefKey(booleanPreferencesKey("guided.dim_tanwin_mad_iwad"), true)
     val KEY_DIM_TANWIN_NUN_WIQAYAH = PrefKey(booleanPreferencesKey("guided.dim_tanwin_nun_wiqayah"), true)
     val KEY_GHOST_VOWELS = PrefKey(booleanPreferencesKey("guided.ghost_vowels_v3"), true)
+    val KEY_CUE_PHONETIC_LABELS = PrefKey(booleanPreferencesKey("guided.cue_phonetic_labels"), true)
     val KEY_BOLD_MADD6_WAVE = PrefKey(booleanPreferencesKey("guided.bold_madd6_wave"), true)
     val KEY_MADD_456 = PrefKey(booleanPreferencesKey("guided.madd_456_v2"), false)
     val KEY_MADD4_ONLY_NO_WAVE = PrefKey(booleanPreferencesKey("guided.madd4_only_no_wave"), false)
@@ -71,6 +72,7 @@ object GuidedReadingPreferences {
             this[KEY_DIM_TANWIN_MAD_IWAD.key] = cfg.dimTanwinMadIwad
             this[KEY_DIM_TANWIN_NUN_WIQAYAH.key] = cfg.dimTanwinNunWiqayah
             this[KEY_GHOST_VOWELS.key] = cfg.ghostVowelsEnabled
+            this[KEY_CUE_PHONETIC_LABELS.key] = cfg.showCuePhoneticLabels
             this[KEY_BOLD_MADD6_WAVE.key] = cfg.boldMadd6WaveEnabled
             this[KEY_MADD_456.key] = cfg.showMadd456
             this[KEY_MADD4_ONLY_NO_WAVE.key] = cfg.showMadd4OnlyWhenNoWave
@@ -98,6 +100,7 @@ object GuidedReadingPreferences {
             this[KEY_DIM_TANWIN_MAD_IWAD.key] = cfg.dimTanwinMadIwad
             this[KEY_DIM_TANWIN_NUN_WIQAYAH.key] = cfg.dimTanwinNunWiqayah
             this[KEY_GHOST_VOWELS.key] = cfg.ghostVowelsEnabled
+            this[KEY_CUE_PHONETIC_LABELS.key] = cfg.showCuePhoneticLabels
             this[KEY_BOLD_MADD6_WAVE.key] = cfg.boldMadd6WaveEnabled
             this[KEY_MADD_456.key] = cfg.showMadd456
             this[KEY_MADD4_ONLY_NO_WAVE.key] = cfg.showMadd4OnlyWhenNoWave
@@ -146,6 +149,11 @@ object GuidedReadingPreferences {
 
     suspend fun setDimTanwinNunWiqayah(enabled: Boolean) {
         DataStoreManager.write(KEY_DIM_TANWIN_NUN_WIQAYAH, enabled)
+        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    }
+
+    suspend fun setShowCuePhoneticLabels(enabled: Boolean) {
+        DataStoreManager.write(KEY_CUE_PHONETIC_LABELS, enabled)
         CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
     }
 
@@ -293,8 +301,9 @@ object GuidedReadingPreferences {
         val partE = combine(
             DataStoreManager.flow(KEY_DIM_LAFDZUL_JALALAH_ALIF),
             DataStoreManager.flow(KEY_LATIN_VERSE_NUMBERS),
-        ) { dimAllahAlif, latinVerseNumbers ->
-            dimAllahAlif to latinVerseNumbers
+            DataStoreManager.flow(KEY_CUE_PHONETIC_LABELS),
+        ) { dimAllahAlif, latinVerseNumbers, cuePhoneticLabels ->
+            Triple(dimAllahAlif, latinVerseNumbers, cuePhoneticLabels)
         }
 
         return combine(
@@ -303,10 +312,11 @@ object GuidedReadingPreferences {
             partC,
             partD,
             partE,
-        ) { a, (maddPair, chunkPair, ghunnah), c, d, (dimAllahAlif, latinVerseNumbers) ->
+        ) { a, (maddPair, chunkPair, ghunnah), c, d, (dimAllahAlif, latinVerseNumbers, cuePhoneticLabels) ->
             a.copy(
                 dimLafdzulJalalahAlif = dimAllahAlif,
                 useLatinVerseNumbers = latinVerseNumbers,
+                showCuePhoneticLabels = cuePhoneticLabels,
                 showMadd456 = maddPair.first,
                 showMadd4OnlyWhenNoWave = c[4] as Boolean,
                 showMadd2 = maddPair.second,
@@ -338,6 +348,7 @@ object GuidedReadingPreferences {
             dimTanwinMadIwad = DataStoreManager.observe(KEY_DIM_TANWIN_MAD_IWAD),
             dimTanwinNunWiqayah = DataStoreManager.observe(KEY_DIM_TANWIN_NUN_WIQAYAH),
             ghostVowelsEnabled = DataStoreManager.observe(KEY_GHOST_VOWELS),
+            showCuePhoneticLabels = DataStoreManager.observe(KEY_CUE_PHONETIC_LABELS),
             boldMadd6WaveEnabled = DataStoreManager.observe(KEY_BOLD_MADD6_WAVE),
             showMadd456 = DataStoreManager.observe(KEY_MADD_456),
             showMadd4OnlyWhenNoWave = DataStoreManager.observe(KEY_MADD4_ONLY_NO_WAVE),

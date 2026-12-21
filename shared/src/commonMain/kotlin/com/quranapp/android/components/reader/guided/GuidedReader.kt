@@ -2410,7 +2410,7 @@ internal fun GuidedWordCell(
                         if (showTaMarbutahCue) {
                             OverheadCuePill(
                                 arabicCue = "هْ",
-                                phoneticLabel = "h",
+                                phoneticLabel = if (config.showCuePhoneticLabels) "h" else null,
                                 arabicFontFamily = arabicTextStyle.fontFamily,
                                 arabicFontSp = cueArabicFontSp,
                                 labelFontSp = cueLabelFontSp,
@@ -2422,7 +2422,7 @@ internal fun GuidedWordCell(
                         if (showIqlabCue) {
                             OverheadCuePill(
                                 arabicCue = "م",
-                                phoneticLabel = "m",
+                                phoneticLabel = if (config.showCuePhoneticLabels) "m" else null,
                                 arabicFontFamily = arabicTextStyle.fontFamily,
                                 arabicFontSp = cueArabicFontSp,
                                 labelFontSp = cueLabelFontSp,
@@ -2467,7 +2467,7 @@ internal fun GuidedWordCell(
                         if (showNunWiqayahCue) {
                             OverheadCuePill(
                                 arabicCue = "نِ",
-                                phoneticLabel = "+ni",
+                                phoneticLabel = if (config.showCuePhoneticLabels) "+ni" else null,
                                 arabicFontFamily = arabicTextStyle.fontFamily,
                                 arabicFontSp = cueArabicFontSp,
                                 labelFontSp = cueLabelFontSp,
@@ -3372,7 +3372,7 @@ internal fun WaqafDividerCue(
 @Composable
 private fun OverheadCuePill(
     arabicCue: String,
-    phoneticLabel: String,
+    phoneticLabel: String?,
     arabicFontFamily: FontFamily?,
     arabicFontSp: Float,
     labelFontSp: Float,
@@ -3385,7 +3385,7 @@ private fun OverheadCuePill(
             .clip(RoundedCornerShape(6.dp))
             .background(containerColor)
             .border(0.6.dp, borderColor, RoundedCornerShape(6.dp))
-            .padding(horizontal = 5.dp, vertical = 1.dp),
+            .padding(horizontal = if (phoneticLabel != null) 5.dp else 4.dp, vertical = 1.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
@@ -3398,23 +3398,25 @@ private fun OverheadCuePill(
             maxLines = 1,
             softWrap = false,
         )
-        Text(
-            text = "·",
-            fontSize = labelFontSp.sp,
-            lineHeight = (labelFontSp * 1.1f).sp,
-            color = contentColor.alpha(0.55f),
-            maxLines = 1,
-            softWrap = false,
-        )
-        Text(
-            text = phoneticLabel,
-            fontSize = labelFontSp.sp,
-            lineHeight = (labelFontSp * 1.1f).sp,
-            fontWeight = FontWeight.SemiBold,
-            color = contentColor,
-            maxLines = 1,
-            softWrap = false,
-        )
+        if (phoneticLabel != null) {
+            Text(
+                text = "·",
+                fontSize = labelFontSp.sp,
+                lineHeight = (labelFontSp * 1.1f).sp,
+                color = contentColor.alpha(0.55f),
+                maxLines = 1,
+                softWrap = false,
+            )
+            Text(
+                text = phoneticLabel,
+                fontSize = labelFontSp.sp,
+                lineHeight = (labelFontSp * 1.1f).sp,
+                fontWeight = FontWeight.SemiBold,
+                color = contentColor,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
     }
 }
 

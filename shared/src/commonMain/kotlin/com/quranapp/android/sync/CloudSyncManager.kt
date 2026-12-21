@@ -239,6 +239,7 @@ object CloudSyncManager {
             guidedDimTanwinMadIwad = guided.dimTanwinMadIwad,
             guidedDimTanwinNunWiqayah = guided.dimTanwinNunWiqayah,
             guidedGhostVowels = guided.ghostVowelsEnabled,
+            guidedShowCuePhoneticLabels = guided.showCuePhoneticLabels,
             guidedBoldMadd6Wave = guided.boldMadd6WaveEnabled,
             guidedShowMadd456 = guided.showMadd456,
             guidedShowMadd4OnlyWhenNoWave = guided.showMadd4OnlyWhenNoWave,

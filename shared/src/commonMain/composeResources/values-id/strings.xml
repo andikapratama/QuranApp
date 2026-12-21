@@ -794,4 +794,6 @@
     <string name="guided_sajdah_label">Ayat Sajdah — disunnahkan sujud tilawah</string>
     <string name="guided_saktah_pill">Jeda, tahan napas</string>
     <string name="guided_muanaqah_pill">Pilih satu</string>
+    <string name="guided_cue_phonetic_labels_title">Label Bunyi pada Petunjuk</string>
+    <string name="guided_cue_phonetic_labels_sub">Tampilkan bunyi Latin di samping petunjuk Arab umum (هْ · h, م · m, نِ · +ni)</string>
 </resources>
