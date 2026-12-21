@@ -2245,9 +2245,19 @@ internal fun GuidedWordCell(
     val appLocale = LocalAppLocale.current
     val isIndonesian = appLocale.language == "id" || appLocale.language == "in"
     val showTaMarbutahCue = config.stopHarakahDimEnabled && word.stopEnding == StopEndingTreatment.TA_MARBUTAH_TO_HA
-    val showIqlabCue = config.ghunnahAccentEnabled && word.hasIqlab
+    // Script-aware Iqlab cue: scripts with native Iqlab meem (LPMQ/MSI ۢ U+06E2, Uthmani ۢ/ۭ U+06ED)
+    // already render the small mim on the exact letter in Ghunnah blue, so avoid duplicating Arabic م
+    // overhead — show only the compact Latin 'm' pill when phonetic labels are on (or nothing when off).
+    // Plain scripts without native ۢ/ۭ automatically fall back to م · m (or م).
+    val hasNativeIqlabMeem = remember(word.displayText) {
+        '\u06E2' in word.displayText || '\u06ED' in word.displayText
+    }
+    val showIqlabCue = config.ghunnahAccentEnabled &&
+            word.hasIqlab &&
+            (!hasNativeIqlabMeem || config.showCuePhoneticLabels)
+    val iqlabArabicCue = if (hasNativeIqlabMeem) null else "م"
     val isIqlabAtWordEnd = showIqlabCue && remember(word.displayText) {
-        val meemIdx = word.displayText.indexOf('\u06E2')
+        val meemIdx = word.displayText.indexOfFirst { it == '\u06E2' || it == '\u06ED' }
         val lastBaIdx = word.displayText.lastIndexOf('\u0628')
         if (meemIdx >= 0) {
             lastBaIdx < meemIdx
@@ -2421,7 +2431,7 @@ internal fun GuidedWordCell(
                         }
                         if (showIqlabCue) {
                             OverheadCuePill(
-                                arabicCue = "م",
+                                arabicCue = iqlabArabicCue,
                                 phoneticLabel = if (config.showCuePhoneticLabels) "m" else null,
                                 arabicFontFamily = arabicTextStyle.fontFamily,
                                 arabicFontSp = cueArabicFontSp,
@@ -3371,7 +3381,7 @@ internal fun WaqafDividerCue(
 
 @Composable
 private fun OverheadCuePill(
-    arabicCue: String,
+    arabicCue: String?,
     phoneticLabel: String?,
     arabicFontFamily: FontFamily?,
     arabicFontSp: Float,
@@ -3380,25 +3390,31 @@ private fun OverheadCuePill(
     containerColor: Color,
     borderColor: Color,
 ) {
+    if (arabicCue == null && phoneticLabel == null) return
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
             .background(containerColor)
             .border(0.6.dp, borderColor, RoundedCornerShape(6.dp))
-            .padding(horizontal = if (phoneticLabel != null) 5.dp else 4.dp, vertical = 1.dp),
+            .padding(
+                horizontal = if (arabicCue != null && phoneticLabel != null) 5.dp else 4.5.dp,
+                vertical = 1.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Text(
-            text = arabicCue,
-            fontFamily = arabicFontFamily,
-            fontSize = arabicFontSp.sp,
-            lineHeight = (arabicFontSp * 1.15f).sp,
-            color = contentColor,
-            maxLines = 1,
-            softWrap = false,
-        )
-        if (phoneticLabel != null) {
+        if (arabicCue != null) {
+            Text(
+                text = arabicCue,
+                fontFamily = arabicFontFamily,
+                fontSize = arabicFontSp.sp,
+                lineHeight = (arabicFontSp * 1.15f).sp,
+                color = contentColor,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        if (arabicCue != null && phoneticLabel != null) {
             Text(
                 text = "·",
                 fontSize = labelFontSp.sp,
@@ -3407,6 +3423,8 @@ private fun OverheadCuePill(
                 maxLines = 1,
                 softWrap = false,
             )
+        }
+        if (phoneticLabel != null) {
             Text(
                 text = phoneticLabel,
                 fontSize = labelFontSp.sp,
