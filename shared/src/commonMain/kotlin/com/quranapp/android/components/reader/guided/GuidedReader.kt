@@ -86,10 +86,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -292,10 +296,11 @@ fun ReaderLayoutGuided(
             fontFamily = lpmqFontFamily,
             fontSize = baseFontSizeSp.sp,
             letterSpacing = 0.sp,
-            // Spec: Minimum 2.2x line height so stacked diacritics never clip and to reserve pointer lane
-            lineHeight = (baseFontSizeSp * 2.28f).sp,
+            // Alignment.Bottom puts extra leading ABOVE the baseline (tall harakat + overhead cues)
+            // so we don't waste empty space below the baseline; per-line descent tiers handle bottom padding.
+            lineHeight = (baseFontSizeSp * 1.96f).sp,
             lineHeightStyle = LineHeightStyle(
-                alignment = LineHeightStyle.Alignment.Center,
+                alignment = LineHeightStyle.Alignment.Bottom,
                 trim = LineHeightStyle.Trim.None,
             ),
         )
@@ -1874,17 +1879,15 @@ private fun GuidedAyahView(
     ) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             val isPacerActive = LocalPacerAnchorRegistry.current != null
-            FlowRow(
+            GuidedChunkFlowLayout(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(config.chunkGapDp.dp, Alignment.Start),
+                horizontalGap = config.chunkGapDp.dp,
                 // Vertical spacing reserves anti-occlusion pointer lane & overhead pacer lane
-                verticalArrangement = Arrangement.spacedBy(
-                    when {
-                        config.pointerFocusEnabled -> 18.dp
-                        isPacerActive -> 14.dp
-                        else -> 10.dp
-                    }
-                ),
+                verticalGap = when {
+                    config.pointerFocusEnabled -> 18.dp
+                    isPacerActive -> 14.dp
+                    else -> 10.dp
+                },
             ) {
                 ayah.chunks.forEachIndexed { chunkIdx, chunk ->
                     val isThisActive = activeChunkId == chunk.id
@@ -1983,16 +1986,14 @@ private fun GuidedFlowGroupView(
     ) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             val isPacerActive = LocalPacerAnchorRegistry.current != null
-            FlowRow(
+            GuidedChunkFlowLayout(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(config.chunkGapDp.dp, Alignment.Start),
-                verticalArrangement = Arrangement.spacedBy(
-                    when {
-                        config.pointerFocusEnabled -> 18.dp
-                        isPacerActive -> 14.dp
-                        else -> 10.dp
-                    }
-                ),
+                horizontalGap = config.chunkGapDp.dp,
+                verticalGap = when {
+                    config.pointerFocusEnabled -> 18.dp
+                    isPacerActive -> 14.dp
+                    else -> 10.dp
+                },
             ) {
                 ayahBlocks.forEach { block ->
                     val isPlayingThisAyah = playingVerse != null &&
@@ -2075,144 +2076,368 @@ private fun GuidedChunkCell(
 
     val isPacerActive = LocalPacerAnchorRegistry.current != null
     val pillTopPadding by animateDpAsState(if (isPacerActive) 22.dp else 4.dp)
+    val descentTier = remember(chunk.id, chunk.words) { computeChunkDescentTier(chunk) }
+    val arabicFontSp = arabicTextStyle.fontSize.value
+    val pillBottomPadding = when (descentTier) {
+        ChunkDescentTier.SHALLOW -> 2.dp
+        ChunkDescentTier.NORMAL -> (2f + arabicFontSp * 0.14f).dp
+        ChunkDescentTier.DEEP -> (2f + arabicFontSp * 0.32f).dp
+    }
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.alpha(chunkAlpha),
-    ) {
-        // Atomic Phonetic Chunk container — wraps cleanly inside the same pill if wider than phone screen!
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .onGloballyPositioned { coords ->
-                    // Use unclipped root bounds (`positionInRoot` + `size`) instead of `boundsInRoot()`
-                    // because `boundsInRoot()` clips to the LazyColumn viewport and returns Rect.Zero
-                    // for offscreen chunks inside a multi-verse FlowGroup (breaking jump-to-verse & pacer).
-                    val pos = coords.positionInRoot()
-                    onBoundsChanged(
-                        Rect(
-                            left = pos.x,
-                            top = pos.y,
-                            right = pos.x + coords.size.width.toFloat(),
-                            bottom = pos.y + coords.size.height.toFloat(),
+    Layout(
+        modifier = Modifier
+            .layoutId(descentTier)
+            .alpha(chunkAlpha),
+        content = {
+            // Child 0: Atomic Phonetic Chunk pill — receives row-uniform minHeight from GuidedChunkFlowLayout
+            // so every pill on the same visual line shares an identical bottom edge!
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .onGloballyPositioned { coords ->
+                        // Use unclipped root bounds (`positionInRoot` + `size`) instead of `boundsInRoot()`
+                        // because `boundsInRoot()` clips to the LazyColumn viewport and returns Rect.Zero
+                        // for offscreen chunks inside a multi-verse FlowGroup (breaking jump-to-verse & pacer).
+                        val pos = coords.positionInRoot()
+                        onBoundsChanged(
+                            Rect(
+                                left = pos.x,
+                                top = pos.y,
+                                right = pos.x + coords.size.width.toFloat(),
+                                bottom = pos.y + coords.size.height.toFloat(),
+                            )
                         )
+                    }
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(pillBg)
+                    .then(
+                        if (pillBorder != null) Modifier.border(pillBorder, RoundedCornerShape(12.dp))
+                        else Modifier
                     )
-                }
-                .clip(RoundedCornerShape(12.dp))
-                .background(pillBg)
-                .then(
-                    if (pillBorder != null) Modifier.border(pillBorder, RoundedCornerShape(12.dp))
-                    else Modifier
-                )
-                .combinedClickable(
-                    onClick = onTap,
-                    onLongClick = onLongPress,
-                )
-                .padding(
-                    start = if (showBox || isActive) 14.dp else 6.dp,
-                    end = if (showBox || isActive) 14.dp else 6.dp,
-                    top = pillTopPadding,
-                    bottom = 6.dp,
-                ),
-        ) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.Start),
-                verticalArrangement = Arrangement.spacedBy(if (isPacerActive) 22.dp else 4.dp),
+                    .combinedClickable(
+                        onClick = onTap,
+                        onLongClick = onLongPress,
+                    )
+                    .padding(
+                        start = if (showBox || isActive) 14.dp else 6.dp,
+                        end = if (showBox || isActive) 14.dp else 6.dp,
+                        top = pillTopPadding,
+                        bottom = pillBottomPadding,
+                    ),
             ) {
-                chunk.words.forEachIndexed { wordIdx, word ->
-                    GuidedWordCell(
-                        word = word,
-                        config = config,
-                        arabicTextStyle = arabicTextStyle,
-                        isDark = isDark,
-                        wordKey = GuidedBeatPacer.wordKey(chunk.id, wordIdx),
-                        modifier = Modifier.alignByBaseline(),
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.Start),
+                    verticalArrangement = Arrangement.spacedBy(if (isPacerActive) 22.dp else 4.dp),
+                ) {
+                    chunk.words.forEachIndexed { wordIdx, word ->
+                        GuidedWordCell(
+                            word = word,
+                            config = config,
+                            arabicTextStyle = arabicTextStyle,
+                            isDark = isDark,
+                            wordKey = GuidedBeatPacer.wordKey(chunk.id, wordIdx),
+                            modifier = Modifier.alignByBaseline(),
+                        )
+                    }
+                }
+
+                if (config.transliterationMode == GuidedTransliterationMode.PER_CHUNK) {
+                    Box(
+                        modifier = Modifier.height(18.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (chunkTransliteration != null) {
+                            val colors = colorScheme
+                            val formattedChunkTranslit = remember(chunkTransliteration, colors) {
+                                buildTranslationAnnotatedString(
+                                    text = chunkTransliteration,
+                                    slug = TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION,
+                                    colorScheme = colors,
+                                    actions = null,
+                                )
+                            }
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                Text(
+                                    text = formattedChunkTranslit,
+                                    style = typography.labelSmall,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
+                                    color = if (isActive) colorScheme.primary else colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (config.translationMode == GuidedTranslationMode.PER_CHUNK) {
+                    Box(
+                        modifier = Modifier.height(17.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (chunkTranslation != null) {
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                Text(
+                                    text = chunkTranslation,
+                                    style = typography.labelSmall,
+                                    fontSize = 11.sp,
+                                    lineHeight = 15.sp,
+                                    color = colorScheme.onSurface.alpha(0.72f),
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.widthIn(max = 220.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Trailing badges (children 1..N): vertically centered beside the pill without stretching
+            if (chunk.trailingWaqafDisplay != WaqafDisplayStyle.NONE) {
+                WaqafDividerCue(
+                    displayStyle = chunk.trailingWaqafDisplay,
+                    nativeWaqaf = chunk.trailingWaqafNative,
+                    muanaqahIndex = chunk.trailingMuanaqahIndex,
+                    arabicTextStyle = arabicTextStyle,
+                    isDark = isDark,
+                    onClick = onTap,
+                )
+            }
+
+            if (chunk.hasSajdah && config.waqafLevel != WaqafLevel.STANDARD) {
+                SajdahProstrationBadge(
+                    isDark = isDark,
+                    onClick = onTap,
+                )
+            }
+
+            if (chunk.endsVerse) {
+                AyahEndBadge(
+                    ayahNo = chunk.ayahNo,
+                    useLatinDigits = config.useLatinVerseNumbers,
+                    onClick = onAyahBadgeClick,
+                )
+            }
+        },
+    ) { measurables, constraints ->
+        val trailingPlaceables = ArrayList<Placeable>(measurables.size - 1)
+        var trailingWidth = 0
+        for (idx in 1 until measurables.size) {
+            val p = measurables[idx].measure(constraints.copy(minWidth = 0, minHeight = 0))
+            trailingPlaceables.add(p)
+            trailingWidth += p.width
+        }
+        val pillMaxWidth = if (constraints.hasBoundedWidth) {
+            (constraints.maxWidth - trailingWidth).coerceAtLeast(0)
+        } else {
+            constraints.maxWidth
+        }
+        val pillPlaceable = measurables[0].measure(
+            constraints.copy(
+                minWidth = 0,
+                maxWidth = pillMaxWidth,
+                minHeight = constraints.minHeight,
+            )
+        )
+        val totalWidth = pillPlaceable.width + trailingWidth
+        val totalHeight = maxOf(
+            pillPlaceable.height,
+            trailingPlaceables.maxOfOrNull { it.height } ?: 0,
+        )
+        layout(totalWidth, totalHeight) {
+            if (layoutDirection == LayoutDirection.Rtl) {
+                var x = totalWidth - pillPlaceable.width
+                pillPlaceable.place(x, (totalHeight - pillPlaceable.height) / 2)
+                for (p in trailingPlaceables) {
+                    x -= p.width
+                    p.place(x, (totalHeight - p.height) / 2)
+                }
+            } else {
+                var x = 0
+                pillPlaceable.place(x, (totalHeight - pillPlaceable.height) / 2)
+                x += pillPlaceable.width
+                for (p in trailingPlaceables) {
+                    p.place(x, (totalHeight - p.height) / 2)
+                    x += p.width
+                }
+            }
+        }
+    }
+}
+
+private enum class ChunkDescentTier { SHALLOW, NORMAL, DEEP }
+
+/**
+ * Classifies how far below the Arabic baseline a chunk's ink descends (tuned empirically against
+ * LPMQ Isep Misbah glyph bounds) so each visual line reserves only the bottom padding it needs,
+ * while keeping every chunk pill on the same line 100% uniform in height.
+ */
+private fun computeChunkDescentTier(chunk: GuidedChunk): ChunkDescentTier {
+    var tier = ChunkDescentTier.SHALLOW
+    for (word in chunk.words) {
+        val text = word.displayText
+        var lastBaseIdx = -1
+        for (i in text.indices) {
+            val c = text[i]
+            if (!isArabicDiacriticForCueAnchor(c) && c.code in 0x0621..0x064A) {
+                lastBaseIdx = i
+            }
+        }
+        var i = 0
+        while (i < text.length) {
+            val ch = text[i]
+            if (isArabicDiacriticForCueAnchor(ch) || ch.code !in 0x0621..0x064A) {
+                i++
+                continue
+            }
+            val isWordFinal = (i == lastBaseIdx)
+            var j = i + 1
+            var hasLowMark = false
+            var hasDeepMark = false
+            while (j < text.length && isArabicDiacriticForCueAnchor(text[j])) {
+                when (text[j].code) {
+                    0x0650, 0x0655 -> hasLowMark = true // kasra, hamza below
+                    0x064D, 0x0656, 0x06EA, 0x06E3 -> { // kasratan, subscript alif, imalah, low sin
+                        hasLowMark = true
+                        hasDeepMark = true
+                    }
+                }
+                j++
+            }
+            val cp = ch.code
+            val isDeepFinalLetter = cp == 0x062C || cp == 0x062D || cp == 0x062E ||
+                    cp == 0x0639 || cp == 0x063A || cp == 0x064A || cp == 0x0649 ||
+                    cp == 0x0645 || cp == 0x0642 || cp == 0x0635 || cp == 0x0636
+            val isDescenderOrBelowDot = isDeepFinalLetter ||
+                    cp == 0x0628 || cp == 0x0631 || cp == 0x0632 || cp == 0x0648 ||
+                    cp == 0x0646 || cp == 0x0644 || cp == 0x0633 || cp == 0x0634
+
+            if ((isWordFinal && isDeepFinalLetter) || (isDescenderOrBelowDot && hasLowMark) || hasDeepMark) {
+                return ChunkDescentTier.DEEP
+            }
+            if (cp == 0x0631 || cp == 0x0632 || cp == 0x0648 || (isWordFinal && isDescenderOrBelowDot) || hasLowMark) {
+                tier = ChunkDescentTier.NORMAL
+            }
+            i = j
+        }
+    }
+    return tier
+}
+
+/**
+ * RTL-aware flow layout for [GuidedChunkCell]s that enforces uniform pill height & bottom padding
+ * within each visual line while allowing shallower lines (without deep descenders) to stay compact.
+ */
+@Composable
+private fun GuidedChunkFlowLayout(
+    horizontalGap: Dp,
+    verticalGap: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Layout(
+        modifier = modifier,
+        content = content,
+    ) { measurables, constraints ->
+        if (measurables.isEmpty()) {
+            return@Layout layout(constraints.minWidth, constraints.minHeight) {}
+        }
+        val maxWidth = if (constraints.hasBoundedWidth) constraints.maxWidth else Int.MAX_VALUE
+        val hGap = horizontalGap.roundToPx()
+        val vGap = verticalGap.roundToPx()
+
+        val tiers = Array(measurables.size) { idx ->
+            measurables[idx].layoutId as? ChunkDescentTier ?: ChunkDescentTier.NORMAL
+        }
+        val intrinsicWidths = IntArray(measurables.size) { idx ->
+            measurables[idx].maxIntrinsicWidth(Constraints.Infinity).coerceAtMost(maxWidth)
+        }
+
+        // Pack chunks into visual lines first so each line can share its exact required descent tier.
+        val rows = ArrayList<MutableList<Int>>()
+        var currentRow = ArrayList<Int>()
+        var currentRowWidth = 0
+        for (i in measurables.indices) {
+            val w = intrinsicWidths[i]
+            val needed = if (currentRow.isEmpty()) w else currentRowWidth + hGap + w
+            if (currentRow.isNotEmpty() && needed > maxWidth) {
+                rows.add(currentRow)
+                currentRow = ArrayList()
+                currentRowWidth = 0
+            }
+            currentRow.add(i)
+            currentRowWidth = if (currentRow.size == 1) w else currentRowWidth + hGap + w
+        }
+        if (currentRow.isNotEmpty()) {
+            rows.add(currentRow)
+        }
+
+        val placeables = arrayOfNulls<Placeable>(measurables.size)
+        val rowHeights = IntArray(rows.size)
+        var totalHeight = 0
+
+        for ((rowIdx, row) in rows.withIndex()) {
+            val rowTier = row.maxOf { tiers[it] }
+            val leadIdx = row.first { tiers[it] == rowTier }
+            val leadPlaceable = measurables[leadIdx].measure(
+                Constraints(minWidth = 0, maxWidth = maxWidth, minHeight = 0, maxHeight = Constraints.Infinity)
+            )
+            placeables[leadIdx] = leadPlaceable
+            val targetMinHeight = if (row.size > 1) leadPlaceable.height else 0
+
+            var rowMaxH = leadPlaceable.height
+            for (idx in row) {
+                if (idx == leadIdx) continue
+                val p = measurables[idx].measure(
+                    Constraints(
+                        minWidth = 0,
+                        maxWidth = maxWidth,
+                        minHeight = targetMinHeight,
+                        maxHeight = Constraints.Infinity,
                     )
-                }
+                )
+                placeables[idx] = p
+                if (p.height > rowMaxH) rowMaxH = p.height
             }
+            rowHeights[rowIdx] = rowMaxH
+            totalHeight += rowMaxH
+            if (rowIdx > 0) totalHeight += vGap
+        }
 
-            if (config.transliterationMode == GuidedTransliterationMode.PER_CHUNK) {
-                Box(
-                    modifier = Modifier.height(18.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (chunkTransliteration != null) {
-                        val colors = colorScheme
-                        val formattedChunkTranslit = remember(chunkTransliteration, colors) {
-                            buildTranslationAnnotatedString(
-                                text = chunkTransliteration,
-                                slug = TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION,
-                                colorScheme = colors,
-                                actions = null,
-                            )
-                        }
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                            Text(
-                                text = formattedChunkTranslit,
-                                style = typography.labelSmall,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp,
-                                color = if (isActive) colorScheme.primary else colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        }
+        val layoutWidth = if (constraints.hasBoundedWidth) {
+            constraints.maxWidth
+        } else {
+            rows.maxOf { row ->
+                row.sumOf { placeables[it]!!.width } + hGap * (row.size - 1).coerceAtLeast(0)
+            }.coerceAtLeast(constraints.minWidth)
+        }
+
+        layout(layoutWidth, totalHeight.coerceAtLeast(constraints.minHeight)) {
+            var y = 0
+            for ((rowIdx, row) in rows.withIndex()) {
+                val rowH = rowHeights[rowIdx]
+                if (layoutDirection == LayoutDirection.Rtl) {
+                    var x = layoutWidth
+                    for (idx in row) {
+                        val p = placeables[idx]!!
+                        x -= p.width
+                        p.place(x, y)
+                        x -= hGap
+                    }
+                } else {
+                    var x = 0
+                    for (idx in row) {
+                        val p = placeables[idx]!!
+                        p.place(x, y)
+                        x += p.width + hGap
                     }
                 }
+                y += rowH + vGap
             }
-
-            if (config.translationMode == GuidedTranslationMode.PER_CHUNK) {
-                Box(
-                    modifier = Modifier.height(17.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (chunkTranslation != null) {
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                            Text(
-                                text = chunkTranslation,
-                                style = typography.labelSmall,
-                                fontSize = 11.sp,
-                                lineHeight = 15.sp,
-                                color = colorScheme.onSurface.alpha(0.72f),
-                                textAlign = TextAlign.Center,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.widthIn(max = 220.dp),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // Waqaf divider / badge after chunk
-        if (chunk.trailingWaqafDisplay != WaqafDisplayStyle.NONE) {
-            WaqafDividerCue(
-                displayStyle = chunk.trailingWaqafDisplay,
-                nativeWaqaf = chunk.trailingWaqafNative,
-                muanaqahIndex = chunk.trailingMuanaqahIndex,
-                arabicTextStyle = arabicTextStyle,
-                isDark = isDark,
-                onClick = onTap,
-            )
-        }
-
-        // Sajdah Tilawah prostration icon (Easy/Intermediate) next to verse end rosette
-        if (chunk.hasSajdah && config.waqafLevel != WaqafLevel.STANDARD) {
-            SajdahProstrationBadge(
-                isDark = isDark,
-                onClick = onTap,
-            )
-        }
-
-        // Verse end rosette badge (Arabic-Indic or regular Latin numerals)
-        if (chunk.endsVerse) {
-            AyahEndBadge(
-                ayahNo = chunk.ayahNo,
-                useLatinDigits = config.useLatinVerseNumbers,
-                onClick = onAyahBadgeClick,
-            )
         }
     }
 }
@@ -2548,8 +2773,14 @@ internal fun GuidedWordCell(
             constraints.copy(minWidth = 0, minHeight = 0)
         )
         val width = maxOf(wordPlaceable.width, badgePlaceable?.width ?: 0)
-        val height = wordPlaceable.height
         val wordBaseline = wordPlaceable[FirstBaseline]
+        // Trim unused excess descent below baseline so shallow lines stay compact; deep descenders
+        // draw unclipped into the pill's per-line descent padding supplied by GuidedChunkFlowLayout.
+        val height = if (wordBaseline != AlignmentLine.Unspecified) {
+            (wordBaseline + fontSizePx * 0.44f).roundToInt().coerceAtMost(wordPlaceable.height)
+        } else {
+            wordPlaceable.height
+        }
         val alignmentLines: Map<AlignmentLine, Int> = if (wordBaseline != AlignmentLine.Unspecified) {
             mapOf(FirstBaseline to wordBaseline)
         } else {
