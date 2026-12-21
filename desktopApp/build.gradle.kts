@@ -38,6 +38,15 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
+            modules(
+                "java.instrument",
+                "java.logging",
+                "java.management",
+                "java.naming",
+                "java.sql",
+                "jdk.crypto.ec",
+                "jdk.unsupported",
+            )
             packageName = "Smooth Quran"
             packageVersion = "1.0.0"
             description = "Smooth Quran — Guided Recitation"
