@@ -3979,7 +3979,8 @@ private fun AyahEndBadge(
     val label = remember(ayahNo, useLatinDigits) {
         if (useLatinDigits) ayahNo.toString() else toArabicIndicDigits(ayahNo)
     }
-    val borderColor = colorScheme.primary.alpha(0.45f)
+    val inkColor = colorScheme.onBackground
+    val borderColor = inkColor.alpha(0.55f)
 
     Box(
         modifier = Modifier
@@ -4002,7 +4003,7 @@ private fun AyahEndBadge(
                 style = typography.labelSmall,
                 fontSize = if (label.length >= 3) 9.5.sp else 11.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = colorScheme.primary,
+                color = inkColor,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 softWrap = false,
