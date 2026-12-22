@@ -2308,6 +2308,9 @@ private enum class ChunkDescentTier { SHALLOW, NORMAL, DEEP }
 private fun computeChunkDescentTier(chunk: GuidedChunk): ChunkDescentTier {
     var tier = ChunkDescentTier.SHALLOW
     for (word in chunk.words) {
+        if (word.hasMidVerseNunWiqayah) {
+            return ChunkDescentTier.DEEP
+        }
         val text = word.displayText
         var lastBaseIdx = -1
         for (i in text.indices) {
@@ -2528,10 +2531,8 @@ internal fun GuidedWordCell(
     val gharibBadge = if (config.waqafLevel != WaqafLevel.STANDARD) word.localizedGharibBadge(isIndonesian) else null
     val gharibAmber = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
     val badgeAlign = when {
-        (showTaMarbutahCue || isIqlabAtWordEnd) && !showNunWiqayahCue && gharibBadge == null && visibleMaddBadges.isEmpty() ->
+        (showTaMarbutahCue || isIqlabAtWordEnd) && gharibBadge == null && visibleMaddBadges.isEmpty() ->
             OverheadCueAlign.END
-        showNunWiqayahCue && !showTaMarbutahCue && !showIqlabCue && gharibBadge == null && visibleMaddBadges.isEmpty() ->
-            OverheadCueAlign.START
         else -> OverheadCueAlign.CENTER
     }
 
@@ -2568,7 +2569,6 @@ internal fun GuidedWordCell(
         renderLayers.base.text,
         showTaMarbutahCue,
         showIqlabCue,
-        showNunWiqayahCue,
         gharibBadge,
         visibleMaddBadges,
     ) {
@@ -2576,7 +2576,6 @@ internal fun GuidedWordCell(
         if (text.isEmpty()) return@remember null
         val cueCount = (if (showTaMarbutahCue) 1 else 0) +
                 (if (showIqlabCue) 1 else 0) +
-                (if (showNunWiqayahCue) 1 else 0) +
                 (if (gharibBadge != null) 1 else 0) +
                 (if (visibleMaddBadges.isNotEmpty()) 1 else 0)
         if (cueCount != 1) return@remember null
@@ -2603,7 +2602,6 @@ internal fun GuidedWordCell(
             }
 
             showTaMarbutahCue -> text.lastIndexOf('\u0629').takeIf { it >= 0 }
-            showNunWiqayahCue -> 0
             else -> null
         }
     }
@@ -2669,6 +2667,7 @@ internal fun GuidedWordCell(
                 if (style.color == Color.Unspecified) style.copy(color = baseColor) else style
             }
 
+            val wordBoxModifier = Modifier.layoutId("word")
             if (needsUnifiedCanvas) {
                 GuidedWordOverlayCanvas(
                     baseText = renderLayers.baseWithoutMadd6Wave ?: renderLayers.base,
@@ -2676,11 +2675,12 @@ internal fun GuidedWordCell(
                     waveFullText = renderLayers.madd6WaveFull,
                     waveMaskText = renderLayers.madd6WaveMask,
                     arabicTextStyle = resolvedArabicStyle,
+                    modifier = wordBoxModifier,
                     onAnchorPositioned = if (pacerRegistry != null && wordKey != null) { pos ->
                         latestWordRootPos = pos
                         syncPacerAnchor()
                     } else null,
-                    onAnchorLayout = if ((pacerRegistry != null && wordKey != null) || cueAnchorCharIndex != null) {
+                    onAnchorLayout = if ((pacerRegistry != null && wordKey != null) || cueAnchorCharIndex != null || showNunWiqayahCue) {
                         { layout, offset ->
                             latestTextLayout = layout
                             latestTextOffset = offset
@@ -2703,23 +2703,26 @@ internal fun GuidedWordCell(
                             syncPacerAnchor()
                         }
                     },
-                    modifier = if (pacerRegistry != null && wordKey != null) {
-                        Modifier.onGloballyPositioned { coords ->
-                            latestWordRootPos = coords.positionInRoot()
-                            syncPacerAnchor()
+                    modifier = wordBoxModifier.then(
+                        if (pacerRegistry != null && wordKey != null) {
+                            Modifier.onGloballyPositioned { coords ->
+                                latestWordRootPos = coords.positionInRoot()
+                                syncPacerAnchor()
+                            }
+                        } else {
+                            Modifier
                         }
-                    } else {
-                        Modifier
-                    },
+                    ),
                 )
             }
 
-            if (visibleMaddBadges.isNotEmpty() || showTaMarbutahCue || showIqlabCue || showNunWiqayahCue || gharibBadge != null) {
+            if (visibleMaddBadges.isNotEmpty() || showTaMarbutahCue || showIqlabCue || gharibBadge != null) {
                 val neutralPillBg = baseColor.alpha(if (isDark) 0.11f else 0.065f)
                 val neutralPillBorder = baseColor.alpha(if (isDark) 0.22f else 0.15f)
                 val neutralPillFg = baseColor.alpha(if (isDark) 0.78f else 0.72f)
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Row(
+                        modifier = Modifier.layoutId("overhead"),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -2780,28 +2783,75 @@ internal fun GuidedWordCell(
                                 color = baseColor.alpha(0.58f),
                             )
                         }
-                        if (showNunWiqayahCue) {
-                            OverheadCuePill(
-                                arabicCue = "نِ",
-                                phoneticLabel = if (config.showCuePhoneticLabels) "+ni" else null,
-                                arabicFontFamily = arabicTextStyle.fontFamily,
-                                arabicFontSp = cueArabicFontSp,
-                                labelFontSp = cueLabelFontSp,
-                                contentColor = neutralPillFg,
-                                containerColor = neutralPillBg,
-                                borderColor = neutralPillBorder,
+                    }
+                }
+            }
+
+            // Subscript Nun Wiqayah (نِ) at the bottom under opening Alif — matches authentic
+            // Kemenag Mushaf Standar Indonesia placement, with no pill box or border.
+            if (showNunWiqayahCue) {
+                val nunColor = baseColor.alpha(if (isDark) 0.80f else 0.76f)
+                val nunArabicSp = (arabicFontSp * 0.46f).coerceIn(11f, 24f)
+                if (config.showCuePhoneticLabels) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Row(
+                            modifier = Modifier.layoutId("nun_wiqayah"),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "+ni",
+                                fontSize = (cueLabelFontSp * 0.92f).sp,
+                                lineHeight = (cueLabelFontSp * 1.1f).sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = nunColor.alpha(0.75f),
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.alignByBaseline(),
+                            )
+                            Text(
+                                text = "نِ",
+                                fontFamily = arabicTextStyle.fontFamily,
+                                fontSize = nunArabicSp.sp,
+                                lineHeight = (nunArabicSp * 1.45f).sp,
+                                color = nunColor,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.alignByBaseline(),
                             )
                         }
                     }
+                } else {
+                    Text(
+                        text = "نِ",
+                        fontFamily = arabicTextStyle.fontFamily,
+                        fontSize = nunArabicSp.sp,
+                        lineHeight = (nunArabicSp * 1.45f).sp,
+                        color = nunColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.layoutId("nun_wiqayah"),
+                    )
                 }
             }
         },
     ) { measurables, constraints ->
-        val wordPlaceable = measurables[0].measure(constraints)
-        val badgePlaceable = measurables.getOrNull(1)?.measure(
+        val wordMeasurable = measurables.first { it.layoutId == "word" }
+        val badgeMeasurable = measurables.firstOrNull { it.layoutId == "overhead" }
+        val nunMeasurable = measurables.firstOrNull { it.layoutId == "nun_wiqayah" }
+
+        val wordPlaceable = wordMeasurable.measure(constraints)
+        val badgePlaceable = badgeMeasurable?.measure(
             constraints.copy(minWidth = 0, minHeight = 0)
         )
-        val width = maxOf(wordPlaceable.width, badgePlaceable?.width ?: 0)
+        val nunPlaceable = nunMeasurable?.measure(
+            constraints.copy(minWidth = 0, minHeight = 0)
+        )
+        val width = maxOf(
+            wordPlaceable.width,
+            badgePlaceable?.width ?: 0,
+            nunPlaceable?.width ?: 0,
+        )
         val wordBaseline = wordPlaceable[FirstBaseline]
         // Trim unused excess descent below baseline so shallow lines stay compact; deep descenders
         // draw unclipped into the pill's per-line descent padding supplied by GuidedChunkFlowLayout.
@@ -2852,6 +2902,36 @@ internal fun GuidedWordCell(
                 }
                 badgePlaceable.place(badgeX, 0)
             }
+            if (nunPlaceable != null) {
+                val anchoredNunX = latestTextLayout?.let { tl ->
+                    if (tl.layoutInput.text.isNotEmpty()) {
+                        val box = tl.getBoundingBox(0)
+                        if (box.width > 0f) {
+                            val targetCenterX = wordX + latestTextOffset.x + (box.left + box.right) / 2f
+                            (targetCenterX - nunPlaceable.width / 2f)
+                                .roundToInt()
+                                .coerceIn(0, (width - nunPlaceable.width).coerceAtLeast(0))
+                        } else null
+                    } else null
+                }
+                val nunX = anchoredNunX ?: if (layoutDirection == LayoutDirection.Rtl) {
+                    width - nunPlaceable.width
+                } else {
+                    0
+                }
+                val nunBaseline = nunPlaceable[FirstBaseline]
+                val nunY = if (wordBaseline != AlignmentLine.Unspecified) {
+                    val targetSubBaselineY = wordBaseline + fontSizePx * 0.42f
+                    if (nunBaseline != AlignmentLine.Unspecified) {
+                        (targetSubBaselineY - nunBaseline).roundToInt()
+                    } else {
+                        (wordBaseline + fontSizePx * 0.08f).roundToInt()
+                    }
+                } else {
+                    (height - nunPlaceable.height).coerceAtLeast(0)
+                }
+                nunPlaceable.place(nunX, nunY)
+            }
         }
     }
 }
@@ -2876,6 +2956,7 @@ private fun GuidedWordOverlayCanvas(
     waveFullText: AnnotatedString?,
     waveMaskText: AnnotatedString?,
     arabicTextStyle: TextStyle,
+    modifier: Modifier = Modifier,
     onAnchorPositioned: ((Offset) -> Unit)? = null,
     onAnchorLayout: ((androidx.compose.ui.text.TextLayoutResult, Offset) -> Unit)? = null,
 ) {
@@ -2965,7 +3046,7 @@ private fun GuidedWordOverlayCanvas(
     }
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(width = canvasWidthDp, height = canvasHeightDp)
             .then(
                 if (onAnchorPositioned != null) {
