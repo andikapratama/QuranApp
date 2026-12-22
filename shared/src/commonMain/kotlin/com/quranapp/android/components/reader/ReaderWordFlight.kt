@@ -48,6 +48,7 @@ data class WordFlightEntry(
     val key: WordFlightKey,
     val text: String,
     val annotatedText: AnnotatedString? = null,
+    val crispOverlayText: AnnotatedString? = null,
     val anchorX: Float,          // Horizontal center of Arabic word in root coordinates
     val baselineY: Float,        // Exact Arabic firstBaseline Y in root coordinates
     val widthPx: Float,
@@ -428,7 +429,9 @@ private fun wordsRoughlyMatchNormalized(a: String, b: String): Boolean {
 
 private data class PreparedWordFlight(
     val sourceLayout: TextLayoutResult,
+    val sourceCrispLayout: TextLayoutResult?,
     val targetLayout: TextLayoutResult,
+    val targetCrispLayout: TextLayoutResult?,
     val sourceOverlayLayout: TextLayoutResult?,
     val targetOverlayLayout: TextLayoutResult?,
     val sourceOverlayFontSizePx: Float,
@@ -443,6 +446,7 @@ private data class PreparedWordFlight(
 
 private data class PreparedStaticWord(
     val layout: TextLayoutResult,
+    val crispLayout: TextLayoutResult?,
     val overlayLayout: TextLayoutResult?,
     val overlayFontSizePx: Float,
     val anchor: Offset,
@@ -475,6 +479,7 @@ fun ReaderWordFlightOverlay(
                 val layout = measureFlightWord(textMeasurer, entry)
                 PreparedStaticWord(
                     layout = layout,
+                    crispLayout = measureFlightCrispOverlay(textMeasurer, entry),
                     overlayLayout = measureFlightOverlay(textMeasurer, entry),
                     overlayFontSizePx = entry.overlayFontSizePx,
                     anchor = Offset(
@@ -496,7 +501,9 @@ fun ReaderWordFlightOverlay(
             controller.matchedFlights.map { flight ->
                 PreparedWordFlight(
                     sourceLayout = measureFlightWord(textMeasurer, flight.source),
+                    sourceCrispLayout = measureFlightCrispOverlay(textMeasurer, flight.source),
                     targetLayout = measureFlightWord(textMeasurer, flight.target),
+                    targetCrispLayout = measureFlightCrispOverlay(textMeasurer, flight.target),
                     sourceOverlayLayout = measureFlightOverlay(textMeasurer, flight.source),
                     targetOverlayLayout = measureFlightOverlay(textMeasurer, flight.target),
                     sourceOverlayFontSizePx = flight.source.overlayFontSizePx,
@@ -525,6 +532,7 @@ fun ReaderWordFlightOverlay(
             controller.fadingOutWords.map { entry ->
                 PreparedStaticWord(
                     layout = measureFlightWord(textMeasurer, entry),
+                    crispLayout = measureFlightCrispOverlay(textMeasurer, entry),
                     overlayLayout = measureFlightOverlay(textMeasurer, entry),
                     overlayFontSizePx = entry.overlayFontSizePx,
                     anchor = Offset(
@@ -577,6 +585,7 @@ fun ReaderWordFlightOverlay(
                 }
                 drawFlightTextWithOverlay(
                     layout = word.layout,
+                    crispLayout = word.crispLayout,
                     overlayLayout = word.overlayLayout,
                     fontSizePx = word.fontSizePx,
                     overlayFontSizePx = word.overlayFontSizePx,
@@ -599,6 +608,7 @@ fun ReaderWordFlightOverlay(
                 )
                 drawFlightTextWithOverlay(
                     layout = word.layout,
+                    crispLayout = word.crispLayout,
                     overlayLayout = word.overlayLayout,
                     fontSizePx = word.fontSizePx,
                     overlayFontSizePx = word.overlayFontSizePx,
@@ -663,6 +673,7 @@ fun ReaderWordFlightOverlay(
                 }) {
                     drawFlightTextWithOverlay(
                         layout = flight.sourceLayout,
+                        crispLayout = flight.sourceCrispLayout,
                         overlayLayout = flight.sourceOverlayLayout,
                         fontSizePx = flight.fromFontSizePx,
                         overlayFontSizePx = flight.sourceOverlayFontSizePx,
@@ -682,6 +693,7 @@ fun ReaderWordFlightOverlay(
                 }) {
                     drawFlightTextWithOverlay(
                         layout = flight.targetLayout,
+                        crispLayout = flight.targetCrispLayout,
                         overlayLayout = flight.targetOverlayLayout,
                         fontSizePx = flight.toFontSizePx,
                         overlayFontSizePx = flight.targetOverlayFontSizePx,
@@ -696,6 +708,7 @@ fun ReaderWordFlightOverlay(
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlightTextWithOverlay(
     layout: TextLayoutResult,
+    crispLayout: TextLayoutResult?,
     overlayLayout: TextLayoutResult?,
     fontSizePx: Float,
     overlayFontSizePx: Float,
@@ -707,6 +720,17 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlightTextWithO
         topLeft = topLeft,
         alpha = alpha,
     )
+    if (crispLayout != null) {
+        val crispTopLeft = Offset(
+            x = topLeft.x + (layout.size.width - crispLayout.size.width),
+            y = topLeft.y + (layout.firstBaseline - crispLayout.firstBaseline),
+        )
+        drawText(
+            textLayoutResult = crispLayout,
+            topLeft = crispTopLeft,
+            alpha = alpha,
+        )
+    }
     if (overlayLayout != null) {
         val medallionCenterY = topLeft.y + layout.firstBaseline -
             KFGQPC_MEDALLION_CENTER_ABOVE_BASELINE_EM * fontSizePx
@@ -720,6 +744,20 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlightTextWithO
             alpha = alpha,
         )
     }
+}
+
+private fun measureFlightCrispOverlay(
+    textMeasurer: androidx.compose.ui.text.TextMeasurer,
+    entry: WordFlightEntry,
+): TextLayoutResult? {
+    val crisp = entry.crispOverlayText ?: return null
+    return textMeasurer.measure(
+        text = crisp,
+        style = entry.textStyle,
+        softWrap = false,
+        maxLines = 1,
+        layoutDirection = LayoutDirection.Rtl,
+    )
 }
 
 private fun measureFlightOverlay(
