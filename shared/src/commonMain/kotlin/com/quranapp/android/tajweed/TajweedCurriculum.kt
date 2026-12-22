@@ -612,7 +612,7 @@ object TajweedCurriculum {
             arabicTitle = "كَيْفِيَّةُ الْوَقْفِ",
             shortSummary = "Matikan harakah huruf terakhir; khusus ة berubah jadi bunyi 'h' sukun (هْ).",
             howToRead = "Setiap berhenti di akhir ayat atau tanda waqaf:\n1. Harakah akhir (a / i / u / in / un) dimatikan jadi sukun.\n2. Khusus Ta Marbuthah (ة) berubah bunyi menjadi 'h' mati (هْ).\n3. Khusus fathatain (ـًا selain ة) jadi panjang 'aa' 2 harakat.",
-            guidedCueNote = "Harakah akhir yang gugur diredupkan, dan Ta Marbuthah di titik berhenti diberi petunjuk kecil 'هْ' di atasnya.",
+            guidedCueNote = "Harakah akhir yang gugur diredupkan, dan Ta Marbuthah di titik berhenti diberi petunjuk kecil 'هْ' di kiri atasnya.",
             visualCue = TajweedVisualCueType.STOP_DIVIDER,
             letters = listOf("ة → هْ", "ـَ ـِ ـُ → ـْ"),
             beatCount = "Ambil napas",

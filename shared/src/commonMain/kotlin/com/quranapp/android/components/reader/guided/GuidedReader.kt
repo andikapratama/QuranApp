@@ -2623,7 +2623,7 @@ internal fun GuidedWordCell(
     val gharibBadge = if (config.waqafLevel != WaqafLevel.STANDARD) word.localizedGharibBadge(isIndonesian) else null
     val gharibAmber = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
     val badgeAlign = when {
-        (showTaMarbutahCue || isIqlabAtWordEnd) && gharibBadge == null && visibleMaddBadges.isEmpty() ->
+        isIqlabAtWordEnd && gharibBadge == null && visibleMaddBadges.isEmpty() ->
             OverheadCueAlign.END
         else -> OverheadCueAlign.CENTER
     }
@@ -2659,15 +2659,13 @@ internal fun GuidedWordCell(
 
     val cueAnchorCharIndex: Int? = remember(
         renderLayers.base.text,
-        showTaMarbutahCue,
         showIqlabCue,
         gharibBadge,
         visibleMaddBadges,
     ) {
         val text = renderLayers.base.text
         if (text.isEmpty()) return@remember null
-        val cueCount = (if (showTaMarbutahCue) 1 else 0) +
-                (if (showIqlabCue) 1 else 0) +
+        val cueCount = (if (showIqlabCue) 1 else 0) +
                 (if (gharibBadge != null) 1 else 0) +
                 (if (visibleMaddBadges.isNotEmpty()) 1 else 0)
         if (cueCount != 1) return@remember null
@@ -2693,7 +2691,6 @@ internal fun GuidedWordCell(
                 }
             }
 
-            showTaMarbutahCue -> text.lastIndexOf('\u0629').takeIf { it >= 0 }
             else -> null
         }
     }
@@ -2882,41 +2879,13 @@ internal fun GuidedWordCell(
                 )
             }
 
-            if (visibleMaddBadges.isNotEmpty() || showTaMarbutahCue || showIqlabCue || gharibBadge != null) {
-                val neutralCueFg = baseColor.alpha(if (isDark) 0.78f else 0.72f)
+            if (visibleMaddBadges.isNotEmpty() || showIqlabCue || gharibBadge != null) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Row(
                         modifier = Modifier.layoutId("overhead"),
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (showTaMarbutahCue) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            ) {
-                                Text(
-                                    text = "هْ",
-                                    fontFamily = arabicTextStyle.fontFamily,
-                                    fontSize = cueArabicFontSp.sp,
-                                    lineHeight = (cueArabicFontSp * 1.15f).sp,
-                                    color = neutralCueFg,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                                if (config.showCuePhoneticLabels) {
-                                    Text(
-                                        text = "h",
-                                        fontSize = cueLabelFontSp.sp,
-                                        lineHeight = (cueLabelFontSp * 1.1f).sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = neutralCueFg.alpha(0.75f),
-                                        maxLines = 1,
-                                        softWrap = false,
-                                    )
-                                }
-                            }
-                        }
                         if (showIqlabCue) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -2967,6 +2936,53 @@ internal fun GuidedWordCell(
                             )
                         }
                     }
+                }
+            }
+
+            // Ta Marbutah stop cue (هْ) placed to the upper-left of the final ة's harakah
+            // (beside dammah/dammatain/fathah instead of stacked on top of it) so it never
+            // collides with tall stacked marks (ـةٌ) and adds zero vertical height.
+            if (showTaMarbutahCue) {
+                val neutralCueFg = baseColor.alpha(if (isDark) 0.78f else 0.72f)
+                if (config.showCuePhoneticLabels) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Row(
+                            modifier = Modifier.layoutId("ta_marbutah"),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = "h",
+                                fontSize = cueLabelFontSp.sp,
+                                lineHeight = (cueLabelFontSp * 1.1f).sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = neutralCueFg.alpha(0.75f),
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.alignByBaseline(),
+                            )
+                            Text(
+                                text = "هْ",
+                                fontFamily = arabicTextStyle.fontFamily,
+                                fontSize = cueArabicFontSp.sp,
+                                lineHeight = (cueArabicFontSp * 1.15f).sp,
+                                color = neutralCueFg,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.alignByBaseline(),
+                            )
+                        }
+                    }
+                } else {
+                    Text(
+                        text = "هْ",
+                        fontFamily = arabicTextStyle.fontFamily,
+                        fontSize = cueArabicFontSp.sp,
+                        lineHeight = (cueArabicFontSp * 1.15f).sp,
+                        color = neutralCueFg,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.layoutId("ta_marbutah"),
+                    )
                 }
             }
 
@@ -3021,17 +3037,27 @@ internal fun GuidedWordCell(
     ) { measurables, constraints ->
         val wordMeasurable = measurables.first { it.layoutId == "word" }
         val badgeMeasurable = measurables.firstOrNull { it.layoutId == "overhead" }
+        val taMeasurable = measurables.firstOrNull { it.layoutId == "ta_marbutah" }
         val nunMeasurable = measurables.firstOrNull { it.layoutId == "nun_wiqayah" }
 
         val wordPlaceable = wordMeasurable.measure(constraints)
         val badgePlaceable = badgeMeasurable?.measure(
             constraints.copy(minWidth = 0, minHeight = 0)
         )
+        val taPlaceable = taMeasurable?.measure(
+            constraints.copy(minWidth = 0, minHeight = 0)
+        )
         val nunPlaceable = nunMeasurable?.measure(
             constraints.copy(minWidth = 0, minHeight = 0)
         )
+        val taGapPx = if (taPlaceable != null) {
+            (fontSizePx * 0.09f).roundToInt().coerceAtLeast(2.dp.roundToPx())
+        } else {
+            0
+        }
+        val taSideWidth = if (taPlaceable != null) taPlaceable.width + taGapPx else 0
         val width = maxOf(
-            wordPlaceable.width,
+            wordPlaceable.width + taSideWidth,
             badgePlaceable?.width ?: 0,
             nunPlaceable?.width ?: 0,
         )
@@ -3055,6 +3081,24 @@ internal fun GuidedWordCell(
                 0
             }
             wordPlaceable.place(wordX, 0)
+            if (taPlaceable != null) {
+                val taX = if (layoutDirection == LayoutDirection.Rtl) {
+                    (wordX - taGapPx - taPlaceable.width).coerceAtLeast(0)
+                } else {
+                    wordX + wordPlaceable.width + taGapPx
+                }
+                val taBaseline = taPlaceable[FirstBaseline]
+                val taY = if (wordBaseline != AlignmentLine.Unspecified && taBaseline != AlignmentLine.Unspecified) {
+                    // Align هْ's baseline to the upper-left shoulder of ة (right beside dammah/dammatain)
+                    // while keeping sukun cleanly clear of the pill's top edge.
+                    val targetTaBaselineY = (wordBaseline - fontSizePx * 0.68f)
+                        .coerceAtLeast(fontSizePx * 0.34f)
+                    (targetTaBaselineY - taBaseline).roundToInt()
+                } else {
+                    0
+                }
+                taPlaceable.place(taX, taY)
+            }
             if (badgePlaceable != null) {
                 val anchoredX = cueAnchorCharIndex?.let { idx ->
                     val tl = latestTextLayout
@@ -3070,18 +3114,21 @@ internal fun GuidedWordCell(
                 }
                 val badgeX = anchoredX ?: when (badgeAlign) {
                     OverheadCueAlign.END -> if (layoutDirection == LayoutDirection.Rtl) {
-                        0
+                        wordX.coerceIn(0, (width - badgePlaceable.width).coerceAtLeast(0))
                     } else {
-                        width - badgePlaceable.width
+                        (wordX + wordPlaceable.width - badgePlaceable.width)
+                            .coerceIn(0, (width - badgePlaceable.width).coerceAtLeast(0))
                     }
 
                     OverheadCueAlign.START -> if (layoutDirection == LayoutDirection.Rtl) {
-                        width - badgePlaceable.width
+                        (wordX + wordPlaceable.width - badgePlaceable.width)
+                            .coerceIn(0, (width - badgePlaceable.width).coerceAtLeast(0))
                     } else {
-                        0
+                        wordX.coerceIn(0, (width - badgePlaceable.width).coerceAtLeast(0))
                     }
 
-                    OverheadCueAlign.CENTER -> (width - badgePlaceable.width) / 2
+                    OverheadCueAlign.CENTER -> (wordX + (wordPlaceable.width - badgePlaceable.width) / 2)
+                        .coerceIn(0, (width - badgePlaceable.width).coerceAtLeast(0))
                 }
                 badgePlaceable.place(badgeX, 0)
             }
