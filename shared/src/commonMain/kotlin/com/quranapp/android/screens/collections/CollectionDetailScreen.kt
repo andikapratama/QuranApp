@@ -211,10 +211,12 @@ private fun CollectionDetailContent(
     val arabicSizeMultiplier = ReaderPreferences.observeArabicTextSizeMultiplier()
     val translationSizeMultiplier = ReaderPreferences.observeTranlationTextSizeMultiplier()
     val translations = ReaderPreferences.observeTranslations()
+    val disableLigatures = ReaderPreferences.observeDisableArabicLigatures()
 
     val textParams = remember(
         density, textMeasurer, verseActions, colors, type,
         arabicEnabled, script, arabicSizeMultiplier, translationSizeMultiplier, translations,
+        disableLigatures,
     ) {
         TextBuilderParams(
             uiConfig = ComposeUiConfig(
@@ -229,6 +231,7 @@ private fun CollectionDetailContent(
             arabicSizeMultiplier = arabicSizeMultiplier,
             translationSizeMultiplier = translationSizeMultiplier,
             slugs = translations,
+            disableLigatures = disableLigatures,
         )
     }
 

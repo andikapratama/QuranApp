@@ -596,6 +596,8 @@
     <string name="reader_mode_mushaf">Mushaf</string>
     <string name="guided_assist_chip">Assist: %1$s</string>
     <string name="settings_guided_assist_title">Guided Reading Assist</string>
+    <string name="settings_disable_ligatures_title">Simple Letters (No Ligatures)</string>
+    <string name="settings_disable_ligatures_desc">Separate stacked Arabic letters side-by-side for easier reading in Guided &amp; Study modes</string>
     <string name="settings_show_mushaf_page_title">Mushaf Page mode</string>
     <string name="settings_show_mushaf_page_desc">Show the classic fixed-page Mushaf tab in the reader bar</string>
     <string name="settings_cloud_sync_connected_email">Connected · %1$s</string>

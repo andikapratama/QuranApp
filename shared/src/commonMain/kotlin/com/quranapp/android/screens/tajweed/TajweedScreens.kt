@@ -138,6 +138,7 @@ import com.quranapp.android.navigation.AppRoute
 import com.quranapp.android.navigation.AppRoutes
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.platform.rememberBackInvoker
+import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.reader.ReaderMode
 import com.quranapp.android.reader.guided.GuidedAssistPreset
 import com.quranapp.android.reader.guided.GuidedAyah
@@ -156,6 +157,7 @@ import com.quranapp.android.tajweed.localized
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.observeDarkTheme
+import com.quranapp.android.utils.reader.arabicFontFeatureSettings
 import com.quranapp.android.utils.reader.factory.ReaderFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -1165,11 +1167,13 @@ private fun TajweedLiveExampleCard(
         }
     }
 
-    val arabicTextStyle = remember(lpmqFontFamily) {
+    val disableLigatures = ReaderPreferences.observeDisableArabicLigatures()
+    val arabicTextStyle = remember(lpmqFontFamily, disableLigatures) {
         TextStyle(
             fontFamily = lpmqFontFamily,
             fontSize = 28.sp,
             lineHeight = 60.sp,
+            fontFeatureSettings = arabicFontFeatureSettings(disableLigatures),
         )
     }
 
@@ -1490,11 +1494,13 @@ private fun TajweedQuizScreen(
             }
         }
 
-        val arabicTextStyle = remember(lpmqFontFamily) {
+        val disableLigatures = ReaderPreferences.observeDisableArabicLigatures()
+        val arabicTextStyle = remember(lpmqFontFamily, disableLigatures) {
             TextStyle(
                 fontFamily = lpmqFontFamily,
                 fontSize = 32.sp,
                 lineHeight = 68.sp,
+                fontFeatureSettings = arabicFontFeatureSettings(disableLigatures),
             )
         }
 

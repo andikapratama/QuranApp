@@ -261,6 +261,7 @@ private fun QuickReferenceContent(
                 translationSizeMultiplier = ReaderPreferences.getTranslationTextSizeMultiplier(),
                 slugs = data.slugs.takeIf { it.isNotEmpty() }
                     ?: ReaderPreferences.getTranslations(),
+                disableLigatures = ReaderPreferences.getDisableArabicLigatures(),
             )
 
             prepared = ReaderItemsBuilder.buildQuickReferenceItems(

@@ -230,6 +230,7 @@ object CloudSyncManager {
             arabicTextSizeMult = ReaderPreferences.getArabicTextSizeMultiplier(),
             translationTextSizeMult = ReaderPreferences.getTranslationTextSizeMultiplier(),
             translationSlugs = ReaderPreferences.getTranslations(),
+            disableArabicLigatures = ReaderPreferences.getDisableArabicLigatures(),
             guidedPreset = guided.preset.level,
             guidedWaqafLevel = guided.waqafLevel.level,
             guidedSilentDimAlpha = guided.silentDimAlpha,
@@ -313,6 +314,7 @@ object CloudSyncManager {
             )
             ReaderPreferences.setArabicTextSizeMultiplier(mergedSettings.arabicTextSizeMult)
             ReaderPreferences.setTranslationTextSizeMultiplier(mergedSettings.translationTextSizeMult)
+            ReaderPreferences.setDisableArabicLigatures(mergedSettings.disableArabicLigatures)
             if (mergedSettings.translationSlugs.isNotEmpty()) {
                 ReaderPreferences.setTranslations(mergedSettings.translationSlugs)
             }

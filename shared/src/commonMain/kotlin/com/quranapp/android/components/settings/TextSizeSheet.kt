@@ -186,8 +186,9 @@ private fun ArabicTextPreview(textSizeMult: Float) {
     }
 
     val pageNo = loaded?.pageNo ?: 1
+    val disableLigatures = ReaderPreferences.observeDisableArabicLigatures()
 
-    val style = remember(script, textSizeMult, isDark, colors, typography, pageNo) {
+    val style = remember(script, textSizeMult, isDark, colors, typography, pageNo, disableLigatures) {
         getQuranTextStyle(
             quranTextStyleParams(
                 density = density,
@@ -197,6 +198,7 @@ private fun ArabicTextPreview(textSizeMult: Float) {
                 script = script,
                 sizeMultiplier = textSizeMult,
                 isDark = isDark,
+                disableLigatures = disableLigatures,
             ),
         )
     }

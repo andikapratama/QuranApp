@@ -346,7 +346,8 @@ object ReaderItemsBuilder {
                         script = params.script,
                         pageNo = pageNo,
                         sizeMultiplier = params.arabicSizeMultiplier,
-                        isDark = isDarkThem
+                        isDark = isDarkThem,
+                        disableLigatures = params.disableLigatures,
                     )
                 )
             }
@@ -502,7 +503,8 @@ object ReaderItemsBuilder {
                         script = params.script,
                         pageNo = pageNo,
                         sizeMultiplier = params.arabicSizeMultiplier,
-                        isDark = isDarkThem
+                        isDark = isDarkThem,
+                        disableLigatures = params.disableLigatures,
                     )
                 )
             }
@@ -740,7 +742,8 @@ object ReaderItemsBuilder {
                     pageNo = pageNo,
                     script = scriptCode,
                     sizeMultiplier = 1f,
-                    isDark = params.isDark
+                    isDark = params.isDark,
+                    disableLigatures = params.disableLigatures,
                 )
             )
 

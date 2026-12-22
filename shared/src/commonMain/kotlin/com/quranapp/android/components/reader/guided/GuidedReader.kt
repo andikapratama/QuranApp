@@ -194,6 +194,7 @@ import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.theme.platformTextStyle
 import com.quranapp.android.utils.quran.QuranMeta
 import com.quranapp.android.utils.reader.TranslUtils
+import com.quranapp.android.utils.reader.arabicFontFeatureSettings
 import com.quranapp.android.utils.reader.buildTranslationAnnotatedString
 import com.quranapp.android.viewmodel.ReaderViewModel
 import com.quranapp.android.viewmodel.ReaderViewType
@@ -283,6 +284,7 @@ fun ReaderLayoutGuided(
     val pacerShowTranslit = GuidedReadingPreferences.observePacerShowTranslit()
     val pacerShowTranslation = GuidedReadingPreferences.observePacerShowTranslation()
     val arabicSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
+    val disableLigatures = ReaderPreferences.observeDisableArabicLigatures()
     val isDark = ThemeUtils.observeDarkTheme()
     val appLocale = LocalAppLocale.current
     val isIndonesian = appLocale.language == "id" || appLocale.language == "in"
@@ -301,11 +303,12 @@ fun ReaderLayoutGuided(
 
     val lpmqFontFamily = FontFamily(Font(Res.font.lpmq_isep_misbah))
     val baseFontSizeSp = (28f * effectiveArabicSizeMult).coerceIn(16f, 58f)
-    val arabicTextStyle = remember(lpmqFontFamily, baseFontSizeSp) {
+    val arabicTextStyle = remember(lpmqFontFamily, baseFontSizeSp, disableLigatures) {
         TextStyle(
             fontFamily = lpmqFontFamily,
             fontSize = baseFontSizeSp.sp,
             letterSpacing = 0.sp,
+            fontFeatureSettings = arabicFontFeatureSettings(disableLigatures),
             // Alignment.Bottom puts extra leading ABOVE the baseline (tall harakat + overhead cues)
             // so we don't waste empty space below the baseline; per-line descent tiers handle bottom padding.
             lineHeight = (baseFontSizeSp * 1.96f).sp,
@@ -2645,6 +2648,7 @@ internal fun GuidedWordCell(
         else -> OverheadCueAlign.CENTER
     }
 
+    val globalLigaturesDisabled = arabicTextStyle.fontFeatureSettings != null
     val renderLayers = remember(
         word.displayText,
         word.spans,
@@ -2663,6 +2667,7 @@ internal fun GuidedWordCell(
         config.ghostVowelsEnabled,
         config.ghunnahAccentEnabled,
         config.qalqalahDotEnabled,
+        globalLigaturesDisabled,
     ) {
         buildGuidedWordRenderLayers(
             word = word,
@@ -2671,6 +2676,7 @@ internal fun GuidedWordCell(
             qalqalahColor = qalqalahColor,
             madd6WaveColor = madd6WaveColor,
             config = config,
+            ligaturesDisabled = globalLigaturesDisabled,
         )
     }
 
@@ -2727,7 +2733,7 @@ internal fun GuidedWordCell(
     val primaryColor = colorScheme.primary
     val resolvedArabicStyle = LocalTextStyle.current.merge(arabicTextStyle).let { style ->
         val withColor = if (style.color == Color.Unspecified) style.copy(color = baseColor) else style
-        if (renderLayers.disableStandardLigatures) {
+        if (withColor.fontFeatureSettings == null && renderLayers.disableStandardLigatures) {
             // Unquoted 4-char tag ("liga 0"): Skiko's FontFeature.parseW3 requires length==4 (silently
             // drops "'liga'"), and Android Minikin/HarfBuzz accepts "liga 0" identically.
             withColor.copy(fontFeatureSettings = "liga 0")
@@ -3517,6 +3523,7 @@ private fun buildGuidedWordRenderLayers(
     qalqalahColor: Color,
     madd6WaveColor: Color,
     config: GuidedReadingConfig,
+    ligaturesDisabled: Boolean = false,
 ): GuidedWordRenderLayers {
     val rawText = word.displayText
     val ghostVowelChar = if (config.ghostVowelsEnabled) {
@@ -3605,7 +3612,8 @@ private fun buildGuidedWordRenderLayers(
     // mid-cluster clip chops off the right prong of the blue shaddah. Instead, paint the ENTIRE
     // `مِمَّ` ligature as one unbroken blue span on Layer 1 (keeping shaddah 100% unclipped) and
     // repaint only the leading `مِ` in crisp black on Layer 2 (with `مَّ` transparent).
-    val splitMimGhunnahLigatures: List<Pair<Int, Int>> = if (config.ghunnahAccentEnabled) {
+    // Skipped when ligatures are globally disabled because `مـم` is already laid side-by-side.
+    val splitMimGhunnahLigatures: List<Pair<Int, Int>> = if (config.ghunnahAccentEnabled && !ligaturesDisabled) {
         val pairs = ArrayList<Pair<Int, Int>>()
         var prevBaseChar = '\u0000'
         var prevBaseIdx = -1

@@ -30,13 +30,14 @@ data class TextBuilderParams(
     val arabicSizeMultiplier: Float,
     val translationSizeMultiplier: Float,
     val slugs: Set<String>,
+    val disableLigatures: Boolean = false,
 ) {
     fun toKey(): String {
-        return "$script,$arabicSizeMultiplier,$translationSizeMultiplier,$slugs"
+        return "$script,$arabicSizeMultiplier,$translationSizeMultiplier,$slugs,$disableLigatures"
     }
 
     override fun toString(): String {
-        return "script:$script, arabicSizeMultiplier:$arabicSizeMultiplier, translationSizeMultiplier:$translationSizeMultiplier ,slugs:$slugs"
+        return "script:$script, arabicSizeMultiplier:$arabicSizeMultiplier, translationSizeMultiplier:$translationSizeMultiplier ,slugs:$slugs, disableLigatures:$disableLigatures"
     }
 }
 
@@ -44,9 +45,10 @@ data class PageBuilderParams(
     val uiConfig: ComposeUiConfig,
     val contentWidthPx: Int,
     val isDark: Boolean,
+    val disableLigatures: Boolean = false,
 ) {
     fun toKey(): String {
-        return "$contentWidthPx:${uiConfig.density.density}:$isDark"
+        return "$contentWidthPx:${uiConfig.density.density}:$isDark:$disableLigatures"
     }
 }
 
@@ -75,6 +77,7 @@ data class QuranTextStyleParams(
     val script: String,
     val sizeMultiplier: Float,
     val isDark: Boolean,
+    val disableLigatures: Boolean = false,
 )
 
 fun quranTextStyleParams(
@@ -86,6 +89,7 @@ fun quranTextStyleParams(
     sizeMultiplier: Float,
     useSmallSize: Boolean = false,
     isDark: Boolean,
+    disableLigatures: Boolean = false,
 ): QuranTextStyleParams {
     val textSizeSp = if (useSmallSize) {
         script.getQuranScriptVerseTextSizeSmallSp()
@@ -104,8 +108,25 @@ fun quranTextStyleParams(
         script = script,
         sizeMultiplier = sizeMultiplier,
         isDark = isDark,
+        disableLigatures = disableLigatures,
     )
 }
+
+/**
+ * OpenType feature settings to turn off optional & stacked Arabic ligatures for beginner
+ * readability while keeping standard cursive joining (`init`, `medi`, `fina`, `ccmp`).
+ *
+ * Uses unquoted 4-char tags because Skiko's `FontFeature.parseW3` requires `tag.length == 4`
+ * (silently dropping quoted `"'liga'"`) and Android Minikin/HarfBuzz accepts the exact same syntax.
+ *
+ * LPMQ-specific note: LPMQ Isep Misbah places multi-base ligatures (`مم`, `لله`, `اللهم`, `فلله`,
+ * `كلا`) in `liga` and stacked contextual letter pairs (`لح`, `مح`, `يخ`, `حم`, `لم`, `في`, `لا`)
+ * in `calt`. Disabling both lays every letter cleanly side-by-side.
+ */
+const val ARABIC_DISABLE_LIGATURES_FEATURES = "liga 0, calt 0"
+
+fun arabicFontFeatureSettings(disableLigatures: Boolean): String? =
+    if (disableLigatures) ARABIC_DISABLE_LIGATURES_FEATURES else null
 
 fun getTranslationTextStyle(
     params: TranslationTextStyleParams,
@@ -144,6 +165,7 @@ fun getQuranTextStyle(
         fontSize = fontSize,
         color = params.colors.onBackground,
         textDirection = TextDirection.Rtl,
+        fontFeatureSettings = arabicFontFeatureSettings(params.disableLigatures),
         lineHeight = fontSize * lineHeightMult,
         lineHeightStyle = LineHeightStyle(
             alignment = LineHeightStyle.Alignment.Center,

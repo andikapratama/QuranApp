@@ -18,6 +18,7 @@ import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.appFontFamily
 import com.quranapp.android.theme.fontUrdu
+import com.quranapp.android.utils.reader.arabicFontFeatureSettings
 import com.quranapp.android.utils.wbw.WbwManager
 
 data class QuranTextStyle(
@@ -38,6 +39,8 @@ fun TextStyleProvider(
 ) {
     val wbwMult = ReaderPreferences.observeWbwTextSizeMultiplier()
     val wbwId = ReaderPreferences.observeWbwId()
+    val disableLigatures = ReaderPreferences.observeDisableArabicLigatures()
+    val arabicFeatures = arabicFontFeatureSettings(disableLigatures)
 
     val wbwInfo by produceState<WbwLanguageInfo?>(null, wbwId) {
         value = WbwManager.getAvailable(false)?.wbw?.firstOrNull {
@@ -76,9 +79,14 @@ fun TextStyleProvider(
         )
     }
 
-    val quranTextStyle = remember(pageTextStyles, transliterationStyle, translationStyle, wbwMult) {
+    val quranTextStyle = remember(pageTextStyles, transliterationStyle, translationStyle, wbwMult, arabicFeatures) {
         QuranTextStyle(
-            quran = { pageTextStyles[it] },
+            quran = { pageNo ->
+                pageTextStyles[pageNo]?.let { base ->
+                    if (base.fontFeatureSettings == arabicFeatures) base
+                    else base.copy(fontFeatureSettings = arabicFeatures)
+                }
+            },
             wbwTrltStyle = transliterationStyle,
             wbwTrStyle = translationStyle,
             wbwMaxWith = (90 * wbwMult / 100).coerceAtLeast(90F).dp

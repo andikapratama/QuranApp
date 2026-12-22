@@ -59,6 +59,7 @@ import com.quranapp.android.components.reader.dialogs.WbwSheetData
 import com.quranapp.android.db.entities.quran.AyahWordEntity
 import com.quranapp.android.extensions.verticalFadingEdge
 import com.quranapp.android.models.ChapterVersePair
+import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.observeDarkTheme
@@ -106,9 +107,10 @@ fun ReaderLayoutPageMode(
     val typography by rememberUpdatedState(MaterialTheme.typography)
     val density = LocalDensity.current
     val isDark = ThemeUtils.observeDarkTheme()
+    val disableLigatures = ReaderPreferences.observeDisableArabicLigatures()
 
     val pageBuilderParams =
-        remember(colors, typography, textMeasurer, density, contentWidth, isDark) {
+        remember(colors, typography, textMeasurer, density, contentWidth, isDark, disableLigatures) {
             PageBuilderParams(
                 uiConfig = ComposeUiConfig(
                     colors = colors,
@@ -120,6 +122,7 @@ fun ReaderLayoutPageMode(
                     (contentWidth - MUSHAF_PAGE_HORIZONTAL_PADDING * 2).roundToPx()
                 },
                 isDark = isDark,
+                disableLigatures = disableLigatures,
             )
         }
 

@@ -228,6 +228,7 @@ class ReaderViewModel() : ReaderProviderViewModel() {
                             translationSizeMultiplier = action.cfg.translationSize,
                             script = action.cfg.script.scriptCode,
                             slugs = action.cfg.translations,
+                            disableLigatures = action.cfg.disableLigatures,
                         )
 
                         buildVerseByVerseItems(

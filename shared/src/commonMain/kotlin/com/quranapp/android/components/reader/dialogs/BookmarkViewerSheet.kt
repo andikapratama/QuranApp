@@ -172,6 +172,7 @@ private fun BookmarkViewerSheetContent(
                 arabicSizeMultiplier = ReaderPreferences.getArabicTextSizeMultiplier(),
                 translationSizeMultiplier = ReaderPreferences.getTranslationTextSizeMultiplier(),
                 slugs = setOf(ReaderPreferences.primaryTranslationSlug()),
+                disableLigatures = ReaderPreferences.getDisableArabicLigatures(),
             )
 
             ReaderItemsBuilder.buildQuickReferenceItems(

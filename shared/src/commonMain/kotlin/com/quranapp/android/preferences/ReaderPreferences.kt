@@ -8,6 +8,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.reader.ReaderMode
+import com.quranapp.android.sync.CloudSyncPreferences
+import com.quranapp.android.utils.miscellenous.DateUtils
 import com.quranapp.android.utils.miscellenous.Keys
 import com.quranapp.android.utils.reader.QuranScriptVariant
 import com.quranapp.android.utils.reader.QuranScripts
@@ -76,6 +78,9 @@ object ReaderPreferences {
 
     val KEY_SHOW_MUSHAF_PAGE_MODE =
         PrefKey(booleanPreferencesKey("reader.show_mushaf_page_mode"), false)
+
+    val KEY_DISABLE_ARABIC_LIGATURES =
+        PrefKey(booleanPreferencesKey("reader.disable_arabic_ligatures"), false)
 
     val KEY_TAFSIR =
         PrefKey(stringPreferencesKey("key.tafsir"), "")
@@ -233,6 +238,19 @@ object ReaderPreferences {
         if (!enabled && getReaderMode() == ReaderMode.Reading) {
             setReaderMode(ReaderMode.Guided)
         }
+    }
+
+    suspend fun getDisableArabicLigatures(): Boolean {
+        return DataStoreManager.readFirst(KEY_DISABLE_ARABIC_LIGATURES)
+    }
+
+    suspend fun setDisableArabicLigatures(disabled: Boolean) {
+        DataStoreManager.write(KEY_DISABLE_ARABIC_LIGATURES, disabled)
+        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    }
+
+    fun disableArabicLigaturesFlow(): Flow<Boolean> {
+        return DataStoreManager.flow(KEY_DISABLE_ARABIC_LIGATURES)
     }
 
     suspend fun getTafsirId(): String? {
@@ -395,6 +413,11 @@ object ReaderPreferences {
     @Composable
     fun observeShowMushafPageMode(): Boolean {
         return DataStoreManager.observe(KEY_SHOW_MUSHAF_PAGE_MODE)
+    }
+
+    @Composable
+    fun observeDisableArabicLigatures(): Boolean {
+        return DataStoreManager.observe(KEY_DISABLE_ARABIC_LIGATURES)
     }
 
     @Composable

@@ -592,6 +592,8 @@
     <string name="reader_mode_mushaf">Mushaf</string>
     <string name="guided_assist_chip">Bantu: %1$s</string>
     <string name="settings_guided_assist_title">Asisten Baca Terpandu</string>
+    <string name="settings_disable_ligatures_title">Huruf Sederhana (Tanpa Ligatur)</string>
+    <string name="settings_disable_ligatures_desc">Pisahkan huruf Arab bertumpuk jadi berdampingan agar lebih mudah dibaca di mode Terpandu &amp; Per Ayat</string>
     <string name="settings_show_mushaf_page_title">Mode Halaman Mushaf</string>
     <string name="settings_show_mushaf_page_desc">Tampilkan tab Mushaf halaman cetak klasik di bilah pembaca</string>
     <string name="settings_cloud_sync_connected_email">Terhubung · %1$s</string>

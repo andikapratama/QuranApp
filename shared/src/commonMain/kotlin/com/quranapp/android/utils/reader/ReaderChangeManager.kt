@@ -16,6 +16,7 @@ data class VerseModeConfig(
     val translationSize: Float,
     val arabicEnabled: Boolean,
     val wbwId: String,
+    val disableLigatures: Boolean,
 )
 
 data class MushafModeConfig(
@@ -42,6 +43,7 @@ object ReaderChangeManager {
             translationSizeFlow(),
             arabicEnabledFlow(),
             wbwIdFlow(),
+            disableLigaturesFlow(),
         ) { values ->
             ReaderObserveAction.BuildVerse(
                 VerseModeConfig(
@@ -51,6 +53,7 @@ object ReaderChangeManager {
                     translationSize = values[3] as Float,
                     arabicEnabled = values[4] as Boolean,
                     wbwId = values[5] as String,
+                    disableLigatures = values[6] as Boolean,
                 )
             )
         }.distinctUntilChanged()
@@ -111,5 +114,10 @@ object ReaderChangeManager {
         ).map {
             it.get(ReaderPreferences.KEY_WBW)
         }.distinctUntilChanged()
+    }
+
+    private fun disableLigaturesFlow(): Flow<Boolean> {
+        return ReaderPreferences.disableArabicLigaturesFlow()
+            .distinctUntilChanged()
     }
 }

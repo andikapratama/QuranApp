@@ -51,6 +51,8 @@ import com.quranapp.android.generated.resources.appearance
 import com.quranapp.android.generated.resources.settings_cloud_sync_connected
 import com.quranapp.android.generated.resources.settings_cloud_sync_connected_email
 import com.quranapp.android.generated.resources.settings_cloud_sync_desc
+import com.quranapp.android.generated.resources.settings_disable_ligatures_desc
+import com.quranapp.android.generated.resources.settings_disable_ligatures_title
 import com.quranapp.android.generated.resources.settings_guided_assist_title
 import com.quranapp.android.generated.resources.settings_show_mushaf_page_desc
 import com.quranapp.android.generated.resources.settings_show_mushaf_page_title
@@ -213,6 +215,16 @@ fun SettingsMainScreen(
                 icon = Res.drawable.ic_verse_end,
             ) {
                 navController.navigate(SettingRoutes.WWB)
+            }
+
+            SwitchItem(
+                title = Res.string.settings_disable_ligatures_title,
+                subtitle = Res.string.settings_disable_ligatures_desc,
+                checked = ReaderPreferences.observeDisableArabicLigatures(),
+            ) {
+                coroutineScope.launch {
+                    ReaderPreferences.setDisableArabicLigatures(it)
+                }
             }
 
             SwitchItem(

@@ -103,6 +103,8 @@ import com.quranapp.android.generated.resources.guided_waqaf_intermediate_desc
 import com.quranapp.android.generated.resources.guided_waqaf_intermediate_label
 import com.quranapp.android.generated.resources.guided_waqaf_standard_desc
 import com.quranapp.android.generated.resources.guided_waqaf_standard_label
+import com.quranapp.android.generated.resources.settings_disable_ligatures_desc
+import com.quranapp.android.generated.resources.settings_disable_ligatures_title
 import com.quranapp.android.navigation.AppRoute
 import com.quranapp.android.navigation.AppRoutes
 import com.quranapp.android.platform.Platform
@@ -126,6 +128,7 @@ fun GuidedAssistSheet(
 ) {
     val scope = rememberCoroutineScope()
     val arabicSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
+    val disableLigatures = ReaderPreferences.observeDisableArabicLigatures()
 
     BottomSheet(
         isOpen = isOpen,
@@ -582,6 +585,13 @@ fun GuidedAssistSheet(
                 subtitle = stringResource(Res.string.guided_latin_verse_numbers_sub),
                 checked = config.useLatinVerseNumbers,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setUseLatinVerseNumbers(it) } },
+            )
+
+            GuidedToggleRow(
+                title = stringResource(Res.string.settings_disable_ligatures_title),
+                subtitle = stringResource(Res.string.settings_disable_ligatures_desc),
+                checked = disableLigatures,
+                onCheckedChange = { scope.launch { ReaderPreferences.setDisableArabicLigatures(it) } },
             )
 
             GuidedToggleRow(
