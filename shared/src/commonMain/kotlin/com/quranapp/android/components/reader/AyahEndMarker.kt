@@ -15,31 +15,43 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
+import com.quranapp.android.generated.resources.Res
+import com.quranapp.android.generated.resources.uthmanic_hafs
 import com.quranapp.android.theme.platformTextStyle
+import org.jetbrains.compose.resources.Font
 import kotlin.math.roundToInt
 
 /**
- * Geometric vertical center of the LPMQ Isep Misbah U+06DD (`۝`) ornament above its baseline,
- * measured directly from the font's `glyf` metrics:
- * `upem = 2048`, `U+06DD` bounds `ymin = -650, ymax = +1351` (center `+350.5`),
- * native small ayah digits `ymin = 0, ymax = +599` (center `+299.5`).
- * Using `330 / 2048 ≈ 0.161em` matches the exact visual center of the rosette's inner ring.
+ * Exact inner-oval geometry of the KFGQPC Uthmanic Hafs (`uthmanic_hafs.ttf`) ayah medallion
+ * measured from the font's `glyf` metrics and rendered digit differential:
+ * - `upem = 2048`, `U+06DD` advance = `1595`, bounds `(37, -419)..(1514, 1406)`
+ * - Inner digit vertical center above baseline: `457.4 / 2048 ≈ 0.2233em`
+ * - Inner digit horizontal center fraction of advance width: `0.484`
  */
-private const val LPMQ_END_OF_AYAH_CENTER_ABOVE_BASELINE_EM = 0.161f
+private const val KFGQPC_MEDALLION_CENTER_ABOVE_BASELINE_EM = 0.2233f
+private const val KFGQPC_MEDALLION_CENTER_X_FRACTION = 0.484f
 
 /**
- * Shared U+06DD (`۝`) end-of-ayah marker used consistently by both Guided Mode and Study Mode.
+ * Slight scale factor so the KFGQPC oval medallion (`0.89em` tall) balances visually with
+ * LPMQ Isep Misbah Arabic script at the same nominal `fontSize`.
+ */
+private const val KFGQPC_MEDALLION_SCALE = 1.06f
+
+/**
+ * Shared KFGQPC Uthmanic Hafs end-of-ayah medallion used consistently by both Guided Mode
+ * and Study Mode.
  *
- * - When [useLatinDigits] is false, renders `"\u06DD" + Arabic-Indic digits` directly in the
- *   Quran Arabic font so HarfBuzz shapes the native enclosed small digits inside the `۝` rosette.
- * - When [useLatinDigits] is true, renders the same `U+06DD` (`۝`) ornament and centers crisp
- *   Latin digits inside its inner ring (since LPMQ's OpenType GSUB only encloses Arabic-Indic
- *   digits and leaves Latin digits outside the ornament).
+ * - When [useLatinDigits] is false, renders Arabic-Indic digits (`١`–`٢٨٦`) directly in
+ *   `uthmanic_hafs.ttf`, which contains pre-composed single-glyph Madani Mushaf medallions
+ *   for every verse number `1..286` (without needing a separate `\u06DD` prefix).
+ * - When [useLatinDigits] is true, renders the empty KFGQPC `U+06DD` (`۝`) medallion and
+ *   centers crisp Latin digits inside its inner oval.
  */
 @Composable
 fun AyahEndMarker(
@@ -49,6 +61,9 @@ fun AyahEndMarker(
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
 ) {
+    val kfgqpcFont = Font(Res.font.uthmanic_hafs)
+    val kfgqpcFontFamily = remember(kfgqpcFont) { FontFamily(kfgqpcFont) }
+
     val fallbackColor = LocalContentColor.current
     val resolvedOrnamentStyle = LocalTextStyle.current.merge(arabicTextStyle).let { style ->
         val resolvedColor = when {
@@ -56,11 +71,18 @@ fun AyahEndMarker(
             style.color != Color.Unspecified -> style.color
             else -> fallbackColor
         }
-        style.copy(color = resolvedColor)
+        val medallionFontSize = (style.fontSize.value * KFGQPC_MEDALLION_SCALE).sp
+        style.copy(
+            fontFamily = kfgqpcFontFamily,
+            fontSize = medallionFontSize,
+            color = resolvedColor,
+        )
     }
 
     if (!useLatinDigits) {
-        val arabicMarker = remember(ayahNo) { "\u06DD${toArabicIndicDigits(ayahNo)}" }
+        // KFGQPC Uthmanic Hafs shapes Arabic-Indic verse numbers 1..286 directly into
+        // single pre-composed enclosed ayah medallion glyphs (no \u06DD prefix).
+        val arabicMarker = remember(ayahNo) { toArabicIndicDigits(ayahNo) }
         Text(
             text = arabicMarker,
             style = resolvedOrnamentStyle,
@@ -76,9 +98,9 @@ fun AyahEndMarker(
     val baseFontSizeSp = resolvedOrnamentStyle.fontSize.value
     val baseFontSizePx = with(density) { resolvedOrnamentStyle.fontSize.toPx() }
     val digitScale = when {
-        latinLabel.length >= 3 -> 0.25f
-        latinLabel.length == 2 -> 0.31f
-        else -> 0.36f
+        latinLabel.length >= 3 -> 0.22f
+        latinLabel.length == 2 -> 0.29f
+        else -> 0.34f
     }
     val digitFontSize = (baseFontSizeSp * digitScale).sp
     val digitFontSizePx = with(density) { digitFontSize.toPx() }
@@ -117,8 +139,8 @@ fun AyahEndMarker(
         val digits = measurables[1].measure(loose)
 
         val ornamentBaseline = ornament[FirstBaseline]
-        val rosetteCenterY = if (ornamentBaseline != AlignmentLine.Unspecified) {
-            ornamentBaseline - LPMQ_END_OF_AYAH_CENTER_ABOVE_BASELINE_EM * baseFontSizePx
+        val medallionCenterY = if (ornamentBaseline != AlignmentLine.Unspecified) {
+            ornamentBaseline - KFGQPC_MEDALLION_CENTER_ABOVE_BASELINE_EM * baseFontSizePx
         } else {
             ornament.height * 0.5f
         }
@@ -130,8 +152,8 @@ fun AyahEndMarker(
             digits.height * 0.5f
         }
 
-        val digitX = ((ornament.width - digits.width) * 0.5f).roundToInt()
-        val digitY = (rosetteCenterY - digitInkCenterInSelf).roundToInt()
+        val digitX = (ornament.width * KFGQPC_MEDALLION_CENTER_X_FRACTION - digits.width * 0.5f).roundToInt()
+        val digitY = (medallionCenterY - digitInkCenterInSelf).roundToInt()
 
         layout(
             width = ornament.width,
