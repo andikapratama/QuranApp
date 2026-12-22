@@ -48,6 +48,7 @@ import com.quranapp.android.components.reader.dialogs.WbwSheetData
 import com.quranapp.android.db.entities.quran.AyahWordEntity
 import com.quranapp.android.db.entities.wbw.WbwWordEntity
 import com.quranapp.android.reader.ReaderMode
+import com.quranapp.android.reader.guided.GuidedReadingPreferences
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.observeDarkTheme
@@ -64,6 +65,7 @@ fun QuranTextWbw(
     val textStyles = LocalQuranTextStyle.current
     val wbwState = LocalWbwState.current
     val recitationState = LocalRecitation.current
+    val useLatinVerseNumbers = GuidedReadingPreferences.observeUseLatinVerseNumbers()
 
     val withinWbwSheet = onWordClick != null
     val shouldShowTooltip = !withinWbwSheet && !wbwState.isWbwSheetOpen
@@ -113,6 +115,7 @@ fun QuranTextWbw(
                             wbw = wbwForWord,
                             textStyles = textStyles,
                             wbwState = wbwState,
+                            useLatinVerseNumbers = useLatinVerseNumbers,
                             onWordClick = onWordClick,
                         )
                     }
@@ -124,6 +127,7 @@ fun QuranTextWbw(
                         wbw = wbwForWord,
                         textStyles = textStyles,
                         wbwState = wbwState,
+                        useLatinVerseNumbers = useLatinVerseNumbers,
                         onWordClick = onWordClick,
                     )
                 }
@@ -140,6 +144,7 @@ private fun QuranTextWbwWordCell(
     wbw: WbwWordEntity?,
     textStyles: QuranTextStyle,
     wbwState: LocalWbwStateData,
+    useLatinVerseNumbers: Boolean,
     onWordClick: ((AyahWordEntity) -> Unit)?,
 ) {
     val arabicStyle = textStyles.quran(verseUi.verse.pageNo) ?: TextStyle.Default
@@ -257,46 +262,54 @@ private fun QuranTextWbwWordCell(
             val hasTranslation = !wbw?.translation.isNullOrBlank()
             val showDividerUnderArabic = hasTransliteration || hasTranslation
 
-            QuranWordText(
-                modifier = Modifier
-                    .then(
-                        if (showDividerUnderArabic) {
-                            Modifier.drawBehind {
-                                val stroke = 1.dp.toPx()
-                                val y = size.height + stroke * 0.5f
-                                drawLine(
-                                    color = dividerColor,
-                                    strokeWidth = stroke,
-                                    start = Offset(0f, y),
-                                    end = Offset(size.width, y),
-                                )
+            if (word.isLastWordOfAyah && word.text.startsWith("\u06DD") && atlasPlacements.isNullOrEmpty()) {
+                AyahEndMarker(
+                    ayahNo = verseUi.verse.verseNo,
+                    arabicTextStyle = resolvedArabicStyle,
+                    useLatinDigits = useLatinVerseNumbers,
+                )
+            } else {
+                QuranWordText(
+                    modifier = Modifier
+                        .then(
+                            if (showDividerUnderArabic) {
+                                Modifier.drawBehind {
+                                    val stroke = 1.dp.toPx()
+                                    val y = size.height + stroke * 0.5f
+                                    drawLine(
+                                        color = dividerColor,
+                                        strokeWidth = stroke,
+                                        start = Offset(0f, y),
+                                        end = Offset(size.width, y),
+                                    )
+                                }
+                            } else {
+                                Modifier
                             }
-                        } else {
-                            Modifier
-                        }
-                    )
-                    .then(
-                        if (trackFlight && flightController != null) {
-                            Modifier
-                                .graphicsLayer {
-                                    alpha = if (flightController.isTargetWordHidden(ReaderMode.VerseByVerse, flightKey)) 0f else 1f
-                                }
-                                .onGloballyPositioned { coords ->
-                                    latestWordRootPos = coords.positionInRoot()
-                                    syncFlightAnchor()
-                                }
-                        } else {
-                            Modifier
-                        }
-                    ),
-                word = word,
-                atlasPlacements = atlasPlacements,
-                style = arabicStyle,
-                onTextLayout = if (trackFlight) { layout ->
-                    latestWordLayout = layout
-                    syncFlightAnchor()
-                } else null,
-            )
+                        )
+                        .then(
+                            if (trackFlight && flightController != null) {
+                                Modifier
+                                    .graphicsLayer {
+                                        alpha = if (flightController.isTargetWordHidden(ReaderMode.VerseByVerse, flightKey)) 0f else 1f
+                                    }
+                                    .onGloballyPositioned { coords ->
+                                        latestWordRootPos = coords.positionInRoot()
+                                        syncFlightAnchor()
+                                    }
+                            } else {
+                                Modifier
+                            }
+                        ),
+                    word = word,
+                    atlasPlacements = atlasPlacements,
+                    style = arabicStyle,
+                    onTextLayout = if (trackFlight) { layout ->
+                        latestWordLayout = layout
+                        syncFlightAnchor()
+                    } else null,
+                )
+            }
 
             if (hasTranslation || hasTransliteration) {
                 Spacer(Modifier.height(3.dp))

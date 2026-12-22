@@ -21,6 +21,7 @@ interface SystemEnvironment {
     val isDarkTheme: Boolean
     val isDynamicColorSupported: Boolean
     val isLowRamDevice: Boolean
+    val isDesktop: Boolean get() = false
 
     fun applyThemeMode(mode: AppThemeMode)
 

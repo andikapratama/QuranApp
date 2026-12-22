@@ -95,6 +95,7 @@ import com.quranapp.android.generated.resources.tajweed_qalqala
 import com.quranapp.android.generated.resources.tajweed_separated_madd
 import com.quranapp.android.generated.resources.tajweed_silent_letter
 import com.quranapp.android.generated.resources.tajweed_tafkhim
+import com.quranapp.android.platform.Platform
 import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.reader.ReaderMode
 import com.quranapp.android.theme.ThemeUtils
@@ -190,11 +191,21 @@ fun ReaderScreen(
 
         val appBarDims = rememberAppBarDimensions(showTwoPane)
         val density = LocalDensity.current
+        val isDesktop = Platform.environment.isDesktop
+        val attachTopBarScroll = !isFullscreen && !isDesktop
 
         val readerTopBarState = rememberTopAppBarState(
-            initialHeightOffsetLimit = with(density) { -appBarDims.collapsibleHeight.toPx() },
+            initialHeightOffsetLimit = if (isDesktop) {
+                0f
+            } else {
+                with(density) { -appBarDims.collapsibleHeight.toPx() }
+            },
         )
-        val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(readerTopBarState)
+        val scrollBehavior = if (isDesktop) {
+            TopAppBarDefaults.pinnedScrollBehavior(readerTopBarState)
+        } else {
+            TopAppBarDefaults.enterAlwaysScrollBehavior(readerTopBarState)
+        }
 
         Box(modifier = Modifier.fillMaxSize()) {
             Scaffold(
@@ -202,7 +213,7 @@ fun ReaderScreen(
                     .fillMaxSize()
                     .then(if (shouldKeepScreenOn) Modifier.keepScreenOn() else Modifier)
                     .then(
-                        if (!isFullscreen) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+                        if (attachTopBarScroll) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
                         else Modifier
                     ),
                 topBar = {
@@ -316,7 +327,11 @@ private fun ReaderContentColumn(
 
         ReaderLayout(
             readerVm = readerVm,
-            nestedScrollConnection = if (!isFullscreen) scrollBehavior.nestedScrollConnection else null,
+            nestedScrollConnection = if (!isFullscreen && !Platform.environment.isDesktop) {
+                scrollBehavior.nestedScrollConnection
+            } else {
+                null
+            },
             onSyncStateChanged = onSyncStateChanged,
         )
     }

@@ -406,6 +406,7 @@ private class DesktopSystemEnvironment : SystemEnvironment {
 
     override val isDynamicColorSupported: Boolean = false
     override val isLowRamDevice: Boolean = false
+    override val isDesktop: Boolean = true
 
     override fun applyThemeMode(mode: AppThemeMode) {
         currentThemeMode = mode

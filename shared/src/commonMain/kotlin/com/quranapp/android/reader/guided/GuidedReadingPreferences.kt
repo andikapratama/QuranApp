@@ -337,6 +337,11 @@ object GuidedReadingPreferences {
     }
 
     @Composable
+    fun observeUseLatinVerseNumbers(): Boolean {
+        return DataStoreManager.observe(KEY_LATIN_VERSE_NUMBERS)
+    }
+
+    @Composable
     fun observeConfig(): GuidedReadingConfig {
         return GuidedReadingConfig(
             preset = GuidedAssistPreset.fromLevel(DataStoreManager.observe(KEY_PRESET)),

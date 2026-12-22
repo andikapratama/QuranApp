@@ -119,7 +119,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quranapp.android.components.common.Loader
 import com.quranapp.android.components.common.dialogs.SimpleTooltip
 import com.quranapp.android.components.reader.LocalOnVersePlay
+import com.quranapp.android.components.reader.AyahEndMarker
 import com.quranapp.android.components.reader.LocalReaderWordFlight
+import com.quranapp.android.components.reader.toArabicIndicDigits
 import com.quranapp.android.components.reader.LocalRecitation
 import com.quranapp.android.components.reader.LocalTransientVerseHighlight
 import com.quranapp.android.components.reader.WordFlightEntry
@@ -189,6 +191,7 @@ import com.quranapp.android.tajweed.localized
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.observeDarkTheme
+import com.quranapp.android.theme.platformTextStyle
 import com.quranapp.android.utils.quran.QuranMeta
 import com.quranapp.android.utils.reader.TranslUtils
 import com.quranapp.android.utils.reader.buildTranslationAnnotatedString
@@ -2333,6 +2336,7 @@ private fun GuidedChunkCell(
             if (chunk.endsVerse) {
                 AyahEndBadge(
                     ayahNo = chunk.ayahNo,
+                    arabicTextStyle = arabicTextStyle,
                     useLatinDigits = config.useLatinVerseNumbers,
                     onClick = onAyahBadgeClick,
                 )
@@ -4060,50 +4064,37 @@ private fun SajdahProstrationBadge(
 @Composable
 private fun AyahEndBadge(
     ayahNo: Int,
+    arabicTextStyle: TextStyle,
     useLatinDigits: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val label = remember(ayahNo, useLatinDigits) {
-        if (useLatinDigits) ayahNo.toString() else toArabicIndicDigits(ayahNo)
-    }
     val inkColor = colorScheme.onBackground
-    val borderColor = inkColor.alpha(0.55f)
+    val badgeStyle = remember(arabicTextStyle, inkColor) {
+        arabicTextStyle.copy(
+            color = inkColor,
+            lineHeight = arabicTextStyle.fontSize * 1.55f,
+            lineHeightStyle = LineHeightStyle(
+                alignment = LineHeightStyle.Alignment.Center,
+                trim = LineHeightStyle.Trim.Both,
+            ),
+            platformStyle = platformTextStyle(includeFontPadding = false),
+        )
+    }
 
     Box(
         modifier = Modifier
             .padding(start = 6.dp, end = 2.dp)
-            .size(28.dp)
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .drawBehind {
-                drawCircle(
-                    color = borderColor,
-                    radius = size.minDimension * 0.45f,
-                    style = Stroke(width = 1.2.dp.toPx()),
-                )
-            },
+            .padding(horizontal = 3.dp),
         contentAlignment = Alignment.Center,
     ) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Text(
-                text = label,
-                style = typography.labelSmall,
-                fontSize = if (label.length >= 3) 9.5.sp else 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = inkColor,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                softWrap = false,
-            )
-        }
+        AyahEndMarker(
+            ayahNo = ayahNo,
+            arabicTextStyle = badgeStyle,
+            useLatinDigits = useLatinDigits,
+        )
     }
-}
-
-private fun toArabicIndicDigits(number: Int): String {
-    val digits = charArrayOf('٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩')
-    return number.toString().map { ch ->
-        if (ch in '0'..'9') digits[ch - '0'] else ch
-    }.joinToString("")
 }
 
 private fun findNearestChunk(
