@@ -2726,7 +2726,12 @@ internal fun GuidedWordCell(
     val fontSizePx = with(density) { arabicTextStyle.fontSize.toPx() }
     val primaryColor = colorScheme.primary
     val resolvedArabicStyle = LocalTextStyle.current.merge(arabicTextStyle).let { style ->
-        if (style.color == Color.Unspecified) style.copy(color = baseColor) else style
+        val withColor = if (style.color == Color.Unspecified) style.copy(color = baseColor) else style
+        if (renderLayers.disableStandardLigatures) {
+            withColor.copy(fontFeatureSettings = "'liga' 0")
+        } else {
+            withColor
+        }
     }
 
     if (pacerRegistry != null && wordKey != null) {
@@ -3418,7 +3423,71 @@ private data class GuidedWordRenderLayers(
     val madd6WaveFull: AnnotatedString? = null,
     val madd6WaveMask: AnnotatedString? = null,
     val ghostInsertPos: Int = -1,
+    val disableStandardLigatures: Boolean = false,
 )
+
+/**
+ * LPMQ-specific safeguard: LPMQ Isep Misbah packs a handful of multi-letter words into single
+ * OpenType `liga` glyphs (`مم` -> `uniFCD1`, `لله` -> `uniFDF2`, `اللهم` -> `allahumma`,
+ * `فلله` -> `falillahi`, `كلا` -> `_1124`). When Guided Mode places a color boundary strictly
+ * inside one of those ligatures (e.g., black `مِ` + Ghunnah-blue `مَّ` in `وَمِمَّا`), Skia
+ * vertically clip-splits the single glyph and chops off floating diacritics like the shaddah.
+ * Disabling `'liga' 0` ONLY on those split words preserves authentic cursive joining while
+ * separating each letter into its own HarfBuzz cluster.
+ */
+private fun hasColorSplitInsideLpmqLigature(
+    text: String,
+    colorBoundaries: Set<Int>,
+): Boolean {
+    if (colorBoundaries.isEmpty() || text.length < 2) return false
+    val baseChars = ArrayList<Char>(text.length)
+    val baseIndices = ArrayList<Int>(text.length)
+    for (i in text.indices) {
+        if (!isArabicCombiningMark(text[i])) {
+            baseChars.add(text[i])
+            baseIndices.add(i)
+        }
+    }
+    if (baseChars.size < 2) return false
+
+    fun hasBoundaryStrictlyBetween(firstBasePos: Int, lastBasePos: Int): Boolean {
+        val startCharIdx = baseIndices[firstBasePos]
+        val endCharIdx = baseIndices[lastBasePos]
+        return colorBoundaries.any { it in (startCharIdx + 1)..endCharIdx }
+    }
+
+    for (i in baseChars.indices) {
+        // 1. Consecutive Mim + Mim (`مم` -> uniFCD1: وَمِمَّا, مِمَّنْ, اُمَمًا, etc.)
+        if (i + 1 < baseChars.size &&
+            baseChars[i] == '\u0645' && baseChars[i + 1] == '\u0645' &&
+            hasBoundaryStrictlyBetween(i, i + 1)
+        ) {
+            return true
+        }
+        // 2. Lafzul Jalalah (`لله` -> uniFDF2; with optional leading `ف` -> falillahi,
+        //    or `اللهم` -> allahumma)
+        if (i + 2 < baseChars.size &&
+            baseChars[i] == '\u0644' && baseChars[i + 1] == '\u0644' && baseChars[i + 2] == '\u0647'
+        ) {
+            val startPos = when {
+                i > 0 && baseChars[i - 1] == '\u0641' -> i - 1 // فَلِلّٰهِ
+                i > 0 && (baseChars[i - 1] == '\u0627' || baseChars[i - 1] == '\u0671') &&
+                    i + 3 < baseChars.size && baseChars[i + 3] == '\u0645' -> i - 1 // اللّٰهُمَّ
+                else -> i
+            }
+            val endPos = if (i + 3 < baseChars.size && baseChars[i + 3] == '\u0645') i + 3 else i + 2
+            if (hasBoundaryStrictlyBetween(startPos, endPos)) return true
+        }
+        // 3. Kaf + Lam + Alif (`كلا` -> _1124: فَكُلَا, كُلَا, وَكُلَا)
+        if (i + 2 < baseChars.size &&
+            baseChars[i] == '\u0643' && baseChars[i + 1] == '\u0644' && baseChars[i + 2] == '\u0627' &&
+            hasBoundaryStrictlyBetween(i, i + 2)
+        ) {
+            return true
+        }
+    }
+    return false
+}
 
 private const val SMALL_HIGH_MADDA_CHAR = '\u06E4'
 
@@ -3529,6 +3598,14 @@ private fun buildGuidedWordRenderLayers(
         config.silentDimAlpha < 0.99f && isTanwinDimEnabled(it, config)
     }
 
+    val activeColorBoundaries = HashSet<Int>()
+    fun recordBoundaryRange(s: Int, e: Int) {
+        if (e > s) {
+            if (s in 1 until text.length) activeColorBoundaries.add(s)
+            if (e in 1 until text.length) activeColorBoundaries.add(e)
+        }
+    }
+
     val baseAnnotated = buildAnnotatedString {
         append(text)
         addStyle(SpanStyle(color = baseColor), 0, text.length)
@@ -3540,6 +3617,7 @@ private fun buildGuidedWordRenderLayers(
                     val e = span.endIndexExclusive.coerceIn(s, text.length)
                     if (e > s) {
                         addStyle(SpanStyle(color = ghunnahColor), s, e)
+                        recordBoundaryRange(s, e)
                     }
                 }
             }
@@ -3552,6 +3630,7 @@ private fun buildGuidedWordRenderLayers(
                     val e = span.endIndexExclusive.coerceIn(s, text.length)
                     if (e > s) {
                         addStyle(SpanStyle(color = qalqalahColor), s, e)
+                        recordBoundaryRange(s, e)
                     }
                 }
             }
@@ -3564,6 +3643,7 @@ private fun buildGuidedWordRenderLayers(
                     val e = span.endIndexExclusive.coerceIn(s, text.length)
                     if (e > s) {
                         addStyle(SpanStyle(color = dimColor), s, e)
+                        recordBoundaryRange(s, e)
                     }
                 }
             }
@@ -3571,6 +3651,7 @@ private fun buildGuidedWordRenderLayers(
         // Dim ENTIRE stop-harakah cluster (base + harakah together) so HarfBuzz keeps exact GPOS anchoring!
         if (stopClusterBaseStart in 0 until text.length) {
             addStyle(SpanStyle(color = dimColor), stopClusterBaseStart, text.length)
+            recordBoundaryRange(stopClusterBaseStart, text.length)
         }
         // Dim ENTIRE silent-tanwin cluster (base + double tanwin together) so Layer 2 can overlay single vowel!
         if (activeTanwinDim != null) {
@@ -3578,9 +3659,11 @@ private fun buildGuidedWordRenderLayers(
             val e = activeTanwinDim.clusterEndExclusive.coerceIn(s, text.length)
             if (e > s) {
                 addStyle(SpanStyle(color = dimColor), s, e)
+                recordBoundaryRange(s, e)
             }
         }
     }
+    val disableStandardLigatures = hasColorSplitInsideLpmqLigature(text, activeColorBoundaries)
 
     // Distinct zero-alpha colors so Skia/HarfBuzz keeps IDENTICAL run boundaries across all layers
     val transparentNormal = Color(0x00000000)
@@ -3858,6 +3941,7 @@ private fun buildGuidedWordRenderLayers(
         madd6WaveFull = madd6WaveFull,
         madd6WaveMask = madd6WaveMask,
         ghostInsertPos = ghostInsertPos,
+        disableStandardLigatures = disableStandardLigatures,
     )
 }
 
