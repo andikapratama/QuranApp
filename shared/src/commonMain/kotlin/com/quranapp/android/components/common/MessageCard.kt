@@ -220,13 +220,13 @@ private fun getMessageCardColors(style: MessageCardStyle): MessageCardColors {
     return when (style) {
         MessageCardStyle.Error -> MessageCardColors(
             iconBackground = MaterialTheme.colorScheme.errorContainer,
-            iconTint = MaterialTheme.colorScheme.onError,
+            iconTint = MaterialTheme.colorScheme.onErrorContainer,
             buttonColor = MaterialTheme.colorScheme.error
         )
 
         MessageCardStyle.Info -> MessageCardColors(
             iconBackground = MaterialTheme.colorScheme.primaryContainer,
-            iconTint = MaterialTheme.colorScheme.onPrimary,
+            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
             buttonColor = MaterialTheme.colorScheme.primary
         )
 
