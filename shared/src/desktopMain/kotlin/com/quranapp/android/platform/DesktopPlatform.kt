@@ -43,6 +43,7 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.URI
 import java.util.Locale
+import java.util.TimeZone
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.ZipFile
 
@@ -407,6 +408,16 @@ private class DesktopSystemEnvironment : SystemEnvironment {
     override val isDynamicColorSupported: Boolean = false
     override val isLowRamDevice: Boolean = false
     override val isDesktop: Boolean = true
+    override val isIndonesianRegion: Boolean
+        get() {
+            val locale = Locale.getDefault()
+            val tzId = runCatching { TimeZone.getDefault().id }.getOrNull()
+            return isIndonesianDeviceLocaleOrRegion(
+                languageTag = systemLanguageTag,
+                countryIso = locale.country,
+                timeZoneId = tzId,
+            )
+        }
 
     override fun applyThemeMode(mode: AppThemeMode) {
         currentThemeMode = mode

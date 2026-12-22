@@ -6,17 +6,30 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.quranapp.android.platform.Platform
 import com.quranapp.android.reader.ReaderMode
 import com.quranapp.android.utils.miscellenous.Keys
 import com.quranapp.android.utils.reader.QuranScriptVariant
 import com.quranapp.android.utils.reader.QuranScripts
 import com.quranapp.android.utils.reader.ReaderTextSizeUtils
+import com.quranapp.android.utils.reader.TranslUtils
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 object ReaderPreferences {
-    const val DEFAULT_TRANSLATION_SLUG = "en_101_sahih-international"
+    const val DEFAULT_TRANSLATION_SLUG = TranslUtils.TRANSL_SLUG_EN_SAHIH_INTERNATIONAL
+    const val INDONESIAN_DEFAULT_TRANSLATION_SLUG = TranslUtils.TRANSL_SLUG_ID_KEMENAG
     private const val TRANSLITERATION_SLUG_PART = "transliteration"
+
+    fun defaultTranslationSlug(): String {
+        return if (runCatching { Platform.environment.isIndonesianRegion }.getOrDefault(false)) {
+            INDONESIAN_DEFAULT_TRANSLATION_SLUG
+        } else {
+            DEFAULT_TRANSLATION_SLUG
+        }
+    }
+
+    fun defaultTranslationSlugs(): Set<String> = hashSetOf(defaultTranslationSlug())
 
     val KEY_ARABIC_TEXT_ENABLED =
         PrefKey(booleanPreferencesKey(Keys.READER_KEY_ARABIC_TEXT_ENABLED), true)
@@ -45,10 +58,12 @@ object ReaderPreferences {
             ReaderTextSizeUtils.TEXT_SIZE_MULT_TAFSIR_DEFAULT,
         )
 
-    val KEY_TRANSLATIONS =
-        PrefKey(
-            stringSetPreferencesKey("key.translations"),
-            hashSetOf(DEFAULT_TRANSLATION_SLUG),
+    private val KEY_TRANSLATIONS_RAW = stringSetPreferencesKey("key.translations")
+
+    val KEY_TRANSLATIONS: PrefKey<Set<String>>
+        get() = PrefKey(
+            KEY_TRANSLATIONS_RAW,
+            defaultTranslationSlugs(),
         )
 
     val KEY_SCRIPT =
@@ -152,7 +167,7 @@ object ReaderPreferences {
     suspend fun primaryTranslationSlug(): String {
         val saved = getTranslations()
         return saved.firstOrNull { !it.contains(TRANSLITERATION_SLUG_PART) }
-            ?: DEFAULT_TRANSLATION_SLUG
+            ?: defaultTranslationSlug()
     }
 
     suspend fun setTranslations(translSlugsSet: Set<String>) {
@@ -353,7 +368,7 @@ object ReaderPreferences {
     fun observePrimaryTranslationSlug(): String {
         val saved = observeTranslations()
         return saved.firstOrNull { !it.contains(TRANSLITERATION_SLUG_PART) }
-            ?: DEFAULT_TRANSLATION_SLUG
+            ?: defaultTranslationSlug()
     }
 
     @Composable

@@ -249,7 +249,7 @@ private fun SpotlightVersePanel(
                                 arabicEnabled
                             )
                                 ?: return@withContext null
-                            val aSlug = slugs.firstOrNull() ?: TranslUtils.TRANSL_SLUG_DEFAULT
+                            val aSlug = slugs.firstOrNull() ?: TranslUtils.defaultTranslationSlug()
 
                             vwd.apply {
                                 translations =

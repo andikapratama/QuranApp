@@ -307,7 +307,8 @@ class TranslationViewModel() : AppViewModel() {
         val languageAndInfo = mutableMapOf<String, MutableList<TranslationBookInfoModel>>()
 
         for (bookInfo in translFactory.getBooks().values) {
-            val listOfLang = languageAndInfo.getOrPut(bookInfo.langCode) {
+            val normalizedLangCode = if (bookInfo.langCode == "in") "id" else bookInfo.langCode
+            val listOfLang = languageAndInfo.getOrPut(normalizedLangCode) {
                 mutableListOf()
             }
             listOfLang.add(bookInfo)

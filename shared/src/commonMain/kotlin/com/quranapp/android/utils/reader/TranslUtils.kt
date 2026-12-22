@@ -33,6 +33,7 @@ object TranslUtils {
     const val TRANSL_SLUG_EN_THE_CLEAR_QURAN = "en_102_the-clear-quran"
     const val TRANSL_SLUG_UR_JUNAGARHI = "ur_201_junagarhi"
     const val TRANSL_SLUG_ID_TRANSLITERATION = "id_101_transliteration"
+    const val TRANSL_SLUG_ID_KEMENAG = "in_ministry"
 
     private const val TRANSL_TRANSLITERATION_SLUG_PART = "transliteration"
 
@@ -76,6 +77,13 @@ object TranslUtils {
             defaultLangName = "Indonesian",
             defaultDownloadPath = "prebuilt_translations/id_transliteration_kemenag/id_transliteration_kemenag.json",
         ),
+        PrebuiltSpec(
+            slug = TRANSL_SLUG_ID_KEMENAG,
+            manifestPath = "prebuilt_translations/id_kemenag/manifest.json",
+            defaultLangCode = "id",
+            defaultLangName = "Indonesian",
+            defaultDownloadPath = "prebuilt_translations/id_kemenag/id_kemenag.json",
+        ),
     )
 
     fun availableDownloadsFile(): Path {
@@ -90,7 +98,15 @@ object TranslUtils {
         return AppFiles.savedFile(DIR_NAME, langCode, translSlug, filename)
     }
 
-    fun defaultTranslationSlugs(): HashSet<String> = hashSetOf(TRANSL_SLUG_DEFAULT)
+    fun defaultTranslationSlug(): String {
+        return if (runCatching { Platform.environment.isIndonesianRegion }.getOrDefault(false)) {
+            TRANSL_SLUG_ID_KEMENAG
+        } else {
+            TRANSL_SLUG_DEFAULT
+        }
+    }
+
+    fun defaultTranslationSlugs(): HashSet<String> = hashSetOf(defaultTranslationSlug())
 
     suspend fun preBuiltTranslBooksInfo(): List<TranslationBookInfoModel> {
         return prebuiltSpecs.map { createPrebuiltTranslBookInfo(it) }
