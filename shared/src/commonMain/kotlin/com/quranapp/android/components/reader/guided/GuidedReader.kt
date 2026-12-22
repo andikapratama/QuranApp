@@ -2598,6 +2598,23 @@ internal fun GuidedWordCell(
     val appLocale = LocalAppLocale.current
     val isIndonesian = appLocale.language == "id" || appLocale.language == "in"
     val showTaMarbutahCue = config.stopHarakahDimEnabled && word.stopEnding == StopEndingTreatment.TA_MARBUTAH_TO_HA
+    val taMarbutahHasUpperMark = showTaMarbutahCue && remember(word.displayText) {
+        val taIdx = word.displayText.lastIndexOf('\u0629')
+        if (taIdx < 0) false
+        else (taIdx + 1 until word.displayText.length).any { i ->
+            when (word.displayText[i]) {
+                '\u064B', // fathatain ً
+                '\u064C', // dammatain ٌ
+                '\u064E', // fathah َ
+                '\u064F', // dammah ُ
+                '\u06E2', // small high meem ۢ
+                '\u08F0', // open fathatain
+                '\u08F1', // open dammatain
+                    -> true
+                else -> false
+            }
+        }
+    }
     // Script-aware Iqlab cue: scripts with native Iqlab meem (LPMQ/MSI ۢ U+06E2, Uthmani ۢ/ۭ U+06ED)
     // already render the small mim on the exact letter in Ghunnah blue, so avoid duplicating Arabic م
     // overhead — show only the compact Latin 'm' pill when phonetic labels are on (or nothing when off).
@@ -2843,7 +2860,7 @@ internal fun GuidedWordCell(
                         latestWordRootPos = pos
                         syncWordAnchors()
                     } else null,
-                    onAnchorLayout = if (trackPosition || cueAnchorCharIndex != null || showNunWiqayahCue) {
+                    onAnchorLayout = if (trackPosition || cueAnchorCharIndex != null || showNunWiqayahCue || (showTaMarbutahCue && !taMarbutahHasUpperMark)) {
                         { layout, offset ->
                             latestTextLayout = layout
                             latestTextOffset = offset
@@ -3050,15 +3067,16 @@ internal fun GuidedWordCell(
         val nunPlaceable = nunMeasurable?.measure(
             constraints.copy(minWidth = 0, minHeight = 0)
         )
-        val taGapPx = if (taPlaceable != null) {
+        val taGapPx = if (taPlaceable != null && taMarbutahHasUpperMark) {
             (fontSizePx * 0.09f).roundToInt().coerceAtLeast(2.dp.roundToPx())
         } else {
             0
         }
-        val taSideWidth = if (taPlaceable != null) taPlaceable.width + taGapPx else 0
+        val taSideWidth = if (taPlaceable != null && taMarbutahHasUpperMark) taPlaceable.width + taGapPx else 0
         val width = maxOf(
             wordPlaceable.width + taSideWidth,
             badgePlaceable?.width ?: 0,
+            taPlaceable?.width ?: 0,
             nunPlaceable?.width ?: 0,
         )
         val wordBaseline = wordPlaceable[FirstBaseline]
@@ -3082,16 +3100,38 @@ internal fun GuidedWordCell(
             }
             wordPlaceable.place(wordX, 0)
             if (taPlaceable != null) {
-                val taX = if (layoutDirection == LayoutDirection.Rtl) {
-                    (wordX - taGapPx - taPlaceable.width).coerceAtLeast(0)
+                val taX = if (taMarbutahHasUpperMark) {
+                    if (layoutDirection == LayoutDirection.Rtl) {
+                        (wordX - taGapPx - taPlaceable.width).coerceAtLeast(0)
+                    } else {
+                        wordX + wordPlaceable.width + taGapPx
+                    }
                 } else {
-                    wordX + wordPlaceable.width + taGapPx
+                    val anchoredTaX = latestTextLayout?.let { tl ->
+                        val taIdx = tl.layoutInput.text.lastIndexOf('\u0629')
+                        if (taIdx in 0 until tl.layoutInput.text.length) {
+                            val box = tl.getBoundingBox(taIdx)
+                            if (box.width > 0f) {
+                                val targetCenterX = wordX + latestTextOffset.x + (box.left + box.right) / 2f
+                                (targetCenterX - taPlaceable.width / 2f)
+                                    .roundToInt()
+                                    .coerceIn(0, (width - taPlaceable.width).coerceAtLeast(0))
+                            } else null
+                        } else null
+                    }
+                    anchoredTaX ?: if (layoutDirection == LayoutDirection.Rtl) {
+                        wordX.coerceIn(0, (width - taPlaceable.width).coerceAtLeast(0))
+                    } else {
+                        (wordX + wordPlaceable.width - taPlaceable.width)
+                            .coerceIn(0, (width - taPlaceable.width).coerceAtLeast(0))
+                    }
                 }
                 val taBaseline = taPlaceable[FirstBaseline]
                 val taY = if (wordBaseline != AlignmentLine.Unspecified && taBaseline != AlignmentLine.Unspecified) {
-                    // Align هْ's baseline to the upper-left shoulder of ة (right beside dammah/dammatain)
-                    // while keeping sukun cleanly clear of the pill's top edge.
-                    val targetTaBaselineY = (wordBaseline - fontSizePx * 0.68f)
+                    // When ة carries an upper harakah (ٌ/ُ/ً/َ), sit beside it to the upper-left;
+                    // when space above ة is open (ٍ/ِ/bare), center cleanly right above ة's two dots.
+                    val baselineLiftEm = if (taMarbutahHasUpperMark) 0.68f else 0.72f
+                    val targetTaBaselineY = (wordBaseline - fontSizePx * baselineLiftEm)
                         .coerceAtLeast(fontSizePx * 0.34f)
                     (targetTaBaselineY - taBaseline).roundToInt()
                 } else {
