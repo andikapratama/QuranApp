@@ -126,7 +126,9 @@ import com.quranapp.android.components.reader.onScrollIdle
 import com.quranapp.android.components.reader.readerAutoScroll
 import com.quranapp.android.db.DatabaseProvider
 import com.quranapp.android.generated.resources.Res
+import com.quranapp.android.generated.resources.copiedToClipboard
 import com.quranapp.android.generated.resources.dr_icon_close
+import com.quranapp.android.generated.resources.guided_copy_chunk
 import com.quranapp.android.generated.resources.guided_dismiss_hint
 import com.quranapp.android.generated.resources.guided_hint_muanaqah
 import com.quranapp.android.generated.resources.guided_hint_saktah
@@ -147,6 +149,7 @@ import com.quranapp.android.generated.resources.guided_saktah_pill
 import com.quranapp.android.generated.resources.guided_stop_chunk
 import com.quranapp.android.generated.resources.ic_pause
 import com.quranapp.android.generated.resources.ic_play
+import com.quranapp.android.generated.resources.icon_copy
 import com.quranapp.android.generated.resources.lpmq_isep_misbah
 import com.quranapp.android.locale.LocalAppLocale
 import com.quranapp.android.models.ChapterVersePair
@@ -826,6 +829,68 @@ fun ReaderLayoutGuided(
     // Guard against jumping to a previously-playing verse while an async StartCommand is in flight
     var pendingPlayVerse by remember { mutableStateOf<ChapterVersePair?>(null) }
 
+    suspend fun scrollVerseToTop(
+        loaded: List<GuidedListItem>,
+        verse: ChapterVersePair,
+        headerOffset: Int,
+        keepChunkVisibleId: String? = null,
+    ) {
+        val idx = loaded.indexOfFirst { item ->
+            when (item) {
+                is GuidedListItem.AyahBlock ->
+                    item.ayah.surahNo == verse.chapterNo && item.ayah.ayahNo == verse.verseNo
+                is GuidedListItem.FlowGroup ->
+                    item.ayahs.any { it.ayah.surahNo == verse.chapterNo && it.ayah.ayahNo == verse.verseNo }
+                else -> false
+            }
+        }
+        if (idx < 0) return
+
+        val targetItem = loaded[idx]
+        val targetAyah = when (targetItem) {
+            is GuidedListItem.AyahBlock -> targetItem.ayah
+            is GuidedListItem.FlowGroup -> targetItem.ayahs
+                .firstOrNull { it.ayah.surahNo == verse.chapterNo && it.ayah.ayahNo == verse.verseNo }
+                ?.ayah
+            else -> null
+        }
+        val firstChunkId = targetAyah?.chunks?.firstOrNull()?.id
+        val targetLazyIndex = idx + headerOffset
+        val isItemVisible = listState.layoutInfo.visibleItemsInfo.any { it.index == targetLazyIndex }
+
+        if (!isItemVisible || firstChunkId == null || chunkBounds[firstChunkId] == null) {
+            listState.animateScrollToItem(targetLazyIndex)
+            withFrameNanos {}
+            withFrameNanos {}
+        }
+
+        val firstRect = firstChunkId?.let { chunkBounds[it] } ?: return
+        val desiredTop = containerRootTop + with(density) { 16.dp.toPx() }
+        var delta = firstRect.top - desiredTop
+
+        // If a focused chunk inside this same (possibly long) verse would end up covered by the
+        // Focus Info Box after aligning the verse start to the top, keep the focused chunk visible.
+        if (keepChunkVisibleId != null && targetAyah.chunks.any { it.id == keepChunkVisibleId }) {
+            val focusedRect = chunkBounds[keepChunkVisibleId]
+            val bannerTop = hintBannerRootTop
+            if (focusedRect != null && bannerTop != null) {
+                val clearance = with(density) { 16.dp.toPx() }
+                val projectedFocusedBottom = focusedRect.bottom - delta
+                if (projectedFocusedBottom + clearance > bannerTop) {
+                    delta += (projectedFocusedBottom + clearance - bannerTop)
+                }
+                val projectedFocusedTop = focusedRect.top - delta
+                if (projectedFocusedTop < desiredTop) {
+                    delta -= (desiredTop - projectedFocusedTop)
+                }
+            }
+        }
+
+        if (abs(delta) > 6f) {
+            listState.animateScrollBy(delta)
+        }
+    }
+
     LaunchedEffect(listState, autoScrollSpeed, playerVerseSync, listItems, playerState, config.pointerFocusEnabled) {
         val loaded = listItems ?: return@LaunchedEffect
         if (autoScrollSpeed != null || !playerVerseSync) return@LaunchedEffect
@@ -841,39 +906,18 @@ fun ReaderLayoutGuided(
             .distinctUntilChanged()
             .collectLatest { (isPlaying, playingVerse, pending) ->
                 if (!isPlaying || !playingVerse.isValid) {
-                    if (!isPlaying && pending != null) {
-                        // Keep pending until playback starts or switches; cleared once target arrives
-                    }
                     return@collectLatest
                 }
                 if (pending != null) {
                     if (playingVerse != pending) return@collectLatest
                     pendingPlayVerse = null
                 }
-                val idx = loaded.indexOfFirst { item ->
-                    when (item) {
-                        is GuidedListItem.AyahBlock ->
-                            item.ayah.surahNo == playingVerse.chapterNo &&
-                                    item.ayah.ayahNo == playingVerse.verseNo
-                        is GuidedListItem.FlowGroup ->
-                            item.ayahs.any {
-                                it.ayah.surahNo == playingVerse.chapterNo &&
-                                        it.ayah.ayahNo == playingVerse.verseNo
-                            }
-                        else -> false
-                    }
-                }
-                if (idx >= 0) {
-                    val targetLazyIndex = idx + headerOffset
-                    val layoutInfo = listState.layoutInfo
-                    val visible = layoutInfo.visibleItemsInfo.firstOrNull { it.index == targetLazyIndex }
-                    val fullyVisible = visible != null &&
-                            visible.offset >= layoutInfo.viewportStartOffset &&
-                            visible.offset + visible.size <= layoutInfo.viewportEndOffset
-                    if (!fullyVisible) {
-                        listState.animateScrollToItem(targetLazyIndex)
-                    }
-                }
+                scrollVerseToTop(
+                    loaded = loaded,
+                    verse = playingVerse,
+                    headerOffset = headerOffset,
+                    keepChunkVisibleId = activeChunkId,
+                )
             }
     }
 
@@ -1557,6 +1601,27 @@ fun ReaderLayoutGuided(
                             }
                         }
 
+                        val copyChunkDesc = stringResource(Res.string.guided_copy_chunk)
+                        val copiedMsg = stringResource(Res.string.copiedToClipboard)
+                        IconButton(
+                            onClick = {
+                                val textToCopy = "${hint.verse.chapterNo}:${hint.verse.verseNo} ${hint.chunkArabic}"
+                                Platform.system.clipboardManager.copy(textToCopy, label = copyChunkDesc)
+                                Platform.messages.showClipboard(copiedMsg)
+                            },
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .semantics { contentDescription = copyChunkDesc },
+                        ) {
+                            Icon(
+                                painter = painterResource(Res.drawable.icon_copy),
+                                contentDescription = copyChunkDesc,
+                                tint = colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+
                         val isPracticingThisHint = practicingChunkId == hint.chunkId
                         val practicePacerDesc = stringResource(
                             if (isPracticingThisHint) Res.string.guided_pacer_stop_practice
@@ -1632,7 +1697,14 @@ fun ReaderLayoutGuided(
                                                     totalWordsInAyah = hint.totalWordsInAyah,
                                                     settings = playerState.controller.state.value.settings,
                                                 )
-                                                if (!started) {
+                                                if (started) {
+                                                    scrollVerseToTop(
+                                                        loaded = loadedItems,
+                                                        verse = hint.verse,
+                                                        headerOffset = if (config.pointerFocusEnabled) 1 else 0,
+                                                        keepChunkVisibleId = hint.chunkId,
+                                                    )
+                                                } else {
                                                     pendingPlayVerse = hint.verse
                                                     onVersePlay?.invoke()
                                                     playerState.controller.start(hint.verse)
@@ -2727,16 +2799,31 @@ internal fun GuidedWordCell(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (showTaMarbutahCue) {
-                            OverheadCuePill(
-                                arabicCue = "هْ",
-                                phoneticLabel = if (config.showCuePhoneticLabels) "h" else null,
-                                arabicFontFamily = arabicTextStyle.fontFamily,
-                                arabicFontSp = cueArabicFontSp,
-                                labelFontSp = cueLabelFontSp,
-                                contentColor = neutralPillFg,
-                                containerColor = neutralPillBg,
-                                borderColor = neutralPillBorder,
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = "هْ",
+                                    fontFamily = arabicTextStyle.fontFamily,
+                                    fontSize = cueArabicFontSp.sp,
+                                    lineHeight = (cueArabicFontSp * 1.15f).sp,
+                                    color = neutralPillFg,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                                if (config.showCuePhoneticLabels) {
+                                    Text(
+                                        text = "h",
+                                        fontSize = cueLabelFontSp.sp,
+                                        lineHeight = (cueLabelFontSp * 1.1f).sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = neutralPillFg.alpha(0.75f),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                }
+                            }
                         }
                         if (showIqlabCue) {
                             OverheadCuePill(

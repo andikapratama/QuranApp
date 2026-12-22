@@ -620,6 +620,30 @@ class GuidedReadingEngineTest {
         assertEquals("رَسُوْلٌ", rasulWord.displayText)
         assertEquals(WaqafMark.JAIZ_JIM, rasulWord.trailingWaqaf)
         assertEquals(WaqafDisplayStyle.SOLID_STOP, rasulWord.waqafDisplay)
+
+        // 16. Prefixed Hamzatul Wasl before shaddah or sukun (e.g. 2:178 فَاتِّبَاعٌۢ, 2:34 وَاسْتَكْبَرَ):
+        //     the silent Alif after فَ/وَ MUST be dimmed and NEVER given a 2-beat Madd badge
+        val fattiba = wordA178
+        val alifIdx178 = fattiba.displayText.indexOf('\u0627')
+        assertTrue(
+            "Expected prefixed Hamzatul Wasl Alif in فَاتِّبَاعٌۢ to be dimmed",
+            fattiba.spans.any { it.role == CharVisualRole.SILENT_LETTER && alifIdx178 in it.startIndex until it.endIndexExclusive },
+        )
+        assertFalse(
+            "Expected no Madd 2 on silent Alif in فَاتِّبَاعٌۢ",
+            fattiba.maddBadges.any { it.anchorCharIndex == alifIdx178 },
+        )
+        val b34 = GuidedReadingEngine.analyzeAyah(2, 34, ayah(2, 34), easy)
+        val wastakbara = b34.chunks.flatMap { it.words }.first { it.displayText.contains("وَاسْتَكْبَر") }
+        val alifIdx34 = wastakbara.displayText.indexOf('\u0627')
+        assertTrue(
+            "Expected prefixed Hamzatul Wasl Alif in وَاسْتَكْبَرَ to be dimmed",
+            wastakbara.spans.any { it.role == CharVisualRole.SILENT_LETTER && alifIdx34 in it.startIndex until it.endIndexExclusive },
+        )
+        assertFalse(
+            "Expected no Madd 2 on silent Alif in وَاسْتَكْبَرَ",
+            wastakbara.maddBadges.any { it.anchorCharIndex == alifIdx34 },
+        )
     }
 
     @Test

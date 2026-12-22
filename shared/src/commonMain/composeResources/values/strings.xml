@@ -793,6 +793,7 @@
     <string name="guided_play_chunk">Play phrase</string>
     <string name="guided_stop_chunk">Stop phrase</string>
     <string name="guided_play_chunk_short">Phrase</string>
+    <string name="guided_copy_chunk">Copy phrase</string>
     <string name="guided_play_verse_short">Verse</string>
     <string name="guided_sajdah_pill">Do Sajdah</string>
     <string name="guided_sajdah_label">Sajdah Tilawah — prostration verse (Sunnah to prostrate)</string>

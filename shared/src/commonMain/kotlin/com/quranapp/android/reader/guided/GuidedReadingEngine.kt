@@ -1060,13 +1060,19 @@ object GuidedReadingEngine {
             silentClusterIndices.add(0)
         }
 
-        // 2. Word-internal prefixed Hamzatul Wasl: وَ/فَ/بِ/تَ/كَ + ال... (e.g. وَالَّذِيْنَ, بِالْغَيْبِ, وَاللّٰهُ, تَاللّٰهِ)
+        // 2. Word-internal prefixed Hamzatul Wasl:
+        //    - Definite article: وَ/فَ/بِ/تَ/كَ + ال... (e.g. وَالَّذِيْنَ, بِالْغَيْبِ, وَاللّٰهُ, تَاللّٰهِ)
+        //    - Prefixed Form VII/VIII/X verbs, masdars, imperatives, اسْم/ابْن:
+        //      وَ/فَ/بِ/تَ/كَ + bare ا + consonant with sukun or shaddah (e.g. فَاتِّبَاعٌۢ, وَاسْتَكْبَرَ, فَاتَّقُوا, وَابْنَ, بِاسْمِ)
         if (clusters.size >= 3 &&
             clusters[0].baseChar in setOf(WAW, FA, BA, TA, KAF) &&
             clusters[1].baseChar in setOf(ALIF, ALIF_WASLA) &&
             clusters[1].isBare &&
-            clusters[2].baseChar == LAM &&
-            (clusters[2].hasSukun || clusters[2].hasShadda || clusters[2].isBare)
+            (
+                (clusters[2].baseChar == LAM && (clusters[2].hasSukun || clusters[2].hasShadda || clusters[2].isBare)) ||
+                    clusters[2].hasSukun ||
+                    clusters[2].hasShadda
+            )
         ) {
             silentClusterIndices.add(1)
         }
