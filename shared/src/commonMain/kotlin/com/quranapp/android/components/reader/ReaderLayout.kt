@@ -6,6 +6,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -30,13 +31,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
@@ -50,12 +55,16 @@ import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.vector_1
 import com.quranapp.android.models.ChapterVersePair
 import com.quranapp.android.reader.ReaderMode
+import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.utils.reader.MUSHAF_FONT_WIDTH_DP_MAX
 import com.quranapp.android.viewmodel.ReaderUiState
 import com.quranapp.android.viewmodel.ReaderViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.painterResource
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -97,49 +106,120 @@ fun ReaderLayout(
         highlightAlpha.animateTo(0f, tween(1000))
     }
 
-    val prevMode = remember { mutableStateOf(readerMode) }
+    val flightController = remember { ReaderWordFlightController() }
+    var activeMode by remember { mutableStateOf(readerMode) }
+    val navigateToVerseForFlight by readerVm.navigateToVerse.collectAsStateWithLifecycle()
 
     LaunchedEffect(readerMode) {
-        val prev = prevMode.value
-        prevMode.value = readerMode
-
+        val prev = activeMode
         if (prev != null && readerMode != null && prev != readerMode) {
+            if (flightController.isEligibleModePair(prev, readerMode)) {
+                flightController.beginCapture(from = prev, to = readerMode!!)
+            } else {
+                flightController.cancel()
+            }
             readerVm.handleModeTransition(readerMode!!)
+            activeMode = readerMode
+            flightController.markNavigationDispatched()
+        } else if (activeMode == null && readerMode != null) {
+            activeMode = readerMode
         }
     }
 
+    LaunchedEffect(flightController.transitionId) {
+        if (flightController.phase != WordFlightPhase.PREPARING) return@LaunchedEffect
+
+        val ready = withTimeoutOrNull(900L) {
+            snapshotFlow {
+                val dispatched = flightController.navigationDispatched
+                val navPending = navigateToVerseForFlight != null
+                val rev = flightController.preparingRevision
+                dispatched && !navPending && rev >= 0 && flightController.hasReadyTargetMatches()
+            }.first { it }
+        } != null
+
+        if (!ready) {
+            flightController.finishWithoutFlight()
+            return@LaunchedEffect
+        }
+
+        // Wait one frame after scroll settles so all visible destination words report final bounds
+        withFrameNanos {}
+
+        if (flightController.lockTargetsAndStartFlight()) {
+            flightController.runFlightAndPostLandHighlight()
+        } else {
+            flightController.finishWithoutFlight()
+        }
+    }
+
+    val isDark = ThemeUtils.observeDarkTheme()
+    val primaryColor = MaterialTheme.colorScheme.primary
+
     CompositionLocalProvider(
-        LocalTransientVerseHighlight provides transientHighlight
+        LocalTransientVerseHighlight provides transientHighlight,
+        LocalReaderWordFlight provides flightController,
     ) {
-        when (readerMode) {
-            ReaderMode.Guided -> {
-                ReaderLayoutGuided(
-                    readerVm = readerVm,
-                    nestedScrollConnection = nestedScrollConnection,
-                    onSyncStateChanged = onSyncStateChanged,
-                )
-            }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .onGloballyPositioned { coords ->
+                    flightController.containerRootTopLeft = coords.positionInRoot()
+                    flightController.containerSize = coords.size
+                },
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        alpha = when (flightController.phase) {
+                            WordFlightPhase.IDLE -> 1f
+                            WordFlightPhase.PREPARING -> 0f
+                            WordFlightPhase.FLYING -> {
+                                val p = flightController.flightProgress.value
+                                ((p - 0.14f) / 0.86f).coerceIn(0f, 1f)
+                            }
+                        }
+                    },
+            ) {
+                when (activeMode) {
+                    ReaderMode.Guided -> {
+                        ReaderLayoutGuided(
+                            readerVm = readerVm,
+                            nestedScrollConnection = nestedScrollConnection,
+                            onSyncStateChanged = onSyncStateChanged,
+                        )
+                    }
 
-            ReaderMode.Reading -> {
-                BoxWithConstraints(modifier = Modifier.fillMaxHeight()) {
-                    val contentWidth = maxWidth
-                        .coerceAtMost(MUSHAF_FONT_WIDTH_DP_MAX.dp)
-                        .coerceAtLeast(1.dp)
+                    ReaderMode.Reading -> {
+                        BoxWithConstraints(modifier = Modifier.fillMaxHeight()) {
+                            val contentWidth = maxWidth
+                                .coerceAtMost(MUSHAF_FONT_WIDTH_DP_MAX.dp)
+                                .coerceAtLeast(1.dp)
 
-                    ReaderLayoutPageMode(
+                            ReaderLayoutPageMode(
+                                readerVm,
+                                contentWidth,
+                                nestedScrollConnection,
+                                onSyncStateChanged,
+                            )
+                        }
+                    }
+
+                    else -> ReaderLayoutVerseMode(
                         readerVm,
-                        contentWidth,
+                        uiState,
                         nestedScrollConnection,
                         onSyncStateChanged,
                     )
                 }
             }
 
-            else -> ReaderLayoutVerseMode(
-                readerVm,
-                uiState,
-                nestedScrollConnection,
-                onSyncStateChanged,
+            ReaderWordFlightOverlay(
+                controller = flightController,
+                isDark = isDark,
+                primaryColor = primaryColor,
+                modifier = Modifier.fillMaxSize(),
             )
         }
     }

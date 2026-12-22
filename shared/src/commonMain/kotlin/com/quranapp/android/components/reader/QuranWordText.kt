@@ -3,6 +3,7 @@ package com.quranapp.android.components.reader
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import com.quranapp.android.db.entities.quran.AyahWordEntity
 import com.quranapp.android.utils.reader.atlas.AtlasGlyphPlacement
@@ -14,6 +15,7 @@ fun QuranWordText(
     word: AyahWordEntity,
     atlasPlacements: List<AtlasGlyphPlacement>?,
     style: TextStyle = TextStyle.Default,
+    onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
     val bundle = LocalQuranAtlasBundle.current
 
@@ -33,6 +35,7 @@ fun QuranWordText(
             modifier = modifier,
             maxLines = 1,
             softWrap = false,
+            onTextLayout = onTextLayout ?: {},
         )
     }
 }

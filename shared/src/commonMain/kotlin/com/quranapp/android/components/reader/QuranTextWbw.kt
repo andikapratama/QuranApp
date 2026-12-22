@@ -12,20 +12,33 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.shapes
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -34,7 +47,10 @@ import com.quranapp.android.components.common.Loader
 import com.quranapp.android.components.reader.dialogs.WbwSheetData
 import com.quranapp.android.db.entities.quran.AyahWordEntity
 import com.quranapp.android.db.entities.wbw.WbwWordEntity
+import com.quranapp.android.reader.ReaderMode
+import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
+import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.utils.reader.atlas.getForWord
 
 @Composable
@@ -127,9 +143,68 @@ private fun QuranTextWbwWordCell(
     onWordClick: ((AyahWordEntity) -> Unit)?,
 ) {
     val arabicStyle = textStyles.quran(verseUi.verse.pageNo) ?: TextStyle.Default
+    val baseContentColor = LocalContentColor.current
+    val resolvedArabicStyle = LocalTextStyle.current.merge(arabicStyle).let { style ->
+        if (style.color == Color.Unspecified) style.copy(color = baseContentColor) else style
+    }
     val atlasPlacements = verseUi.atlasPlacements.getForWord(word)
 
     val dividerColor = colorScheme.outlineVariant
+    val isDark = ThemeUtils.observeDarkTheme()
+    val primaryColor = colorScheme.primary
+    val density = LocalDensity.current
+    val fontSizePx = with(density) { resolvedArabicStyle.fontSize.toPx() }
+    val flightController = LocalReaderWordFlight.current
+    val trackFlight = flightController != null && !word.isLastWordOfAyah
+    val flightKey = remember(verseUi.verse.chapterNo, verseUi.verse.verseNo, word.wordIndex) {
+        WordFlightKey(verseUi.verse.chapterNo, verseUi.verse.verseNo, word.wordIndex)
+    }
+    val isFocusedWord = wbwState.activeTooltipWord == word
+
+    if (trackFlight && flightController != null) {
+        DisposableEffect(flightController, flightKey) {
+            onDispose { flightController.unregisterWord(ReaderMode.VerseByVerse, flightKey) }
+        }
+    }
+
+    var latestWordRootPos by remember(flightKey, word.text) { mutableStateOf<Offset?>(null) }
+    var latestWordLayout by remember(flightKey, word.text) { mutableStateOf<TextLayoutResult?>(null) }
+
+    fun syncFlightAnchor() {
+        if (!trackFlight || flightController == null) return
+        val pos = latestWordRootPos ?: return
+        val layout = latestWordLayout ?: return
+        flightController.registerWord(
+            mode = ReaderMode.VerseByVerse,
+            entry = WordFlightEntry(
+                key = flightKey,
+                text = word.text,
+                annotatedText = null,
+                anchorX = pos.x + layout.size.width * 0.5f,
+                baselineY = pos.y + layout.firstBaseline,
+                widthPx = layout.size.width.toFloat(),
+                heightPx = layout.size.height.toFloat(),
+                baselineOffsetPx = layout.firstBaseline,
+                fontSizePx = fontSizePx,
+                textStyle = resolvedArabicStyle,
+                isFocused = isFocusedWord,
+            ),
+        )
+    }
+
+    LaunchedEffect(
+        flightController,
+        trackFlight,
+        flightKey,
+        word.text,
+        resolvedArabicStyle,
+        fontSizePx,
+        isFocusedWord,
+        latestWordRootPos,
+        latestWordLayout,
+    ) {
+        syncFlightAnchor()
+    }
 
     fun handleWordClick(word: AyahWordEntity) {
         if (onWordClick != null) {
@@ -152,6 +227,23 @@ private fun QuranTextWbwWordCell(
                 if (active) colorScheme.primary.alpha(VERSE_WORD_HIGHLIGHT_ALPHA) else Color.Transparent,
                 shape = shapes.small
             )
+            .drawBehind {
+                if (trackFlight && flightController != null && flightController.isWordLandedHighlight(flightKey)) {
+                    val glowAlpha = flightController.landedHighlightAlpha.value.coerceIn(0f, 1f)
+                    val radius = 8.dp.toPx()
+                    val fill = if (isDark) primaryColor.alpha(0.28f * glowAlpha) else Color(0xFFFFF3CC).alpha(glowAlpha)
+                    val border = if (isDark) primaryColor.alpha(0.65f * glowAlpha) else Color(0xFFD97706).alpha(0.55f * glowAlpha)
+                    drawRoundRect(
+                        color = fill,
+                        cornerRadius = CornerRadius(radius, radius),
+                    )
+                    drawRoundRect(
+                        color = border,
+                        cornerRadius = CornerRadius(radius, radius),
+                        style = Stroke(width = 1.dp.toPx()),
+                    )
+                }
+            }
             .clickable { handleWordClick(word) }
             .padding(3.dp)
     ) {
@@ -166,23 +258,44 @@ private fun QuranTextWbwWordCell(
             val showDividerUnderArabic = hasTransliteration || hasTranslation
 
             QuranWordText(
-                modifier = if (showDividerUnderArabic) {
-                    Modifier.drawBehind {
-                        val stroke = 1.dp.toPx()
-                        val y = size.height + stroke * 0.5f
-                        drawLine(
-                            color = dividerColor,
-                            strokeWidth = stroke,
-                            start = Offset(0f, y),
-                            end = Offset(size.width, y),
-                        )
-                    }
-                } else {
-                    Modifier
-                },
+                modifier = Modifier
+                    .then(
+                        if (showDividerUnderArabic) {
+                            Modifier.drawBehind {
+                                val stroke = 1.dp.toPx()
+                                val y = size.height + stroke * 0.5f
+                                drawLine(
+                                    color = dividerColor,
+                                    strokeWidth = stroke,
+                                    start = Offset(0f, y),
+                                    end = Offset(size.width, y),
+                                )
+                            }
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .then(
+                        if (trackFlight && flightController != null) {
+                            Modifier
+                                .graphicsLayer {
+                                    alpha = if (flightController.isTargetWordHidden(ReaderMode.VerseByVerse, flightKey)) 0f else 1f
+                                }
+                                .onGloballyPositioned { coords ->
+                                    latestWordRootPos = coords.positionInRoot()
+                                    syncFlightAnchor()
+                                }
+                        } else {
+                            Modifier
+                        }
+                    ),
                 word = word,
                 atlasPlacements = atlasPlacements,
                 style = arabicStyle,
+                onTextLayout = if (trackFlight) { layout ->
+                    latestWordLayout = layout
+                    syncFlightAnchor()
+                } else null,
             )
 
             if (hasTranslation || hasTransliteration) {

@@ -119,8 +119,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quranapp.android.components.common.Loader
 import com.quranapp.android.components.common.dialogs.SimpleTooltip
 import com.quranapp.android.components.reader.LocalOnVersePlay
+import com.quranapp.android.components.reader.LocalReaderWordFlight
 import com.quranapp.android.components.reader.LocalRecitation
 import com.quranapp.android.components.reader.LocalTransientVerseHighlight
+import com.quranapp.android.components.reader.WordFlightEntry
+import com.quranapp.android.components.reader.WordFlightKey
+import com.quranapp.android.reader.ReaderMode
 import com.quranapp.android.components.reader.navigator.ReaderFooterNavigator
 import com.quranapp.android.components.reader.onScrollIdle
 import com.quranapp.android.components.reader.readerAutoScroll
@@ -683,6 +687,15 @@ fun ReaderLayoutGuided(
         if (overlapPx > 1f) {
             listState.animateScrollBy(overlapPx)
         }
+    }
+
+    // Sync lastKnownVerse to the focused chunk's verse so switching to Study Mode lands right on it
+    LaunchedEffect(activeChunkId) {
+        val currentId = activeChunkId ?: return@LaunchedEffect
+        val parts = currentId.split(':')
+        val surahNo = parts.getOrNull(0)?.toIntOrNull() ?: return@LaunchedEffect
+        val ayahNo = parts.getOrNull(1)?.toIntOrNull() ?: return@LaunchedEffect
+        readerVm.updateLastKnownVerse(ChapterVersePair(surahNo, ayahNo))
     }
 
     // Keep the Focus Info Box synced as the user slides across chunks while inspecting
@@ -2237,6 +2250,7 @@ private fun GuidedChunkCell(
                             arabicTextStyle = arabicTextStyle,
                             isDark = isDark,
                             wordKey = GuidedBeatPacer.wordKey(chunk.id, wordIdx),
+                            isInFocusedChunk = isActive,
                             modifier = Modifier.alignByBaseline(),
                         )
                     }
@@ -2554,6 +2568,7 @@ internal fun GuidedWordCell(
     isDark: Boolean,
     modifier: Modifier = Modifier,
     wordKey: String? = null,
+    isInFocusedChunk: Boolean = false,
 ) {
     val baseColor = colorScheme.onBackground
     val ghunnahBlue = if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)
@@ -2683,45 +2698,83 @@ internal fun GuidedWordCell(
     val cueLabelFontSp = (arabicFontSp * 0.34f).coerceIn(9.5f, 17f)
     val maddBadgeFontSp = (arabicFontSp * 0.38f).coerceIn(10f, 20f)
     val pacerRegistry = LocalPacerAnchorRegistry.current
+    val flightController = LocalReaderWordFlight.current
+    val flightKey = remember(word.surahNo, word.ayahNo, word.wordIndexInAyah) {
+        WordFlightKey(word.surahNo, word.ayahNo, word.wordIndexInAyah)
+    }
+    val trackPosition = (pacerRegistry != null && wordKey != null) || flightController != null
     val density = LocalDensity.current
     val fontSizePx = with(density) { arabicTextStyle.fontSize.toPx() }
+    val primaryColor = colorScheme.primary
+    val resolvedArabicStyle = LocalTextStyle.current.merge(arabicTextStyle).let { style ->
+        if (style.color == Color.Unspecified) style.copy(color = baseColor) else style
+    }
 
     if (pacerRegistry != null && wordKey != null) {
         DisposableEffect(pacerRegistry, wordKey) {
             onDispose { pacerRegistry.unregister(wordKey) }
         }
     }
-    var latestWordRootPos by remember(wordKey, word.displayText) { mutableStateOf<Offset?>(null) }
-    var latestTextLayout by remember(wordKey, word.displayText) { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
-    var latestTextOffset by remember(wordKey, word.displayText) { mutableStateOf(Offset.Zero) }
+    if (flightController != null) {
+        DisposableEffect(flightController, flightKey) {
+            onDispose { flightController.unregisterWord(ReaderMode.Guided, flightKey) }
+        }
+    }
+    var latestWordRootPos by remember(wordKey, flightKey, word.displayText) { mutableStateOf<Offset?>(null) }
+    var latestTextLayout by remember(wordKey, flightKey, word.displayText) { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+    var latestTextOffset by remember(wordKey, flightKey, word.displayText) { mutableStateOf(Offset.Zero) }
 
-    fun syncPacerAnchor() {
-        val reg = pacerRegistry ?: return
-        val key = wordKey ?: return
+    fun syncWordAnchors() {
         val pos = latestWordRootPos ?: return
         val layout = latestTextLayout ?: return
-        reg.register(
-            PacerWordAnchor(
-                wordKey = key,
-                rootTopLeft = pos,
-                textOffset = latestTextOffset,
-                textLayoutResult = layout,
-                ghostInsertPos = renderLayers.ghostInsertPos,
-                fontSizePx = fontSizePx,
+        if (pacerRegistry != null && wordKey != null) {
+            pacerRegistry.register(
+                PacerWordAnchor(
+                    wordKey = wordKey,
+                    rootTopLeft = pos,
+                    textOffset = latestTextOffset,
+                    textLayoutResult = layout,
+                    ghostInsertPos = renderLayers.ghostInsertPos,
+                    fontSizePx = fontSizePx,
+                )
             )
-        )
+        }
+        if (flightController != null) {
+            val topLeft = pos + latestTextOffset
+            flightController.registerWord(
+                mode = ReaderMode.Guided,
+                entry = WordFlightEntry(
+                    key = flightKey,
+                    text = word.displayText,
+                    annotatedText = renderLayers.base,
+                    anchorX = topLeft.x + layout.size.width * 0.5f,
+                    baselineY = topLeft.y + layout.firstBaseline,
+                    widthPx = layout.size.width.toFloat(),
+                    heightPx = layout.size.height.toFloat(),
+                    baselineOffsetPx = layout.firstBaseline,
+                    fontSizePx = fontSizePx,
+                    textStyle = resolvedArabicStyle,
+                    isFocused = isInFocusedChunk,
+                ),
+            )
+        }
     }
 
     LaunchedEffect(
         pacerRegistry,
+        flightController,
         wordKey,
+        flightKey,
         latestWordRootPos,
         latestTextLayout,
         latestTextOffset,
         renderLayers.ghostInsertPos,
+        renderLayers.base,
+        resolvedArabicStyle,
         fontSizePx,
+        isInFocusedChunk,
     ) {
-        syncPacerAnchor()
+        syncWordAnchors()
     }
 
     // Authentic MSI Arabic Word — extra 2dp horizontal breathing room prevents leftward Arabic tail
@@ -2735,11 +2788,45 @@ internal fun GuidedWordCell(
                     renderLayers.madd6WaveMask != null &&
                     renderLayers.baseWithoutMadd6Wave != null
             val needsUnifiedCanvas = hasMadd6Overlay || renderLayers.crispOverlay != null
-            val resolvedArabicStyle = LocalTextStyle.current.merge(arabicTextStyle).let { style ->
-                if (style.color == Color.Unspecified) style.copy(color = baseColor) else style
-            }
 
-            val wordBoxModifier = Modifier.layoutId("word")
+            val wordBoxModifier = Modifier
+                .layoutId("word")
+                .then(
+                    if (flightController != null) {
+                        Modifier
+                            .drawBehind {
+                                if (flightController.isWordLandedHighlight(flightKey)) {
+                                    val glowAlpha = flightController.landedHighlightAlpha.value.coerceIn(0f, 1f)
+                                    val padX = 4.dp.toPx()
+                                    val padY = 2.dp.toPx()
+                                    val radius = 8.dp.toPx()
+                                    val baselineY = latestTextLayout?.firstBaseline ?: (size.height * 0.72f)
+                                    val top = (baselineY - fontSizePx * 0.92f - padY).coerceAtLeast(0f)
+                                    val h = fontSizePx * 1.28f + padY * 2f
+                                    val fill = if (isDark) primaryColor.alpha(0.28f * glowAlpha) else Color(0xFFFFF3CC).alpha(glowAlpha)
+                                    val border = if (isDark) primaryColor.alpha(0.65f * glowAlpha) else Color(0xFFD97706).alpha(0.55f * glowAlpha)
+                                    drawRoundRect(
+                                        color = fill,
+                                        topLeft = Offset(-padX, top),
+                                        size = androidx.compose.ui.geometry.Size(size.width + padX * 2f, h),
+                                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
+                                    )
+                                    drawRoundRect(
+                                        color = border,
+                                        topLeft = Offset(-padX, top),
+                                        size = androidx.compose.ui.geometry.Size(size.width + padX * 2f, h),
+                                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
+                                        style = Stroke(width = 1.dp.toPx()),
+                                    )
+                                }
+                            }
+                            .graphicsLayer {
+                                alpha = if (flightController.isTargetWordHidden(ReaderMode.Guided, flightKey)) 0f else 1f
+                            }
+                    } else {
+                        Modifier
+                    }
+                )
             if (needsUnifiedCanvas) {
                 GuidedWordOverlayCanvas(
                     baseText = renderLayers.baseWithoutMadd6Wave ?: renderLayers.base,
@@ -2748,16 +2835,16 @@ internal fun GuidedWordCell(
                     waveMaskText = renderLayers.madd6WaveMask,
                     arabicTextStyle = resolvedArabicStyle,
                     modifier = wordBoxModifier,
-                    onAnchorPositioned = if (pacerRegistry != null && wordKey != null) { pos ->
+                    onAnchorPositioned = if (trackPosition) { pos ->
                         latestWordRootPos = pos
-                        syncPacerAnchor()
+                        syncWordAnchors()
                     } else null,
-                    onAnchorLayout = if ((pacerRegistry != null && wordKey != null) || cueAnchorCharIndex != null || showNunWiqayahCue) {
+                    onAnchorLayout = if (trackPosition || cueAnchorCharIndex != null || showNunWiqayahCue) {
                         { layout, offset ->
                             latestTextLayout = layout
                             latestTextOffset = offset
-                            if (pacerRegistry != null && wordKey != null) {
-                                syncPacerAnchor()
+                            if (trackPosition) {
+                                syncWordAnchors()
                             }
                         }
                     } else null,
@@ -2771,15 +2858,15 @@ internal fun GuidedWordCell(
                     onTextLayout = { layout ->
                         latestTextLayout = layout
                         latestTextOffset = Offset.Zero
-                        if (pacerRegistry != null && wordKey != null) {
-                            syncPacerAnchor()
+                        if (trackPosition) {
+                            syncWordAnchors()
                         }
                     },
                     modifier = wordBoxModifier.then(
-                        if (pacerRegistry != null && wordKey != null) {
+                        if (trackPosition) {
                             Modifier.onGloballyPositioned { coords ->
                                 latestWordRootPos = coords.positionInRoot()
-                                syncPacerAnchor()
+                                syncWordAnchors()
                             }
                         } else {
                             Modifier

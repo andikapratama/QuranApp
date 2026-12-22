@@ -1,0 +1,681 @@
+package com.quranapp.android.components.reader
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
+import com.quranapp.android.reader.ReaderMode
+import com.quranapp.android.theme.alpha
+import kotlinx.coroutines.CancellationException
+
+@Immutable
+data class WordFlightKey(
+    val surahNo: Int,
+    val ayahNo: Int,
+    val wordIndex: Int,
+)
+
+@Immutable
+data class WordFlightEntry(
+    val key: WordFlightKey,
+    val text: String,
+    val annotatedText: AnnotatedString? = null,
+    val anchorX: Float,          // Horizontal center of Arabic word in root coordinates
+    val baselineY: Float,        // Exact Arabic firstBaseline Y in root coordinates
+    val widthPx: Float,
+    val heightPx: Float,
+    val baselineOffsetPx: Float, // Distance from text top to firstBaseline
+    val fontSizePx: Float,
+    val textStyle: TextStyle,
+    val isFocused: Boolean = false,
+)
+
+enum class WordFlightPhase {
+    IDLE,
+    PREPARING,
+    FLYING,
+}
+
+@Immutable
+data class MatchedWordFlight(
+    val source: WordFlightEntry,
+    val target: WordFlightEntry,
+    val staggerDelayFraction: Float,
+)
+
+val LocalReaderWordFlight = compositionLocalOf<ReaderWordFlightController?> { null }
+
+/**
+ * Coordinates smooth FLIP word-flight transitions between Guided Mode and Study Mode.
+ *
+ * During normal scrolling this controller adds zero recomposition overhead: visible words
+ * simply update a plain map with their latest baseline coordinates. Only during the ~420ms
+ * mode-switch transition does the overlay activate, gliding each visible Arabic word from its
+ * source baseline position to its destination baseline position while cross-fading mode chrome.
+ */
+@Stable
+class ReaderWordFlightController {
+    private val liveWordsByMode = hashMapOf<ReaderMode, HashMap<WordFlightKey, WordFlightEntry>>(
+        ReaderMode.Guided to HashMap(),
+        ReaderMode.VerseByVerse to HashMap(),
+    )
+
+    var containerRootTopLeft: Offset = Offset.Zero
+    var containerSize: IntSize = IntSize.Zero
+
+    var phase by mutableStateOf(WordFlightPhase.IDLE)
+        private set
+
+    var transitionId by mutableStateOf(0)
+        private set
+
+    var fromMode by mutableStateOf<ReaderMode?>(null)
+        private set
+
+    var toMode by mutableStateOf<ReaderMode?>(null)
+        private set
+
+    var navigationDispatched by mutableStateOf(false)
+        private set
+
+    var sourceSnapshot by mutableStateOf<List<WordFlightEntry>>(emptyList())
+        private set
+
+    var matchedFlights by mutableStateOf<List<MatchedWordFlight>>(emptyList())
+        private set
+
+    var fadingOutWords by mutableStateOf<List<WordFlightEntry>>(emptyList())
+        private set
+
+    var hiddenTargetKeys by mutableStateOf<Set<WordFlightKey>>(emptySet())
+        private set
+
+    var landedFocusKeys by mutableStateOf<Set<WordFlightKey>>(emptySet())
+        private set
+
+    val flightProgress = Animatable(0f)
+    val landedHighlightAlpha = Animatable(0f)
+
+    // Monotonic counter incremented when live target words update during PREPARING,
+    // used to wake the readiness waiter without touching composition during IDLE.
+    var preparingRevision by mutableStateOf(0)
+        private set
+
+    fun isEligibleModePair(from: ReaderMode?, to: ReaderMode?): Boolean {
+        return (from == ReaderMode.Guided && to == ReaderMode.VerseByVerse) ||
+            (from == ReaderMode.VerseByVerse && to == ReaderMode.Guided)
+    }
+
+    fun registerWord(mode: ReaderMode, entry: WordFlightEntry) {
+        val map = liveWordsByMode[mode] ?: return
+        map[entry.key] = entry
+        if (phase == WordFlightPhase.PREPARING && toMode == mode) {
+            preparingRevision++
+        }
+    }
+
+    fun unregisterWord(mode: ReaderMode, key: WordFlightKey) {
+        liveWordsByMode[mode]?.remove(key)
+    }
+
+    fun isTargetWordHidden(mode: ReaderMode, key: WordFlightKey): Boolean {
+        return phase == WordFlightPhase.FLYING && toMode == mode && key in hiddenTargetKeys
+    }
+
+    fun isWordLandedHighlight(key: WordFlightKey): Boolean {
+        return key in landedFocusKeys && landedHighlightAlpha.value > 0.01f
+    }
+
+    fun beginCapture(from: ReaderMode, to: ReaderMode): Boolean {
+        if (!isEligibleModePair(from, to)) {
+            cancel()
+            return false
+        }
+        val sourceMap = liveWordsByMode[from]
+        if (sourceMap.isNullOrEmpty() || containerSize.height <= 0) {
+            cancel()
+            return false
+        }
+
+        val viewportTop = containerRootTopLeft.y - 24f
+        val viewportBottom = containerRootTopLeft.y + containerSize.height + 24f
+        val viewportLeft = containerRootTopLeft.x - 40f
+        val viewportRight = containerRootTopLeft.x + containerSize.width + 40f
+
+        val visibleSources = sourceMap.values.filter { entry ->
+            val top = entry.baselineY - entry.baselineOffsetPx
+            val bottom = top + entry.heightPx
+            val left = entry.anchorX - entry.widthPx * 0.5f
+            val right = entry.anchorX + entry.widthPx * 0.5f
+            bottom >= viewportTop && top <= viewportBottom && right >= viewportLeft && left <= viewportRight
+        }
+
+        if (visibleSources.isEmpty()) {
+            cancel()
+            return false
+        }
+
+        fromMode = from
+        toMode = to
+        sourceSnapshot = visibleSources
+        matchedFlights = emptyList()
+        fadingOutWords = emptyList()
+        hiddenTargetKeys = emptySet()
+        landedFocusKeys = emptySet()
+        navigationDispatched = false
+        transitionId++
+        phase = WordFlightPhase.PREPARING
+        return true
+    }
+
+    fun markNavigationDispatched() {
+        if (phase == WordFlightPhase.PREPARING) {
+            navigationDispatched = true
+        }
+    }
+
+    fun hasReadyTargetMatches(): Boolean {
+        val targetMode = toMode ?: return false
+        val targetMap = liveWordsByMode[targetMode] ?: return false
+        if (targetMap.isEmpty() || sourceSnapshot.isEmpty()) return false
+
+        val sourceAyahs = sourceSnapshot.mapTo(HashSet()) { it.key.surahNo to it.key.ayahNo }
+        val viewportTop = containerRootTopLeft.y - 40f
+        val viewportBottom = containerRootTopLeft.y + containerSize.height + 40f
+
+        return targetMap.values.any { entry ->
+            (entry.key.surahNo to entry.key.ayahNo) in sourceAyahs &&
+                entry.baselineY >= viewportTop &&
+                entry.baselineY - entry.baselineOffsetPx <= viewportBottom
+        }
+    }
+
+    /**
+     * Pairs visible source words with their freshly laid-out target counterparts and
+     * switches the controller into [WordFlightPhase.FLYING].
+     *
+     * Returns true if at least one word matched and should fly; false if we should
+     * immediately finish cleanly.
+     */
+    fun lockTargetsAndStartFlight(): Boolean {
+        val targetMode = toMode ?: return false
+        val targetMap = liveWordsByMode[targetMode] ?: return false
+        if (sourceSnapshot.isEmpty() || targetMap.isEmpty()) return false
+
+        val viewportTop = containerRootTopLeft.y - 80f
+        val viewportBottom = containerRootTopLeft.y + containerSize.height + 80f
+
+        val visibleTargetsByAyah = HashMap<Pair<Int, Int>, MutableList<WordFlightEntry>>()
+        for (entry in targetMap.values) {
+            val top = entry.baselineY - entry.baselineOffsetPx
+            val bottom = top + entry.heightPx
+            if (bottom < viewportTop || top > viewportBottom) continue
+            visibleTargetsByAyah
+                .getOrPut(entry.key.surahNo to entry.key.ayahNo) { ArrayList() }
+                .add(entry)
+        }
+
+        val sourcesByAyah = sourceSnapshot.groupBy { it.key.surahNo to it.key.ayahNo }
+        val flights = ArrayList<MatchedWordFlight>(sourceSnapshot.size)
+        val fading = ArrayList<WordFlightEntry>()
+        val hiddenTargets = HashSet<WordFlightKey>()
+
+        for ((ayahKey, ayahSources) in sourcesByAyah) {
+            val ayahTargets = visibleTargetsByAyah[ayahKey]
+            if (ayahTargets.isNullOrEmpty()) {
+                fading.addAll(ayahSources)
+                continue
+            }
+
+            val targetsByIdx = ayahTargets.associateBy { it.key.wordIndex }
+            val matchedTargetKeysInAyah = HashSet<WordFlightKey>()
+
+            for (src in ayahSources.sortedBy { it.key.wordIndex }) {
+                val exactTarget = targetsByIdx[src.key.wordIndex]
+                val chosenTarget = when {
+                    exactTarget != null && wordsRoughlyMatch(src.text, exactTarget.text) -> exactTarget
+                    else -> {
+                        // Fallback for the ~1% of verses where Study Mode packs or shifts
+                        // MSI words to align with Uthmani word-by-word audio timings.
+                        val normSrc = normalizeForWordMatch(src.text)
+                        ayahTargets.firstOrNull { cand ->
+                            cand.key !in matchedTargetKeysInAyah &&
+                                wordsRoughlyMatchNormalized(normSrc, normalizeForWordMatch(cand.text))
+                        } ?: ayahTargets.firstOrNull { cand ->
+                            val normCand = normalizeForWordMatch(cand.text)
+                            normSrc.isNotEmpty() && normCand.isNotEmpty() &&
+                                (normCand.contains(normSrc) || normSrc.contains(normCand))
+                        } ?: exactTarget
+                    }
+                }
+
+                if (chosenTarget != null) {
+                    matchedTargetKeysInAyah.add(chosenTarget.key)
+                    hiddenTargets.add(chosenTarget.key)
+                    flights.add(
+                        MatchedWordFlight(
+                            source = src,
+                            target = chosenTarget,
+                            staggerDelayFraction = 0f,
+                        )
+                    )
+                } else {
+                    fading.add(src)
+                }
+            }
+        }
+
+        if (flights.isEmpty()) {
+            return false
+        }
+
+        // Order flights so focused chunk words lead cleanly and paint on top, while other words
+        // follow with a tiny reading-order stagger (max 0.12 of total duration) for natural flow.
+        val sortedFlights = flights.sortedWith(
+            compareBy<MatchedWordFlight> { if (it.source.isFocused) 1 else 0 }
+                .thenBy { it.source.key.surahNo }
+                .thenBy { it.source.key.ayahNo }
+                .thenBy { it.source.key.wordIndex }
+        )
+        val nonFocusedCount = sortedFlights.count { !it.source.isFocused }.coerceAtLeast(1)
+        var nonFocusedOrdinal = 0
+        val staggered = sortedFlights.map { flight ->
+            val delayFrac = if (flight.source.isFocused) {
+                0f
+            } else {
+                val frac = (nonFocusedOrdinal.toFloat() / nonFocusedCount.toFloat()) * 0.12f
+                nonFocusedOrdinal++
+                frac
+            }
+            flight.copy(staggerDelayFraction = delayFrac)
+        }
+
+        matchedFlights = staggered
+        fadingOutWords = fading
+        hiddenTargetKeys = hiddenTargets
+        phase = WordFlightPhase.FLYING
+        return true
+    }
+
+    suspend fun runFlightAndPostLandHighlight() {
+        val focusedTargets = matchedFlights
+            .filter { it.source.isFocused }
+            .mapTo(HashSet()) { it.target.key }
+
+        try {
+            flightProgress.snapTo(0f)
+            flightProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = FLIGHT_DURATION_MS,
+                    easing = FlightEasing,
+                ),
+            )
+        } catch (ce: CancellationException) {
+            throw ce
+        } finally {
+            matchedFlights = emptyList()
+            fadingOutWords = emptyList()
+            sourceSnapshot = emptyList()
+            hiddenTargetKeys = emptySet()
+            navigationDispatched = false
+            phase = WordFlightPhase.IDLE
+        }
+
+        if (focusedTargets.isNotEmpty()) {
+            landedFocusKeys = focusedTargets
+            try {
+                landedHighlightAlpha.snapTo(1f)
+                kotlinx.coroutines.delay(LANDED_HOLD_MS)
+                landedHighlightAlpha.animateTo(
+                    targetValue = 0f,
+                    animationSpec = tween(durationMillis = LANDED_FADE_MS),
+                )
+            } finally {
+                landedFocusKeys = emptySet()
+                landedHighlightAlpha.snapTo(0f)
+            }
+        }
+    }
+
+    fun finishWithoutFlight() {
+        matchedFlights = emptyList()
+        fadingOutWords = emptyList()
+        sourceSnapshot = emptyList()
+        hiddenTargetKeys = emptySet()
+        navigationDispatched = false
+        phase = WordFlightPhase.IDLE
+    }
+
+    fun cancel() {
+        matchedFlights = emptyList()
+        fadingOutWords = emptyList()
+        sourceSnapshot = emptyList()
+        hiddenTargetKeys = emptySet()
+        landedFocusKeys = emptySet()
+        navigationDispatched = false
+        fromMode = null
+        toMode = null
+        phase = WordFlightPhase.IDLE
+    }
+
+    companion object {
+        private const val FLIGHT_DURATION_MS = 440
+        private const val LANDED_HOLD_MS = 380L
+        private const val LANDED_FADE_MS = 850
+        private val FlightEasing = CubicBezierEasing(0.22f, 1.0f, 0.36f, 1.0f)
+    }
+}
+
+private fun normalizeForWordMatch(text: String): String {
+    if (text.isEmpty()) return ""
+    val sb = StringBuilder(text.length)
+    for (ch in text) {
+        val code = ch.code
+        // Keep Arabic base letters only (strip harakat, waqaf marks, small letters, whitespace)
+        if (code in 0x0621..0x063A || code in 0x0641..0x064A || code == 0x0671) {
+            sb.append(if (code == 0x0671) '\u0627' else ch)
+        }
+    }
+    return sb.toString()
+}
+
+private fun wordsRoughlyMatch(a: String, b: String): Boolean {
+    return wordsRoughlyMatchNormalized(normalizeForWordMatch(a), normalizeForWordMatch(b))
+}
+
+private fun wordsRoughlyMatchNormalized(a: String, b: String): Boolean {
+    if (a.isEmpty() || b.isEmpty()) return false
+    if (a == b) return true
+    return (a.length >= 2 && b.contains(a)) || (b.length >= 2 && a.contains(b))
+}
+
+private data class PreparedWordFlight(
+    val sourceLayout: TextLayoutResult,
+    val targetLayout: TextLayoutResult,
+    val fromAnchor: Offset,
+    val toAnchor: Offset,
+    val fromFontSizePx: Float,
+    val toFontSizePx: Float,
+    val isFocused: Boolean,
+    val staggerDelayFraction: Float,
+)
+
+private data class PreparedStaticWord(
+    val layout: TextLayoutResult,
+    val anchor: Offset,
+    val fontSizePx: Float,
+    val isFocused: Boolean,
+)
+
+@Composable
+fun ReaderWordFlightOverlay(
+    controller: ReaderWordFlightController,
+    isDark: Boolean,
+    primaryColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    val phase = controller.phase
+    if (phase == WordFlightPhase.IDLE) return
+
+    val textMeasurer = rememberTextMeasurer()
+    val containerOrigin = controller.containerRootTopLeft
+
+    val focusFillColor = if (isDark) primaryColor.alpha(0.26f) else Color(0xFFFFF3CC)
+    val focusBorderColor = if (isDark) primaryColor.alpha(0.65f) else Color(0xFFD97706).alpha(0.55f)
+
+    // Pre-measure frozen source words for PREPARING phase (zero per-frame measurement)
+    val preparedFrozen = remember(phase, controller.sourceSnapshot, containerOrigin) {
+        if (phase != WordFlightPhase.PREPARING) {
+            emptyList()
+        } else {
+            controller.sourceSnapshot.map { entry ->
+                val layout = measureFlightWord(textMeasurer, entry)
+                PreparedStaticWord(
+                    layout = layout,
+                    anchor = Offset(
+                        x = entry.anchorX - containerOrigin.x,
+                        y = entry.baselineY - containerOrigin.y,
+                    ),
+                    fontSizePx = entry.fontSizePx.coerceAtLeast(1f),
+                    isFocused = entry.isFocused,
+                )
+            }
+        }
+    }
+
+    // Pre-measure matched flights & fading-out words ONCE at FLYING start (120fps Canvas draw)
+    val preparedFlights = remember(phase, controller.matchedFlights, containerOrigin) {
+        if (phase != WordFlightPhase.FLYING) {
+            emptyList()
+        } else {
+            controller.matchedFlights.map { flight ->
+                PreparedWordFlight(
+                    sourceLayout = measureFlightWord(textMeasurer, flight.source),
+                    targetLayout = measureFlightWord(textMeasurer, flight.target),
+                    fromAnchor = Offset(
+                        x = flight.source.anchorX - containerOrigin.x,
+                        y = flight.source.baselineY - containerOrigin.y,
+                    ),
+                    toAnchor = Offset(
+                        x = flight.target.anchorX - containerOrigin.x,
+                        y = flight.target.baselineY - containerOrigin.y,
+                    ),
+                    fromFontSizePx = flight.source.fontSizePx.coerceAtLeast(1f),
+                    toFontSizePx = flight.target.fontSizePx.coerceAtLeast(1f),
+                    isFocused = flight.source.isFocused,
+                    staggerDelayFraction = flight.staggerDelayFraction,
+                )
+            }
+        }
+    }
+
+    val preparedFadingOut = remember(phase, controller.fadingOutWords, containerOrigin) {
+        if (phase != WordFlightPhase.FLYING) {
+            emptyList()
+        } else {
+            controller.fadingOutWords.map { entry ->
+                PreparedStaticWord(
+                    layout = measureFlightWord(textMeasurer, entry),
+                    anchor = Offset(
+                        x = entry.anchorX - containerOrigin.x,
+                        y = entry.baselineY - containerOrigin.y,
+                    ),
+                    fontSizePx = entry.fontSizePx.coerceAtLeast(1f),
+                    isFocused = entry.isFocused,
+                )
+            }
+        }
+    }
+
+    Canvas(
+        modifier = modifier
+            .fillMaxSize()
+            .clipToBounds(),
+    ) {
+        val pillPadX = 6.dp.toPx()
+        val pillPadY = 3.dp.toPx()
+        val pillRadius = 8.dp.toPx()
+        val pillStroke = 1.dp.toPx()
+
+        if (phase == WordFlightPhase.PREPARING) {
+            for (word in preparedFrozen) {
+                val topLeft = Offset(
+                    x = word.anchor.x - word.layout.size.width * 0.5f,
+                    y = word.anchor.y - word.layout.firstBaseline,
+                )
+                if (word.isFocused) {
+                    val w = word.layout.size.width.toFloat()
+                    val fontH = word.fontSizePx
+                    val pillLeft = word.anchor.x - w * 0.5f - pillPadX
+                    val pillTop = word.anchor.y - fontH * 0.92f - pillPadY
+                    val pillW = w + pillPadX * 2f
+                    val pillH = fontH * 1.28f + pillPadY * 2f
+                    drawRoundRect(
+                        color = focusFillColor,
+                        topLeft = Offset(pillLeft, pillTop),
+                        size = Size(pillW, pillH),
+                        cornerRadius = CornerRadius(pillRadius, pillRadius),
+                    )
+                    drawRoundRect(
+                        color = focusBorderColor,
+                        topLeft = Offset(pillLeft, pillTop),
+                        size = Size(pillW, pillH),
+                        cornerRadius = CornerRadius(pillRadius, pillRadius),
+                        style = Stroke(width = pillStroke),
+                    )
+                }
+                drawText(
+                    textLayoutResult = word.layout,
+                    topLeft = topLeft,
+                )
+            }
+            return@Canvas
+        }
+
+        val rawProgress = controller.flightProgress.value.coerceIn(0f, 1f)
+
+        // 1. Gently fade out words from verses that aren't visible in the new viewport
+        val fadeOutAlpha = (1f - rawProgress * 2.4f).coerceIn(0f, 1f)
+        if (fadeOutAlpha > 0.01f) {
+            for (word in preparedFadingOut) {
+                val topLeft = Offset(
+                    x = word.anchor.x - word.layout.size.width * 0.5f,
+                    y = word.anchor.y - word.layout.firstBaseline,
+                )
+                drawText(
+                    textLayoutResult = word.layout,
+                    topLeft = topLeft,
+                    alpha = fadeOutAlpha,
+                )
+            }
+        }
+
+        // 2. Glide matched words from source baseline -> target baseline
+        for (flight in preparedFlights) {
+            val denom = (1f - flight.staggerDelayFraction).coerceAtLeast(0.05f)
+            val t = ((rawProgress - flight.staggerDelayFraction) / denom).coerceIn(0f, 1f)
+
+            val cx = lerp(flight.fromAnchor.x, flight.toAnchor.x, t)
+            val by = lerp(flight.fromAnchor.y, flight.toAnchor.y, t)
+            val pivot = Offset(cx, by)
+
+            val ratioToOverFrom = (flight.toFontSizePx / flight.fromFontSizePx).coerceIn(0.55f, 1.85f)
+            val ratioFromOverTo = (flight.fromFontSizePx / flight.toFontSizePx).coerceIn(0.55f, 1.85f)
+
+            val sourceScale = lerp(1f, ratioToOverFrom, t)
+            val targetScale = lerp(ratioFromOverTo, 1f, t)
+
+            if (flight.isFocused) {
+                val w = lerp(
+                    flight.sourceLayout.size.width.toFloat(),
+                    flight.targetLayout.size.width.toFloat(),
+                    t,
+                )
+                val fontH = lerp(flight.fromFontSizePx, flight.toFontSizePx, t)
+                val pillLeft = cx - w * 0.5f - pillPadX
+                val pillTop = by - fontH * 0.92f - pillPadY
+                val pillW = w + pillPadX * 2f
+                val pillH = fontH * 1.28f + pillPadY * 2f
+                drawRoundRect(
+                    color = focusFillColor,
+                    topLeft = Offset(pillLeft, pillTop),
+                    size = Size(pillW, pillH),
+                    cornerRadius = CornerRadius(pillRadius, pillRadius),
+                )
+                drawRoundRect(
+                    color = focusBorderColor,
+                    topLeft = Offset(pillLeft, pillTop),
+                    size = Size(pillW, pillH),
+                    cornerRadius = CornerRadius(pillRadius, pillRadius),
+                    style = Stroke(width = pillStroke),
+                )
+            }
+
+            // Smooth cross-fade between source styling (e.g. Guided Tajweed) and target styling
+            val srcAlpha = (1f - t).coerceIn(0f, 1f)
+            val dstAlpha = t.coerceIn(0f, 1f)
+
+            if (srcAlpha > 0.01f) {
+                val srcTopLeft = Offset(
+                    x = cx - flight.sourceLayout.size.width * 0.5f,
+                    y = by - flight.sourceLayout.firstBaseline,
+                )
+                withTransform({
+                    scale(scaleX = sourceScale, scaleY = sourceScale, pivot = pivot)
+                }) {
+                    drawText(
+                        textLayoutResult = flight.sourceLayout,
+                        topLeft = srcTopLeft,
+                        alpha = srcAlpha,
+                    )
+                }
+            }
+
+            if (dstAlpha > 0.01f) {
+                val dstTopLeft = Offset(
+                    x = cx - flight.targetLayout.size.width * 0.5f,
+                    y = by - flight.targetLayout.firstBaseline,
+                )
+                withTransform({
+                    scale(scaleX = targetScale, scaleY = targetScale, pivot = pivot)
+                }) {
+                    drawText(
+                        textLayoutResult = flight.targetLayout,
+                        topLeft = dstTopLeft,
+                        alpha = dstAlpha,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun measureFlightWord(
+    textMeasurer: androidx.compose.ui.text.TextMeasurer,
+    entry: WordFlightEntry,
+): TextLayoutResult {
+    return if (entry.annotatedText != null) {
+        textMeasurer.measure(
+            text = entry.annotatedText,
+            style = entry.textStyle,
+            softWrap = false,
+            maxLines = 1,
+            layoutDirection = LayoutDirection.Rtl,
+        )
+    } else {
+        textMeasurer.measure(
+            text = entry.text,
+            style = entry.textStyle,
+            softWrap = false,
+            maxLines = 1,
+            layoutDirection = LayoutDirection.Rtl,
+        )
+    }
+}
