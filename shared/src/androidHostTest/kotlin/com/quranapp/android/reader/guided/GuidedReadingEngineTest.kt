@@ -565,5 +565,11 @@ class GuidedReadingEngineTest {
         val ttaIdx = basatta.displayText.indexOf('\u0637')
         assertFalse(basatta.spans.any { it.role == CharVisualRole.SILENT_LETTER && ttaIdx in it.startIndex until it.endIndexExclusive })
         assertFalse(basatta.spans.any { it.role == CharVisualRole.QALQALAH && ttaIdx in it.startIndex until it.endIndexExclusive })
+
+        // 7. 106:2 اٖلٰفِهِمْ starts with Alif + Subscript Alef (Mad Badal 'ī', Hamzatul Qat'), NOT Hamzatul Wasl
+        val quraysh2 = GuidedReadingEngine.analyzeAyah(106, 2, ayah(106, 2), easy)
+        val ilafihim = quraysh2.chunks.first().words.first()
+        assertEquals(null, ilafihim.ghostStartVowel)
+        assertFalse(ilafihim.spans.any { it.role == CharVisualRole.SILENT_LETTER && 0 in it.startIndex until it.endIndexExclusive })
     }
 }

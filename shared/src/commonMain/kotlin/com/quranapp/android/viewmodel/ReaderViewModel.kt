@@ -164,6 +164,7 @@ class ReaderViewModel() : ReaderProviderViewModel() {
     private val pagesLoadingMutex = Mutex()
     private val initReaderMutex = Mutex()
     private var lastInitReaderSignature: String? = null
+    private var lastConsumedLaunchKey: Any? = null
     private var pendingInitMode: ReaderMode? = null
 
 
@@ -249,15 +250,29 @@ class ReaderViewModel() : ReaderProviderViewModel() {
             }
     }
 
-    suspend fun initReaderIfNeeded(params: ReaderLaunchParams) {
+    suspend fun initReaderIfNeeded(
+        params: ReaderLaunchParams,
+        launchRequestKey: Any? = null,
+    ) {
         val signature = params.toInitSignature()
         var shouldInit = false
+        var alreadyConsumedSameLaunch = false
 
         initReaderMutex.withLock {
-            if (lastInitReaderSignature != signature) {
+            val hasLoadedSession = _uiState.value.viewType != null || _mushafSession.value.currentPageNo != null
+            if (launchRequestKey != null && lastConsumedLaunchKey == launchRequestKey && hasLoadedSession) {
+                // Returning to an existing Reader entry (e.g. popping back from Settings/Tajweed)
+                // must keep the user's current surah/verse instead of resetting to initial launch params.
+                alreadyConsumedSameLaunch = true
+            } else if (lastInitReaderSignature != signature || (launchRequestKey != null && lastConsumedLaunchKey != launchRequestKey)) {
                 lastInitReaderSignature = signature
+                lastConsumedLaunchKey = launchRequestKey
                 shouldInit = true
             }
+        }
+
+        if (alreadyConsumedSameLaunch) {
+            return
         }
 
         if (!shouldInit && !isReaderAlreadyAt(params)) {
@@ -286,6 +301,9 @@ class ReaderViewModel() : ReaderProviderViewModel() {
             initReaderMutex.withLock {
                 if (lastInitReaderSignature == signature) {
                     lastInitReaderSignature = null
+                }
+                if (launchRequestKey != null && lastConsumedLaunchKey == launchRequestKey) {
+                    lastConsumedLaunchKey = null
                 }
             }
             throw t
@@ -393,9 +411,17 @@ class ReaderViewModel() : ReaderProviderViewModel() {
 
             ReaderMode.Guided,
             ReaderMode.VerseByVerse -> {
-                data.initialVerse?.takeIf { it.isValid }?.let {
-                    lastKnownVerse = it
-                    requestVerseNavigation(it.chapterNo, it.verseNo)
+                val explicit = data.initialVerse?.takeIf { it.isValid }
+                if (explicit != null) {
+                    lastKnownVerse = explicit
+                    requestVerseNavigation(explicit.chapterNo, explicit.verseNo)
+                } else {
+                    // Always reset lastKnownVerse to the newly opened chapter so switching between
+                    // Guided and Study mode before scrolling never jumps back to a previously viewed surah.
+                    lastKnownVerse = when (val vt = _uiState.value.viewType) {
+                        is ReaderViewType.Chapter -> ChapterVersePair(vt.chapterNo, 1)
+                        else -> null
+                    }
                 }
             }
         }
@@ -649,7 +675,19 @@ class ReaderViewModel() : ReaderProviderViewModel() {
         pendingInitMode = null
         if (initDriven == to) return
 
-        val verse = lastKnownVerse ?: return
+        val currentVt = _uiState.value.viewType
+        val verse = when {
+            // If we're already viewing a specific Chapter in Guided/Study mode, never let a stale
+            // lastKnownVerse from a previously visited surah yank the reader to another chapter.
+            to != ReaderMode.Reading && currentVt is ReaderViewType.Chapter -> {
+                lastKnownVerse?.takeIf { it.isValid && it.chapterNo == currentVt.chapterNo }
+                    ?: ChapterVersePair(currentVt.chapterNo, 1)
+            }
+
+            else -> lastKnownVerse ?: (currentVt as? ReaderViewType.Chapter)?.let {
+                ChapterVersePair(it.chapterNo, 1)
+            }
+        } ?: return
         val (chapterNo, verseNo) = verse
 
         // reset if any
@@ -666,8 +704,10 @@ class ReaderViewModel() : ReaderProviderViewModel() {
             ReaderMode.VerseByVerse -> {
                 val vt = _uiState.value.viewType
 
-                val needsNewChapter = vt !is ReaderViewType.Chapter ||
-                        vt.chapterNo != chapterNo
+                val needsNewChapter = vt !is ReaderViewType.Chapter &&
+                        vt !is ReaderViewType.Juz &&
+                        vt !is ReaderViewType.Hizb ||
+                        (vt is ReaderViewType.Chapter && vt.chapterNo != chapterNo)
 
                 if (needsNewChapter) {
                     _uiState.update {

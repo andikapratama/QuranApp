@@ -731,7 +731,13 @@ object GuidedReadingEngine {
         if (first.baseChar == ALIF_WASLA) return true
         if (first.baseChar != ALIF) return false
         // In MSI, mid-phrase Hamzatul Wasl is a bare Alif (no vowel, no hamza mark)
-        if (first.hasShortVowel || first.hasHamzaMark || first.hasDaggerAlif || first.hasMaddahJaiz) {
+        if (first.hasShortVowel ||
+            first.hasHamzaMark ||
+            first.hasDaggerAlif ||
+            first.hasSubscriptAlif ||
+            first.hasInvertedDamma ||
+            first.hasMaddahJaiz
+        ) {
             return false
         }
         // Huruf Muqatta'ah (e.g. الۤمّۤ, الۤمّۤصۤ, الۤرٰ, الۤمّۤرٰ) start with letter name "Alif", NOT Hamzatul Wasl!
@@ -747,7 +753,12 @@ object GuidedReadingEngine {
         val first = clusters[0]
         if (first.baseChar == ALIF_WASLA) return true
         if (first.baseChar != ALIF) return false
-        if (first.hasHamzaMark || first.hasDaggerAlif || first.hasMaddahJaiz) return false
+        if (first.hasHamzaMark ||
+            first.hasDaggerAlif ||
+            first.hasSubscriptAlif ||
+            first.hasInvertedDamma ||
+            first.hasMaddahJaiz
+        ) return false
 
         val second = clusters[1]
         // Definite article ال... (e.g. اَلْحَمْدُ, اَللّٰهُ, الرَّحْمٰنِ, الَّذِيْنَ)
@@ -793,8 +804,10 @@ object GuidedReadingEngine {
         if (first.baseChar == HAMZA || first.baseChar == ALIF_HAMZA_ABOVE || first.baseChar == ALIF_HAMZA_BELOW) {
             return true
         }
-        // In MSI, initial Hamzatul Qat' is written as Alif WITH vowel/hamza (اَ اِ اُ اٰ)
-        if (first.baseChar == ALIF && (first.hasShortVowel || first.hasHamzaMark || first.hasDaggerAlif)) {
+        // In MSI, initial Hamzatul Qat' is written as Alif WITH vowel/hamza (اَ اِ اُ اٰ اٖ اٗ)
+        if (first.baseChar == ALIF &&
+            (first.hasShortVowel || first.hasHamzaMark || first.hasDaggerAlif || first.hasSubscriptAlif || first.hasInvertedDamma)
+        ) {
             return true
         }
         return false
@@ -950,6 +963,9 @@ object GuidedReadingEngine {
         val ghostStartVowel = if (isStartAfterBreak &&
             clusters.isNotEmpty() &&
             !clusters[0].hasShortVowel &&
+            !clusters[0].hasSubscriptAlif &&
+            !clusters[0].hasInvertedDamma &&
+            !clusters[0].hasDaggerAlif &&
             (isMidPhraseHamzatulWasl(clusters) || isVerseOpeningHamzatulWasl(clusters))
         ) {
             inferGhostVowel(clusters)?.also { v ->

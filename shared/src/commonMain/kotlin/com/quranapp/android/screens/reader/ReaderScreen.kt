@@ -166,7 +166,7 @@ fun ReaderScreen(
 
     LaunchedEffect(launchRequestKey) {
         isSyncing = false
-        readerVm.initReaderIfNeeded(params)
+        readerVm.initReaderIfNeeded(params, launchRequestKey)
     }
 
     ReaderProvider(

@@ -1442,8 +1442,11 @@ fun ReaderLayoutGuided(
             activeHint?.let { hint ->
                 Surface(
                     shape = shapes.large,
-                    color = colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, colorScheme.primary.alpha(0.35f)),
+                    color = if (isDark) colorScheme.surfaceContainerHigh else Color.White,
+                    border = BorderStroke(
+                        1.dp,
+                        if (isDark) colorScheme.primary.alpha(0.35f) else colorScheme.outlineVariant.alpha(0.75f),
+                    ),
                     shadowElevation = 6.dp,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1504,7 +1507,11 @@ fun ReaderLayoutGuided(
                             if (lessonId != null && lessonTitle != null) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = colorScheme.primaryContainer.alpha(0.65f),
+                                    color = colorScheme.primary.alpha(if (isDark) 0.20f else 0.10f),
+                                    border = BorderStroke(
+                                        0.8.dp,
+                                        colorScheme.primary.alpha(if (isDark) 0.40f else 0.26f),
+                                    ),
                                     modifier = Modifier
                                         .padding(top = 4.dp)
                                         .clip(CircleShape)
@@ -1522,7 +1529,7 @@ fun ReaderLayoutGuided(
                                         style = typography.labelSmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = colorScheme.primary,
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                     )
                                 }
                             }
@@ -1570,7 +1577,7 @@ fun ReaderLayoutGuided(
                                 .size(34.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (isPracticingThisHint) colorScheme.primaryContainer
+                                    if (isPracticingThisHint) colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
                                     else Color.Transparent
                                 )
                                 .semantics { contentDescription = practicePacerDesc },
@@ -1597,7 +1604,15 @@ fun ReaderLayoutGuided(
                         ) {
                             Surface(
                                 shape = CircleShape,
-                                color = if (isPlayingThisChunk) colorScheme.primary else colorScheme.primaryContainer,
+                                color = if (isPlayingThisChunk) {
+                                    colorScheme.primary
+                                } else {
+                                    colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
+                                },
+                                border = if (isPlayingThisChunk) null else BorderStroke(
+                                    0.8.dp,
+                                    colorScheme.primary.alpha(if (isDark) 0.42f else 0.28f),
+                                ),
                                 modifier = Modifier
                                     .clip(CircleShape)
                                     .clickable {
@@ -1667,7 +1682,21 @@ fun ReaderLayoutGuided(
                         ) {
                             Surface(
                                 shape = CircleShape,
-                                color = if (isPlayingThisHintVerse) colorScheme.secondaryContainer else colorScheme.surfaceContainerHigh,
+                                color = if (isPlayingThisHintVerse) {
+                                    colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
+                                } else if (isDark) {
+                                    colorScheme.surfaceContainerHighest
+                                } else {
+                                    colorScheme.surfaceContainerLow
+                                },
+                                border = BorderStroke(
+                                    0.8.dp,
+                                    if (isPlayingThisHintVerse) {
+                                        colorScheme.primary.alpha(if (isDark) 0.42f else 0.28f)
+                                    } else {
+                                        colorScheme.outlineVariant.alpha(0.75f)
+                                    },
+                                ),
                                 modifier = Modifier
                                     .clip(CircleShape)
                                     .clickable {
