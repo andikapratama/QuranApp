@@ -97,13 +97,10 @@ fun ReaderLayout(
         }
 
         highlightAlpha.snapTo(1f)
-
-        repeat(2) {
-            highlightAlpha.animateTo(0.08f, tween(450))
-            highlightAlpha.animateTo(1f, tween(450))
-        }
-
-        highlightAlpha.animateTo(0f, tween(1000))
+        delay(220.milliseconds)
+        highlightAlpha.animateTo(0.25f, tween(260))
+        highlightAlpha.animateTo(0.85f, tween(240))
+        highlightAlpha.animateTo(0f, tween(520))
     }
 
     val flightController = remember { ReaderWordFlightController() }
@@ -113,12 +110,16 @@ fun ReaderLayout(
     LaunchedEffect(readerMode) {
         val prev = activeMode
         if (prev != null && readerMode != null && prev != readerMode) {
-            if (flightController.isEligibleModePair(prev, readerMode)) {
+            val startedWordFlight = if (flightController.isEligibleModePair(prev, readerMode)) {
                 flightController.beginCapture(from = prev, to = readerMode!!)
             } else {
                 flightController.cancel()
+                false
             }
-            readerVm.handleModeTransition(readerMode!!)
+            readerVm.handleModeTransition(
+                to = readerMode!!,
+                highlightAfterNavigation = !startedWordFlight,
+            )
             activeMode = readerMode
             flightController.markNavigationDispatched()
         } else if (activeMode == null && readerMode != null) {

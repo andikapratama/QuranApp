@@ -670,7 +670,10 @@ class ReaderViewModel() : ReaderProviderViewModel() {
                 isMain == other.isMain
     }
 
-    suspend fun handleModeTransition(to: ReaderMode) {
+    suspend fun handleModeTransition(
+        to: ReaderMode,
+        highlightAfterNavigation: Boolean = true,
+    ) {
         val initDriven = pendingInitMode
         pendingInitMode = null
         if (initDriven == to) return
@@ -697,7 +700,11 @@ class ReaderViewModel() : ReaderProviderViewModel() {
         when (to) {
             ReaderMode.Reading -> {
                 selectedNavigationTabIndex.intValue = 3
-                requestVerseNavigation(chapterNo, verseNo)
+                requestVerseNavigation(
+                    chapterNo = chapterNo,
+                    verseNo = verseNo,
+                    highlightAfterNavigation = highlightAfterNavigation,
+                )
             }
 
             ReaderMode.Guided,
@@ -717,7 +724,11 @@ class ReaderViewModel() : ReaderProviderViewModel() {
                     selectedNavigationTabIndex.intValue = 0
                 }
 
-                requestVerseNavigation(chapterNo, verseNo)
+                requestVerseNavigation(
+                    chapterNo = chapterNo,
+                    verseNo = verseNo,
+                    highlightAfterNavigation = highlightAfterNavigation,
+                )
             }
         }
     }
@@ -773,7 +784,7 @@ class ReaderViewModel() : ReaderProviderViewModel() {
         clearVerseHighlightJob?.cancel()
         transientHighlightedVerse = targetVerse
         clearVerseHighlightJob = viewModelScope.launch {
-            delay(2_850.milliseconds)
+            delay(1_350.milliseconds)
 
             if (transientHighlightedVerse == targetVerse) {
                 transientHighlightedVerse = null
