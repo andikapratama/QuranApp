@@ -2789,13 +2789,11 @@ internal fun GuidedWordCell(
             }
 
             if (visibleMaddBadges.isNotEmpty() || showTaMarbutahCue || showIqlabCue || gharibBadge != null) {
-                val neutralPillBg = baseColor.alpha(if (isDark) 0.11f else 0.065f)
-                val neutralPillBorder = baseColor.alpha(if (isDark) 0.22f else 0.15f)
-                val neutralPillFg = baseColor.alpha(if (isDark) 0.78f else 0.72f)
+                val neutralCueFg = baseColor.alpha(if (isDark) 0.78f else 0.72f)
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Row(
                         modifier = Modifier.layoutId("overhead"),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (showTaMarbutahCue) {
@@ -2808,7 +2806,7 @@ internal fun GuidedWordCell(
                                     fontFamily = arabicTextStyle.fontFamily,
                                     fontSize = cueArabicFontSp.sp,
                                     lineHeight = (cueArabicFontSp * 1.15f).sp,
-                                    color = neutralPillFg,
+                                    color = neutralCueFg,
                                     maxLines = 1,
                                     softWrap = false,
                                 )
@@ -2818,7 +2816,7 @@ internal fun GuidedWordCell(
                                         fontSize = cueLabelFontSp.sp,
                                         lineHeight = (cueLabelFontSp * 1.1f).sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = neutralPillFg.alpha(0.75f),
+                                        color = neutralCueFg.alpha(0.75f),
                                         maxLines = 1,
                                         softWrap = false,
                                     )
@@ -2826,40 +2824,44 @@ internal fun GuidedWordCell(
                             }
                         }
                         if (showIqlabCue) {
-                            OverheadCuePill(
-                                arabicCue = iqlabArabicCue,
-                                phoneticLabel = if (config.showCuePhoneticLabels) "m" else null,
-                                arabicFontFamily = arabicTextStyle.fontFamily,
-                                arabicFontSp = cueArabicFontSp,
-                                labelFontSp = cueLabelFontSp,
-                                contentColor = ghunnahBlue,
-                                containerColor = ghunnahBlue.alpha(if (isDark) 0.18f else 0.11f),
-                                borderColor = ghunnahBlue.alpha(if (isDark) 0.38f else 0.28f),
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                if (iqlabArabicCue != null) {
+                                    Text(
+                                        text = iqlabArabicCue,
+                                        fontFamily = arabicTextStyle.fontFamily,
+                                        fontSize = cueArabicFontSp.sp,
+                                        lineHeight = (cueArabicFontSp * 1.15f).sp,
+                                        color = ghunnahBlue,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                }
+                                if (config.showCuePhoneticLabels) {
+                                    Text(
+                                        text = "m",
+                                        fontSize = cueLabelFontSp.sp,
+                                        lineHeight = (cueLabelFontSp * 1.1f).sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = ghunnahBlue,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                }
+                            }
                         }
                         if (gharibBadge != null) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(gharibAmber.alpha(if (isDark) 0.20f else 0.13f))
-                                    .border(
-                                        0.7.dp,
-                                        gharibAmber.alpha(if (isDark) 0.42f else 0.32f),
-                                        RoundedCornerShape(6.dp),
-                                    )
-                                    .padding(horizontal = 6.dp, vertical = 1.5.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = gharibBadge,
-                                    fontSize = cueLabelFontSp.sp,
-                                    lineHeight = (cueLabelFontSp * 1.15f).sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = gharibAmber,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                            }
+                            Text(
+                                text = gharibBadge,
+                                fontSize = cueLabelFontSp.sp,
+                                lineHeight = (cueLabelFontSp * 1.15f).sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = gharibAmber,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
                         }
                         visibleMaddBadges.forEach { badge ->
                             Text(
@@ -3873,65 +3875,6 @@ internal fun WaqafDividerCue(
         }
 
         WaqafDisplayStyle.NONE -> {}
-    }
-}
-
-@Composable
-private fun OverheadCuePill(
-    arabicCue: String?,
-    phoneticLabel: String?,
-    arabicFontFamily: FontFamily?,
-    arabicFontSp: Float,
-    labelFontSp: Float,
-    contentColor: Color,
-    containerColor: Color,
-    borderColor: Color,
-) {
-    if (arabicCue == null && phoneticLabel == null) return
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(containerColor)
-            .border(0.6.dp, borderColor, RoundedCornerShape(6.dp))
-            .padding(
-                horizontal = if (arabicCue != null && phoneticLabel != null) 5.dp else 4.5.dp,
-                vertical = 1.dp,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        if (arabicCue != null) {
-            Text(
-                text = arabicCue,
-                fontFamily = arabicFontFamily,
-                fontSize = arabicFontSp.sp,
-                lineHeight = (arabicFontSp * 1.15f).sp,
-                color = contentColor,
-                maxLines = 1,
-                softWrap = false,
-            )
-        }
-        if (arabicCue != null && phoneticLabel != null) {
-            Text(
-                text = "·",
-                fontSize = labelFontSp.sp,
-                lineHeight = (labelFontSp * 1.1f).sp,
-                color = contentColor.alpha(0.55f),
-                maxLines = 1,
-                softWrap = false,
-            )
-        }
-        if (phoneticLabel != null) {
-            Text(
-                text = phoneticLabel,
-                fontSize = labelFontSp.sp,
-                lineHeight = (labelFontSp * 1.1f).sp,
-                fontWeight = FontWeight.SemiBold,
-                color = contentColor,
-                maxLines = 1,
-                softWrap = false,
-            )
-        }
     }
 }
 
