@@ -3600,6 +3600,50 @@ private fun buildGuidedWordRenderLayers(
         config.silentDimAlpha < 0.99f && isTanwinDimEnabled(it, config)
     }
 
+    // LPMQ two-layer stacked Mim-Mim (`uniFCD1`) Ghunnah safeguard:
+    // When black `مِ` precedes Ghunnah-blue `مَّ` (e.g. وَمِمَّا, مِمَّنْ), Skia's single-pass
+    // mid-cluster clip chops off the right prong of the blue shaddah. Instead, paint the ENTIRE
+    // `مِمَّ` ligature as one unbroken blue span on Layer 1 (keeping shaddah 100% unclipped) and
+    // repaint only the leading `مِ` in crisp black on Layer 2 (with `مَّ` transparent).
+    val splitMimGhunnahLigatures: List<Pair<Int, Int>> = if (config.ghunnahAccentEnabled) {
+        val pairs = ArrayList<Pair<Int, Int>>()
+        var prevBaseChar = '\u0000'
+        var prevBaseIdx = -1
+        for (i in text.indices) {
+            val ch = text[i]
+            if (isArabicCombiningMark(ch)) continue
+            if (prevBaseChar == '\u0645' && ch == '\u0645') {
+                val secondIsGhunnah = mappedSpans.any {
+                    it.role == CharVisualRole.GHUNNAH_ACCENT && it.startIndex == i
+                }
+                val firstHasSpecialColor = mappedSpans.any { span ->
+                    when (span.role) {
+                        CharVisualRole.GHUNNAH_ACCENT -> config.ghunnahAccentEnabled && prevBaseIdx in span.startIndex until span.endIndexExclusive
+                        CharVisualRole.QALQALAH -> config.qalqalahDotEnabled && prevBaseIdx in span.startIndex until span.endIndexExclusive
+                        CharVisualRole.SILENT_LETTER -> config.silentDimAlpha < 0.99f && prevBaseIdx in span.startIndex until span.endIndexExclusive
+                        else -> false
+                    }
+                } || stopClusterBaseStart == prevBaseIdx ||
+                    (activeTanwinDim != null && prevBaseIdx in activeTanwinDim.clusterBaseIndex until activeTanwinDim.clusterEndExclusive)
+                val secondHasStopOrTanwin = stopClusterBaseStart == i ||
+                    (activeTanwinDim != null && i in activeTanwinDim.clusterBaseIndex until activeTanwinDim.clusterEndExclusive)
+                if (secondIsGhunnah && !firstHasSpecialColor && !secondHasStopOrTanwin) {
+                    pairs.add(prevBaseIdx to i)
+                }
+            }
+            prevBaseChar = ch
+            prevBaseIdx = i
+        }
+        pairs
+    } else {
+        emptyList()
+    }
+    val mimLeadBySecondStart = if (splitMimGhunnahLigatures.isNotEmpty()) {
+        splitMimGhunnahLigatures.associate { (first, second) -> second to first }
+    } else {
+        emptyMap()
+    }
+
     val activeColorBoundaries = HashSet<Int>()
     fun recordBoundaryRange(s: Int, e: Int) {
         if (e > s) {
@@ -3611,11 +3655,14 @@ private fun buildGuidedWordRenderLayers(
     val baseAnnotated = buildAnnotatedString {
         append(text)
         addStyle(SpanStyle(color = baseColor), 0, text.length)
-        // Apply Ghunnah soft-blue accents (whole grapheme clusters)
+        // Apply Ghunnah soft-blue accents (whole grapheme clusters; expanded across stacked `مم`
+        // ligatures on Layer 1 so shaddah renders 100% unclipped, then leading `مِ` is repainted
+        // in crisp black on Layer 2).
         if (config.ghunnahAccentEnabled) {
             for (span in mappedSpans) {
                 if (span.role == CharVisualRole.GHUNNAH_ACCENT) {
-                    val s = span.startIndex.coerceIn(0, text.length)
+                    val rawS = span.startIndex.coerceIn(0, text.length)
+                    val s = mimLeadBySecondStart[rawS] ?: rawS
                     val e = span.endIndexExclusive.coerceIn(s, text.length)
                     if (e > s) {
                         addStyle(SpanStyle(color = ghunnahColor), s, e)
@@ -3687,8 +3734,12 @@ private fun buildGuidedWordRenderLayers(
         }
     }
 
-    // --- Layer 2: Crisp Overlay for Stop-Harakah and/or Silent-Tanwin (single vowel over faded tanwin) ---
-    val crispOverlay: AnnotatedString? = if (stopClusterBaseStart in 0 until text.length || activeTanwinDim != null) {
+    // --- Layer 2: Crisp Overlay for Stop-Harakah, Silent-Tanwin, and/or Stacked Mim-Mim Ligature Recolor ---
+    val crispOverlay: AnnotatedString? = if (
+        stopClusterBaseStart in 0 until text.length ||
+        activeTanwinDim != null ||
+        splitMimGhunnahLigatures.isNotEmpty()
+    ) {
         val stopCharIndices = HashSet<Int>()
         for (span in stopSpans) {
             val s = span.startIndex.coerceIn(0, text.length)
@@ -3740,6 +3791,15 @@ private fun buildGuidedWordRenderLayers(
                         val e = indexMap[span.endIndexExclusive.coerceIn(0, text.length)]
                         if (e > s) addStyle(SpanStyle(color = transparentSilent), s, e)
                     }
+                }
+            }
+            // Repaint leading `مِ` in crisp black over Layer 1's unbroken blue `مِمَّ` ligature
+            // while keeping the second `مَّ` (and its full unclipped shaddah) transparent.
+            for ((firstMimStart, secondMimStart) in splitMimGhunnahLigatures) {
+                val s = indexMap[firstMimStart.coerceIn(0, text.length)]
+                val e = indexMap[secondMimStart.coerceIn(0, text.length)]
+                if (e > s) {
+                    addStyle(SpanStyle(color = baseColor), s, e)
                 }
             }
             // Crisp final base letter on STOP_HARAKAH
