@@ -3643,6 +3643,33 @@ private fun buildGuidedWordRenderLayers(
     } else {
         emptyMap()
     }
+    // Extend each Layer-2 black repaint backward across any plain baseColor prefix (e.g. `وَ`
+    // before `مِ` in `وَمِمَّا`) so Skia does not clip the rightward-overhanging kasrah `ِ` at
+    // the `وَ`/`مِ` boundary. We also make that prefix transparent on Layer 1 so it is drawn once.
+    val mimOverlayBlackRanges: List<Pair<Int, Int>> = splitMimGhunnahLigatures.map { (firstMimStart, secondMimStart) ->
+        var prefixStart = firstMimStart
+        while (prefixStart > 0) {
+            val prevIdx = prefixStart - 1
+            val prevHasSpecial = mappedSpans.any { span ->
+                when (span.role) {
+                    CharVisualRole.GHUNNAH_ACCENT -> config.ghunnahAccentEnabled && prevIdx in span.startIndex until span.endIndexExclusive
+                    CharVisualRole.QALQALAH -> config.qalqalahDotEnabled && prevIdx in span.startIndex until span.endIndexExclusive
+                    CharVisualRole.SILENT_LETTER -> config.silentDimAlpha < 0.99f && prevIdx in span.startIndex until span.endIndexExclusive
+                    else -> false
+                }
+            } || (stopClusterBaseStart in 0..prevIdx) ||
+                (activeTanwinDim != null && prevIdx in activeTanwinDim.clusterBaseIndex until activeTanwinDim.clusterEndExclusive)
+            if (prevHasSpecial) break
+            prefixStart = prevIdx
+        }
+        prefixStart to secondMimStart
+    }
+
+    // Distinct zero-alpha colors so Skia/HarfBuzz keeps IDENTICAL run boundaries across all layers
+    val transparentNormal = Color(0x00000000)
+    val transparentGhunnah = Color(0x00000001)
+    val transparentQalqalah = Color(0x00000002)
+    val transparentSilent = Color(0x00000003)
 
     val activeColorBoundaries = HashSet<Int>()
     fun recordBoundaryRange(s: Int, e: Int) {
@@ -3655,6 +3682,14 @@ private fun buildGuidedWordRenderLayers(
     val baseAnnotated = buildAnnotatedString {
         append(text)
         addStyle(SpanStyle(color = baseColor), 0, text.length)
+        // Hide any plain prefix that Layer 2 will draw together with `مِ` (avoids AA double-draw)
+        for ((prefixStart, firstMimStart) in splitMimGhunnahLigatures.indices.map { i ->
+            mimOverlayBlackRanges[i].first to splitMimGhunnahLigatures[i].first
+        }) {
+            if (firstMimStart > prefixStart) {
+                addStyle(SpanStyle(color = transparentNormal), prefixStart, firstMimStart)
+            }
+        }
         // Apply Ghunnah soft-blue accents (whole grapheme clusters; expanded across stacked `مم`
         // ligatures on Layer 1 so shaddah renders 100% unclipped, then leading `مِ` is repainted
         // in crisp black on Layer 2).
@@ -3713,12 +3748,6 @@ private fun buildGuidedWordRenderLayers(
         }
     }
     val disableStandardLigatures = hasColorSplitInsideLpmqLigature(text, activeColorBoundaries)
-
-    // Distinct zero-alpha colors so Skia/HarfBuzz keeps IDENTICAL run boundaries across all layers
-    val transparentNormal = Color(0x00000000)
-    val transparentGhunnah = Color(0x00000001)
-    val transparentQalqalah = Color(0x00000002)
-    val transparentSilent = Color(0x00000003)
 
     fun crispColorForCluster(baseStart: Int): Color {
         val hasQalqalah = config.qalqalahDotEnabled && mappedSpans.any {
@@ -3793,10 +3822,11 @@ private fun buildGuidedWordRenderLayers(
                     }
                 }
             }
-            // Repaint leading `مِ` in crisp black over Layer 1's unbroken blue `مِمَّ` ligature
-            // while keeping the second `مَّ` (and its full unclipped shaddah) transparent.
-            for ((firstMimStart, secondMimStart) in splitMimGhunnahLigatures) {
-                val s = indexMap[firstMimStart.coerceIn(0, text.length)]
+            // Repaint leading prefix + `مِ` in crisp black over Layer 1's unbroken blue `مِمَّ`
+            // ligature so both the rightward-overhanging kasrah `ِ` and the blue shaddah `َّ` stay
+            // 100% unclipped.
+            for ((prefixStart, secondMimStart) in mimOverlayBlackRanges) {
+                val s = indexMap[prefixStart.coerceIn(0, text.length)]
                 val e = indexMap[secondMimStart.coerceIn(0, text.length)]
                 if (e > s) {
                     addStyle(SpanStyle(color = baseColor), s, e)
