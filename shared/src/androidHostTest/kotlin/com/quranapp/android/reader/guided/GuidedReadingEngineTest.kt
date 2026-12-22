@@ -571,5 +571,113 @@ class GuidedReadingEngineTest {
         val ilafihim = quraysh2.chunks.first().words.first()
         assertEquals(null, ilafihim.ghostStartVowel)
         assertFalse(ilafihim.spans.any { it.role == CharVisualRole.SILENT_LETTER && 0 in it.startIndex until it.endIndexExclusive })
+
+        // 8. 46:4 ائْتُوْنِيْ temporary dammah -> ghost vowel MUST be kasrah 'i', never 'u'
+        val ahqaf4 = GuidedReadingEngine.analyzeAyah(46, 4, ayah(46, 4), easy)
+        val ituni = ahqaf4.chunks.flatMap { it.words }.first { it.displayText.contains("ائْتُوْنِيْ") }
+        assertEquals("i", ituni.ghostStartVowel)
+
+        // 9. 7:8 ِۨالْحَقُّۚ strips both ۨ and its kasrah ِ cleanly (no orphan leading kasrah)
+        val araf8 = GuidedReadingEngine.analyzeAyah(7, 8, ayah(7, 8), easy)
+        val alhaqqu = araf8.chunks.flatMap { it.words }.first { it.displayText.contains("الْحَق") }
+        assertEquals('\u0627', alhaqqu.displayText.first())
+        assertTrue(alhaqqu.hasMidVerseNunWiqayah)
+
+        // 10. 2:178 فَاتِّبَاعٌ ۢبِالْمَعْرُوْفِ moves leading ۢ onto wordA and links Iqlab
+        val b178 = GuidedReadingEngine.analyzeAyah(2, 178, ayah(2, 178), easy)
+        val iqlabChunk178 = b178.chunks.first { it.words.any { w -> w.displayText.contains("فَاتِّبَاعٌ") } }
+        assertTrue(CrossWordLinkType.IQLAB in iqlabChunk178.linkReasons)
+        val wordA178 = iqlabChunk178.words.first { it.displayText.contains("فَاتِّبَاعٌ") }
+        val wordB178 = iqlabChunk178.words.first { it.displayText.contains("بِالْمَعْرُوْفِ") }
+        assertTrue('\u06E2' in wordA178.displayText)
+        assertTrue(wordA178.hasIqlab)
+        assertFalse(wordB178.displayText.startsWith('\u06E2'))
+
+        // 11. 2:95 اَبَدًاۢ بِمَا (tanwin fathah + carrier alif + ۢ) detects Iqlab cleanly
+        val b95 = GuidedReadingEngine.analyzeAyah(2, 95, ayah(2, 95), easy)
+        val abadanChunk = b95.chunks.first { it.words.any { w -> w.displayText.contains("اَبَدًا") } }
+        assertTrue(CrossWordLinkType.IQLAB in abadanChunk.linkReasons)
+        assertTrue(abadanChunk.words.first { it.displayText.contains("اَبَدًا") }.hasIqlab)
+
+        // 12. 7:196 وَلِيِّ َۧ اللّٰهُ attaches َۧ onto وَلِيِّ (with contextual space) instead of standalone pill
+        val araf196 = GuidedReadingEngine.analyzeAyah(7, 196, ayah(7, 196), easy)
+        val waliyyi = araf196.chunks.flatMap { it.words }.first { it.displayText.contains("وَلِيِّ") }
+        assertTrue(waliyyi.displayText.endsWith(" \u06E7\u064E"))
+
+        // 13. 3:83 وَلَهٗ ٓ اَسْلَمَ and 10:107 لَهٗ ٓاِلَّا attach ٓ onto هٗ and detect Mad Shilah Thawilah
+        val imran83 = GuidedReadingEngine.analyzeAyah(3, 83, ayah(3, 83), easy)
+        assertTrue(imran83.chunks.any { CrossWordLinkType.MAD_SHILAH_THAWILAH in it.linkReasons })
+        val yunus107 = GuidedReadingEngine.analyzeAyah(10, 107, ayah(10, 107), easy)
+        assertTrue(yunus107.chunks.any { CrossWordLinkType.MAD_SHILAH_THAWILAH in it.linkReasons })
+
+        // 14. 2:141 end-of-Juz marker ۔ (U+06D4) is stripped as a structural marker, not rendered as a word
+        val b141 = GuidedReadingEngine.analyzeAyah(2, 141, ayah(2, 141), easy)
+        assertFalse(b141.chunks.flatMap { it.words }.any { '\u06D4' in it.displayText })
+
+        // 15. 3:144 رَسُوْلٌۚ extracts internal waqaf before final harakah and splits the chunk cleanly
+        val imran144 = GuidedReadingEngine.analyzeAyah(3, 144, ayah(3, 144), easy)
+        val rasulWord = imran144.chunks.flatMap { it.words }.first { it.displayText.contains("رَسُوْل") }
+        assertEquals("رَسُوْلٌ", rasulWord.displayText)
+        assertEquals(WaqafMark.JAIZ_JIM, rasulWord.trailingWaqaf)
+        assertEquals(WaqafDisplayStyle.SOLID_STOP, rasulWord.waqafDisplay)
+    }
+
+    @Test
+    fun all6236AyahsHaveZeroTokenizationOrGhostVowelMismatchesVsStudyMode() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+        val waqafChars = WaqafMark.entries.map { it.nativeChar }.toSet()
+        fun isCombining(ch: Char): Boolean {
+            val cp = ch.code
+            return (cp in 0x064B..0x065F) ||
+                    cp == 0x0670 ||
+                    (cp in 0x06D6..0x06ED && cp != 0x06DE && cp != 0x06E9) ||
+                    (cp in 0x08D4..0x08FF)
+        }
+
+        for ((surahNo, ayahs) in msiBySurah) {
+            for (a in ayahs) {
+                val loc = "$surahNo:${a.ayahNo}"
+                val guided = GuidedReadingEngine.analyzeAyah(surahNo, a.ayahNo, a.text, easy)
+                val words = guided.chunks.flatMap { it.words }
+                for (w in words) {
+                    val t = w.displayText
+                    assertFalse(
+                        "$loc has orphan leading combining mark in '$t'",
+                        t.isNotEmpty() && isCombining(t.first()),
+                    )
+                    assertFalse(
+                        "$loc has zero-base-letter word '$t'",
+                        t.all { isCombining(it) || it == '\u06D4' || it.isWhitespace() },
+                    )
+                    assertFalse(
+                        "$loc leaves raw waqaf mark in displayText '$t'",
+                        t.any { it in waqafChars },
+                    )
+                    assertFalse(
+                        "$loc leaves U+06D4 end-of-Juz marker in displayText '$t'",
+                        '\u06D4' in t,
+                    )
+                    if (w.ghostStartVowel != null) {
+                        val alifIdx = t.indexOfFirst { it == '\u0627' || it == '\u0671' }
+                        assertEquals("$loc ghost vowel must target index 0 Alif in '$t'", 0, alifIdx)
+                        assertFalse(
+                            "$loc ghost vowel collides with existing mark on Alif in '$t'",
+                            t.length > 1 && isCombining(t[1]),
+                        )
+                    }
+                    for (span in w.spans) {
+                        if (span.role == CharVisualRole.STOP_HARAKAH) continue
+                        assertFalse(
+                            "$loc ${span.role} starts on combining mark in '$t'",
+                            span.startIndex in t.indices && isCombining(t[span.startIndex]),
+                        )
+                        assertFalse(
+                            "$loc ${span.role} ends before combining mark in '$t'",
+                            span.endIndexExclusive in t.indices && isCombining(t[span.endIndexExclusive]),
+                        )
+                    }
+                }
+            }
+        }
     }
 }

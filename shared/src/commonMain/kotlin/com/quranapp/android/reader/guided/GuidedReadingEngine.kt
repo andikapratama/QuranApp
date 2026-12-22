@@ -63,7 +63,9 @@ object GuidedReadingEngine {
     private const val SIFR_MUSTATHIL = '\u06E0'     // ۠
     private const val SMALL_HIGH_MEEM = '\u06E2'    // ۢ (Iqlab)
     private const val SMALL_HIGH_MADDA = '\u06E4'   // ۤ (Mad Wajib / Mad Lazim in MSI)
+    private const val SMALL_HIGH_YEH = '\u06E7'     // ۧ (Small High Yeh e.g. 7:196 وَلِيِّ َۧ)
     private const val SMALL_HIGH_NOON = '\u06E8'    // ۨ (Nun Wiqayah in MSI)
+    private const val ARABIC_FULL_STOP = '\u06D4'   // ۔ (MSI end-of-Juz marker e.g. 2:141)
     private const val AE_STOP_MARKER = '\u06D5'     // ە (MSI pause marker e.g. 1:7)
 
     // Structural non-waqaf Mushaf markers
@@ -72,7 +74,7 @@ object GuidedReadingEngine {
     private const val RUKU_MARK = '\u08D6'
 
     private val WAQAF_BY_CHAR = WaqafMark.entries.associateBy { it.nativeChar }
-    private val STRUCTURAL_MARKERS = setOf(RUB_EL_HIZB, SAJDAH_PLACE, RUKU_MARK, AE_STOP_MARKER)
+    private val STRUCTURAL_MARKERS = setOf(RUB_EL_HIZB, SAJDAH_PLACE, RUKU_MARK, AE_STOP_MARKER, ARABIC_FULL_STOP)
 
     private val SUN_LETTERS = setOf(
         '\u062A', '\u062B', '\u062F', '\u0630', '\u0631', '\u0632', '\u0633',
@@ -104,6 +106,12 @@ object GuidedReadingEngine {
 
     private val HAMZATUL_WASL_KASRA_NOUNS = listOf(
         "اسم", "ابن", "ابنت", "امرؤ", "امرأ", "امرا", "اثنين", "اثنتين", "اثنا", "اثنتا",
+    )
+
+    // Verbs whose 3rd letter carries a temporary dammah (ḍammah 'āriḍah) — Hafs 'an 'Asim starts
+    // their Hamzatul Wasl with kasrah ('i'), never dammah ('u'), e.g. 46:4 ائْتُوْنِيْ -> ītūnī.
+    private val HAMZATUL_WASL_TEMP_DAMMA_VERBS = listOf(
+        "امشوا", "ابنوا", "اقضوا", "ائتوا", "ائتوني", "ايتوني", "امضوا",
     )
 
     // Most popular / widely-recited qurra' choices for all 13 intra-ayah Waqaf Mu'anaqah pairs
@@ -161,6 +169,7 @@ object GuidedReadingEngine {
         val hasSifrMustathil: Boolean get() = SIFR_MUSTATHIL in marks
         val hasHamzaMark: Boolean get() = HAMZA_ABOVE_MARK in marks || HAMZA_BELOW_MARK in marks
         val isBare: Boolean get() = marks.isEmpty()
+        val isBareOrIqlabOnly: Boolean get() = marks.isEmpty() || marks == SMALL_HIGH_MEEM.toString()
     }
 
     // Exact letter-name spelling + beat counts for all 30 Huruf Muqatta'ah verses (Hafs 'an 'Asim).
@@ -548,11 +557,27 @@ object GuidedReadingEngine {
         var pendingNunWiqayah = false
 
         for (part in rawParts) {
-            // Check if the entire token is a standalone waqaf, iqlab meem, or structural marker
+            // Check if the entire token is a standalone waqaf, iqlab meem, structural marker,
+            // or detached combining-mark sequence (e.g. 3:83/17:42 standalone ٓ, 7:196/25:49/27:36/46:33/75:40 َۧ)
             val strippedCheck = part.filter {
-                it !in WAQAF_BY_CHAR && it !in STRUCTURAL_MARKERS && it != SMALL_HIGH_NOON && it != SMALL_HIGH_MEEM
+                it !in WAQAF_BY_CHAR &&
+                        it !in STRUCTURAL_MARKERS &&
+                        it != SMALL_HIGH_NOON &&
+                        it != SMALL_HIGH_MEEM &&
+                        !isCombiningMark(it)
             }
             if (strippedCheck.isEmpty()) {
+                if (SMALL_HIGH_YEH in part && result.isNotEmpty()) {
+                    // Preserve the preceding space so LPMQ shapes contextual Small High Yeh (َۧ)
+                    // cleanly beside the final letter without colliding with its harakah/shaddah.
+                    val prev = result.removeAt(result.lastIndex)
+                    result.add(prev.copy(text = "${prev.text} $part"))
+                    continue
+                }
+                if (MADDAH_ABOVE in part && result.isNotEmpty()) {
+                    val prev = result.removeAt(result.lastIndex)
+                    result.add(prev.copy(text = prev.text + MADDAH_ABOVE))
+                }
                 if (SMALL_HIGH_MEEM in part && result.isNotEmpty()) {
                     val prev = result.removeAt(result.lastIndex)
                     result.add(prev.copy(text = prev.text + SMALL_HIGH_MEEM))
@@ -596,7 +621,7 @@ object GuidedReadingEngine {
             pendingSaktah = false
             pendingNunWiqayah = false
 
-            // Extract leading markers (e.g. ۜهٰذَا, ۨالْوَصِيَّةُ, ۛوَمِنَ, or ۞)
+            // Extract leading markers (e.g. ۜهٰذَا, ۨالْوَصِيَّةُ, ِۨالْحَقُّ, ۢبِالْمَعْرُوْفِ, ٓاِلَّا, ۛوَمِنَ, or ۞)
             while (word.isNotEmpty()) {
                 val first = word.first()
                 when {
@@ -607,6 +632,31 @@ object GuidedReadingEngine {
 
                     first == SMALL_HIGH_NOON -> {
                         leadingNun = true
+                        word = word.substring(1)
+                        // MSI encodes 25 Nun Wiqayah words as ِۨ... (U+06E8 U+0650 before Alif);
+                        // strip the kasrah owned by ۨ so it doesn't strand as an orphan leading mark.
+                        if (word.isNotEmpty() && word.first() == KASRA) {
+                            word = word.substring(1)
+                        }
+                    }
+
+                    first == SMALL_HIGH_MEEM -> {
+                        // MSI glues cross-word Iqlab ۢ onto the start of wordB in 58 places (e.g. 2:178 ۢبِالْمَعْرُوْفِ);
+                        // move it onto the end of wordA where the tanwin/nun actually sits.
+                        if (result.isNotEmpty()) {
+                            val prev = result.removeAt(result.lastIndex)
+                            result.add(prev.copy(text = prev.text + SMALL_HIGH_MEEM))
+                        }
+                        word = word.substring(1)
+                    }
+
+                    first == MADDAH_ABOVE -> {
+                        // MSI glues Mad Shilah Thawilah ٓ onto the start of wordB in 10:107 (لَهٗ ٓاِلَّا);
+                        // move it onto the end of wordA (لَهٗٓ).
+                        if (result.isNotEmpty()) {
+                            val prev = result.removeAt(result.lastIndex)
+                            result.add(prev.copy(text = prev.text + MADDAH_ABOVE))
+                        }
                         word = word.substring(1)
                     }
 
@@ -660,6 +710,28 @@ object GuidedReadingEngine {
                 } else {
                     break
                 }
+            }
+
+            // Also extract waqaf marks encoded right before the final harakah (28 MSI words,
+            // e.g. 3:144 رَسُوْلٌۚ, 20:41 لِنَفْسِيْۚ, 42:45 خَفِيٍّۗ) while keeping the harakah intact.
+            if (word.any { it in WAQAF_BY_CHAR }) {
+                val cleaned = StringBuilder(word.length)
+                for (ch in word) {
+                    val mark = WAQAF_BY_CHAR[ch]
+                    if (mark != null) {
+                        trailingNative.append(ch)
+                        if (trailingWaqaf == null) {
+                            trailingWaqaf = mark
+                            if (mark == WaqafMark.MUANAQAH) {
+                                muanaqahCounter = (muanaqahCounter % 2) + 1
+                                mIdx = muanaqahCounter
+                            }
+                        }
+                    } else {
+                        cleaned.append(ch)
+                    }
+                }
+                word = cleaned.toString()
             }
 
             if (word.isNotEmpty()) {
@@ -787,7 +859,9 @@ object GuidedReadingEngine {
             return "a"
         }
         val baseWord = clusters.joinToString("") { it.baseChar.toString() }
-        if (HAMZATUL_WASL_KASRA_NOUNS.any { baseWord.startsWith(it) }) {
+        if (HAMZATUL_WASL_KASRA_NOUNS.any { baseWord.startsWith(it) } ||
+            HAMZATUL_WASL_TEMP_DAMMA_VERBS.any { baseWord.startsWith(it) }
+        ) {
             return "i"
         }
         // Verb rule: look at the 3rd letter's vowel (index 2). If dammah -> "u", else "i".
@@ -827,7 +901,7 @@ object GuidedReadingEngine {
 
         // 5. Nun Wiqayah (Tanwin + Hamzatul Wasl or explicit MSI ۨ marker)
         val aHasEndingTanwin = lastA.hasTanwin ||
-                (lastA.baseChar in setOf(ALIF, ALIF_MAKSURA) && lastA.isBare && secondLastA?.hasFathatan == true)
+                (lastA.baseChar in setOf(ALIF, ALIF_MAKSURA) && lastA.isBareOrIqlabOnly && secondLastA?.hasFathatan == true)
         if (wordB.leadingNunWiqayah || (aHasEndingTanwin && isMidPhraseHamzatulWasl(clustersB))) {
             return CrossWordLinkType.NUN_WIQAYAH
         }
@@ -1180,7 +1254,7 @@ object GuidedReadingEngine {
 
             // Check Tanwin Fathah (Mad Iwad): e.g. عَلِيْمًا or هُدًى
             val isTanwinFathahEnding = last.hasFathatan ||
-                    (last.baseChar in setOf(ALIF, ALIF_MAKSURA) && last.isBare && prev?.hasFathatan == true)
+                    (last.baseChar in setOf(ALIF, ALIF_MAKSURA) && last.isBareOrIqlabOnly && prev?.hasFathatan == true)
 
             when {
                 isTanwinFathahEnding && last.baseChar != TA_MARBUTAH -> {
@@ -1460,13 +1534,18 @@ object GuidedReadingEngine {
             ) && clusters.isNotEmpty()
         ) {
             hasGhunnah = true
-            val targetIdx = if (clusters.last().baseChar in setOf(ALIF, ALIF_MAKSURA) &&
-                clusters.last().isBare &&
-                clusters.size >= 2
-            ) clusters.lastIndex - 1 else clusters.lastIndex
+            val trailingCarrierAlif = clusters.last().baseChar in setOf(ALIF, ALIF_MAKSURA) &&
+                    clusters.last().isBareOrIqlabOnly &&
+                    clusters.size >= 2
+            val targetIdx = if (trailingCarrierAlif) clusters.lastIndex - 1 else clusters.lastIndex
             if (targetIdx !in silentClusterIndices) {
                 val c = clusters[targetIdx]
-                spans.add(CharVisualSpan(c.baseIndex, c.endExclusive, CharVisualRole.GHUNNAH_ACCENT))
+                val endIdx = if (trailingCarrierAlif && clusters.last().hasIqlabMeem) {
+                    clusters.last().endExclusive
+                } else {
+                    c.endExclusive
+                }
+                spans.add(CharVisualSpan(c.baseIndex, endIdx, CharVisualRole.GHUNNAH_ACCENT))
             }
         }
         // Incoming Ghunnah accent on receiving letter (for Idgham Bighunnah / Idgham Mimi)
@@ -1560,7 +1639,7 @@ object GuidedReadingEngine {
         val prev = clusters.getOrNull(clusters.lastIndex - 1)
         val tanwinCluster = when {
             last.hasTanwin -> last
-            last.baseChar in setOf(ALIF, ALIF_MAKSURA) && last.isBare && prev?.hasTanwin == true -> prev
+            last.baseChar in setOf(ALIF, ALIF_MAKSURA) && last.isBareOrIqlabOnly && prev?.hasTanwin == true -> prev
             else -> null
         } ?: return null
 

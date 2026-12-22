@@ -53,9 +53,9 @@ object MsiQuranRepository {
     }
 
     private val STANDALONE_MARKS = setOf(
-        '\u06D5', '\u06D6', '\u06D7', '\u06D8', '\u06D9', '\u06DA',
-        '\u06DB', '\u06DC', '\u06DD', '\u06DE', '\u06E2', '\u06E8',
-        '\u06E9', '\u08D6',
+        '\u0653', '\u06D4', '\u06D5', '\u06D6', '\u06D7', '\u06D8', '\u06D9',
+        '\u06DA', '\u06DB', '\u06DC', '\u06DD', '\u06DE', '\u06E2', '\u06E7',
+        '\u06E8', '\u06E9', '\u08D6',
     )
 
     private const val LPMQ_VIRTUAL_SCRIPT_ID = -101
@@ -77,7 +77,8 @@ object MsiQuranRepository {
         val words = ArrayList<String>(rawParts.size)
         var pendingPrefix = ""
         for (part in rawParts) {
-            val isMarkOnly = part.all { it in STANDALONE_MARKS }
+            val isMarkOnly = part.all { it in STANDALONE_MARKS } ||
+                    (part.startsWith('\u06E7') && part.all { it == '\u06E7' || it in '\u064B'..'\u065F' })
             if (isMarkOnly) {
                 if (part.any { it == '\u06DE' || it == '\u06E8' || it == '\u06DC' }) {
                     pendingPrefix = if (pendingPrefix.isEmpty()) part else "$pendingPrefix $part"

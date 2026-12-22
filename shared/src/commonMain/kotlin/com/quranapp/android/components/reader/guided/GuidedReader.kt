@@ -2860,7 +2860,7 @@ private enum class OverheadCueAlign { START, CENTER, END }
 
 private fun isArabicDiacriticForCueAnchor(ch: Char): Boolean {
     val cp = ch.code
-    return (cp in 0x064B..0x065F) || cp == 0x0670 || (cp in 0x06D6..0x06ED)
+    return (cp in 0x064B..0x065F) || cp == 0x0670 || (cp in 0x06D6..0x06ED) || (cp in 0x08D4..0x08FF)
 }
 
 /**
