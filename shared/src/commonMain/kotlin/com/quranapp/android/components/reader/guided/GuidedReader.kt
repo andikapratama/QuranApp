@@ -2335,6 +2335,7 @@ private fun GuidedChunkCell(
 
             if (chunk.endsVerse) {
                 AyahEndBadge(
+                    surahNo = chunk.surahNo,
                     ayahNo = chunk.ayahNo,
                     arabicTextStyle = arabicTextStyle,
                     useLatinDigits = config.useLatinVerseNumbers,
@@ -4063,6 +4064,7 @@ private fun SajdahProstrationBadge(
 
 @Composable
 private fun AyahEndBadge(
+    surahNo: Int,
     ayahNo: Int,
     arabicTextStyle: TextStyle,
     useLatinDigits: Boolean = false,
@@ -4093,6 +4095,8 @@ private fun AyahEndBadge(
             ayahNo = ayahNo,
             arabicTextStyle = badgeStyle,
             useLatinDigits = useLatinDigits,
+            flightMode = ReaderMode.Guided,
+            flightSurahNo = surahNo,
         )
     }
 }

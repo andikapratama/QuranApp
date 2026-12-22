@@ -6,14 +6,24 @@ import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -23,6 +33,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.uthmanic_hafs
+import com.quranapp.android.reader.ReaderMode
 import com.quranapp.android.theme.platformTextStyle
 import org.jetbrains.compose.resources.Font
 import kotlin.math.roundToInt
@@ -34,8 +45,8 @@ import kotlin.math.roundToInt
  * - Inner digit vertical center above baseline: `457.4 / 2048 ≈ 0.2233em`
  * - Inner digit horizontal center fraction of advance width: `0.484`
  */
-private const val KFGQPC_MEDALLION_CENTER_ABOVE_BASELINE_EM = 0.2233f
-private const val KFGQPC_MEDALLION_CENTER_X_FRACTION = 0.484f
+internal const val KFGQPC_MEDALLION_CENTER_ABOVE_BASELINE_EM = 0.2233f
+internal const val KFGQPC_MEDALLION_CENTER_X_FRACTION = 0.484f
 
 /**
  * Slight scale factor so the KFGQPC oval medallion (`0.89em` tall) balances visually with
@@ -45,7 +56,8 @@ private const val KFGQPC_MEDALLION_SCALE = 1.06f
 
 /**
  * Shared KFGQPC Uthmanic Hafs end-of-ayah medallion used consistently by both Guided Mode
- * and Study Mode.
+ * and Study Mode, with built-in FLIP word-flight anchor registration when [flightMode] and
+ * [flightSurahNo] are provided.
  *
  * - When [useLatinDigits] is false, renders Arabic-Indic digits (`١`–`٢٨٦`) directly in
  *   `uthmanic_hafs.ttf`, which contains pre-composed single-glyph Madani Mushaf medallions
@@ -60,6 +72,8 @@ fun AyahEndMarker(
     useLatinDigits: Boolean,
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
+    flightMode: ReaderMode? = null,
+    flightSurahNo: Int = 0,
 ) {
     val kfgqpcFont = Font(Res.font.uthmanic_hafs)
     val kfgqpcFontFamily = remember(kfgqpcFont) { FontFamily(kfgqpcFont) }
@@ -79,24 +93,11 @@ fun AyahEndMarker(
         )
     }
 
-    if (!useLatinDigits) {
-        // KFGQPC Uthmanic Hafs shapes Arabic-Indic verse numbers 1..286 directly into
-        // single pre-composed enclosed ayah medallion glyphs (no \u06DD prefix).
-        val arabicMarker = remember(ayahNo) { toArabicIndicDigits(ayahNo) }
-        Text(
-            text = arabicMarker,
-            style = resolvedOrnamentStyle,
-            maxLines = 1,
-            softWrap = false,
-            modifier = modifier,
-        )
-        return
-    }
-
-    val latinLabel = remember(ayahNo) { ayahNo.toString() }
     val density = LocalDensity.current
     val baseFontSizeSp = resolvedOrnamentStyle.fontSize.value
     val baseFontSizePx = with(density) { resolvedOrnamentStyle.fontSize.toPx() }
+
+    val latinLabel = remember(ayahNo) { ayahNo.toString() }
     val digitScale = when {
         latinLabel.length >= 3 -> 0.22f
         latinLabel.length == 2 -> 0.29f
@@ -115,14 +116,118 @@ fun AyahEndMarker(
         platformStyle = platformTextStyle(includeFontPadding = false),
     )
 
+    val ornamentText = remember(ayahNo, useLatinDigits) {
+        if (useLatinDigits) "\u06DD" else toArabicIndicDigits(ayahNo)
+    }
+
+    val flightController = LocalReaderWordFlight.current
+    val trackFlight = flightController != null && flightMode != null && flightSurahNo > 0
+    val flightKey = remember(flightSurahNo, ayahNo) {
+        WordFlightKey(flightSurahNo, ayahNo, AYAH_END_FLIGHT_WORD_INDEX)
+    }
+
+    if (trackFlight && flightController != null && flightMode != null) {
+        DisposableEffect(flightController, flightMode, flightKey) {
+            onDispose { flightController.unregisterWord(flightMode, flightKey) }
+        }
+    }
+
+    var latestRootPos by remember(flightKey, ornamentText) { mutableStateOf<Offset?>(null) }
+    var latestLayout by remember(flightKey, ornamentText) { mutableStateOf<TextLayoutResult?>(null) }
+
+    fun syncFlightAnchor() {
+        if (!trackFlight || flightController == null || flightMode == null) return
+        val pos = latestRootPos ?: return
+        val layout = latestLayout ?: return
+        flightController.registerWord(
+            mode = flightMode,
+            entry = WordFlightEntry(
+                key = flightKey,
+                text = ornamentText,
+                annotatedText = null,
+                anchorX = pos.x + layout.size.width * 0.5f,
+                baselineY = pos.y + layout.firstBaseline,
+                widthPx = layout.size.width.toFloat(),
+                heightPx = layout.size.height.toFloat(),
+                baselineOffsetPx = layout.firstBaseline,
+                fontSizePx = baseFontSizePx,
+                textStyle = resolvedOrnamentStyle,
+                isFocused = false,
+                overlayText = if (useLatinDigits) latinLabel else null,
+                overlayTextStyle = if (useLatinDigits) digitStyle else null,
+                overlayFontSizePx = if (useLatinDigits) digitFontSizePx else 0f,
+            ),
+        )
+    }
+
+    LaunchedEffect(
+        flightController,
+        flightMode,
+        trackFlight,
+        flightKey,
+        ornamentText,
+        useLatinDigits,
+        resolvedOrnamentStyle,
+        baseFontSizePx,
+        digitStyle,
+        digitFontSizePx,
+        latestRootPos,
+        latestLayout,
+    ) {
+        syncFlightAnchor()
+    }
+
+    val flightVisibilityModifier = if (trackFlight && flightController != null && flightMode != null) {
+        Modifier.graphicsLayer {
+            alpha = if (flightController.isTargetWordHidden(flightMode, flightKey)) 0f else 1f
+        }
+    } else {
+        Modifier
+    }
+
+    val ornamentTrackingModifier = if (trackFlight) {
+        Modifier.onGloballyPositioned { coords ->
+            latestRootPos = coords.positionInRoot()
+            syncFlightAnchor()
+        }
+    } else {
+        Modifier
+    }
+
+    if (!useLatinDigits) {
+        Text(
+            text = ornamentText,
+            style = resolvedOrnamentStyle,
+            maxLines = 1,
+            softWrap = false,
+            onTextLayout = if (trackFlight) { layout ->
+                latestLayout = layout
+                syncFlightAnchor()
+            } else {
+                {}
+            },
+            modifier = modifier
+                .then(flightVisibilityModifier)
+                .then(ornamentTrackingModifier),
+        )
+        return
+    }
+
     Layout(
-        modifier = modifier,
+        modifier = modifier.then(flightVisibilityModifier),
         content = {
             Text(
-                text = "\u06DD",
+                text = ornamentText,
                 style = resolvedOrnamentStyle,
                 maxLines = 1,
                 softWrap = false,
+                onTextLayout = if (trackFlight) { layout ->
+                    latestLayout = layout
+                    syncFlightAnchor()
+                } else {
+                    {}
+                },
+                modifier = ornamentTrackingModifier,
             )
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Text(

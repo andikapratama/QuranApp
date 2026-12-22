@@ -267,6 +267,8 @@ private fun QuranTextWbwWordCell(
                     ayahNo = verseUi.verse.verseNo,
                     arabicTextStyle = resolvedArabicStyle,
                     useLatinDigits = useLatinVerseNumbers,
+                    flightMode = ReaderMode.VerseByVerse,
+                    flightSurahNo = verseUi.verse.chapterNo,
                 )
             } else {
                 QuranWordText(
