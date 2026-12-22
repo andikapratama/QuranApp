@@ -1,6 +1,9 @@
 package com.quranapp.android.reader.guided
 
 import java.io.File
+import com.quranapp.android.api.models.mediaplayer.VerseSegment
+import com.quranapp.android.components.reader.guided.GuidedChunkAudioPlayer
+import com.quranapp.android.db.entities.wbw.WbwWordEntity
 import com.quranapp.android.utils.reader.QuranScriptUtils
 import com.quranapp.android.utils.reader.QuranScripts
 import com.quranapp.android.utils.reader.RichTextPart
@@ -25,6 +28,16 @@ class GuidedReadingEngineTest {
         val file = candidates.firstOrNull { it.exists() }
             ?: error("Could not locate quran_msi.tsv from ${File(".").absolutePath}")
         MsiQuranRepository.parseTsv(file.readText())
+    }
+
+    private val wbwByAyah: Map<Long, List<String>> by lazy {
+        val candidates = listOf(
+            File("src/commonMain/composeResources/files/msi/wbw_id.tsv"),
+            File("shared/src/commonMain/composeResources/files/msi/wbw_id.tsv"),
+        )
+        val file = candidates.firstOrNull { it.exists() }
+            ?: error("Could not locate wbw_id.tsv from ${File(".").absolutePath}")
+        GuidedWbwTranslationRepository.parseTsv(file.readText())
     }
 
     private fun ayah(surah: Int, ayah: Int): String =
@@ -703,5 +716,117 @@ class GuidedReadingEngineTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun all6236AyahsHaveExactMsiToUthmaniWordAlignment() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+        val nonExactAyahs = LinkedHashSet<Pair<Int, Int>>()
+
+        for ((surahNo, ayahs) in msiBySurah) {
+            for (a in ayahs) {
+                val wbwKey = (surahNo.toLong() shl 16) or a.ayahNo.toLong()
+                val wbwWords = wbwByAyah[wbwKey]
+                    ?: error("Missing WBW entry for $surahNo:${a.ayahNo}")
+                val guided = GuidedReadingEngine.analyzeAyah(surahNo, a.ayahNo, a.text, easy)
+                val msiCount = guided.chunks.sumOf { it.words.size }
+                val uthCount = wbwWords.size
+
+                if (msiCount != uthCount) {
+                    nonExactAyahs.add(surahNo to a.ayahNo)
+                    val rule = MsiQuranRepository.MAQTU_MAWSUL_RULES[surahNo to a.ayahNo]
+                    assertNotNull("Unexpected word-count mismatch at $surahNo:${a.ayahNo} (MSI=$msiCount, UTH=$uthCount)", rule)
+                    assertEquals(
+                        "Maqtu'/Mawsul delta mismatch at $surahNo:${a.ayahNo}",
+                        uthCount,
+                        msiCount + rule!!.delta,
+                    )
+                }
+
+                // Verify Study Mode aligned entities preserve every single MSI word with exact indices
+                val aligned = MsiQuranRepository.buildAlignedWordEntities(
+                    ayahId = 1,
+                    ayahNo = a.ayahNo,
+                    msiText = a.text,
+                    targetWordCountExcludingEnd = uthCount,
+                    surahNo = surahNo,
+                )
+                assertTrue("$surahNo:${a.ayahNo} must end with rosette", aligned.last().isLastWordOfAyah)
+                assertEquals("$surahNo:${a.ayahNo} rosette index must equal Uthmani count", uthCount, aligned.last().wordIndex)
+            }
+        }
+
+        // Only the 6 authentic Maqtu'/Mawsul Rasm ayahs differ across the entire Quran
+        assertEquals(MsiQuranRepository.MAQTU_MAWSUL_RULES.keys, nonExactAyahs)
+
+        // Spot-check exact Maqtu' merge (4:78: اَيْنَ + مَا -> slot 0; remaining 35 words stay 1:1!)
+        val aligned478 = MsiQuranRepository.buildAlignedWordEntities(
+            ayahId = 1,
+            ayahNo = 78,
+            msiText = ayah(4, 78),
+            targetWordCountExcludingEnd = 36,
+            surahNo = 4,
+        )
+        assertEquals("اَيْنَ مَا", aligned478[0].text)
+        assertEquals(0, aligned478[0].wordIndex)
+        assertEquals("تَكُوْنُوْا", aligned478[1].text)
+        assertEquals(1, aligned478[1].wordIndex)
+
+        // Spot-check exact Mawsul mapping + WBW merge (15:7: لَوْمَا -> slots 0..1; تَأْتِيْنَا -> slot 2)
+        val aligned157 = MsiQuranRepository.buildAlignedWordEntities(
+            ayahId = 1,
+            ayahNo = 7,
+            msiText = ayah(15, 7),
+            targetWordCountExcludingEnd = 8,
+            surahNo = 15,
+        )
+        assertEquals("لَوْمَا", aligned157[0].text)
+        assertEquals(0, aligned157[0].wordIndex)
+        assertEquals("تَأْتِيْنَا", aligned157[1].text)
+        assertEquals(2, aligned157[1].wordIndex)
+
+        val mergedWbw157 = MsiQuranRepository.mergeWbwForMergedMsiWords(
+            surahNo = 15,
+            ayahNo = 7,
+            wbwByWordIndex = mapOf(
+                0 to WbwWordEntity(ayahId = 1, wbwId = "id", wordIndex = 0, translation = "mengapa", transliteration = "law"),
+                1 to WbwWordEntity(ayahId = 1, wbwId = "id", wordIndex = 1, translation = "tidak", transliteration = "ma"),
+                2 to WbwWordEntity(ayahId = 1, wbwId = "id", wordIndex = 2, translation = "kamu datangkan", transliteration = "ta'tina"),
+            ),
+        )
+        assertEquals("mengapa tidak", mergedWbw157[0]?.translation)
+        assertEquals("law ma", mergedWbw157[0]?.transliteration)
+
+        // Spot-check Guided chunk WBW & audio segment bounds on 15:7
+        val guided157 = GuidedReadingEngine.analyzeAyah(15, 7, ayah(15, 7), easy)
+        val wbw157 = wbwByAyah[(15L shl 16) or 7L]!!
+        val chunkTrans157 = GuidedWbwTranslationRepository.mapToChunks(guided157.chunks, wbw157)
+        assertTrue(
+            "15:7 first chunk should contain merged 'mengapa tidak', got '${chunkTrans157.first()}'",
+            chunkTrans157.first().startsWith("mengapa tidak"),
+        )
+        val fakeSegs = (0 until 8).map { idx ->
+            VerseSegment(index = idx + 1, startMs = idx * 1000L, endMs = (idx + 1) * 1000L)
+        }
+        val audioRange = GuidedChunkAudioPlayer.resolveSegmentBounds(
+            segments = fakeSegs,
+            verseStartMs = 0L,
+            verseEndMs = 8000L,
+            startWordIdx = 1,
+            endWordIdx = 1,
+            totalWordsInAyah = 7,
+            surahNo = 15,
+            ayahNo = 7,
+        )
+        // MSI word 1 (تَأْتِيْنَا) maps to Uthmani segment 2 (2000..3000ms, padded -40/+65)
+        assertEquals(1960L to 3065L, audioRange)
+
+        // Spot-check fixed whitespace typo 56:51 الضَّاۤلُّوْنَ is intact and gets Mad Lazim 6-beat badge
+        val guided5651 = GuidedReadingEngine.analyzeAyah(56, 51, ayah(56, 51), easy)
+        val dallun = guided5651.chunks.flatMap { it.words }.first { "الضَّاۤلُّوْنَ" in it.displayText }
+        assertTrue(
+            "56:51 الضَّاۤلُّوْنَ should detect 6-beat Mad Lazim after fixing mid-word space typo",
+            dallun.maddBadges.any { it.label == "6" },
+        )
     }
 }

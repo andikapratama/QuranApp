@@ -1,17 +1,34 @@
 package com.quranapp.android.reader.guided
 
 import com.quranapp.android.db.entities.quran.AyahWordEntity
+import com.quranapp.android.db.entities.wbw.WbwWordEntity
 import com.quranapp.android.platform.Platform
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.math.ceil
+import kotlin.math.floor
 
 data class MsiAyah(
     val surahNo: Int,
     val ayahNo: Int,
     val text: String,
 )
+
+/**
+ * Exact Rasm Maqtu'/Mawsul word-boundary mapping between Mushaf Standar Indonesia (MSI)
+ * and the canonical 77,429-word Madani/Uthmani index used by WBW translations and audio timings.
+ *
+ * Across all 6,236 ayahs, 6,230 match 1:1 by 0-based word index; only these 6 ayahs have
+ * an authentic Maqtu'/Mawsul split or join difference.
+ */
+data class MsiUthmaniAlignmentRule(
+    val msiRange: IntRange,
+    val uthmaniRange: IntRange,
+) {
+    val delta: Int get() = (uthmaniRange.last - uthmaniRange.first) - (msiRange.last - msiRange.first)
+}
 
 /**
  * Loads and caches the bundled official Kemenag Mushaf Standar Indonesia (MSI)
@@ -49,7 +66,102 @@ object MsiQuranRepository {
             ayahNo = ayahNo,
             msiText = text,
             targetWordCountExcludingEnd = targetWordCountExcludingEnd,
+            surahNo = surahNo,
         )
+    }
+
+    internal val MAQTU_MAWSUL_RULES: Map<Pair<Int, Int>, MsiUthmaniAlignmentRule> = mapOf(
+        // 4:78  MSI: اَيْنَ + مَا (2)       <-> Uthmani: أَيۡنَمَا (1)
+        (4 to 78) to MsiUthmaniAlignmentRule(msiRange = 0..1, uthmaniRange = 0..0),
+        // 15:7  MSI: لَوْمَا (1)             <-> Uthmani: لَّوۡ + مَا (2)
+        (15 to 7) to MsiUthmaniAlignmentRule(msiRange = 0..0, uthmaniRange = 0..1),
+        // 23:44 MSI: كُلَّمَا (1)            <-> Uthmani: كُلَّ + مَا (2)
+        (23 to 44) to MsiUthmaniAlignmentRule(msiRange = 4..4, uthmaniRange = 4..5),
+        // 31:27 MSI: اَنَّ + مَا (2)         <-> Uthmani: أَنَّمَا (1)
+        (31 to 27) to MsiUthmaniAlignmentRule(msiRange = 1..2, uthmaniRange = 1..1),
+        // 37:130 MSI: اِلْ + يَاسِيْنَ (2)   <-> Uthmani: إِلۡ يَاسِينَ (1)
+        (37 to 130) to MsiUthmaniAlignmentRule(msiRange = 2..3, uthmaniRange = 2..2),
+        // 72:16 MSI: وَّاَنْ + لَّوِ (2)     <-> Uthmani: وَأَلَّوِ (1)
+        (72 to 16) to MsiUthmaniAlignmentRule(msiRange = 0..1, uthmaniRange = 0..0),
+    )
+
+    /**
+     * Maps a 0-based inclusive MSI word range [msiStart]..[msiEnd] (out of [msiWordCount])
+     * to the exact 0-based inclusive Uthmani/QUL word range (out of [uthmaniWordCount]).
+     */
+    fun mapMsiRangeToUthmaniRange(
+        surahNo: Int,
+        ayahNo: Int,
+        msiStart: Int,
+        msiEnd: Int,
+        msiWordCount: Int,
+        uthmaniWordCount: Int,
+    ): IntRange {
+        if (msiWordCount <= 0 || uthmaniWordCount <= 0) return IntRange.EMPTY
+        val s = msiStart.coerceIn(0, msiWordCount - 1)
+        val e = msiEnd.coerceIn(s, msiWordCount - 1)
+
+        if (msiWordCount == uthmaniWordCount) {
+            return s..e
+        }
+
+        val rule = MAQTU_MAWSUL_RULES[surahNo to ayahNo]
+        if (rule != null && msiWordCount + rule.delta == uthmaniWordCount) {
+            val uStart = when {
+                s < rule.msiRange.first -> s
+                s in rule.msiRange -> rule.uthmaniRange.first
+                else -> s + rule.delta
+            }.coerceIn(0, uthmaniWordCount - 1)
+
+            val uEnd = when {
+                e < rule.msiRange.first -> e
+                e in rule.msiRange -> rule.uthmaniRange.last
+                else -> e + rule.delta
+            }.coerceIn(uStart, uthmaniWordCount - 1)
+
+            return uStart..uEnd
+        }
+
+        val fallbackStart = floor(s.toDouble() * uthmaniWordCount / msiWordCount).toInt()
+            .coerceIn(0, uthmaniWordCount - 1)
+        val fallbackEnd = (ceil((e + 1).toDouble() * uthmaniWordCount / msiWordCount).toInt() - 1)
+            .coerceIn(fallbackStart, uthmaniWordCount - 1)
+        return fallbackStart..fallbackEnd
+    }
+
+    /**
+     * For the 2 ayahs where MSI joins two Uthmani words into one (15:7 لَوْمَا, 23:44 كُلَّمَا),
+     * merges the two adjacent Uthmani WBW entries onto the single MSI word index so Study Mode
+     * displays the complete word-by-word translation & transliteration.
+     */
+    fun mergeWbwForMergedMsiWords(
+        surahNo: Int,
+        ayahNo: Int,
+        wbwByWordIndex: Map<Int, WbwWordEntity>,
+    ): Map<Int, WbwWordEntity> {
+        val rule = MAQTU_MAWSUL_RULES[surahNo to ayahNo] ?: return wbwByWordIndex
+        if (rule.delta <= 0 || wbwByWordIndex.isEmpty()) return wbwByWordIndex
+
+        val primarySlot = rule.uthmaniRange.first
+        val mergedEntries = rule.uthmaniRange.mapNotNull { wbwByWordIndex[it] }
+        if (mergedEntries.size <= 1) return wbwByWordIndex
+
+        val joinedTransl = mergedEntries
+            .mapNotNull { it.translation?.takeIf(String::isNotBlank) }
+            .joinToString(" ")
+            .ifBlank { null }
+        val joinedTranslit = mergedEntries
+            .mapNotNull { it.transliteration?.takeIf(String::isNotBlank) }
+            .joinToString(" ")
+            .ifBlank { null }
+
+        val updated = LinkedHashMap(wbwByWordIndex)
+        updated[primarySlot] = mergedEntries.first().copy(
+            wordIndex = primarySlot,
+            translation = joinedTransl,
+            transliteration = joinedTranslit,
+        )
+        return updated
     }
 
     private val STANDALONE_MARKS = setOf(
@@ -69,6 +181,7 @@ object MsiQuranRepository {
         ayahNo: Int,
         msiText: String,
         targetWordCountExcludingEnd: Int? = null,
+        surahNo: Int = 0,
     ): List<AyahWordEntity> {
         val rawParts = msiText.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
         if (rawParts.isEmpty()) return emptyList()
@@ -104,6 +217,9 @@ object MsiQuranRepository {
 
         val target = targetWordCountExcludingEnd?.takeIf { it > 0 } ?: words.size
         val result = ArrayList<AyahWordEntity>(target + 1)
+        val exactRule = MAQTU_MAWSUL_RULES[surahNo to ayahNo]?.takeIf {
+            words.size + it.delta == target
+        }
 
         when {
             words.size == target -> {
@@ -114,6 +230,73 @@ object MsiQuranRepository {
                             scriptId = LPMQ_VIRTUAL_SCRIPT_ID,
                             wordIndex = idx,
                             text = w,
+                        )
+                    )
+                }
+            }
+
+            exactRule != null && exactRule.delta < 0 -> {
+                // Exact Maqtu' merge (2 MSI words -> 1 Uthmani slot; every other word stays 1:1)
+                for (i in 0 until exactRule.msiRange.first) {
+                    result.add(
+                        AyahWordEntity(
+                            ayahId = ayahId,
+                            scriptId = LPMQ_VIRTUAL_SCRIPT_ID,
+                            wordIndex = i,
+                            text = words[i],
+                        )
+                    )
+                }
+                val mergedText = words
+                    .subList(exactRule.msiRange.first, exactRule.msiRange.last + 1)
+                    .joinToString(" ")
+                result.add(
+                    AyahWordEntity(
+                        ayahId = ayahId,
+                        scriptId = LPMQ_VIRTUAL_SCRIPT_ID,
+                        wordIndex = exactRule.uthmaniRange.first,
+                        text = mergedText,
+                    )
+                )
+                for (i in (exactRule.msiRange.last + 1) until words.size) {
+                    result.add(
+                        AyahWordEntity(
+                            ayahId = ayahId,
+                            scriptId = LPMQ_VIRTUAL_SCRIPT_ID,
+                            wordIndex = i + exactRule.delta,
+                            text = words[i],
+                        )
+                    )
+                }
+            }
+
+            exactRule != null && exactRule.delta > 0 -> {
+                // Exact Mawsul mapping (1 MSI word -> 2 Uthmani slots; every other word stays 1:1)
+                for (i in 0 until exactRule.msiRange.first) {
+                    result.add(
+                        AyahWordEntity(
+                            ayahId = ayahId,
+                            scriptId = LPMQ_VIRTUAL_SCRIPT_ID,
+                            wordIndex = i,
+                            text = words[i],
+                        )
+                    )
+                }
+                result.add(
+                    AyahWordEntity(
+                        ayahId = ayahId,
+                        scriptId = LPMQ_VIRTUAL_SCRIPT_ID,
+                        wordIndex = exactRule.uthmaniRange.first,
+                        text = words[exactRule.msiRange.first],
+                    )
+                )
+                for (i in (exactRule.msiRange.last + 1) until words.size) {
+                    result.add(
+                        AyahWordEntity(
+                            ayahId = ayahId,
+                            scriptId = LPMQ_VIRTUAL_SCRIPT_ID,
+                            wordIndex = i + exactRule.delta,
+                            text = words[i],
                         )
                     )
                 }

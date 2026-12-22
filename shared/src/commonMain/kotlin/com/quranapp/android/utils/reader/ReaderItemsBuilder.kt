@@ -34,6 +34,7 @@ import com.quranapp.android.components.reader.QuranPageItem
 import com.quranapp.android.components.reader.QuranPageLineItem
 import com.quranapp.android.components.reader.ReaderLayoutItem
 import com.quranapp.android.components.reader.ReaderPreparedData
+import com.quranapp.android.reader.guided.MsiQuranRepository
 import com.quranapp.android.repository.QuranRepository
 import com.quranapp.android.repository.TranslationRepository
 import com.quranapp.android.theme.ThemeUtils
@@ -422,13 +423,20 @@ object ReaderItemsBuilder {
                 )
             }
 
+            val rawWbwForVerse = wbwByAyah[verse.id]?.takeIf { it.isNotEmpty() }
+            val resolvedWbwForVerse = if (rawWbwForVerse != null && params.script == QuranScripts.LPMQ_MSI) {
+                MsiQuranRepository.mergeWbwForMergedMsiWords(verse.chapterNo, verse.verseNo, rawWbwForVerse)
+            } else {
+                rawWbwForVerse
+            }
+
             out.add(
                 ReaderLayoutItem.VerseUI(
                     verse = verse,
                     atlasPlacements = atlasBundle?.getPlacementsForWords(words, pageNo)
                         ?: emptyMap(),
                     parsedTranslationTexts = parsedTranslationTexts,
-                    wbwByWordIndex = wbwByAyah[verse.id]?.takeIf { it.isNotEmpty() },
+                    wbwByWordIndex = resolvedWbwForVerse,
                     showDivider = verseNo != toVerse,
                     key = "verse-$chapterNo:${verse.verseNo}${params.toKey()}"
                 )
@@ -577,13 +585,20 @@ object ReaderItemsBuilder {
                 )
             }
 
+            val rawWbwForVerse = wbwByAyah[verse.id]?.takeIf { it.isNotEmpty() }
+            val resolvedWbwForVerse = if (rawWbwForVerse != null && params.script == QuranScripts.LPMQ_MSI) {
+                MsiQuranRepository.mergeWbwForMergedMsiWords(verse.chapterNo, verse.verseNo, rawWbwForVerse)
+            } else {
+                rawWbwForVerse
+            }
+
             out.add(
                 ReaderLayoutItem.VerseUI(
                     verse = verse,
                     atlasPlacements = atlasBundle?.getPlacementsForWords(words, pageNo)
                         ?: emptyMap(),
                     parsedTranslationTexts = parsedTranslationTexts,
-                    wbwByWordIndex = wbwByAyah[verse.id]?.takeIf { it.isNotEmpty() },
+                    wbwByWordIndex = resolvedWbwForVerse,
                     showDivider = idx != verseNos.lastIndex,
                     key = "qref-$chapterNo:$verseNo${params.toKey()}"
                 )

@@ -12,6 +12,7 @@ import com.quranapp.android.platform.mediaplayer.AudioPlayer
 import com.quranapp.android.platform.mediaplayer.AudioPlayerConfig
 import com.quranapp.android.platform.mediaplayer.PlaybackState
 import com.quranapp.android.platform.mediaplayer.PlayerListener
+import com.quranapp.android.reader.guided.MsiQuranRepository
 import com.quranapp.android.utils.mediaplayer.AudioOption
 import com.quranapp.android.utils.mediaplayer.PlayerSettings
 import com.quranapp.android.utils.mediaplayer.RecitationAudioRepository
@@ -19,8 +20,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withContext
-import kotlin.math.ceil
-import kotlin.math.floor
 
 /**
  * Plays an isolated phonetic chunk using the user's selected reciter's chapter audio and
@@ -128,6 +127,8 @@ internal class GuidedChunkAudioPlayer {
             startWordIdx = startWordIdx,
             endWordIdx = endWordIdx,
             totalWordsInAyah = totalWordsInAyah,
+            surahNo = surahNo,
+            ayahNo = ayahNo,
         )
         if (range == null) {
             stop()
@@ -178,21 +179,22 @@ internal class GuidedChunkAudioPlayer {
             startWordIdx: Int,
             endWordIdx: Int,
             totalWordsInAyah: Int,
+            surahNo: Int = 0,
+            ayahNo: Int = 0,
         ): Pair<Long, Long>? {
             if (segments.isEmpty() || totalWordsInAyah <= 0) return null
             val segCount = segments.size
-            val clampedStart = startWordIdx.coerceIn(0, totalWordsInAyah - 1)
-            val clampedEnd = endWordIdx.coerceIn(clampedStart, totalWordsInAyah - 1)
-
-            val (segStartIdx, segEndIdx) = if (totalWordsInAyah == segCount) {
-                clampedStart to clampedEnd
-            } else {
-                val s = floor(clampedStart.toDouble() * segCount / totalWordsInAyah).toInt()
-                    .coerceIn(0, segCount - 1)
-                val e = (ceil((clampedEnd + 1).toDouble() * segCount / totalWordsInAyah).toInt() - 1)
-                    .coerceIn(s, segCount - 1)
-                s to e
-            }
+            val mappedRange = MsiQuranRepository.mapMsiRangeToUthmaniRange(
+                surahNo = surahNo,
+                ayahNo = ayahNo,
+                msiStart = startWordIdx,
+                msiEnd = endWordIdx,
+                msiWordCount = totalWordsInAyah,
+                uthmaniWordCount = segCount,
+            )
+            if (mappedRange.isEmpty()) return null
+            val segStartIdx = mappedRange.first
+            val segEndIdx = mappedRange.last
 
             val rawStart = segments[segStartIdx].startMs
             val rawEnd = segments[segEndIdx].endMs

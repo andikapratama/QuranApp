@@ -38,7 +38,7 @@ object GuidedWbwTranslationRepository {
         val totalArabicWords = chunks.sumOf { it.words.size }
         if (totalArabicWords <= 0) return List(chunks.size) { "" }
 
-        // Exact 1-to-1 alignment
+        // Exact 1-to-1 alignment (6,230 / 6,236 ayahs)
         if (totalArabicWords == wordTranslations.size) {
             return chunks.map { chunk ->
                 chunk.words
@@ -48,7 +48,32 @@ object GuidedWbwTranslationRepository {
             }
         }
 
-        // Proportional fallback for compound-word ayahs (e.g. لَآاِلٰهَ vs "tidak ada" + "Tuhan")
+        // Exact Maqtu'/Mawsul alignment for the 6 authentic Rasm split/join ayahs
+        val firstChunk = chunks.first()
+        val rule = MsiQuranRepository.MAQTU_MAWSUL_RULES[firstChunk.surahNo to firstChunk.ayahNo]
+        if (rule != null && totalArabicWords + rule.delta == wordTranslations.size) {
+            val consumedIndices = HashSet<Int>(wordTranslations.size)
+            return chunks.map { chunk ->
+                if (chunk.words.isEmpty()) return@map ""
+                val startMsi = chunk.words.first().wordIndexInAyah
+                val endMsi = chunk.words.last().wordIndexInAyah
+                val uthRange = MsiQuranRepository.mapMsiRangeToUthmaniRange(
+                    surahNo = chunk.surahNo,
+                    ayahNo = chunk.ayahNo,
+                    msiStart = startMsi,
+                    msiEnd = endMsi,
+                    msiWordCount = totalArabicWords,
+                    uthmaniWordCount = wordTranslations.size,
+                )
+                uthRange
+                    .filter { idx -> consumedIndices.add(idx) }
+                    .mapNotNull { idx -> wordTranslations.getOrNull(idx) }
+                    .filter { it.isNotBlank() }
+                    .joinToString(" ")
+            }
+        }
+
+        // Defensive proportional fallback if an external dataset has an unexpected word count
         val wCount = wordTranslations.size
         val result = ArrayList<String>(chunks.size)
         var arabicCursor = 0
