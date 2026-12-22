@@ -2728,7 +2728,9 @@ internal fun GuidedWordCell(
     val resolvedArabicStyle = LocalTextStyle.current.merge(arabicTextStyle).let { style ->
         val withColor = if (style.color == Color.Unspecified) style.copy(color = baseColor) else style
         if (renderLayers.disableStandardLigatures) {
-            withColor.copy(fontFeatureSettings = "'liga' 0")
+            // Unquoted 4-char tag ("liga 0"): Skiko's FontFeature.parseW3 requires length==4 (silently
+            // drops "'liga'"), and Android Minikin/HarfBuzz accepts "liga 0" identically.
+            withColor.copy(fontFeatureSettings = "liga 0")
         } else {
             withColor
         }
