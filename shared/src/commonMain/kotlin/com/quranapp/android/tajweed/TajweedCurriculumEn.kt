@@ -243,7 +243,7 @@ private val EN_OVERRIDES: Map<String, TajweedLessonEn> = mapOf(
         title = "Main Waqaf Signs (MSI)",
         shortSummary = "Recognize where to pause, where stopping is optional, and where to keep flowing.",
         howToRead = "م (ۘ) means mandatory stop, قلى (ۗ) prefers stopping, ج (ۚ) allows stop or flow, صلى (ۖ) prefers continuing, and لا (ۙ) means do not stop.",
-        guidedCueNote = "In Guided Mode: red square (■) = stop, combined ■ / ⏪ = optional stop/continue (Intermediate), green (⏪) = keep flowing (including verse-end لا in Intermediate).",
+        guidedCueNote = "In Guided Mode: red square (■) = stop, combined ■ / ⏪ = optional with the less-preferred side dimmed (قلى / ج / صلى in Intermediate), green (⏪) = keep flowing (including verse-end لا in Intermediate).",
         commonMistake = "Avoid stopping on لا (ۙ) mid-sentence; keep reading to the next natural pause.",
         exampleExplanations = listOf(
             "The م (ۘ) sign after قَوْلُهُمْ marks a required stop before starting the next phrase.",

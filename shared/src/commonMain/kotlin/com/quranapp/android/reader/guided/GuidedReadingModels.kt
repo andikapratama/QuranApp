@@ -3,11 +3,36 @@ package com.quranapp.android.reader.guided
 enum class GuidedAssistPreset(val level: Int) {
     EASY(1),
     INTERMEDIATE(2),
-    STANDARD(3);
+    STANDARD(3),
+    CUSTOM(4);
 
     companion object {
         fun fromLevel(level: Int): GuidedAssistPreset =
             entries.firstOrNull { it.level == level } ?: EASY
+    }
+}
+
+/**
+ * Curated high-contrast accent color presets tuned for both light and dark themes
+ * (for Ghunnah nasal hum highlights and Qalqalah bounce dots).
+ */
+enum class GuidedAccentColor(
+    val key: String,
+    val lightArgb: Long,
+    val darkArgb: Long,
+) {
+    BLUE("blue", 0xFF2563EBL, 0xFF60A5FAL),
+    TEAL("teal", 0xFF0D9488L, 0xFF34D399L),
+    INDIGO("indigo", 0xFF4F46E5L, 0xFF818CF8L),
+    AMBER("amber", 0xFFB45309L, 0xFFFBBF24L),
+    ROSE("rose", 0xFFBE185DL, 0xFFF472B6L),
+    SLATE("slate", 0xFF475569L, 0xFF94A3B8L);
+
+    fun argb(isDark: Boolean): Long = if (isDark) darkArgb else lightArgb
+
+    companion object {
+        fun fromKey(key: String?, fallback: GuidedAccentColor): GuidedAccentColor =
+            entries.firstOrNull { it.key == key } ?: fallback
     }
 }
 
@@ -58,23 +83,22 @@ data class GuidedReadingConfig(
     val ghostVowelsEnabled: Boolean = true,
     val showCuePhoneticLabels: Boolean = true,
     val boldMadd6WaveEnabled: Boolean = true,
-    val showMadd456: Boolean = false,
-    val showMadd4OnlyWhenNoWave: Boolean = false,
-    val showMadd2: Boolean = false,
     val chunkGapDp: Float = 16f,
     val chunkBoxesEnabled: Boolean = true,
     val continuousFlowEnabled: Boolean = false,
     val useLatinVerseNumbers: Boolean = false,
     val ghunnahAccentEnabled: Boolean = true,
+    val ghunnahColor: GuidedAccentColor = GuidedAccentColor.BLUE,
     val qalqalahDotEnabled: Boolean = true,
+    val qalqalahColor: GuidedAccentColor = GuidedAccentColor.TEAL,
     val pointerFocusEnabled: Boolean = false,
     val transliterationMode: GuidedTransliterationMode = GuidedTransliterationMode.ON_FOCUS,
     val translationMode: GuidedTranslationMode = GuidedTranslationMode.ON_FOCUS,
 ) {
     companion object {
         fun forPreset(preset: GuidedAssistPreset): GuidedReadingConfig = when (preset) {
-            GuidedAssistPreset.EASY -> GuidedReadingConfig(
-                preset = GuidedAssistPreset.EASY,
+            GuidedAssistPreset.EASY, GuidedAssistPreset.CUSTOM -> GuidedReadingConfig(
+                preset = preset,
                 waqafLevel = WaqafLevel.EASY,
                 silentDimAlpha = 0.18f,
                 dimLafdzulJalalahAlif = true,
@@ -85,8 +109,6 @@ data class GuidedReadingConfig(
                 ghostVowelsEnabled = true,
                 showCuePhoneticLabels = true,
                 boldMadd6WaveEnabled = true,
-                showMadd456 = false,
-                showMadd2 = false,
                 chunkGapDp = 16f,
                 chunkBoxesEnabled = true,
                 ghunnahAccentEnabled = true,
@@ -106,8 +128,6 @@ data class GuidedReadingConfig(
                 ghostVowelsEnabled = true,
                 showCuePhoneticLabels = false,
                 boldMadd6WaveEnabled = true,
-                showMadd456 = false,
-                showMadd2 = false,
                 chunkGapDp = 10f,
                 chunkBoxesEnabled = false,
                 ghunnahAccentEnabled = true,
@@ -127,8 +147,6 @@ data class GuidedReadingConfig(
                 ghostVowelsEnabled = false,
                 showCuePhoneticLabels = false,
                 boldMadd6WaveEnabled = false,
-                showMadd456 = false,
-                showMadd2 = false,
                 chunkGapDp = 4f,
                 chunkBoxesEnabled = false,
                 ghunnahAccentEnabled = false,
@@ -151,12 +169,14 @@ enum class WaqafMark(val nativeChar: Char) {
 
 enum class WaqafDisplayStyle {
     NONE,
-    SOLID_STOP,        // Red stop square + stop-harakah dimming
-    DASHED_OPTIONAL,   // Combined stop / flow (■ / << — optional breath, no stop-harakah dimming)
-    NO_STOP_FLOW,      // Green RTL flow arrow (لا — keep reading!)
-    MUANAQAH_PAIR,     // ∴ Pick one / Pilih satu
-    SAKTAH_BADGE,      // ⏸ Pause, no breath / Jeda, tahan napas
-    NATIVE_GLYPH,      // Level 3: original MSI waqaf sign
+    SOLID_STOP,                // Red stop square (■) + stop-harakah dimming (م in all levels, قلى/ج/صلى in Easy)
+    OPTIONAL_PREFER_STOP,      // Combined ■ / ⏪ with ⏪ dimmed (قلى in Intermediate: stopping preferred)
+    DASHED_OPTIONAL,           // Combined ■ / ⏪ with both full contrast (ج in Intermediate: equally valid)
+    OPTIONAL_PREFER_CONTINUE,  // Combined ■ / ⏪ with ■ dimmed (صلى in Intermediate: continuing preferred)
+    NO_STOP_FLOW,              // Green RTL flow arrow (⏪ — لا keep reading!)
+    MUANAQAH_PAIR,             // ∴ Pick one / Pilih satu
+    SAKTAH_BADGE,              // ⏸ Pause, no breath / Jeda, tahan napas
+    NATIVE_GLYPH,              // Level 3: original MSI waqaf sign
 }
 
 enum class CharVisualRole {

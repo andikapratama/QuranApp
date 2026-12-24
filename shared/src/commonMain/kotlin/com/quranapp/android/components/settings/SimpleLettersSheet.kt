@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +30,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -108,6 +110,8 @@ fun SimpleLettersControls(
 ) {
     val scope = rememberCoroutineScope()
     val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
+    val arabicSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
+    val targetFontSizeSp = (28f * arabicSizeMult).coerceIn(16f, 58f)
     val lpmqFont = FontFamily(Font(Res.font.lpmq_isep_misbah))
 
     Column(
@@ -174,6 +178,7 @@ fun SimpleLettersControls(
             LigatureGroupPreviewCard(
                 group = group,
                 lpmqFont = lpmqFont,
+                targetFontSizeSp = targetFontSizeSp,
                 isUnstacked = isUnstacked,
                 onToggle = { next ->
                     scope.launch {
@@ -189,6 +194,7 @@ fun SimpleLettersControls(
 private fun LigatureGroupPreviewCard(
     group: ArabicLigatureGroup,
     lpmqFont: FontFamily,
+    targetFontSizeSp: Float,
     isUnstacked: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
@@ -199,11 +205,11 @@ private fun LigatureGroupPreviewCard(
         ArabicLigatureConfig.TRADITIONAL.withGroup(group, true).toFontFeatureSettings()
     }
 
-    val defaultStyle = remember(lpmqFont, defaultFeatures) {
+    val defaultStyle = remember(lpmqFont, defaultFeatures, targetFontSizeSp) {
         TextStyle(
             fontFamily = lpmqFont,
-            fontSize = 22.sp,
-            lineHeight = 44.sp,
+            fontSize = targetFontSizeSp.sp,
+            lineHeight = (targetFontSizeSp * 1.92f).sp,
             textAlign = TextAlign.Center,
             fontFeatureSettings = defaultFeatures,
             lineHeightStyle = LineHeightStyle(
@@ -212,11 +218,11 @@ private fun LigatureGroupPreviewCard(
             ),
         )
     }
-    val simpleStyle = remember(lpmqFont, simpleFeatures) {
+    val simpleStyle = remember(lpmqFont, simpleFeatures, targetFontSizeSp) {
         TextStyle(
             fontFamily = lpmqFont,
-            fontSize = 22.sp,
-            lineHeight = 44.sp,
+            fontSize = targetFontSizeSp.sp,
+            lineHeight = (targetFontSizeSp * 1.92f).sp,
             textAlign = TextAlign.Center,
             fontFeatureSettings = simpleFeatures,
             lineHeightStyle = LineHeightStyle(
@@ -329,13 +335,38 @@ private fun LigaturePreviewTile(
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
             )
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                Text(
-                    text = arabicSample,
-                    style = arabicStyle,
-                    color = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurface.copy(alpha = 0.8f),
-                    maxLines = 1,
-                )
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                val textMeasurer = rememberTextMeasurer()
+                val fittedStyle = remember(arabicSample, arabicStyle, constraints.maxWidth) {
+                    val maxW = constraints.maxWidth
+                    if (maxW <= 0) arabicStyle
+                    else {
+                        val measuredW = textMeasurer.measure(
+                            text = arabicSample,
+                            style = arabicStyle,
+                            maxLines = 1,
+                            softWrap = false,
+                        ).size.width
+                        val budget = (maxW * 0.92f).coerceAtLeast(1f)
+                        if (measuredW <= budget) arabicStyle
+                        else {
+                            val sp = (arabicStyle.fontSize.value * (budget / measuredW)).coerceIn(13f, arabicStyle.fontSize.value)
+                            arabicStyle.copy(fontSize = sp.sp, lineHeight = (sp * 1.92f).sp)
+                        }
+                    }
+                }
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Text(
+                        text = arabicSample,
+                        style = fittedStyle,
+                        color = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurface.copy(alpha = 0.8f),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
             }
         }
     }

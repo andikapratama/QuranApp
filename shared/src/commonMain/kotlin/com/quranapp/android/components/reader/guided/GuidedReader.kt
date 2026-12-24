@@ -328,8 +328,6 @@ fun ReaderLayoutGuided(
         config.stopHarakahDimEnabled,
         config.ghostVowelsEnabled,
         config.boldMadd6WaveEnabled,
-        config.showMadd456,
-        config.showMadd2,
         config.ghunnahAccentEnabled,
         config.qalqalahDotEnabled,
         config.transliterationMode,
@@ -2591,24 +2589,9 @@ internal fun GuidedWordCell(
     isInFocusedChunk: Boolean = false,
 ) {
     val baseColor = colorScheme.onBackground
-    val ghunnahBlue = if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)
-    val qalqalahColor = if (isDark) Color(0xFF34D399) else Color(0xFF0D9488)
+    val ghunnahBlue = Color(config.ghunnahColor.argb(isDark))
+    val qalqalahColor = Color(config.qalqalahColor.argb(isDark))
     val madd6WaveColor = if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
-
-    val visibleMaddBadges = remember(
-        word.maddBadges,
-        config.showMadd456,
-        config.showMadd4OnlyWhenNoWave,
-        config.showMadd2,
-    ) {
-        word.maddBadges.filter { badge ->
-            when {
-                badge.isOptionalTwoBeat || badge.label == "2" -> config.showMadd2
-                badge.label == "4" && badge.hasWavyMaddSign && config.showMadd4OnlyWhenNoWave -> false
-                else -> config.showMadd456
-            }
-        }.distinctBy { it.label }
-    }
 
     val appLocale = LocalAppLocale.current
     val isIndonesian = appLocale.language == "id" || appLocale.language == "in"
@@ -2655,7 +2638,7 @@ internal fun GuidedWordCell(
     val gharibBadge = if (config.waqafLevel != WaqafLevel.STANDARD) word.localizedGharibBadge(isIndonesian) else null
     val gharibAmber = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
     val badgeAlign = when {
-        isIqlabAtWordEnd && gharibBadge == null && visibleMaddBadges.isEmpty() ->
+        isIqlabAtWordEnd && gharibBadge == null ->
             OverheadCueAlign.END
         else -> OverheadCueAlign.CENTER
     }
@@ -2698,13 +2681,11 @@ internal fun GuidedWordCell(
         renderLayers.base.text,
         showIqlabCue,
         gharibBadge,
-        visibleMaddBadges,
     ) {
         val text = renderLayers.base.text
         if (text.isEmpty()) return@remember null
         val cueCount = (if (showIqlabCue) 1 else 0) +
-                (if (gharibBadge != null) 1 else 0) +
-                (if (visibleMaddBadges.isNotEmpty()) 1 else 0)
+                (if (gharibBadge != null) 1 else 0)
         if (cueCount != 1) return@remember null
 
         when {
@@ -2735,7 +2716,6 @@ internal fun GuidedWordCell(
     val arabicFontSp = arabicTextStyle.fontSize.value
     val cueArabicFontSp = (arabicFontSp * 0.44f).coerceIn(11f, 24f)
     val cueLabelFontSp = (arabicFontSp * 0.34f).coerceIn(9.5f, 17f)
-    val maddBadgeFontSp = (arabicFontSp * 0.38f).coerceIn(10f, 20f)
     val pacerRegistry = LocalPacerAnchorRegistry.current
     val flightController = LocalReaderWordFlight.current
     val flightKey = remember(word.surahNo, word.ayahNo, word.wordIndexInAyah) {
@@ -2929,7 +2909,7 @@ internal fun GuidedWordCell(
                 )
             }
 
-            if (visibleMaddBadges.isNotEmpty() || showIqlabCue || gharibBadge != null) {
+            if (showIqlabCue || gharibBadge != null) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Row(
                         modifier = Modifier.layoutId("overhead"),
@@ -2974,15 +2954,6 @@ internal fun GuidedWordCell(
                                 color = gharibAmber,
                                 maxLines = 1,
                                 softWrap = false,
-                            )
-                        }
-                        visibleMaddBadges.forEach { badge ->
-                            Text(
-                                text = badge.label,
-                                fontSize = maddBadgeFontSp.sp,
-                                lineHeight = (maddBadgeFontSp * 1.15f).sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = baseColor.alpha(0.58f),
                             )
                         }
                     }
@@ -4096,67 +4067,34 @@ internal fun WaqafDividerCue(
             }
         }
 
+        WaqafDisplayStyle.OPTIONAL_PREFER_STOP -> {
+            // Combined ■ / ⏪ with ⏪ dimmed (قلى: stopping preferred, continuing allowed)
+            OptionalStopFlowCue(
+                stopAlpha = 0.92f,
+                flowAlpha = 0.26f,
+                isDark = isDark,
+                onClick = onClick,
+            )
+        }
+
         WaqafDisplayStyle.DASHED_OPTIONAL -> {
-            // Combined intuitive "Stop / Continue" badge (■ / <<) for optional pauses (ج / صلى) in Intermediate mode
-            val stopRed = if (isDark) Color(0xFFF87171) else Color(0xFFDC2626)
-            val flowGreen = if (isDark) Color(0xFF4ADE80) else Color(0xFF16A34A)
-            val slashColor = colorScheme.onSurfaceVariant.alpha(if (isDark) 0.65f else 0.55f)
-            val bg = colorScheme.surfaceVariant.alpha(if (isDark) 0.55f else 0.70f)
-            val border = colorScheme.outlineVariant.alpha(if (isDark) 0.55f else 0.60f)
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Row(
-                    modifier = Modifier
-                        .padding(horizontal = 5.dp)
-                        .height(20.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(bg)
-                        .border(0.75.dp, border, RoundedCornerShape(6.dp))
-                        .clickable(onClick = onClick)
-                        .padding(horizontal = 5.5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.5.dp),
-                ) {
-                    // Red stop square (■)
-                    Box(
-                        modifier = Modifier
-                            .size(7.5.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(stopRed.alpha(0.88f)),
-                    )
-                    // Clean diagonal slash (/)
-                    Canvas(modifier = Modifier.size(width = 5.dp, height = 10.dp)) {
-                        drawLine(
-                            color = slashColor,
-                            start = Offset(size.width * 0.85f, size.height * 0.12f),
-                            end = Offset(size.width * 0.15f, size.height * 0.88f),
-                            strokeWidth = 1.4.dp.toPx(),
-                            cap = StrokeCap.Round,
-                        )
-                    }
-                    // Green RTL double chevron (<<)
-                    Canvas(modifier = Modifier.size(11.dp)) {
-                        val stroke = Stroke(
-                            width = 1.55.dp.toPx(),
-                            cap = StrokeCap.Round,
-                            join = StrokeJoin.Round,
-                        )
-                        val h = size.height
-                        val w = size.width
-                        val p1 = Path().apply {
-                            moveTo(w * 0.85f, h * 0.22f)
-                            lineTo(w * 0.52f, h * 0.50f)
-                            lineTo(w * 0.85f, h * 0.78f)
-                        }
-                        val p2 = Path().apply {
-                            moveTo(w * 0.48f, h * 0.22f)
-                            lineTo(w * 0.15f, h * 0.50f)
-                            lineTo(w * 0.48f, h * 0.78f)
-                        }
-                        drawPath(p1, color = flowGreen.alpha(0.9f), style = stroke)
-                        drawPath(p2, color = flowGreen.alpha(0.9f), style = stroke)
-                    }
-                }
-            }
+            // Combined ■ / ⏪ with both full contrast (ج: stop or continue equally)
+            OptionalStopFlowCue(
+                stopAlpha = 0.90f,
+                flowAlpha = 0.90f,
+                isDark = isDark,
+                onClick = onClick,
+            )
+        }
+
+        WaqafDisplayStyle.OPTIONAL_PREFER_CONTINUE -> {
+            // Combined ■ / ⏪ with ■ dimmed (صلى: continuing preferred, stopping allowed)
+            OptionalStopFlowCue(
+                stopAlpha = 0.26f,
+                flowAlpha = 0.92f,
+                isDark = isDark,
+                onClick = onClick,
+            )
         }
 
         WaqafDisplayStyle.NO_STOP_FLOW -> {
@@ -4292,6 +4230,71 @@ internal fun WaqafDividerCue(
         }
 
         WaqafDisplayStyle.NONE -> {}
+    }
+}
+
+@Composable
+private fun OptionalStopFlowCue(
+    stopAlpha: Float,
+    flowAlpha: Float,
+    isDark: Boolean,
+    onClick: () -> Unit,
+) {
+    val stopRed = if (isDark) Color(0xFFF87171) else Color(0xFFDC2626)
+    val flowGreen = if (isDark) Color(0xFF4ADE80) else Color(0xFF16A34A)
+    val slashColor = colorScheme.onSurfaceVariant.alpha(if (isDark) 0.60f else 0.50f)
+    val bg = colorScheme.surfaceVariant.alpha(if (isDark) 0.55f else 0.70f)
+    val border = colorScheme.outlineVariant.alpha(if (isDark) 0.55f else 0.60f)
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            modifier = Modifier
+                .padding(horizontal = 5.dp)
+                .height(20.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(bg)
+                .border(0.75.dp, border, RoundedCornerShape(6.dp))
+                .clickable(onClick = onClick)
+                .padding(horizontal = 5.5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.5.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.5.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(stopRed.alpha(stopAlpha)),
+            )
+            Canvas(modifier = Modifier.size(width = 5.dp, height = 10.dp)) {
+                drawLine(
+                    color = slashColor,
+                    start = Offset(size.width * 0.85f, size.height * 0.12f),
+                    end = Offset(size.width * 0.15f, size.height * 0.88f),
+                    strokeWidth = 1.4.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+            }
+            Canvas(modifier = Modifier.size(11.dp)) {
+                val stroke = Stroke(
+                    width = 1.55.dp.toPx(),
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round,
+                )
+                val h = size.height
+                val w = size.width
+                val p1 = Path().apply {
+                    moveTo(w * 0.85f, h * 0.22f)
+                    lineTo(w * 0.52f, h * 0.50f)
+                    lineTo(w * 0.85f, h * 0.78f)
+                }
+                val p2 = Path().apply {
+                    moveTo(w * 0.48f, h * 0.22f)
+                    lineTo(w * 0.15f, h * 0.50f)
+                    lineTo(w * 0.48f, h * 0.78f)
+                }
+                drawPath(p1, color = flowGreen.alpha(flowAlpha), style = stroke)
+                drawPath(p2, color = flowGreen.alpha(flowAlpha), style = stroke)
+            }
+        }
     }
 }
 

@@ -555,7 +555,7 @@ object TajweedCurriculum {
             arabicTitle = "مَدّ لَازِم",
             shortSummary = "Wajib dipanjangkan penuh 6 harakat karena mad bertemu tasydid / sukun asli.",
             howToRead = "Saat huruf mad bertanda ۤ langsung diikuti huruf bertasydid (ّ) atau sukun asli dalam satu kata, panjangkan penuh 6 harakat lalu tekan huruf bertasydid dengan jelas.",
-            guidedCueNote = "Garis gelombang ۤ diberi warna ungu lembut (dan opsional angka '6') agar langsung dikenali sebagai panjang maksimal.",
+            guidedCueNote = "Garis gelombang ۤ diberi warna ungu lembut agar langsung dikenali sebagai panjang maksimal 6 harakat.",
             visualCue = TajweedVisualCueType.MADD_BADGE,
             letters = listOf("ۤ", "ّ"),
             beatCount = "6 harakat",
@@ -642,7 +642,7 @@ object TajweedCurriculum {
             arabicTitle = "عَلَامَاتُ الْوَقْفِ",
             shortSummary = "Kenali tanda berhenti: م (wajib), قلى (utamakan berhenti), ج (boleh), صلى (lanjut), لا (jangan berhenti).",
             howToRead = "• م (Lazim): Wajib berhenti agar makna tidak berubah.\n• قلى (Al-Waqfu Aula): Lebih baik berhenti.\n• ج (Jaiz): Boleh berhenti atau lanjut.\n• صلى (Al-Washlu Aula): Lebih baik lanjut jika napas kuat.\n• لا (La Waqfa): Jangan berhenti di sini; teruskan ke kata berikutnya.",
-            guidedCueNote = "Di Easy Mode, titik berhenti disederhanakan menjadi kotak merah (■) dan tanda لا memakai panah hijau (⏪). Di Intermediate, tanda opsional (ج / صلى) tampil sebagai gabungan ■ / ⏪, dan لا di akhir ayat ikut dilanjutkan.",
+            guidedCueNote = "Di Easy Mode, titik berhenti disederhanakan menjadi kotak merah (■) dan tanda لا memakai panah hijau (⏪). Di Intermediate, tanda opsional (قلى / ج / صلى) tampil sebagai gabungan ■ / ⏪ dengan sisi kurang utama diredupkan, dan لا di akhir ayat ikut dilanjutkan.",
             visualCue = TajweedVisualCueType.STOP_DIVIDER,
             letters = listOf("ۘ", "ۗ", "ۚ", "ۖ", "ۙ"),
             examples = listOf(

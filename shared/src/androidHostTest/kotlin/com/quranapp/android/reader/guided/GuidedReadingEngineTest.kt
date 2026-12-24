@@ -470,7 +470,6 @@ class GuidedReadingEngineTest {
     @Test
     fun allahAlifToggleAndMuqattaahAndMadd6WaveAndPartialTanwinDimEmitCleanly() {
         val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
-        assertFalse(easy.showMadd456)
         assertTrue(easy.ghostVowelsEnabled)
         assertTrue(easy.boldMadd6WaveEnabled)
         assertTrue(easy.dimLafdzulJalalahAlif)
@@ -985,5 +984,34 @@ class GuidedReadingEngineTest {
             "39:7 يَرْضَهُ must NOT emit Mad Shilah on ه in Hafs",
             yardahu.maddBadges.any { it.anchorCharIndex == hehIdx39 },
         )
+    }
+
+    @Test
+    fun intermediateModeDifferentiatesPreferredStopEqualAndPreferredContinue() {
+        val inter = GuidedReadingConfig.forPreset(GuidedAssistPreset.INTERMEDIATE)
+
+        // 36:76 has م (MANDATORY_MIM) -> SOLID_STOP
+        val yasin76 = GuidedReadingEngine.analyzeAyah(36, 76, ayah(36, 76), inter)
+        val mimChunk = yasin76.chunks.first { it.words.last().trailingWaqaf == WaqafMark.MANDATORY_MIM }
+        assertEquals(WaqafDisplayStyle.SOLID_STOP, mimChunk.trailingWaqafDisplay)
+
+        // 2:245 has قلى (PREFERRED_QILA) -> OPTIONAL_PREFER_STOP & صلى (CONTINUE_SILA) -> OPTIONAL_PREFER_CONTINUE
+        val baqarah245 = GuidedReadingEngine.analyzeAyah(2, 245, ayah(2, 245), inter)
+        val qilaChunk = baqarah245.chunks.first { it.words.last().trailingWaqaf == WaqafMark.PREFERRED_QILA }
+        assertEquals(WaqafDisplayStyle.OPTIONAL_PREFER_STOP, qilaChunk.trailingWaqafDisplay)
+        val silaChunk = baqarah245.chunks.first { it.words.last().trailingWaqaf == WaqafMark.CONTINUE_SILA }
+        assertEquals(WaqafDisplayStyle.OPTIONAL_PREFER_CONTINUE, silaChunk.trailingWaqafDisplay)
+
+        // 2:4 has ج (JAIZ_JIM) -> DASHED_OPTIONAL (equal)
+        val baqarah4 = GuidedReadingEngine.analyzeAyah(2, 4, ayah(2, 4), inter)
+        val jimChunk = baqarah4.chunks.first { it.words.last().trailingWaqaf == WaqafMark.JAIZ_JIM }
+        assertEquals(WaqafDisplayStyle.DASHED_OPTIONAL, jimChunk.trailingWaqafDisplay)
+
+        // Accent color presets all resolve cleanly for light & dark themes
+        GuidedAccentColor.entries.forEach { preset ->
+            assertEquals(preset, GuidedAccentColor.fromKey(preset.key, GuidedAccentColor.BLUE))
+            assertTrue(preset.argb(isDark = false) != preset.argb(isDark = true))
+        }
+        assertEquals(GuidedAssistPreset.CUSTOM, GuidedAssistPreset.fromLevel(GuidedAssistPreset.CUSTOM.level))
     }
 }

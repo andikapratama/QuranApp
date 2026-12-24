@@ -1,6 +1,7 @@
 package com.quranapp.android.reader.guided
 
 import androidx.compose.runtime.Composable
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -12,9 +13,38 @@ import com.quranapp.android.utils.miscellenous.DateUtils
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+@Serializable
+data class CustomGuidedPresetSnapshot(
+    val waqafLevel: Int = WaqafLevel.EASY.level,
+    val silentDimAlpha: Float = 0.18f,
+    val dimLafdzulJalalahAlif: Boolean = true,
+    val stopHarakahDimEnabled: Boolean = true,
+    val dimTanwinIdgham: Boolean = true,
+    val dimTanwinMadIwad: Boolean = true,
+    val dimTanwinNunWiqayah: Boolean = true,
+    val ghostVowelsEnabled: Boolean = true,
+    val showCuePhoneticLabels: Boolean = true,
+    val boldMadd6WaveEnabled: Boolean = true,
+    val chunkGapDp: Float = 16f,
+    val chunkBoxesEnabled: Boolean = true,
+    val continuousFlowEnabled: Boolean = false,
+    val useLatinVerseNumbers: Boolean = false,
+    val ghunnahAccentEnabled: Boolean = true,
+    val ghunnahColor: String = GuidedAccentColor.BLUE.key,
+    val qalqalahDotEnabled: Boolean = true,
+    val qalqalahColor: String = GuidedAccentColor.TEAL.key,
+    val pointerFocusEnabled: Boolean = false,
+)
 
 object GuidedReadingPreferences {
+    private val snapshotJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
     val KEY_PRESET = PrefKey(intPreferencesKey("guided.preset"), GuidedAssistPreset.EASY.level)
+    val KEY_CUSTOM_PRESET_JSON = PrefKey(stringPreferencesKey("guided.custom_preset_snapshot"), "")
     val KEY_WAQAF_LEVEL = PrefKey(intPreferencesKey("guided.waqaf_level"), WaqafLevel.EASY.level)
     val KEY_SILENT_DIM_ALPHA = PrefKey(floatPreferencesKey("guided.silent_dim_alpha"), 0.18f)
     val KEY_DIM_LAFDZUL_JALALAH_ALIF = PrefKey(booleanPreferencesKey("guided.dim_lafdzul_jalalah_alif"), true)
@@ -25,15 +55,14 @@ object GuidedReadingPreferences {
     val KEY_GHOST_VOWELS = PrefKey(booleanPreferencesKey("guided.ghost_vowels_v3"), true)
     val KEY_CUE_PHONETIC_LABELS = PrefKey(booleanPreferencesKey("guided.cue_phonetic_labels"), true)
     val KEY_BOLD_MADD6_WAVE = PrefKey(booleanPreferencesKey("guided.bold_madd6_wave"), true)
-    val KEY_MADD_456 = PrefKey(booleanPreferencesKey("guided.madd_456_v2"), false)
-    val KEY_MADD4_ONLY_NO_WAVE = PrefKey(booleanPreferencesKey("guided.madd4_only_no_wave"), false)
-    val KEY_MADD_2 = PrefKey(booleanPreferencesKey("guided.madd_2_v2"), false)
     val KEY_CHUNK_GAP_DP = PrefKey(floatPreferencesKey("guided.chunk_gap_dp"), 16f)
     val KEY_CHUNK_BOXES = PrefKey(booleanPreferencesKey("guided.chunk_boxes"), true)
     val KEY_CONTINUOUS_FLOW = PrefKey(booleanPreferencesKey("guided.continuous_flow"), false)
     val KEY_LATIN_VERSE_NUMBERS = PrefKey(booleanPreferencesKey("guided.latin_verse_numbers"), false)
     val KEY_GHUNNAH_ACCENT = PrefKey(booleanPreferencesKey("guided.ghunnah_accent"), true)
+    val KEY_GHUNNAH_COLOR = PrefKey(stringPreferencesKey("guided.ghunnah_color"), GuidedAccentColor.BLUE.key)
     val KEY_QALQALAH_DOT = PrefKey(booleanPreferencesKey("guided.qalqalah_dot"), true)
+    val KEY_QALQALAH_COLOR = PrefKey(stringPreferencesKey("guided.qalqalah_color"), GuidedAccentColor.TEAL.key)
     val KEY_POINTER_FOCUS = PrefKey(booleanPreferencesKey("guided.pointer_focus"), false)
     val KEY_TRANSLITERATION_MODE = PrefKey(
         stringPreferencesKey("guided.transliteration_mode"),
@@ -60,36 +89,116 @@ object GuidedReadingPreferences {
         false,
     )
 
-    suspend fun applyPreset(preset: GuidedAssistPreset) {
-        val cfg = GuidedReadingConfig.forPreset(preset)
+    private fun MutablePreferences.captureCustomSnapshot(): CustomGuidedPresetSnapshot =
+        CustomGuidedPresetSnapshot(
+            waqafLevel = this[KEY_WAQAF_LEVEL.key] ?: KEY_WAQAF_LEVEL.default,
+            silentDimAlpha = this[KEY_SILENT_DIM_ALPHA.key] ?: KEY_SILENT_DIM_ALPHA.default,
+            dimLafdzulJalalahAlif = this[KEY_DIM_LAFDZUL_JALALAH_ALIF.key] ?: KEY_DIM_LAFDZUL_JALALAH_ALIF.default,
+            stopHarakahDimEnabled = this[KEY_STOP_HARAKAH_DIM.key] ?: KEY_STOP_HARAKAH_DIM.default,
+            dimTanwinIdgham = this[KEY_DIM_TANWIN_IDGHAM.key] ?: KEY_DIM_TANWIN_IDGHAM.default,
+            dimTanwinMadIwad = this[KEY_DIM_TANWIN_MAD_IWAD.key] ?: KEY_DIM_TANWIN_MAD_IWAD.default,
+            dimTanwinNunWiqayah = this[KEY_DIM_TANWIN_NUN_WIQAYAH.key] ?: KEY_DIM_TANWIN_NUN_WIQAYAH.default,
+            ghostVowelsEnabled = this[KEY_GHOST_VOWELS.key] ?: KEY_GHOST_VOWELS.default,
+            showCuePhoneticLabels = this[KEY_CUE_PHONETIC_LABELS.key] ?: KEY_CUE_PHONETIC_LABELS.default,
+            boldMadd6WaveEnabled = this[KEY_BOLD_MADD6_WAVE.key] ?: KEY_BOLD_MADD6_WAVE.default,
+            chunkGapDp = this[KEY_CHUNK_GAP_DP.key] ?: KEY_CHUNK_GAP_DP.default,
+            chunkBoxesEnabled = this[KEY_CHUNK_BOXES.key] ?: KEY_CHUNK_BOXES.default,
+            continuousFlowEnabled = this[KEY_CONTINUOUS_FLOW.key] ?: KEY_CONTINUOUS_FLOW.default,
+            useLatinVerseNumbers = this[KEY_LATIN_VERSE_NUMBERS.key] ?: KEY_LATIN_VERSE_NUMBERS.default,
+            ghunnahAccentEnabled = this[KEY_GHUNNAH_ACCENT.key] ?: KEY_GHUNNAH_ACCENT.default,
+            ghunnahColor = this[KEY_GHUNNAH_COLOR.key] ?: KEY_GHUNNAH_COLOR.default,
+            qalqalahDotEnabled = this[KEY_QALQALAH_DOT.key] ?: KEY_QALQALAH_DOT.default,
+            qalqalahColor = this[KEY_QALQALAH_COLOR.key] ?: KEY_QALQALAH_COLOR.default,
+            pointerFocusEnabled = this[KEY_POINTER_FOCUS.key] ?: KEY_POINTER_FOCUS.default,
+        )
+
+    private fun MutablePreferences.applyCustomSnapshot(snap: CustomGuidedPresetSnapshot) {
+        this[KEY_WAQAF_LEVEL.key] = snap.waqafLevel
+        this[KEY_SILENT_DIM_ALPHA.key] = snap.silentDimAlpha
+        this[KEY_DIM_LAFDZUL_JALALAH_ALIF.key] = snap.dimLafdzulJalalahAlif
+        this[KEY_STOP_HARAKAH_DIM.key] = snap.stopHarakahDimEnabled
+        this[KEY_DIM_TANWIN_IDGHAM.key] = snap.dimTanwinIdgham
+        this[KEY_DIM_TANWIN_MAD_IWAD.key] = snap.dimTanwinMadIwad
+        this[KEY_DIM_TANWIN_NUN_WIQAYAH.key] = snap.dimTanwinNunWiqayah
+        this[KEY_GHOST_VOWELS.key] = snap.ghostVowelsEnabled
+        this[KEY_CUE_PHONETIC_LABELS.key] = snap.showCuePhoneticLabels
+        this[KEY_BOLD_MADD6_WAVE.key] = snap.boldMadd6WaveEnabled
+        this[KEY_CHUNK_GAP_DP.key] = snap.chunkGapDp
+        this[KEY_CHUNK_BOXES.key] = snap.chunkBoxesEnabled
+        this[KEY_CONTINUOUS_FLOW.key] = snap.continuousFlowEnabled
+        this[KEY_LATIN_VERSE_NUMBERS.key] = snap.useLatinVerseNumbers
+        this[KEY_GHUNNAH_ACCENT.key] = snap.ghunnahAccentEnabled
+        this[KEY_GHUNNAH_COLOR.key] = snap.ghunnahColor
+        this[KEY_QALQALAH_DOT.key] = snap.qalqalahDotEnabled
+        this[KEY_QALQALAH_COLOR.key] = snap.qalqalahColor
+        this[KEY_POINTER_FOCUS.key] = snap.pointerFocusEnabled
+    }
+
+    /**
+     * Atomically applies a user toggle/slider edit, switches the active preset to CUSTOM,
+     * and persists the full Custom preset snapshot so switching to Easy/Intermediate/Standard
+     * and back to Custom restores every choice.
+     */
+    private suspend fun editAndSaveCustom(block: MutablePreferences.() -> Unit) {
         DataStoreManager.edit {
-            this[KEY_PRESET.key] = cfg.preset.level
-            this[KEY_WAQAF_LEVEL.key] = cfg.waqafLevel.level
-            this[KEY_SILENT_DIM_ALPHA.key] = cfg.silentDimAlpha
-            this[KEY_DIM_LAFDZUL_JALALAH_ALIF.key] = cfg.dimLafdzulJalalahAlif
-            this[KEY_STOP_HARAKAH_DIM.key] = cfg.stopHarakahDimEnabled
-            this[KEY_DIM_TANWIN_IDGHAM.key] = cfg.dimTanwinIdgham
-            this[KEY_DIM_TANWIN_MAD_IWAD.key] = cfg.dimTanwinMadIwad
-            this[KEY_DIM_TANWIN_NUN_WIQAYAH.key] = cfg.dimTanwinNunWiqayah
-            this[KEY_GHOST_VOWELS.key] = cfg.ghostVowelsEnabled
-            this[KEY_CUE_PHONETIC_LABELS.key] = cfg.showCuePhoneticLabels
-            this[KEY_BOLD_MADD6_WAVE.key] = cfg.boldMadd6WaveEnabled
-            this[KEY_MADD_456.key] = cfg.showMadd456
-            this[KEY_MADD4_ONLY_NO_WAVE.key] = cfg.showMadd4OnlyWhenNoWave
-            this[KEY_MADD_2.key] = cfg.showMadd2
-            this[KEY_CHUNK_GAP_DP.key] = cfg.chunkGapDp
-            this[KEY_CHUNK_BOXES.key] = cfg.chunkBoxesEnabled
-            this[KEY_CONTINUOUS_FLOW.key] = cfg.continuousFlowEnabled
-            this[KEY_GHUNNAH_ACCENT.key] = cfg.ghunnahAccentEnabled
-            this[KEY_QALQALAH_DOT.key] = cfg.qalqalahDotEnabled
-            this[KEY_POINTER_FOCUS.key] = cfg.pointerFocusEnabled
+            block()
+            this[KEY_PRESET.key] = GuidedAssistPreset.CUSTOM.level
+            val snap = captureCustomSnapshot()
+            this[KEY_CUSTOM_PRESET_JSON.key] = snapshotJson.encodeToString(snap)
+        }
+        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    }
+
+    suspend fun applyPreset(preset: GuidedAssistPreset) {
+        DataStoreManager.edit {
+            if (preset == GuidedAssistPreset.CUSTOM) {
+                val raw = this[KEY_CUSTOM_PRESET_JSON.key].orEmpty()
+                val restored = raw.takeIf { it.isNotBlank() }?.let {
+                    runCatching { snapshotJson.decodeFromString<CustomGuidedPresetSnapshot>(it) }.getOrNull()
+                }
+                if (restored != null) {
+                    applyCustomSnapshot(restored)
+                } else {
+                    val snap = captureCustomSnapshot()
+                    this[KEY_CUSTOM_PRESET_JSON.key] = snapshotJson.encodeToString(snap)
+                }
+                this[KEY_PRESET.key] = GuidedAssistPreset.CUSTOM.level
+            } else {
+                val cfg = GuidedReadingConfig.forPreset(preset)
+                this[KEY_PRESET.key] = cfg.preset.level
+                this[KEY_WAQAF_LEVEL.key] = cfg.waqafLevel.level
+                this[KEY_SILENT_DIM_ALPHA.key] = cfg.silentDimAlpha
+                this[KEY_DIM_LAFDZUL_JALALAH_ALIF.key] = cfg.dimLafdzulJalalahAlif
+                this[KEY_STOP_HARAKAH_DIM.key] = cfg.stopHarakahDimEnabled
+                this[KEY_DIM_TANWIN_IDGHAM.key] = cfg.dimTanwinIdgham
+                this[KEY_DIM_TANWIN_MAD_IWAD.key] = cfg.dimTanwinMadIwad
+                this[KEY_DIM_TANWIN_NUN_WIQAYAH.key] = cfg.dimTanwinNunWiqayah
+                this[KEY_GHOST_VOWELS.key] = cfg.ghostVowelsEnabled
+                this[KEY_CUE_PHONETIC_LABELS.key] = cfg.showCuePhoneticLabels
+                this[KEY_BOLD_MADD6_WAVE.key] = cfg.boldMadd6WaveEnabled
+                this[KEY_CHUNK_GAP_DP.key] = cfg.chunkGapDp
+                this[KEY_CHUNK_BOXES.key] = cfg.chunkBoxesEnabled
+                this[KEY_CONTINUOUS_FLOW.key] = cfg.continuousFlowEnabled
+                this[KEY_GHUNNAH_ACCENT.key] = cfg.ghunnahAccentEnabled
+                this[KEY_QALQALAH_DOT.key] = cfg.qalqalahDotEnabled
+                this[KEY_POINTER_FOCUS.key] = cfg.pointerFocusEnabled
+            }
         }
         CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
     }
 
     suspend fun getConfigSnapshot(): GuidedReadingConfig = configFlow().first()
 
-    suspend fun applySyncedConfig(cfg: GuidedReadingConfig) {
+    suspend fun getCustomPresetJson(): String = DataStoreManager.readFirst(KEY_CUSTOM_PRESET_JSON)
+
+    @Composable
+    fun observeHasSavedCustomPreset(): Boolean =
+        DataStoreManager.observe(KEY_CUSTOM_PRESET_JSON).isNotBlank()
+
+    suspend fun applySyncedConfig(
+        cfg: GuidedReadingConfig,
+        customPresetJson: String? = null,
+    ) {
         DataStoreManager.edit {
             this[KEY_PRESET.key] = cfg.preset.level
             this[KEY_WAQAF_LEVEL.key] = cfg.waqafLevel.level
@@ -102,114 +211,93 @@ object GuidedReadingPreferences {
             this[KEY_GHOST_VOWELS.key] = cfg.ghostVowelsEnabled
             this[KEY_CUE_PHONETIC_LABELS.key] = cfg.showCuePhoneticLabels
             this[KEY_BOLD_MADD6_WAVE.key] = cfg.boldMadd6WaveEnabled
-            this[KEY_MADD_456.key] = cfg.showMadd456
-            this[KEY_MADD4_ONLY_NO_WAVE.key] = cfg.showMadd4OnlyWhenNoWave
-            this[KEY_MADD_2.key] = cfg.showMadd2
             this[KEY_CHUNK_GAP_DP.key] = cfg.chunkGapDp
             this[KEY_CHUNK_BOXES.key] = cfg.chunkBoxesEnabled
             this[KEY_CONTINUOUS_FLOW.key] = cfg.continuousFlowEnabled
             this[KEY_LATIN_VERSE_NUMBERS.key] = cfg.useLatinVerseNumbers
             this[KEY_GHUNNAH_ACCENT.key] = cfg.ghunnahAccentEnabled
+            this[KEY_GHUNNAH_COLOR.key] = cfg.ghunnahColor.key
             this[KEY_QALQALAH_DOT.key] = cfg.qalqalahDotEnabled
+            this[KEY_QALQALAH_COLOR.key] = cfg.qalqalahColor.key
             this[KEY_POINTER_FOCUS.key] = cfg.pointerFocusEnabled
             this[KEY_TRANSLITERATION_MODE.key] = cfg.transliterationMode.key
             this[KEY_TRANSLATION_MODE.key] = cfg.translationMode.key
+            if (!customPresetJson.isNullOrBlank()) {
+                this[KEY_CUSTOM_PRESET_JSON.key] = customPresetJson
+            }
         }
     }
 
-    suspend fun setWaqafLevel(level: WaqafLevel) {
-        DataStoreManager.write(KEY_WAQAF_LEVEL, level.level)
-        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    suspend fun setWaqafLevel(level: WaqafLevel) = editAndSaveCustom {
+        this[KEY_WAQAF_LEVEL.key] = level.level
     }
 
-    suspend fun setSilentDimAlpha(alpha: Float) {
-        DataStoreManager.write(KEY_SILENT_DIM_ALPHA, alpha.coerceIn(0.12f, 1.0f))
-        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    suspend fun setSilentDimAlpha(alpha: Float) = editAndSaveCustom {
+        this[KEY_SILENT_DIM_ALPHA.key] = alpha.coerceIn(0.12f, 1.0f)
     }
 
-    suspend fun setDimLafdzulJalalahAlif(enabled: Boolean) {
-        DataStoreManager.write(KEY_DIM_LAFDZUL_JALALAH_ALIF, enabled)
-        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    suspend fun setDimLafdzulJalalahAlif(enabled: Boolean) = editAndSaveCustom {
+        this[KEY_DIM_LAFDZUL_JALALAH_ALIF.key] = enabled
     }
 
-    suspend fun setStopHarakahDim(enabled: Boolean) {
-        DataStoreManager.write(KEY_STOP_HARAKAH_DIM, enabled)
-        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    suspend fun setStopHarakahDim(enabled: Boolean) = editAndSaveCustom {
+        this[KEY_STOP_HARAKAH_DIM.key] = enabled
     }
 
-    suspend fun setDimTanwinIdgham(enabled: Boolean) {
-        DataStoreManager.write(KEY_DIM_TANWIN_IDGHAM, enabled)
-        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    suspend fun setDimTanwinIdgham(enabled: Boolean) = editAndSaveCustom {
+        this[KEY_DIM_TANWIN_IDGHAM.key] = enabled
     }
 
-    suspend fun setDimTanwinMadIwad(enabled: Boolean) {
-        DataStoreManager.write(KEY_DIM_TANWIN_MAD_IWAD, enabled)
-        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    suspend fun setDimTanwinMadIwad(enabled: Boolean) = editAndSaveCustom {
+        this[KEY_DIM_TANWIN_MAD_IWAD.key] = enabled
     }
 
-    suspend fun setDimTanwinNunWiqayah(enabled: Boolean) {
-        DataStoreManager.write(KEY_DIM_TANWIN_NUN_WIQAYAH, enabled)
-        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    suspend fun setDimTanwinNunWiqayah(enabled: Boolean) = editAndSaveCustom {
+        this[KEY_DIM_TANWIN_NUN_WIQAYAH.key] = enabled
     }
 
-    suspend fun setShowCuePhoneticLabels(enabled: Boolean) {
-        DataStoreManager.write(KEY_CUE_PHONETIC_LABELS, enabled)
-        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    suspend fun setShowCuePhoneticLabels(enabled: Boolean) = editAndSaveCustom {
+        this[KEY_CUE_PHONETIC_LABELS.key] = enabled
     }
 
-    suspend fun setBoldMadd6WaveEnabled(enabled: Boolean) {
-        DataStoreManager.write(KEY_BOLD_MADD6_WAVE, enabled)
-        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    suspend fun setBoldMadd6WaveEnabled(enabled: Boolean) = editAndSaveCustom {
+        this[KEY_BOLD_MADD6_WAVE.key] = enabled
     }
 
-    suspend fun setGhostVowels(enabled: Boolean) {
-        DataStoreManager.write(KEY_GHOST_VOWELS, enabled)
-        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    suspend fun setGhostVowels(enabled: Boolean) = editAndSaveCustom {
+        this[KEY_GHOST_VOWELS.key] = enabled
     }
 
-    suspend fun setShowMadd456(enabled: Boolean) {
-        DataStoreManager.write(KEY_MADD_456, enabled)
-        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    suspend fun setChunkBoxesEnabled(enabled: Boolean) = editAndSaveCustom {
+        this[KEY_CHUNK_BOXES.key] = enabled
     }
 
-    suspend fun setShowMadd4OnlyWhenNoWave(enabled: Boolean) {
-        DataStoreManager.write(KEY_MADD4_ONLY_NO_WAVE, enabled)
-        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    suspend fun setContinuousFlowEnabled(enabled: Boolean) = editAndSaveCustom {
+        this[KEY_CONTINUOUS_FLOW.key] = enabled
     }
 
-    suspend fun setShowMadd2(enabled: Boolean) {
-        DataStoreManager.write(KEY_MADD_2, enabled)
-        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    suspend fun setUseLatinVerseNumbers(enabled: Boolean) = editAndSaveCustom {
+        this[KEY_LATIN_VERSE_NUMBERS.key] = enabled
     }
 
-    suspend fun setChunkBoxesEnabled(enabled: Boolean) {
-        DataStoreManager.write(KEY_CHUNK_BOXES, enabled)
-        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    suspend fun setGhunnahAccent(enabled: Boolean) = editAndSaveCustom {
+        this[KEY_GHUNNAH_ACCENT.key] = enabled
     }
 
-    suspend fun setContinuousFlowEnabled(enabled: Boolean) {
-        DataStoreManager.write(KEY_CONTINUOUS_FLOW, enabled)
-        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    suspend fun setGhunnahColor(color: GuidedAccentColor) = editAndSaveCustom {
+        this[KEY_GHUNNAH_COLOR.key] = color.key
     }
 
-    suspend fun setUseLatinVerseNumbers(enabled: Boolean) {
-        DataStoreManager.write(KEY_LATIN_VERSE_NUMBERS, enabled)
-        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    suspend fun setQalqalahDot(enabled: Boolean) = editAndSaveCustom {
+        this[KEY_QALQALAH_DOT.key] = enabled
     }
 
-    suspend fun setGhunnahAccent(enabled: Boolean) {
-        DataStoreManager.write(KEY_GHUNNAH_ACCENT, enabled)
-        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    suspend fun setQalqalahColor(color: GuidedAccentColor) = editAndSaveCustom {
+        this[KEY_QALQALAH_COLOR.key] = color.key
     }
 
-    suspend fun setQalqalahDot(enabled: Boolean) {
-        DataStoreManager.write(KEY_QALQALAH_DOT, enabled)
-        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
-    }
-
-    suspend fun setPointerFocus(enabled: Boolean) {
-        DataStoreManager.write(KEY_POINTER_FOCUS, enabled)
-        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    suspend fun setPointerFocus(enabled: Boolean) = editAndSaveCustom {
+        this[KEY_POINTER_FOCUS.key] = enabled
     }
 
     suspend fun setTransliterationMode(mode: GuidedTransliterationMode) {
@@ -269,13 +357,13 @@ object GuidedReadingPreferences {
         }
 
         val partB = combine(
-            DataStoreManager.flow(KEY_MADD_456),
-            DataStoreManager.flow(KEY_MADD_2),
             DataStoreManager.flow(KEY_CHUNK_GAP_DP),
             DataStoreManager.flow(KEY_CHUNK_BOXES),
             DataStoreManager.flow(KEY_GHUNNAH_ACCENT),
-        ) { madd456, madd2, chunkGap, chunkBoxes, ghunnah ->
-            Triple(madd456 to madd2, chunkGap to chunkBoxes, ghunnah)
+            DataStoreManager.flow(KEY_GHUNNAH_COLOR),
+            DataStoreManager.flow(KEY_QALQALAH_COLOR),
+        ) { chunkGap, chunkBoxes, ghunnah, ghunnahColor, qalqalahColor ->
+            listOf(chunkGap, chunkBoxes, ghunnah, ghunnahColor, qalqalahColor)
         }
 
         val partC = combine(
@@ -283,9 +371,8 @@ object GuidedReadingPreferences {
             DataStoreManager.flow(KEY_POINTER_FOCUS),
             DataStoreManager.flow(KEY_TRANSLITERATION_MODE),
             DataStoreManager.flow(KEY_TRANSLATION_MODE),
-            DataStoreManager.flow(KEY_MADD4_ONLY_NO_WAVE),
-        ) { qalqalah, pointerFocus, translitKey, translKey, madd4OnlyNoWave ->
-            listOf(qalqalah, pointerFocus, translitKey, translKey, madd4OnlyNoWave)
+        ) { qalqalah, pointerFocus, translitKey, translKey ->
+            listOf(qalqalah, pointerFocus, translitKey, translKey)
         }
 
         val partD = combine(
@@ -312,22 +399,21 @@ object GuidedReadingPreferences {
             partC,
             partD,
             partE,
-        ) { a, (maddPair, chunkPair, ghunnah), c, d, (dimAllahAlif, latinVerseNumbers, cuePhoneticLabels) ->
+        ) { a, b, c, d, (dimAllahAlif, latinVerseNumbers, cuePhoneticLabels) ->
             a.copy(
                 dimLafdzulJalalahAlif = dimAllahAlif,
                 useLatinVerseNumbers = latinVerseNumbers,
                 showCuePhoneticLabels = cuePhoneticLabels,
-                showMadd456 = maddPair.first,
-                showMadd4OnlyWhenNoWave = c[4] as Boolean,
-                showMadd2 = maddPair.second,
-                chunkGapDp = chunkPair.first,
-                chunkBoxesEnabled = chunkPair.second,
+                chunkGapDp = b[0] as Float,
+                chunkBoxesEnabled = b[1] as Boolean,
+                ghunnahAccentEnabled = b[2] as Boolean,
+                ghunnahColor = GuidedAccentColor.fromKey(b[3] as String, GuidedAccentColor.BLUE),
+                qalqalahColor = GuidedAccentColor.fromKey(b[4] as String, GuidedAccentColor.TEAL),
                 continuousFlowEnabled = d[0] as Boolean,
                 dimTanwinIdgham = d[1] as Boolean,
                 dimTanwinMadIwad = d[2] as Boolean,
                 dimTanwinNunWiqayah = d[3] as Boolean,
                 boldMadd6WaveEnabled = d[4] as Boolean,
-                ghunnahAccentEnabled = ghunnah,
                 qalqalahDotEnabled = c[0] as Boolean,
                 pointerFocusEnabled = c[1] as Boolean,
                 transliterationMode = GuidedTransliterationMode.fromKey(c[2] as String),
@@ -355,15 +441,20 @@ object GuidedReadingPreferences {
             ghostVowelsEnabled = DataStoreManager.observe(KEY_GHOST_VOWELS),
             showCuePhoneticLabels = DataStoreManager.observe(KEY_CUE_PHONETIC_LABELS),
             boldMadd6WaveEnabled = DataStoreManager.observe(KEY_BOLD_MADD6_WAVE),
-            showMadd456 = DataStoreManager.observe(KEY_MADD_456),
-            showMadd4OnlyWhenNoWave = DataStoreManager.observe(KEY_MADD4_ONLY_NO_WAVE),
-            showMadd2 = DataStoreManager.observe(KEY_MADD_2),
             chunkGapDp = DataStoreManager.observe(KEY_CHUNK_GAP_DP),
             chunkBoxesEnabled = DataStoreManager.observe(KEY_CHUNK_BOXES),
             continuousFlowEnabled = DataStoreManager.observe(KEY_CONTINUOUS_FLOW),
             useLatinVerseNumbers = DataStoreManager.observe(KEY_LATIN_VERSE_NUMBERS),
             ghunnahAccentEnabled = DataStoreManager.observe(KEY_GHUNNAH_ACCENT),
+            ghunnahColor = GuidedAccentColor.fromKey(
+                DataStoreManager.observe(KEY_GHUNNAH_COLOR),
+                GuidedAccentColor.BLUE,
+            ),
             qalqalahDotEnabled = DataStoreManager.observe(KEY_QALQALAH_DOT),
+            qalqalahColor = GuidedAccentColor.fromKey(
+                DataStoreManager.observe(KEY_QALQALAH_COLOR),
+                GuidedAccentColor.TEAL,
+            ),
             pointerFocusEnabled = DataStoreManager.observe(KEY_POINTER_FOCUS),
             transliterationMode = GuidedTransliterationMode.fromKey(
                 DataStoreManager.observe(KEY_TRANSLITERATION_MODE)

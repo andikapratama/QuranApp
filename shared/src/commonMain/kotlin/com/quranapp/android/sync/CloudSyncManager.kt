@@ -221,6 +221,7 @@ object CloudSyncManager {
         )
 
         val guided = GuidedReadingPreferences.getConfigSnapshot()
+        val customPresetJson = GuidedReadingPreferences.getCustomPresetJson().takeIf { it.isNotBlank() }
         val ligatureConfig = ReaderPreferences.getArabicLigatureConfig()
         val settingsUpdatedAt = CloudSyncPreferences.getSettingsUpdatedAt()
         val settings = SyncedReaderSettings(
@@ -244,18 +245,18 @@ object CloudSyncManager {
             guidedGhostVowels = guided.ghostVowelsEnabled,
             guidedShowCuePhoneticLabels = guided.showCuePhoneticLabels,
             guidedBoldMadd6Wave = guided.boldMadd6WaveEnabled,
-            guidedShowMadd456 = guided.showMadd456,
-            guidedShowMadd4OnlyWhenNoWave = guided.showMadd4OnlyWhenNoWave,
-            guidedShowMadd2 = guided.showMadd2,
             guidedChunkGapDp = guided.chunkGapDp,
             guidedChunkBoxes = guided.chunkBoxesEnabled,
             guidedContinuousFlow = guided.continuousFlowEnabled,
             guidedLatinVerseNumbers = guided.useLatinVerseNumbers,
             guidedGhunnahAccent = guided.ghunnahAccentEnabled,
+            guidedGhunnahColor = guided.ghunnahColor.key,
             guidedQalqalahDot = guided.qalqalahDotEnabled,
+            guidedQalqalahColor = guided.qalqalahColor.key,
             guidedPointerFocus = guided.pointerFocusEnabled,
             guidedTransliterationMode = guided.transliterationMode.key,
             guidedTranslationMode = guided.translationMode.key,
+            guidedCustomPresetJson = customPresetJson,
         )
 
         return CloudSyncPayload(
@@ -308,7 +309,10 @@ object CloudSyncManager {
         val mergedSettings = merged.settings
         val localSettingsTs = localBefore.settings?.updatedAtMillis ?: 0L
         if (mergedSettings != null && mergedSettings.updatedAtMillis > localSettingsTs) {
-            GuidedReadingPreferences.applySyncedConfig(mergedSettings.toGuidedConfig())
+            GuidedReadingPreferences.applySyncedConfig(
+                cfg = mergedSettings.toGuidedConfig(),
+                customPresetJson = mergedSettings.guidedCustomPresetJson,
+            )
             ReaderPreferences.setReaderMode(ReaderMode.fromValue(mergedSettings.readerMode))
             ReaderPreferences.setQuranScriptWithVariant(
                 mergedSettings.scriptCode,

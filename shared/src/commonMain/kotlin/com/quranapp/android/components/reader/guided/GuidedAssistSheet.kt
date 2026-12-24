@@ -54,14 +54,8 @@ import com.quranapp.android.generated.resources.guided_ghunnah_accent_sub
 import com.quranapp.android.generated.resources.guided_ghunnah_accent_title
 import com.quranapp.android.generated.resources.guided_latin_verse_numbers_sub
 import com.quranapp.android.generated.resources.guided_latin_verse_numbers_title
-import com.quranapp.android.generated.resources.guided_madd2_sub
-import com.quranapp.android.generated.resources.guided_madd2_title
-import com.quranapp.android.generated.resources.guided_madd4_no_wave_sub
-import com.quranapp.android.generated.resources.guided_madd4_no_wave_title
 import com.quranapp.android.generated.resources.guided_madd6_wave_sub
 import com.quranapp.android.generated.resources.guided_madd6_wave_title
-import com.quranapp.android.generated.resources.guided_madd_numbers_sub
-import com.quranapp.android.generated.resources.guided_madd_numbers_title
 import com.quranapp.android.generated.resources.guided_master_assist
 import com.quranapp.android.generated.resources.guided_mode_hidden
 import com.quranapp.android.generated.resources.guided_mode_off
@@ -71,6 +65,9 @@ import com.quranapp.android.generated.resources.guided_mode_per_chunk
 import com.quranapp.android.generated.resources.guided_open_arrow
 import com.quranapp.android.generated.resources.guided_pointer_focus_sub
 import com.quranapp.android.generated.resources.guided_pointer_focus_title
+import com.quranapp.android.generated.resources.guided_preset_custom_label
+import com.quranapp.android.generated.resources.guided_preset_custom_short
+import com.quranapp.android.generated.resources.guided_preset_custom_summary
 import com.quranapp.android.generated.resources.guided_preset_easy_label
 import com.quranapp.android.generated.resources.guided_preset_easy_short
 import com.quranapp.android.generated.resources.guided_preset_easy_summary
@@ -152,11 +149,12 @@ fun GuidedAssistSheet(
     val isDark = ThemeUtils.observeDarkTheme()
     val lpmqFont = FontFamily(Font(Res.font.lpmq_isep_misbah))
     val ligatureFeatures = remember(ligatureConfig) { arabicFontFeatureSettings(ligatureConfig) }
-    val previewArabicStyle = remember(lpmqFont, ligatureFeatures) {
+    val targetFontSizeSp = (28f * arabicSizeMult).coerceIn(16f, 58f)
+    val previewArabicStyle = remember(lpmqFont, ligatureFeatures, targetFontSizeSp) {
         TextStyle(
             fontFamily = lpmqFont,
-            fontSize = 21.sp,
-            lineHeight = 40.sp,
+            fontSize = targetFontSizeSp.sp,
+            lineHeight = (targetFontSizeSp * 1.92f).sp,
             textAlign = TextAlign.Center,
             fontFeatureSettings = ligatureFeatures,
             lineHeightStyle = LineHeightStyle(
@@ -165,7 +163,7 @@ fun GuidedAssistSheet(
             ),
         )
     }
-    val previewBaseConfig = remember(config.silentDimAlpha) {
+    val previewBaseConfig = remember(config.silentDimAlpha, config.ghunnahColor, config.qalqalahColor) {
         GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY).copy(
             silentDimAlpha = config.silentDimAlpha.coerceAtMost(0.24f),
             dimLafdzulJalalahAlif = false,
@@ -176,11 +174,10 @@ fun GuidedAssistSheet(
             ghostVowelsEnabled = false,
             showCuePhoneticLabels = false,
             boldMadd6WaveEnabled = false,
-            showMadd456 = false,
-            showMadd4OnlyWhenNoWave = false,
-            showMadd2 = false,
             ghunnahAccentEnabled = false,
+            ghunnahColor = config.ghunnahColor,
             qalqalahDotEnabled = false,
+            qalqalahColor = config.qalqalahColor,
         )
     }
 
@@ -226,50 +223,42 @@ fun GuidedAssistSheet(
                     color = colorScheme.onSurfaceVariant,
                 )
 
-                Slider(
-                    value = config.preset.level.toFloat(),
-                    onValueChange = { raw ->
-                        val level = raw.roundToInt().coerceIn(1, 3)
-                        val target = GuidedAssistPreset.fromLevel(level)
-                        if (target != config.preset) {
-                            scope.launch { GuidedReadingPreferences.applyPreset(target) }
-                        }
-                    },
-                    valueRange = 1f..3f,
-                    steps = 1,
-                    modifier = Modifier.fillMaxWidth(),
+                val presetRows = listOf(
+                    listOf(GuidedAssistPreset.EASY, GuidedAssistPreset.INTERMEDIATE),
+                    listOf(GuidedAssistPreset.STANDARD, GuidedAssistPreset.CUSTOM),
                 )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    GuidedAssistPreset.entries.forEach { preset ->
-                        val selected = config.preset == preset
-                        Surface(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(shapes.medium)
-                                .clickable {
-                                    scope.launch { GuidedReadingPreferences.applyPreset(preset) }
-                                },
-                            shape = shapes.medium,
-                            color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainer,
-                            border = BorderStroke(
-                                1.dp,
-                                if (selected) colorScheme.primary else colorScheme.outlineVariant,
-                            ),
-                        ) {
-                            Box(
-                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp),
-                                contentAlignment = Alignment.Center,
+                presetRows.forEach { rowPresets ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        rowPresets.forEach { preset ->
+                            val selected = config.preset == preset
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(shapes.medium)
+                                    .clickable {
+                                        scope.launch { GuidedReadingPreferences.applyPreset(preset) }
+                                    },
+                                shape = shapes.medium,
+                                color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainer,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (selected) colorScheme.primary else colorScheme.outlineVariant,
+                                ),
                             ) {
-                                Text(
-                                    text = presetShortLabel(preset),
-                                    style = typography.labelSmall,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                    color = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
-                                )
+                                Box(
+                                    modifier = Modifier.padding(vertical = 9.dp, horizontal = 8.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = presetShortLabel(preset),
+                                        style = typography.labelMedium,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                        color = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                         }
                     }
@@ -689,7 +678,7 @@ fun GuidedAssistSheet(
                         ayahNo = 180,
                         sampleMsiText = "خَيْرًا ۨالْوَصِيَّةُ",
                         previewConfig = previewBaseConfig.copy(dimTanwinNunWiqayah = false),
-                        arabicTextStyle = previewArabicStyle.copy(fontSize = 18.sp, lineHeight = 36.sp),
+                        arabicTextStyle = previewArabicStyle,
                         isDark = isDark,
                     )
                 },
@@ -702,7 +691,7 @@ fun GuidedAssistSheet(
                             dimTanwinNunWiqayah = true,
                             showCuePhoneticLabels = config.showCuePhoneticLabels,
                         ),
-                        arabicTextStyle = previewArabicStyle.copy(fontSize = 18.sp, lineHeight = 36.sp),
+                        arabicTextStyle = previewArabicStyle,
                         isDark = isDark,
                     )
                 },
@@ -796,103 +785,6 @@ fun GuidedAssistSheet(
             )
 
             GuidedTogglePreviewCard(
-                title = stringResource(Res.string.guided_madd_numbers_title),
-                subtitle = stringResource(Res.string.guided_madd_numbers_sub),
-                checked = config.showMadd456,
-                onCheckedChange = { scope.launch { GuidedReadingPreferences.setShowMadd456(it) } },
-                offPreview = {
-                    LiveGuidedWordsPreview(
-                        surahNo = 1,
-                        ayahNo = 7,
-                        sampleMsiText = "الضَّاۤلِّيْنَ",
-                        previewConfig = previewBaseConfig.copy(
-                            boldMadd6WaveEnabled = config.boldMadd6WaveEnabled,
-                            showMadd456 = false,
-                        ),
-                        arabicTextStyle = previewArabicStyle,
-                        isDark = isDark,
-                    )
-                },
-                onPreview = {
-                    LiveGuidedWordsPreview(
-                        surahNo = 1,
-                        ayahNo = 7,
-                        sampleMsiText = "الضَّاۤلِّيْنَ",
-                        previewConfig = previewBaseConfig.copy(
-                            boldMadd6WaveEnabled = config.boldMadd6WaveEnabled,
-                            showMadd456 = true,
-                        ),
-                        arabicTextStyle = previewArabicStyle,
-                        isDark = isDark,
-                    )
-                },
-            )
-
-            if (config.showMadd456) {
-                GuidedTogglePreviewCard(
-                    title = stringResource(Res.string.guided_madd4_no_wave_title),
-                    subtitle = stringResource(Res.string.guided_madd4_no_wave_sub),
-                    checked = config.showMadd4OnlyWhenNoWave,
-                    onCheckedChange = {
-                        scope.launch { GuidedReadingPreferences.setShowMadd4OnlyWhenNoWave(it) }
-                    },
-                    offPreview = {
-                        LiveGuidedWordsPreview(
-                            surahNo = 110,
-                            ayahNo = 1,
-                            sampleMsiText = "جَاۤءَ الدِّيْنِ",
-                            previewConfig = previewBaseConfig.copy(
-                                showMadd456 = true,
-                                showMadd4OnlyWhenNoWave = false,
-                            ),
-                            arabicTextStyle = previewArabicStyle.copy(fontSize = 19.sp, lineHeight = 36.sp),
-                            isDark = isDark,
-                        )
-                    },
-                    onPreview = {
-                        LiveGuidedWordsPreview(
-                            surahNo = 110,
-                            ayahNo = 1,
-                            sampleMsiText = "جَاۤءَ الدِّيْنِ",
-                            previewConfig = previewBaseConfig.copy(
-                                showMadd456 = true,
-                                showMadd4OnlyWhenNoWave = true,
-                            ),
-                            arabicTextStyle = previewArabicStyle.copy(fontSize = 19.sp, lineHeight = 36.sp),
-                            isDark = isDark,
-                        )
-                    },
-                )
-            }
-
-            GuidedTogglePreviewCard(
-                title = stringResource(Res.string.guided_madd2_title),
-                subtitle = stringResource(Res.string.guided_madd2_sub),
-                checked = config.showMadd2,
-                onCheckedChange = { scope.launch { GuidedReadingPreferences.setShowMadd2(it) } },
-                offPreview = {
-                    LiveGuidedWordsPreview(
-                        surahNo = 2,
-                        ayahNo = 30,
-                        sampleMsiText = "قَالَ",
-                        previewConfig = previewBaseConfig.copy(showMadd2 = false),
-                        arabicTextStyle = previewArabicStyle,
-                        isDark = isDark,
-                    )
-                },
-                onPreview = {
-                    LiveGuidedWordsPreview(
-                        surahNo = 2,
-                        ayahNo = 30,
-                        sampleMsiText = "قَالَ",
-                        previewConfig = previewBaseConfig.copy(showMadd2 = true),
-                        arabicTextStyle = previewArabicStyle,
-                        isDark = isDark,
-                    )
-                },
-            )
-
-            GuidedTogglePreviewCard(
                 title = stringResource(Res.string.guided_latin_verse_numbers_title),
                 subtitle = stringResource(Res.string.guided_latin_verse_numbers_sub),
                 checked = config.useLatinVerseNumbers,
@@ -957,9 +849,21 @@ fun GuidedAssistSheet(
                         surahNo = 108,
                         ayahNo = 1,
                         sampleMsiText = "اِنَّآ",
-                        previewConfig = previewBaseConfig.copy(ghunnahAccentEnabled = true),
+                        previewConfig = previewBaseConfig.copy(
+                            ghunnahAccentEnabled = true,
+                            ghunnahColor = config.ghunnahColor,
+                        ),
                         arabicTextStyle = previewArabicStyle,
                         isDark = isDark,
+                    )
+                },
+                footer = {
+                    AccentColorPresetRow(
+                        selected = config.ghunnahColor,
+                        isDark = isDark,
+                        onSelect = { color ->
+                            scope.launch { GuidedReadingPreferences.setGhunnahColor(color) }
+                        },
                     )
                 },
             )
@@ -984,9 +888,21 @@ fun GuidedAssistSheet(
                         surahNo = 96,
                         ayahNo = 1,
                         sampleMsiText = "اِقْرَأْ",
-                        previewConfig = previewBaseConfig.copy(qalqalahDotEnabled = true),
+                        previewConfig = previewBaseConfig.copy(
+                            qalqalahDotEnabled = true,
+                            qalqalahColor = config.qalqalahColor,
+                        ),
                         arabicTextStyle = previewArabicStyle,
                         isDark = isDark,
+                    )
+                },
+                footer = {
+                    AccentColorPresetRow(
+                        selected = config.qalqalahColor,
+                        isDark = isDark,
+                        onSelect = { color ->
+                            scope.launch { GuidedReadingPreferences.setQalqalahColor(color) }
+                        },
                     )
                 },
             )
@@ -1119,6 +1035,7 @@ fun presetShortLabel(preset: GuidedAssistPreset): String = when (preset) {
     GuidedAssistPreset.EASY -> stringResource(Res.string.guided_preset_easy_short)
     GuidedAssistPreset.INTERMEDIATE -> stringResource(Res.string.guided_preset_intermediate_short)
     GuidedAssistPreset.STANDARD -> stringResource(Res.string.guided_preset_standard_short)
+    GuidedAssistPreset.CUSTOM -> stringResource(Res.string.guided_preset_custom_short)
 }
 
 @Composable
@@ -1126,6 +1043,7 @@ private fun presetLabel(preset: GuidedAssistPreset): String = when (preset) {
     GuidedAssistPreset.EASY -> stringResource(Res.string.guided_preset_easy_label)
     GuidedAssistPreset.INTERMEDIATE -> stringResource(Res.string.guided_preset_intermediate_label)
     GuidedAssistPreset.STANDARD -> stringResource(Res.string.guided_preset_standard_label)
+    GuidedAssistPreset.CUSTOM -> stringResource(Res.string.guided_preset_custom_label)
 }
 
 @Composable
@@ -1133,6 +1051,7 @@ private fun presetSummary(preset: GuidedAssistPreset): String = when (preset) {
     GuidedAssistPreset.EASY -> stringResource(Res.string.guided_preset_easy_summary)
     GuidedAssistPreset.INTERMEDIATE -> stringResource(Res.string.guided_preset_intermediate_summary)
     GuidedAssistPreset.STANDARD -> stringResource(Res.string.guided_preset_standard_summary)
+    GuidedAssistPreset.CUSTOM -> stringResource(Res.string.guided_preset_custom_summary)
 }
 
 @Composable

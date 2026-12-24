@@ -397,17 +397,27 @@ object GuidedReadingEngine {
 
                 WaqafLevel.INTERMEDIATE -> {
                     when (mark) {
-                        WaqafMark.MANDATORY_MIM,
-                        WaqafMark.PREFERRED_QILA -> {
+                        WaqafMark.MANDATORY_MIM -> {
                             waqafDisplays[i] = WaqafDisplayStyle.SOLID_STOP
                             isHardStopAfter[i] = true
                             isChunkBreakAfter[i] = true
                         }
 
-                        WaqafMark.JAIZ_JIM,
-                        WaqafMark.CONTINUE_SILA -> {
+                        WaqafMark.PREFERRED_QILA -> {
+                            waqafDisplays[i] = WaqafDisplayStyle.OPTIONAL_PREFER_STOP
+                            isHardStopAfter[i] = false
+                            isChunkBreakAfter[i] = true
+                        }
+
+                        WaqafMark.JAIZ_JIM -> {
                             waqafDisplays[i] = WaqafDisplayStyle.DASHED_OPTIONAL
-                            isHardStopAfter[i] = false // Ending harakah stays full opacity on optional breaths!
+                            isHardStopAfter[i] = false
+                            isChunkBreakAfter[i] = true
+                        }
+
+                        WaqafMark.CONTINUE_SILA -> {
+                            waqafDisplays[i] = WaqafDisplayStyle.OPTIONAL_PREFER_CONTINUE
+                            isHardStopAfter[i] = false
                             isChunkBreakAfter[i] = true
                         }
 
@@ -1014,11 +1024,29 @@ object GuidedReadingEngine {
         if (gharibNote != null) {
             hints.add(guidedHint(gharibNote.hintEn, gharibNote.hintId))
         }
-        if (isVerseEnd && waqafDisplay == WaqafDisplayStyle.NO_STOP_FLOW) {
-            hints.add(
+        when {
+            isVerseEnd && waqafDisplay == WaqafDisplayStyle.NO_STOP_FLOW -> hints.add(
                 guidedHint(
                     "Waqaf La (لا) — keep flowing smoothly into the next verse",
                     "Waqaf La (لا) — teruskan bacaan langsung ke ayat berikutnya",
+                )
+            )
+            waqafDisplay == WaqafDisplayStyle.OPTIONAL_PREFER_STOP -> hints.add(
+                guidedHint(
+                    "Waqaf Qila (قلى) — stopping is preferred, continuing is allowed",
+                    "Waqaf Qila (قلى) — lebih utama berhenti, boleh dilanjutkan",
+                )
+            )
+            waqafDisplay == WaqafDisplayStyle.DASHED_OPTIONAL -> hints.add(
+                guidedHint(
+                    "Waqaf Jim (ج) — stop or continue equally",
+                    "Waqaf Jim (ج) — boleh berhenti atau lanjut",
+                )
+            )
+            waqafDisplay == WaqafDisplayStyle.OPTIONAL_PREFER_CONTINUE -> hints.add(
+                guidedHint(
+                    "Waqaf Sila (صلى) — continuing is preferred, stopping is allowed",
+                    "Waqaf Sila (صلى) — lebih utama lanjut, boleh berhenti",
                 )
             )
         }
@@ -1027,8 +1055,6 @@ object GuidedReadingEngine {
         val isStandardMode = config.waqafLevel == WaqafLevel.STANDARD &&
                 config.silentDimAlpha >= 0.99f &&
                 !config.boldMadd6WaveEnabled &&
-                !config.showMadd456 &&
-                !config.showMadd2 &&
                 !config.ghostVowelsEnabled &&
                 !config.ghunnahAccentEnabled &&
                 !config.qalqalahDotEnabled

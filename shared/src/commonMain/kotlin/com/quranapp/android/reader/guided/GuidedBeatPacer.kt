@@ -274,7 +274,9 @@ object GuidedBeatPacer {
             isSingleChunkLoop -> 1.5f
             chunk.endsVerse && chunk.trailingWaqafDisplay == WaqafDisplayStyle.NO_STOP_FLOW -> 0f
             chunk.endsVerse || chunk.trailingWaqafDisplay == WaqafDisplayStyle.SOLID_STOP -> 2.0f
+            chunk.trailingWaqafDisplay == WaqafDisplayStyle.OPTIONAL_PREFER_STOP -> 1.5f
             chunk.trailingWaqafDisplay == WaqafDisplayStyle.DASHED_OPTIONAL -> 1.0f
+            chunk.trailingWaqafDisplay == WaqafDisplayStyle.OPTIONAL_PREFER_CONTINUE -> 0.5f
             else -> 0f
         }
         if (pauseBeats > 0f && steps.isNotEmpty()) {
