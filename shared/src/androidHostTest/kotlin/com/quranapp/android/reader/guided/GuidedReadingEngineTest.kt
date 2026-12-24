@@ -1116,4 +1116,61 @@ class GuidedReadingEngineTest {
             abadanOff.spans.any { it.role == CharVisualRole.SILENT_LETTER && abadanAlifIdx in it.startIndex until it.endIndexExclusive },
         )
     }
+
+    @Test
+    fun silentLetterBlindSpotsAreCoveredAcrossCorpus() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+
+        // 1. Lam Syamsiyah after لِ (2:83 لِلنَّاسِ): 2nd bare ل dimmed, 1st لِ stays crisp
+        val baqarah83 = GuidedReadingEngine.analyzeAyah(2, 83, ayah(2, 83), easy)
+        val linnasi = baqarah83.chunks.flatMap { it.words }.first { it.displayText == "لِلنَّاسِ" }
+        val firstLam = linnasi.displayText.indexOf('\u0644')
+        val secondLam = linnasi.displayText.indexOf('\u0644', firstLam + 1)
+        assertFalse(linnasi.spans.any { it.role == CharVisualRole.SILENT_LETTER && firstLam in it.startIndex until it.endIndexExclusive })
+        assertTrue(linnasi.spans.any { it.role == CharVisualRole.SILENT_LETTER && secondLam in it.startIndex until it.endIndexExclusive })
+
+        // Regression guard: 1:2 لِلّٰهِ (2nd lam has shaddah+dagger alif) must NOT be dimmed
+        val fatihah2 = GuidedReadingEngine.analyzeAyah(1, 2, ayah(1, 2), easy)
+        val lillahi = fatihah2.chunks.flatMap { it.words }.first { it.displayText == "لِلّٰهِ" }
+        assertTrue(lillahi.spans.none { it.role == CharVisualRole.SILENT_LETTER })
+
+        // 2. Double/triple-prefixed silent Hamzatul Wasl (2:4 وَبِالْاٰخِرَةِ, 29:67 اَفَبِالْبَاطِلِ)
+        val baqarah4 = GuidedReadingEngine.analyzeAyah(2, 4, ayah(2, 4), easy)
+        val wabilAkhirah = baqarah4.chunks.flatMap { it.words }.first { it.displayText == "وَبِالْاٰخِرَةِ" }
+        val waslAlifIdx4 = wabilAkhirah.displayText.indexOf('\u0627')
+        assertTrue(wabilAkhirah.spans.any { it.role == CharVisualRole.SILENT_LETTER && waslAlifIdx4 in it.startIndex until it.endIndexExclusive })
+
+        val ankabut67 = GuidedReadingEngine.analyzeAyah(29, 67, ayah(29, 67), easy)
+        val afabilBatil = ankabut67.chunks.flatMap { it.words }.first { it.displayText == "اَفَبِالْبَاطِلِ" }
+        val waslAlifIdx67 = afabilBatil.displayText.indexOf('\u0627', 1)
+        assertTrue(afabilBatil.spans.any { it.role == CharVisualRole.SILENT_LETTER && waslAlifIdx67 in it.startIndex until it.endIndexExclusive })
+
+        // 3. Silent trailing ا after وُ (2:16 اشْتَرَوُا) and ؤُ (35:28 الْعُلَمٰۤؤُا)
+        val baqarah16 = GuidedReadingEngine.analyzeAyah(2, 16, ayah(2, 16), easy)
+        val ishtarawu = baqarah16.chunks.flatMap { it.words }.first { it.displayText == "اشْتَرَوُا" }
+        val trailingAlif16 = ishtarawu.displayText.lastIndexOf('\u0627')
+        assertTrue(ishtarawu.spans.any { it.role == CharVisualRole.SILENT_LETTER && trailingAlif16 in it.startIndex until it.endIndexExclusive })
+
+        val fatir28 = GuidedReadingEngine.analyzeAyah(35, 28, ayah(35, 28), easy)
+        val ulamau = fatir28.chunks.flatMap { it.words }.first { it.displayText == "الْعُلَمٰۤؤُا" }
+        val trailingAlif28 = ulamau.displayText.lastIndexOf('\u0627')
+        assertTrue(ulamau.spans.any { it.role == CharVisualRole.SILENT_LETTER && trailingAlif28 in it.startIndex until it.endIndexExclusive })
+
+        // 4. Classic silent orthographic letters without Sifr in MSI:
+        //    2:259 مِائَةَ (silent ا), 7:145 سَاُورِيْكُمْ (silent و), 51:47 بِاَيْىدٍ (silent ى)
+        val baqarah259 = GuidedReadingEngine.analyzeAyah(2, 259, ayah(2, 259), easy)
+        val miata = baqarah259.chunks.flatMap { it.words }.first { it.displayText == "مِائَةَ" }
+        val miataAlifIdx = miata.displayText.indexOf('\u0627')
+        assertTrue(miata.spans.any { it.role == CharVisualRole.SILENT_LETTER && miataAlifIdx in it.startIndex until it.endIndexExclusive })
+
+        val araf145 = GuidedReadingEngine.analyzeAyah(7, 145, ayah(7, 145), easy)
+        val saurikum = araf145.chunks.flatMap { it.words }.first { "سَاُورِيْكُمْ" in it.displayText }
+        val saurikumWawIdx = saurikum.displayText.indexOf('\u0648')
+        assertTrue(saurikum.spans.any { it.role == CharVisualRole.SILENT_LETTER && saurikumWawIdx in it.startIndex until it.endIndexExclusive })
+
+        val dhariyat47 = GuidedReadingEngine.analyzeAyah(51, 47, ayah(51, 47), easy)
+        val biaidin = dhariyat47.chunks.flatMap { it.words }.first { it.displayText == "بِاَيْىدٍ" }
+        val extraYehIdx = biaidin.displayText.indexOf('\u0649')
+        assertTrue(biaidin.spans.any { it.role == CharVisualRole.SILENT_LETTER && extraYehIdx in it.startIndex until it.endIndexExclusive })
+    }
 }

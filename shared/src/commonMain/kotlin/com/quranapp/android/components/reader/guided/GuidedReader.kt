@@ -2248,8 +2248,10 @@ private fun GuidedChunkCell(
                         bottom = pillBottomPadding,
                     ),
             ) {
+                // Fused linked words sit closer together (1dp + 2dp cell padding each = 5dp total)
+                // so connected pairs read naturally as one breath-unit via whitespace alone.
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.Start),
+                    horizontalArrangement = Arrangement.spacedBy(1.dp, Alignment.Start),
                     verticalArrangement = Arrangement.spacedBy(if (isPacerActive) 22.dp else 4.dp),
                 ) {
                     chunk.words.forEachIndexed { wordIdx, word ->

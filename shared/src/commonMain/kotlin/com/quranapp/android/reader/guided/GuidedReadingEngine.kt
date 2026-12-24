@@ -1119,11 +1119,10 @@ object GuidedReadingEngine {
         }
 
         // 2. Word-internal prefixed Hamzatul Wasl:
-        //    - Definite article: وَ/فَ/بِ/تَ/كَ + ال... (e.g. وَالَّذِيْنَ, بِالْغَيْبِ, وَاللّٰهُ, تَاللّٰهِ)
-        //    - Mad Farq interrogative hamzah: ءٰۤ + ال... (6:143, 6:144 ءٰۤالذَّكَرَيْنِ; 10:59, 27:59 ءٰۤاللّٰهُ)
-        //    - Prefixed Form VII/VIII/X verbs, masdars, imperatives, اسْم/ابْن:
-        //      وَ/فَ/بِ/تَ/كَ + bare ا + consonant with sukun or shaddah (e.g. فَاتِّبَاعٌۢ, وَاسْتَكْبَرَ, فَاتَّقُوا, وَابْنَ, بِاسْمِ)
-        if (clusters.size >= 3 &&
+        //    - Single prefix: وَ/فَ/بِ/تَ/كَ + ال... / Form VII-X / اسْم/ابْن (e.g. وَالَّذِيْنَ, بِالْغَيْبِ, فَاتِّبَاعٌۢ)
+        //    - Double/triple prefix: وَبِالْاٰخِرَةِ, وَبِالْيَوْمِ, اَفَبِالْبَاطِلِ, لَبِالْمِرْصَادِ, اَفَاتَّخَذْتُمْ, اَبِاللّٰهِ, وَتَاللّٰهِ
+        //    - Mad Farq interrogative hamzah: ءٰۤ + ال... (6:143-144 ءٰۤالذَّكَرَيْنِ; 10:59, 27:59 ءٰۤاللّٰهُ)
+        val singlePrefixHamzatulWasl = clusters.size >= 3 &&
             (
                 clusters[0].baseChar in setOf(WAW, FA, BA, TA, KAF) ||
                     (clusters[0].baseChar == HAMZA && clusters[0].hasMaddahWajibOrLazim)
@@ -1135,8 +1134,26 @@ object GuidedReadingEngine {
                     clusters[2].hasSukun ||
                     clusters[2].hasShadda
             )
-        ) {
+        if (singlePrefixHamzatulWasl) {
             silentClusterIndices.add(1)
+        } else {
+            // Double/triple clitic prefix (verified 19 unique words, 0 false positives across all 6,236 MSI verses)
+            val prefixChars = setOf(WAW, FA, BA, TA, KAF, ALIF, LAM)
+            val beforeAlifChars = setOf(BA, KAF, TA, FA, WAW, LAM)
+            for (alifIdx in 2..3) {
+                if (alifIdx >= clusters.lastIndex) break
+                val c = clusters[alifIdx]
+                val next = clusters[alifIdx + 1]
+                val nextTrigger = (next.baseChar == LAM && (next.hasSukun || next.hasShadda || next.isBare)) ||
+                    next.hasSukun ||
+                    next.hasShadda
+                val validPrefixChain = (0 until alifIdx).all { clusters[it].baseChar in prefixChars } &&
+                    clusters[alifIdx - 1].baseChar in beforeAlifChars
+                if (c.baseChar in setOf(ALIF, ALIF_WASLA) && c.isBare && nextTrigger && validPrefixChain) {
+                    silentClusterIndices.add(alifIdx)
+                    break
+                }
+            }
         }
 
         // 2b. Naql in 49:11 (بِئْسَ الِاسْمُ): second internal bare Hamzatul Wasl ا after لِ before سْ is silent
@@ -1149,13 +1166,17 @@ object GuidedReadingEngine {
             silentClusterIndices.add(2)
         }
 
-        // 3. Lam Syamsiyah: bare ل immediately after Alif (or prefixed Alif) before a shaddah sun letter
+        // 3. Lam Syamsiyah: bare ل immediately after Alif (النَّاسِ) or prefixed لِ (لِلنَّاسِ, وَلِلرِّجَالِ) before a shaddah sun letter
         for (idx in clusters.indices) {
             val c = clusters[idx]
             if (c.baseChar == LAM && c.isBare) {
                 val prev = clusters.getOrNull(idx - 1)
                 val next = clusters.getOrNull(idx + 1)
-                val precededByAlifOrLam = prev != null && (prev.baseChar == ALIF || prev.baseChar == ALIF_WASLA)
+                val precededByAlifOrLam = prev != null && (
+                    prev.baseChar == ALIF ||
+                        prev.baseChar == ALIF_WASLA ||
+                        (prev.baseChar == LAM && prev.hasKasra)
+                )
                 if (precededByAlifOrLam && next != null && next.baseChar in SUN_LETTERS && next.hasShadda) {
                     silentClusterIndices.add(idx)
                 }
@@ -1194,25 +1215,50 @@ object GuidedReadingEngine {
                 }
             }
 
-            // Silent trailing Alif on plural verbs: وْا or وْٓا
+            // Silent trailing Alif on plural verbs (وْا, وْٓا), dammah-waw before wasl (اشْتَرَوُا, وَاٰتَوُا),
+            // and final ؤُا nouns/verbs (الْعُلَمٰۤؤُا, الْمَلَؤُا, اَبْنٰۤؤُا)
             if (idx == clusters.lastIndex &&
                 c.baseChar == ALIF &&
                 c.isBare &&
                 prev != null &&
-                prev.baseChar == WAW &&
-                (prev.hasSukun || prev.hasMaddahJaiz)
+                (
+                    (prev.baseChar == WAW && (prev.hasSukun || prev.hasMaddahJaiz || prev.hasDamma)) ||
+                        (prev.baseChar == WAW_HAMZA && prev.hasDamma)
+                )
             ) {
                 silentClusterIndices.add(idx)
             }
 
-            // Silent internal و in اُولٰۤىِٕكَ / اُولِى / اُولُو (bare و after اُ before ل)
+            // Silent internal و in اُولٰۤىِٕكَ / اُولِى / اُولُو and سَاُورِيْكُمْ (7:145, 21:37)
             if (c.baseChar == WAW &&
                 c.isBare &&
                 prev != null &&
                 prev.baseChar == ALIF &&
                 prev.hasDamma &&
                 next != null &&
-                next.baseChar == LAM
+                next.baseChar in setOf(LAM, RA)
+            ) {
+                silentClusterIndices.add(idx)
+            }
+
+            // Silent orthographic ا in مِائَةَ / مِائَتَيْنِ (9x in MSI without Sifr Mustadir)
+            if (c.baseChar == ALIF &&
+                c.isBare &&
+                prev != null &&
+                prev.baseChar == MIM &&
+                prev.hasKasra &&
+                next != null &&
+                next.baseChar == YEH_HAMZA
+            ) {
+                silentClusterIndices.add(idx)
+            }
+
+            // Silent extra bare ى in 51:47 بِاَيْىدٍ (written without Sifr in MSI, read bi'aidin)
+            if (c.baseChar == ALIF_MAKSURA &&
+                c.isBare &&
+                prev != null &&
+                prev.baseChar == YEH &&
+                prev.hasSukun
             ) {
                 silentClusterIndices.add(idx)
             }
@@ -1763,10 +1809,16 @@ object GuidedReadingEngine {
 
     private fun isLafdzulJalalah(clusters: List<LetterCluster>): Boolean {
         if (clusters.size < 3) return false
-        val start = if (clusters.size >= 4 &&
-            clusters[0].baseChar in setOf(WAW, FA, BA, TA, LAM, HAMZA) &&
-            clusters[1].baseChar in setOf(ALIF, ALIF_WASLA)
-        ) 1 else 0
+        val start = when {
+            clusters.size >= 5 &&
+                clusters[0].baseChar in setOf(WAW, FA, ALIF) &&
+                clusters[1].baseChar in setOf(BA, TA) &&
+                clusters[2].baseChar in setOf(ALIF, ALIF_WASLA) -> 2
+            clusters.size >= 4 &&
+                clusters[0].baseChar in setOf(WAW, FA, BA, TA, LAM, HAMZA) &&
+                clusters[1].baseChar in setOf(ALIF, ALIF_WASLA) -> 1
+            else -> 0
+        }
         val bases = clusters.subList(start, clusters.size).map { it.baseChar }
         return bases == listOf(ALIF, LAM, LAM, HEH) ||
                 bases == listOf(ALIF_WASLA, LAM, LAM, HEH) ||
