@@ -1064,4 +1064,56 @@ class GuidedReadingEngineTest {
             musaytirun.spans.any { it.role == CharVisualRole.SILENT_LETTER && sadIdx37 in it.startIndex until it.endIndexExclusive },
         )
     }
+
+    @Test
+    fun silentAlifAfterTanwinFathahDimsMidPhraseAndStaysCrispAtStop() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+
+        // 4:23 ... غَفُوْرًا رَّحِيْمًا (Idgham mid-phrase + Mad 'Iwad stop)
+        val nisa23 = GuidedReadingEngine.analyzeAyah(4, 23, ayah(4, 23), easy)
+        val words23 = nisa23.chunks.flatMap { it.words }
+        val ghafuran = words23.first { it.displayText == "غَفُوْرًا" }
+        val rahiman = words23.last { it.displayText == "رَّحِيْمًا" }
+        val ghafuranAlifIdx = ghafuran.displayText.lastIndexOf('\u0627')
+        val rahimanAlifIdx = rahiman.displayText.lastIndexOf('\u0627')
+        assertTrue(
+            "Mid-phrase غَفُوْرًا trailing silent ا should be dimmed",
+            ghafuran.spans.any { it.role == CharVisualRole.SILENT_LETTER && ghafuranAlifIdx in it.startIndex until it.endIndexExclusive },
+        )
+        assertFalse(
+            "Stop-time رَّحِيْمًا trailing ا (Mad 'Iwad) must stay crisp black",
+            rahiman.spans.any { it.role == CharVisualRole.SILENT_LETTER && rahimanAlifIdx in it.startIndex until it.endIndexExclusive },
+        )
+
+        // 4:148 ... سَمِيْعًا عَلِيْمًا (Izhar mid-phrase + Mad 'Iwad stop)
+        val nisa148 = GuidedReadingEngine.analyzeAyah(4, 148, ayah(4, 148), easy)
+        val words148 = nisa148.chunks.flatMap { it.words }
+        val samian = words148.first { it.displayText == "سَمِيْعًا" }
+        val aliman = words148.last { it.displayText == "عَلِيْمًا" }
+        val samianAlifIdx = samian.displayText.lastIndexOf('\u0627')
+        val alimanAlifIdx = aliman.displayText.lastIndexOf('\u0627')
+        assertTrue(
+            "Mid-phrase Izhar سَمِيْعًا trailing silent ا should be dimmed",
+            samian.spans.any { it.role == CharVisualRole.SILENT_LETTER && samianAlifIdx in it.startIndex until it.endIndexExclusive },
+        )
+        assertFalse(
+            "Stop-time عَلِيْمًا trailing ا (Mad 'Iwad) must stay crisp black",
+            aliman.spans.any { it.role == CharVisualRole.SILENT_LETTER && alimanAlifIdx in it.startIndex until it.endIndexExclusive },
+        )
+
+        // 2:95 اَبَدًاۢ بِمَا (Iqlab mid-phrase): trailing ا dims only when dimIqlabSilentNun=true (so ۢ stays bright blue)
+        val baqarah95 = GuidedReadingEngine.analyzeAyah(2, 95, ayah(2, 95), easy)
+        val abadan = baqarah95.chunks.flatMap { it.words }.first { "اَبَدًا" in it.displayText }
+        val abadanAlifIdx = abadan.displayText.lastIndexOf('\u0627')
+        assertTrue(
+            "Mid-phrase Iqlab اَبَدًاۢ trailing silent ا should dim when dimIqlabSilentNun=true",
+            abadan.spans.any { it.role == CharVisualRole.SILENT_LETTER && abadanAlifIdx in it.startIndex until it.endIndexExclusive },
+        )
+        val baqarah95Off = GuidedReadingEngine.analyzeAyah(2, 95, ayah(2, 95), easy.copy(dimIqlabSilentNun = false))
+        val abadanOff = baqarah95Off.chunks.flatMap { it.words }.first { "اَبَدًا" in it.displayText }
+        assertFalse(
+            "When dimIqlabSilentNun=false, اَبَدًاۢ should NOT dim the ۢ carrier cluster",
+            abadanOff.spans.any { it.role == CharVisualRole.SILENT_LETTER && abadanAlifIdx in it.startIndex until it.endIndexExclusive },
+        )
+    }
 }

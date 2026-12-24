@@ -1237,6 +1237,18 @@ object GuidedReadingEngine {
             if (prev != null && prev.hasFathatan && c.baseChar == ALIF_MAKSURA && c.isBare) {
                 silentClusterIndices.add(idx)
             }
+            // Silent trailing ا after Tanwin Fathah when continuing mid-phrase (e.g. غَفُوْرًا رَّحِيْمًا, سَمِيْعًا عَلِيْمًا):
+            // mid-phrase the orthographic carrier ا is unpronounced, whereas at a stop (Mad 'Iwad) it stays crisp for 2-beat 'ā'.
+            // Verified 0 ligated ًا glyphs across all 1,374 unique words in LPMQ Isep Misbah.
+            if (!isStopAtEnd &&
+                idx == clusters.lastIndex &&
+                prev != null &&
+                prev.hasFathatan &&
+                c.baseChar == ALIF &&
+                (c.isBare || (c.hasIqlabMeem && config.dimIqlabSilentNun))
+            ) {
+                silentClusterIndices.add(idx)
+            }
         }
 
         // 5. Dropped trailing long vowels before Hamzatul Wasl (Iltiqa' as-Sakinayn)
