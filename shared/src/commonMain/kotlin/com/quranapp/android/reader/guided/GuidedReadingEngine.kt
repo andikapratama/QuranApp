@@ -1054,6 +1054,8 @@ object GuidedReadingEngine {
 
         val isStandardMode = config.waqafLevel == WaqafLevel.STANDARD &&
                 config.silentDimAlpha >= 0.99f &&
+                !config.dimTaMarbutahDots &&
+                !config.showGharibCues &&
                 !config.boldMadd6WaveEnabled &&
                 !config.ghostVowelsEnabled &&
                 !config.ghunnahAccentEnabled &&

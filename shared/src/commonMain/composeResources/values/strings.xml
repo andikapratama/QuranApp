@@ -835,6 +835,8 @@
     <string name="guided_sajdah_label">Sajdah Tilawah — prostration verse (Sunnah to prostrate)</string>
     <string name="guided_saktah_pill">Pause, no breath</string>
     <string name="guided_muanaqah_pill">Pick one</string>
-    <string name="guided_cue_phonetic_labels_title">Phonetic Labels on Cues</string>
-    <string name="guided_cue_phonetic_labels_sub">Show Latin sound next to common Arabic cues (هْ · h, م · m, نِ · +ni)</string>
+    <string name="guided_dim_ta_marbutah_dots_title">Ta Marbutah Stop (ة → ه)</string>
+    <string name="guided_dim_ta_marbutah_dots_sub">Dim the two dots on ة at stops so it naturally reads as soft \'h\' (ه)</string>
+    <string name="guided_gharib_cues_title">Gharib Reading Cues</string>
+    <string name="guided_gharib_cues_sub">Show brief pronunciation hints on the 7 rare Hafs exceptions (Imalah, Ishmam, Tashil, Naql, ص/س)</string>
 </resources>

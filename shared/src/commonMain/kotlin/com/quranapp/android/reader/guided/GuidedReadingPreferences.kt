@@ -23,11 +23,12 @@ data class CustomGuidedPresetSnapshot(
     val silentDimAlpha: Float = 0.18f,
     val dimLafdzulJalalahAlif: Boolean = true,
     val stopHarakahDimEnabled: Boolean = true,
+    val dimTaMarbutahDots: Boolean = true,
     val dimTanwinIdgham: Boolean = true,
     val dimTanwinMadIwad: Boolean = true,
     val dimTanwinNunWiqayah: Boolean = true,
     val ghostVowelsEnabled: Boolean = true,
-    val showCuePhoneticLabels: Boolean = true,
+    val showGharibCues: Boolean = true,
     val boldMadd6WaveEnabled: Boolean = true,
     val chunkGapDp: Float = 16f,
     val chunkBoxesEnabled: Boolean = true,
@@ -49,11 +50,12 @@ object GuidedReadingPreferences {
     val KEY_SILENT_DIM_ALPHA = PrefKey(floatPreferencesKey("guided.silent_dim_alpha"), 0.18f)
     val KEY_DIM_LAFDZUL_JALALAH_ALIF = PrefKey(booleanPreferencesKey("guided.dim_lafdzul_jalalah_alif"), true)
     val KEY_STOP_HARAKAH_DIM = PrefKey(booleanPreferencesKey("guided.stop_harakah_dim"), true)
+    val KEY_DIM_TA_MARBUTAH_DOTS = PrefKey(booleanPreferencesKey("guided.dim_ta_marbutah_dots"), true)
     val KEY_DIM_TANWIN_IDGHAM = PrefKey(booleanPreferencesKey("guided.dim_tanwin_idgham"), true)
     val KEY_DIM_TANWIN_MAD_IWAD = PrefKey(booleanPreferencesKey("guided.dim_tanwin_mad_iwad"), true)
     val KEY_DIM_TANWIN_NUN_WIQAYAH = PrefKey(booleanPreferencesKey("guided.dim_tanwin_nun_wiqayah"), true)
     val KEY_GHOST_VOWELS = PrefKey(booleanPreferencesKey("guided.ghost_vowels_v3"), true)
-    val KEY_CUE_PHONETIC_LABELS = PrefKey(booleanPreferencesKey("guided.cue_phonetic_labels"), true)
+    val KEY_GHARIB_CUES = PrefKey(booleanPreferencesKey("guided.gharib_cues"), true)
     val KEY_BOLD_MADD6_WAVE = PrefKey(booleanPreferencesKey("guided.bold_madd6_wave"), true)
     val KEY_CHUNK_GAP_DP = PrefKey(floatPreferencesKey("guided.chunk_gap_dp"), 16f)
     val KEY_CHUNK_BOXES = PrefKey(booleanPreferencesKey("guided.chunk_boxes"), true)
@@ -95,11 +97,12 @@ object GuidedReadingPreferences {
             silentDimAlpha = this[KEY_SILENT_DIM_ALPHA.key] ?: KEY_SILENT_DIM_ALPHA.default,
             dimLafdzulJalalahAlif = this[KEY_DIM_LAFDZUL_JALALAH_ALIF.key] ?: KEY_DIM_LAFDZUL_JALALAH_ALIF.default,
             stopHarakahDimEnabled = this[KEY_STOP_HARAKAH_DIM.key] ?: KEY_STOP_HARAKAH_DIM.default,
+            dimTaMarbutahDots = this[KEY_DIM_TA_MARBUTAH_DOTS.key] ?: KEY_DIM_TA_MARBUTAH_DOTS.default,
             dimTanwinIdgham = this[KEY_DIM_TANWIN_IDGHAM.key] ?: KEY_DIM_TANWIN_IDGHAM.default,
             dimTanwinMadIwad = this[KEY_DIM_TANWIN_MAD_IWAD.key] ?: KEY_DIM_TANWIN_MAD_IWAD.default,
             dimTanwinNunWiqayah = this[KEY_DIM_TANWIN_NUN_WIQAYAH.key] ?: KEY_DIM_TANWIN_NUN_WIQAYAH.default,
             ghostVowelsEnabled = this[KEY_GHOST_VOWELS.key] ?: KEY_GHOST_VOWELS.default,
-            showCuePhoneticLabels = this[KEY_CUE_PHONETIC_LABELS.key] ?: KEY_CUE_PHONETIC_LABELS.default,
+            showGharibCues = this[KEY_GHARIB_CUES.key] ?: KEY_GHARIB_CUES.default,
             boldMadd6WaveEnabled = this[KEY_BOLD_MADD6_WAVE.key] ?: KEY_BOLD_MADD6_WAVE.default,
             chunkGapDp = this[KEY_CHUNK_GAP_DP.key] ?: KEY_CHUNK_GAP_DP.default,
             chunkBoxesEnabled = this[KEY_CHUNK_BOXES.key] ?: KEY_CHUNK_BOXES.default,
@@ -117,11 +120,12 @@ object GuidedReadingPreferences {
         this[KEY_SILENT_DIM_ALPHA.key] = snap.silentDimAlpha
         this[KEY_DIM_LAFDZUL_JALALAH_ALIF.key] = snap.dimLafdzulJalalahAlif
         this[KEY_STOP_HARAKAH_DIM.key] = snap.stopHarakahDimEnabled
+        this[KEY_DIM_TA_MARBUTAH_DOTS.key] = snap.dimTaMarbutahDots
         this[KEY_DIM_TANWIN_IDGHAM.key] = snap.dimTanwinIdgham
         this[KEY_DIM_TANWIN_MAD_IWAD.key] = snap.dimTanwinMadIwad
         this[KEY_DIM_TANWIN_NUN_WIQAYAH.key] = snap.dimTanwinNunWiqayah
         this[KEY_GHOST_VOWELS.key] = snap.ghostVowelsEnabled
-        this[KEY_CUE_PHONETIC_LABELS.key] = snap.showCuePhoneticLabels
+        this[KEY_GHARIB_CUES.key] = snap.showGharibCues
         this[KEY_BOLD_MADD6_WAVE.key] = snap.boldMadd6WaveEnabled
         this[KEY_CHUNK_GAP_DP.key] = snap.chunkGapDp
         this[KEY_CHUNK_BOXES.key] = snap.chunkBoxesEnabled
@@ -170,11 +174,12 @@ object GuidedReadingPreferences {
                 this[KEY_SILENT_DIM_ALPHA.key] = cfg.silentDimAlpha
                 this[KEY_DIM_LAFDZUL_JALALAH_ALIF.key] = cfg.dimLafdzulJalalahAlif
                 this[KEY_STOP_HARAKAH_DIM.key] = cfg.stopHarakahDimEnabled
+                this[KEY_DIM_TA_MARBUTAH_DOTS.key] = cfg.dimTaMarbutahDots
                 this[KEY_DIM_TANWIN_IDGHAM.key] = cfg.dimTanwinIdgham
                 this[KEY_DIM_TANWIN_MAD_IWAD.key] = cfg.dimTanwinMadIwad
                 this[KEY_DIM_TANWIN_NUN_WIQAYAH.key] = cfg.dimTanwinNunWiqayah
                 this[KEY_GHOST_VOWELS.key] = cfg.ghostVowelsEnabled
-                this[KEY_CUE_PHONETIC_LABELS.key] = cfg.showCuePhoneticLabels
+                this[KEY_GHARIB_CUES.key] = cfg.showGharibCues
                 this[KEY_BOLD_MADD6_WAVE.key] = cfg.boldMadd6WaveEnabled
                 this[KEY_CHUNK_GAP_DP.key] = cfg.chunkGapDp
                 this[KEY_CHUNK_BOXES.key] = cfg.chunkBoxesEnabled
@@ -205,11 +210,12 @@ object GuidedReadingPreferences {
             this[KEY_SILENT_DIM_ALPHA.key] = cfg.silentDimAlpha
             this[KEY_DIM_LAFDZUL_JALALAH_ALIF.key] = cfg.dimLafdzulJalalahAlif
             this[KEY_STOP_HARAKAH_DIM.key] = cfg.stopHarakahDimEnabled
+            this[KEY_DIM_TA_MARBUTAH_DOTS.key] = cfg.dimTaMarbutahDots
             this[KEY_DIM_TANWIN_IDGHAM.key] = cfg.dimTanwinIdgham
             this[KEY_DIM_TANWIN_MAD_IWAD.key] = cfg.dimTanwinMadIwad
             this[KEY_DIM_TANWIN_NUN_WIQAYAH.key] = cfg.dimTanwinNunWiqayah
             this[KEY_GHOST_VOWELS.key] = cfg.ghostVowelsEnabled
-            this[KEY_CUE_PHONETIC_LABELS.key] = cfg.showCuePhoneticLabels
+            this[KEY_GHARIB_CUES.key] = cfg.showGharibCues
             this[KEY_BOLD_MADD6_WAVE.key] = cfg.boldMadd6WaveEnabled
             this[KEY_CHUNK_GAP_DP.key] = cfg.chunkGapDp
             this[KEY_CHUNK_BOXES.key] = cfg.chunkBoxesEnabled
@@ -244,6 +250,10 @@ object GuidedReadingPreferences {
         this[KEY_STOP_HARAKAH_DIM.key] = enabled
     }
 
+    suspend fun setDimTaMarbutahDots(enabled: Boolean) = editAndSaveCustom {
+        this[KEY_DIM_TA_MARBUTAH_DOTS.key] = enabled
+    }
+
     suspend fun setDimTanwinIdgham(enabled: Boolean) = editAndSaveCustom {
         this[KEY_DIM_TANWIN_IDGHAM.key] = enabled
     }
@@ -256,8 +266,8 @@ object GuidedReadingPreferences {
         this[KEY_DIM_TANWIN_NUN_WIQAYAH.key] = enabled
     }
 
-    suspend fun setShowCuePhoneticLabels(enabled: Boolean) = editAndSaveCustom {
-        this[KEY_CUE_PHONETIC_LABELS.key] = enabled
+    suspend fun setShowGharibCues(enabled: Boolean) = editAndSaveCustom {
+        this[KEY_GHARIB_CUES.key] = enabled
     }
 
     suspend fun setBoldMadd6WaveEnabled(enabled: Boolean) = editAndSaveCustom {
@@ -388,9 +398,10 @@ object GuidedReadingPreferences {
         val partE = combine(
             DataStoreManager.flow(KEY_DIM_LAFDZUL_JALALAH_ALIF),
             DataStoreManager.flow(KEY_LATIN_VERSE_NUMBERS),
-            DataStoreManager.flow(KEY_CUE_PHONETIC_LABELS),
-        ) { dimAllahAlif, latinVerseNumbers, cuePhoneticLabels ->
-            Triple(dimAllahAlif, latinVerseNumbers, cuePhoneticLabels)
+            DataStoreManager.flow(KEY_DIM_TA_MARBUTAH_DOTS),
+            DataStoreManager.flow(KEY_GHARIB_CUES),
+        ) { dimAllahAlif, latinVerseNumbers, dimTaMarbutahDots, showGharibCues ->
+            listOf(dimAllahAlif, latinVerseNumbers, dimTaMarbutahDots, showGharibCues)
         }
 
         return combine(
@@ -399,11 +410,12 @@ object GuidedReadingPreferences {
             partC,
             partD,
             partE,
-        ) { a, b, c, d, (dimAllahAlif, latinVerseNumbers, cuePhoneticLabels) ->
+        ) { a, b, c, d, e ->
             a.copy(
-                dimLafdzulJalalahAlif = dimAllahAlif,
-                useLatinVerseNumbers = latinVerseNumbers,
-                showCuePhoneticLabels = cuePhoneticLabels,
+                dimLafdzulJalalahAlif = e[0],
+                useLatinVerseNumbers = e[1],
+                dimTaMarbutahDots = e[2],
+                showGharibCues = e[3],
                 chunkGapDp = b[0] as Float,
                 chunkBoxesEnabled = b[1] as Boolean,
                 ghunnahAccentEnabled = b[2] as Boolean,
@@ -435,11 +447,12 @@ object GuidedReadingPreferences {
             silentDimAlpha = DataStoreManager.observe(KEY_SILENT_DIM_ALPHA),
             dimLafdzulJalalahAlif = DataStoreManager.observe(KEY_DIM_LAFDZUL_JALALAH_ALIF),
             stopHarakahDimEnabled = DataStoreManager.observe(KEY_STOP_HARAKAH_DIM),
+            dimTaMarbutahDots = DataStoreManager.observe(KEY_DIM_TA_MARBUTAH_DOTS),
             dimTanwinIdgham = DataStoreManager.observe(KEY_DIM_TANWIN_IDGHAM),
             dimTanwinMadIwad = DataStoreManager.observe(KEY_DIM_TANWIN_MAD_IWAD),
             dimTanwinNunWiqayah = DataStoreManager.observe(KEY_DIM_TANWIN_NUN_WIQAYAH),
             ghostVowelsEnabled = DataStoreManager.observe(KEY_GHOST_VOWELS),
-            showCuePhoneticLabels = DataStoreManager.observe(KEY_CUE_PHONETIC_LABELS),
+            showGharibCues = DataStoreManager.observe(KEY_GHARIB_CUES),
             boldMadd6WaveEnabled = DataStoreManager.observe(KEY_BOLD_MADD6_WAVE),
             chunkGapDp = DataStoreManager.observe(KEY_CHUNK_GAP_DP),
             chunkBoxesEnabled = DataStoreManager.observe(KEY_CHUNK_BOXES),

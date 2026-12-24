@@ -326,7 +326,9 @@ fun ReaderLayoutGuided(
         config.silentDimAlpha,
         config.dimLafdzulJalalahAlif,
         config.stopHarakahDimEnabled,
+        config.dimTaMarbutahDots,
         config.ghostVowelsEnabled,
+        config.showGharibCues,
         config.boldMadd6WaveEnabled,
         config.ghunnahAccentEnabled,
         config.qalqalahDotEnabled,
@@ -2595,47 +2597,24 @@ internal fun GuidedWordCell(
 
     val appLocale = LocalAppLocale.current
     val isIndonesian = appLocale.language == "id" || appLocale.language == "in"
-    val showTaMarbutahCue = config.stopHarakahDimEnabled && word.stopEnding == StopEndingTreatment.TA_MARBUTAH_TO_HA
-    val taMarbutahHasUpperMark = showTaMarbutahCue && remember(word.displayText) {
-        val taIdx = word.displayText.lastIndexOf('\u0629')
-        if (taIdx < 0) false
-        else (taIdx + 1 until word.displayText.length).any { i ->
-            when (word.displayText[i]) {
-                '\u064B', // fathatain ً
-                '\u064C', // dammatain ٌ
-                '\u064E', // fathah َ
-                '\u064F', // dammah ُ
-                '\u06E2', // small high meem ۢ
-                '\u08F0', // open fathatain
-                '\u08F1', // open dammatain
-                    -> true
-                else -> false
-            }
-        }
-    }
     // Script-aware Iqlab cue: scripts with native Iqlab meem (LPMQ/MSI ۢ U+06E2, Uthmani ۢ/ۭ U+06ED)
-    // already render the small mim on the exact letter in Ghunnah blue, so avoid duplicating Arabic م
-    // overhead — show only the compact Latin 'm' pill when phonetic labels are on (or nothing when off).
-    // Plain scripts without native ۢ/ۭ automatically fall back to م · m (or م).
+    // already render the small mim on the exact letter in Ghunnah accent color, so no extra overhead
+    // cue is needed. Plain scripts without native ۢ/ۭ fall back to compact Arabic م.
     val hasNativeIqlabMeem = remember(word.displayText) {
         '\u06E2' in word.displayText || '\u06ED' in word.displayText
     }
     val showIqlabCue = config.ghunnahAccentEnabled &&
             word.hasIqlab &&
-            (!hasNativeIqlabMeem || config.showCuePhoneticLabels)
-    val iqlabArabicCue = if (hasNativeIqlabMeem) null else "م"
+            !hasNativeIqlabMeem
     val isIqlabAtWordEnd = showIqlabCue && remember(word.displayText) {
-        val meemIdx = word.displayText.indexOfFirst { it == '\u06E2' || it == '\u06ED' }
         val lastBaIdx = word.displayText.lastIndexOf('\u0628')
-        if (meemIdx >= 0) {
-            lastBaIdx < meemIdx
-        } else {
-            val nunIdx = word.displayText.indexOf('\u0646')
-            !(nunIdx >= 0 && lastBaIdx > nunIdx)
-        }
+        val nunIdx = word.displayText.indexOf('\u0646')
+        !(nunIdx >= 0 && lastBaIdx > nunIdx)
     }
     val showNunWiqayahCue = config.dimTanwinNunWiqayah && word.hasMidVerseNunWiqayah
-    val gharibBadge = if (config.waqafLevel != WaqafLevel.STANDARD) word.localizedGharibBadge(isIndonesian) else null
+    val gharibBadge = if (config.showGharibCues && config.waqafLevel != WaqafLevel.STANDARD) {
+        word.localizedGharibBadge(isIndonesian)
+    } else null
     val gharibAmber = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
     val badgeAlign = when {
         isIqlabAtWordEnd && gharibBadge == null ->
@@ -2649,6 +2628,7 @@ internal fun GuidedWordCell(
     val renderLayers = remember(
         word.displayText,
         word.spans,
+        word.stopEnding,
         word.partialTanwinDim,
         word.ghostStartVowel,
         baseColor,
@@ -2657,6 +2637,7 @@ internal fun GuidedWordCell(
         madd6WaveColor,
         config.silentDimAlpha,
         config.stopHarakahDimEnabled,
+        config.dimTaMarbutahDots,
         config.dimTanwinIdgham,
         config.dimTanwinMadIwad,
         config.dimTanwinNunWiqayah,
@@ -2821,7 +2802,9 @@ internal fun GuidedWordCell(
             val hasMadd6Overlay = renderLayers.madd6WaveFull != null &&
                     renderLayers.madd6WaveMask != null &&
                     renderLayers.baseWithoutMadd6Wave != null
-            val needsUnifiedCanvas = hasMadd6Overlay || renderLayers.crispOverlay != null
+            val needsUnifiedCanvas = hasMadd6Overlay ||
+                    renderLayers.crispOverlay != null ||
+                    renderLayers.taMarbutahBodyOverlay != null
 
             val wordBoxModifier = Modifier
                 .layoutId("word")
@@ -2865,6 +2848,8 @@ internal fun GuidedWordCell(
                 GuidedWordOverlayCanvas(
                     baseText = renderLayers.baseWithoutMadd6Wave ?: renderLayers.base,
                     crispOverlay = renderLayers.crispOverlay,
+                    taMarbutahBodyOverlay = renderLayers.taMarbutahBodyOverlay,
+                    taMarbutahAlignLeft = renderLayers.taMarbutahAlignLeft,
                     waveFullText = renderLayers.madd6WaveFull,
                     waveMaskText = renderLayers.madd6WaveMask,
                     arabicTextStyle = resolvedArabicStyle,
@@ -2873,7 +2858,7 @@ internal fun GuidedWordCell(
                         latestWordRootPos = pos
                         syncWordAnchors()
                     } else null,
-                    onAnchorLayout = if (trackPosition || cueAnchorCharIndex != null || showNunWiqayahCue || (showTaMarbutahCue && !taMarbutahHasUpperMark)) {
+                    onAnchorLayout = if (trackPosition || cueAnchorCharIndex != null || showNunWiqayahCue) {
                         { layout, offset ->
                             latestTextLayout = layout
                             latestTextOffset = offset
@@ -2917,33 +2902,15 @@ internal fun GuidedWordCell(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (showIqlabCue) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            ) {
-                                if (iqlabArabicCue != null) {
-                                    Text(
-                                        text = iqlabArabicCue,
-                                        fontFamily = arabicTextStyle.fontFamily,
-                                        fontSize = cueArabicFontSp.sp,
-                                        lineHeight = (cueArabicFontSp * 1.15f).sp,
-                                        color = ghunnahBlue,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                    )
-                                }
-                                if (config.showCuePhoneticLabels) {
-                                    Text(
-                                        text = "m",
-                                        fontSize = cueLabelFontSp.sp,
-                                        lineHeight = (cueLabelFontSp * 1.1f).sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = ghunnahBlue,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                    )
-                                }
-                            }
+                            Text(
+                                text = "م",
+                                fontFamily = arabicTextStyle.fontFamily,
+                                fontSize = cueArabicFontSp.sp,
+                                lineHeight = (cueArabicFontSp * 1.15f).sp,
+                                color = ghunnahBlue,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
                         }
                         if (gharibBadge != null) {
                             Text(
@@ -2960,127 +2927,38 @@ internal fun GuidedWordCell(
                 }
             }
 
-            // Ta Marbutah stop cue (هْ) placed to the upper-left of the final ة's harakah
-            // (beside dammah/dammatain/fathah instead of stacked on top of it) so it never
-            // collides with tall stacked marks (ـةٌ) and adds zero vertical height.
-            if (showTaMarbutahCue) {
-                val neutralCueFg = baseColor.alpha(if (isDark) 0.78f else 0.72f)
-                if (config.showCuePhoneticLabels) {
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Row(
-                            modifier = Modifier.layoutId("ta_marbutah"),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Text(
-                                text = "h",
-                                fontSize = cueLabelFontSp.sp,
-                                lineHeight = (cueLabelFontSp * 1.1f).sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = neutralCueFg.alpha(0.75f),
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.alignByBaseline(),
-                            )
-                            Text(
-                                text = "هْ",
-                                fontFamily = arabicTextStyle.fontFamily,
-                                fontSize = cueArabicFontSp.sp,
-                                lineHeight = (cueArabicFontSp * 1.15f).sp,
-                                color = neutralCueFg,
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.alignByBaseline(),
-                            )
-                        }
-                    }
-                } else {
-                    Text(
-                        text = "هْ",
-                        fontFamily = arabicTextStyle.fontFamily,
-                        fontSize = cueArabicFontSp.sp,
-                        lineHeight = (cueArabicFontSp * 1.15f).sp,
-                        color = neutralCueFg,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.layoutId("ta_marbutah"),
-                    )
-                }
-            }
-
             // Subscript Nun Wiqayah (نِ) at the bottom under opening Alif — matches authentic
-            // Kemenag Mushaf Standar Indonesia placement, with no pill box or border.
+            // Kemenag Mushaf Standar Indonesia placement, with no pill box or Latin clutter.
             if (showNunWiqayahCue) {
                 val nunColor = baseColor.alpha(if (isDark) 0.80f else 0.76f)
                 val nunArabicSp = (arabicFontSp * 0.46f).coerceIn(11f, 24f)
-                if (config.showCuePhoneticLabels) {
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Row(
-                            modifier = Modifier.layoutId("nun_wiqayah"),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "+ni",
-                                fontSize = (cueLabelFontSp * 0.92f).sp,
-                                lineHeight = (cueLabelFontSp * 1.1f).sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = nunColor.alpha(0.75f),
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.alignByBaseline(),
-                            )
-                            Text(
-                                text = "نِ",
-                                fontFamily = arabicTextStyle.fontFamily,
-                                fontSize = nunArabicSp.sp,
-                                lineHeight = (nunArabicSp * 1.45f).sp,
-                                color = nunColor,
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.alignByBaseline(),
-                            )
-                        }
-                    }
-                } else {
-                    Text(
-                        text = "نِ",
-                        fontFamily = arabicTextStyle.fontFamily,
-                        fontSize = nunArabicSp.sp,
-                        lineHeight = (nunArabicSp * 1.45f).sp,
-                        color = nunColor,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.layoutId("nun_wiqayah"),
-                    )
-                }
+                Text(
+                    text = "نِ",
+                    fontFamily = arabicTextStyle.fontFamily,
+                    fontSize = nunArabicSp.sp,
+                    lineHeight = (nunArabicSp * 1.45f).sp,
+                    color = nunColor,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.layoutId("nun_wiqayah"),
+                )
             }
         },
     ) { measurables, constraints ->
         val wordMeasurable = measurables.first { it.layoutId == "word" }
         val badgeMeasurable = measurables.firstOrNull { it.layoutId == "overhead" }
-        val taMeasurable = measurables.firstOrNull { it.layoutId == "ta_marbutah" }
         val nunMeasurable = measurables.firstOrNull { it.layoutId == "nun_wiqayah" }
 
         val wordPlaceable = wordMeasurable.measure(constraints)
         val badgePlaceable = badgeMeasurable?.measure(
             constraints.copy(minWidth = 0, minHeight = 0)
         )
-        val taPlaceable = taMeasurable?.measure(
-            constraints.copy(minWidth = 0, minHeight = 0)
-        )
         val nunPlaceable = nunMeasurable?.measure(
             constraints.copy(minWidth = 0, minHeight = 0)
         )
-        val taGapPx = if (taPlaceable != null && taMarbutahHasUpperMark) {
-            (fontSizePx * 0.09f).roundToInt().coerceAtLeast(2.dp.roundToPx())
-        } else {
-            0
-        }
-        val taSideWidth = if (taPlaceable != null && taMarbutahHasUpperMark) taPlaceable.width + taGapPx else 0
         val width = maxOf(
-            wordPlaceable.width + taSideWidth,
+            wordPlaceable.width,
             badgePlaceable?.width ?: 0,
-            taPlaceable?.width ?: 0,
             nunPlaceable?.width ?: 0,
         )
         val wordBaseline = wordPlaceable[FirstBaseline]
@@ -3103,46 +2981,6 @@ internal fun GuidedWordCell(
                 0
             }
             wordPlaceable.place(wordX, 0)
-            if (taPlaceable != null) {
-                val taX = if (taMarbutahHasUpperMark) {
-                    if (layoutDirection == LayoutDirection.Rtl) {
-                        (wordX - taGapPx - taPlaceable.width).coerceAtLeast(0)
-                    } else {
-                        wordX + wordPlaceable.width + taGapPx
-                    }
-                } else {
-                    val anchoredTaX = latestTextLayout?.let { tl ->
-                        val taIdx = tl.layoutInput.text.lastIndexOf('\u0629')
-                        if (taIdx in 0 until tl.layoutInput.text.length) {
-                            val box = tl.getBoundingBox(taIdx)
-                            if (box.width > 0f) {
-                                val targetCenterX = wordX + latestTextOffset.x + (box.left + box.right) / 2f
-                                (targetCenterX - taPlaceable.width / 2f)
-                                    .roundToInt()
-                                    .coerceIn(0, (width - taPlaceable.width).coerceAtLeast(0))
-                            } else null
-                        } else null
-                    }
-                    anchoredTaX ?: if (layoutDirection == LayoutDirection.Rtl) {
-                        wordX.coerceIn(0, (width - taPlaceable.width).coerceAtLeast(0))
-                    } else {
-                        (wordX + wordPlaceable.width - taPlaceable.width)
-                            .coerceIn(0, (width - taPlaceable.width).coerceAtLeast(0))
-                    }
-                }
-                val taBaseline = taPlaceable[FirstBaseline]
-                val taY = if (wordBaseline != AlignmentLine.Unspecified && taBaseline != AlignmentLine.Unspecified) {
-                    // When ة carries an upper harakah (ٌ/ُ/ً/َ), sit beside it to the upper-left;
-                    // when space above ة is open (ٍ/ِ/bare), center cleanly right above ة's two dots.
-                    val baselineLiftEm = if (taMarbutahHasUpperMark) 0.68f else 0.72f
-                    val targetTaBaselineY = (wordBaseline - fontSizePx * baselineLiftEm)
-                        .coerceAtLeast(fontSizePx * 0.34f)
-                    (targetTaBaselineY - taBaseline).roundToInt()
-                } else {
-                    0
-                }
-                taPlaceable.place(taX, taY)
-            }
             if (badgePlaceable != null) {
                 val anchoredX = cueAnchorCharIndex?.let { idx ->
                     val tl = latestTextLayout
@@ -3227,6 +3065,8 @@ private fun isArabicDiacriticForCueAnchor(ch: Char): Boolean {
 private fun GuidedWordOverlayCanvas(
     baseText: AnnotatedString,
     crispOverlay: AnnotatedString?,
+    taMarbutahBodyOverlay: AnnotatedString?,
+    taMarbutahAlignLeft: Boolean,
     waveFullText: AnnotatedString?,
     waveMaskText: AnnotatedString?,
     arabicTextStyle: TextStyle,
@@ -3250,6 +3090,17 @@ private fun GuidedWordOverlayCanvas(
     }
     val crispLayout = remember(crispOverlay, arabicTextStyle, layoutDirection) {
         crispOverlay?.let {
+            textMeasurer.measure(
+                text = it,
+                style = arabicTextStyle,
+                softWrap = false,
+                maxLines = 1,
+                layoutDirection = layoutDirection,
+            )
+        }
+    }
+    val taBodyLayout = remember(taMarbutahBodyOverlay, arabicTextStyle, layoutDirection) {
+        taMarbutahBodyOverlay?.let {
             textMeasurer.measure(
                 text = it,
                 style = arabicTextStyle,
@@ -3285,17 +3136,20 @@ private fun GuidedWordOverlayCanvas(
     val widthPx = maxOf(
         baseLayout.size.width,
         crispLayout?.size?.width ?: 0,
+        taBodyLayout?.size?.width ?: 0,
         waveFullLayout?.size?.width ?: 0,
     )
     val targetBaseline = maxOf(
         baseLayout.firstBaseline,
         waveFullLayout?.firstBaseline ?: 0f,
         crispLayout?.firstBaseline ?: 0f,
+        taBodyLayout?.firstBaseline ?: 0f,
     )
     val maxBelowBaseline = maxOf(
         baseLayout.size.height - baseLayout.firstBaseline,
         waveFullLayout?.let { it.size.height - it.firstBaseline } ?: 0f,
         crispLayout?.let { it.size.height - it.firstBaseline } ?: 0f,
+        taBodyLayout?.let { it.size.height - it.firstBaseline } ?: 0f,
     )
     val heightPx = ceil(targetBaseline + maxBelowBaseline).toInt()
     val canvasWidthDp = with(density) { widthPx.toDp() }
@@ -3346,6 +3200,17 @@ private fun GuidedWordOverlayCanvas(
             drawText(textLayoutResult = baseLayout, topLeft = offsetFor(baseLayout))
             if (crispLayout != null) {
                 drawText(textLayoutResult = crispLayout, topLeft = offsetFor(crispLayout))
+            }
+            if (taBodyLayout != null) {
+                val taOffset = if (taMarbutahAlignLeft) {
+                    // Isolated ة (adv=650) vs isolated ه (adv=626): align left glyph origin so
+                    // dotless ه body lands pixel-for-pixel over ة's body while its 2 dots stay dimmed.
+                    Offset(offsetFor(baseLayout).x, targetBaseline - taBodyLayout.firstBaseline)
+                } else {
+                    // Connected ـة (and لَة): align right edge so it joins identically to the preceding letter.
+                    offsetFor(taBodyLayout)
+                }
+                drawText(textLayoutResult = taBodyLayout, topLeft = taOffset)
             }
         }
         if (waveFullLayout != null && waveMaskLayout != null) {
@@ -3418,6 +3283,8 @@ private fun GuidedSurahSeparator(surahNo: Int) {
 private data class GuidedWordRenderLayers(
     val base: AnnotatedString,
     val crispOverlay: AnnotatedString?,
+    val taMarbutahBodyOverlay: AnnotatedString? = null,
+    val taMarbutahAlignLeft: Boolean = false,
     val baseWithoutMadd6Wave: AnnotatedString? = null,
     val madd6WaveFull: AnnotatedString? = null,
     val madd6WaveMask: AnnotatedString? = null,
@@ -3594,6 +3461,35 @@ private fun buildGuidedWordRenderLayers(
         }
     }
 
+    // Ta Marbutah dot dimming at stops (ة -> visually ه with dimmed ghost 2 dots):
+    // Verified bit-for-bit identical body outlines between ة and ه across all 999 unique Ta Marbutah
+    // words in LPMQ Isep Misbah (isolated ة, final ـة, and ta.marbuta.setelah.lam).
+    val taMarbutahDotDimIdx = if (
+        config.dimTaMarbutahDots &&
+        config.silentDimAlpha < 0.99f &&
+        word.stopEnding == StopEndingTreatment.TA_MARBUTAH_TO_HA
+    ) {
+        text.lastIndexOf('\u0629')
+    } else {
+        -1
+    }
+    if (taMarbutahDotDimIdx >= 0 && stopClusterBaseStart < 0) {
+        // Ensure Layer 1 dims the entire ة cluster (dots + ending harakah) so Layer 2b can paint crisp dotless ه
+        stopClusterBaseStart = taMarbutahDotDimIdx
+    }
+    val taMarbutahAlignLeft = if (taMarbutahDotDimIdx >= 0) {
+        var prevBaseIdx = taMarbutahDotDimIdx - 1
+        while (prevBaseIdx >= 0 && isArabicCombiningMark(text[prevBaseIdx])) prevBaseIdx--
+        val prevBase = text.getOrNull(prevBaseIdx)
+        prevBase == null || prevBase in setOf(
+            '\u0627', '\u0623', '\u0625', '\u0622', '\u0621', '\u0671', // alif/hamzah forms
+            '\u062F', '\u0630', '\u0631', '\u0632', '\u0648', '\u0624', // د ذ ر ز و ؤ
+            '\u0629', '\u0649', // ة ى
+        )
+    } else {
+        false
+    }
+
     val activeTanwinDim = mappedTanwinDim?.takeIf {
         config.silentDimAlpha < 0.99f && isTanwinDimEnabled(it, config)
     }
@@ -3763,8 +3659,15 @@ private fun buildGuidedWordRenderLayers(
     }
 
     // --- Layer 2: Crisp Overlay for Stop-Harakah, Silent-Tanwin, and/or Stacked Mim-Mim Ligature Recolor ---
+    // When Ta Marbutah dot dimming is active on the final cluster, skip repainting ة here so its
+    // 2 dots stay dimmed while Layer 2b (`taMarbutahBodyOverlay`) paints crisp dotless `ه` over the body.
+    val crispStopClusterBaseStart = if (taMarbutahDotDimIdx >= 0 && stopClusterBaseStart == taMarbutahDotDimIdx) {
+        -1
+    } else {
+        stopClusterBaseStart
+    }
     val crispOverlay: AnnotatedString? = if (
-        stopClusterBaseStart in 0 until text.length ||
+        crispStopClusterBaseStart in 0 until text.length ||
         activeTanwinDim != null ||
         splitMimGhunnahLigatures.isNotEmpty()
     ) {
@@ -3831,12 +3734,12 @@ private fun buildGuidedWordRenderLayers(
                     addStyle(SpanStyle(color = baseColor), s, e)
                 }
             }
-            // Crisp final base letter on STOP_HARAKAH
-            if (stopClusterBaseStart in 0 until text.length) {
-                val s = indexMap[stopClusterBaseStart]
+            // Crisp final base letter on STOP_HARAKAH (non-Ta-Marbutah, or when Ta Marbutah dot dimming is off)
+            if (crispStopClusterBaseStart in 0 until text.length) {
+                val s = indexMap[crispStopClusterBaseStart]
                 val e = overlayText.length
                 if (e > s) {
-                    addStyle(SpanStyle(color = crispColorForCluster(stopClusterBaseStart)), s, e)
+                    addStyle(SpanStyle(color = crispColorForCluster(crispStopClusterBaseStart)), s, e)
                 }
             }
             // Crisp single-vowel cluster on silent tanwin (e.g. `ـَ` crisp over faded `ـً`)
@@ -3847,6 +3750,43 @@ private fun buildGuidedWordRenderLayers(
                     addStyle(SpanStyle(color = crispColorForCluster(activeTanwinDim.clusterBaseIndex)), s, e)
                 }
             }
+        }
+    } else null
+
+    // --- Layer 2b: Crisp Dotless `ه` Body Overlay for Ta Marbutah Stop Dot Dimming ---
+    val taMarbutahBodyOverlay: AnnotatedString? = if (taMarbutahDotDimIdx in 0 until text.length) {
+        val taOverlayText = text.substring(0, taMarbutahDotDimIdx) + '\u0647'
+        buildAnnotatedString {
+            append(taOverlayText)
+            addStyle(SpanStyle(color = transparentNormal), 0, taMarbutahDotDimIdx)
+            if (config.ghunnahAccentEnabled) {
+                for (span in mappedSpans) {
+                    if (span.role == CharVisualRole.GHUNNAH_ACCENT) {
+                        val s = span.startIndex.coerceIn(0, taMarbutahDotDimIdx)
+                        val e = span.endIndexExclusive.coerceIn(s, taMarbutahDotDimIdx)
+                        if (e > s) addStyle(SpanStyle(color = transparentGhunnah), s, e)
+                    }
+                }
+            }
+            if (config.qalqalahDotEnabled) {
+                for (span in mappedSpans) {
+                    if (span.role == CharVisualRole.QALQALAH) {
+                        val s = span.startIndex.coerceIn(0, taMarbutahDotDimIdx)
+                        val e = span.endIndexExclusive.coerceIn(s, taMarbutahDotDimIdx)
+                        if (e > s) addStyle(SpanStyle(color = transparentQalqalah), s, e)
+                    }
+                }
+            }
+            if (config.silentDimAlpha < 0.99f) {
+                for (span in mappedSpans) {
+                    if (span.role == CharVisualRole.SILENT_LETTER) {
+                        val s = span.startIndex.coerceIn(0, taMarbutahDotDimIdx)
+                        val e = span.endIndexExclusive.coerceIn(s, taMarbutahDotDimIdx)
+                        if (e > s) addStyle(SpanStyle(color = transparentSilent), s, e)
+                    }
+                }
+            }
+            addStyle(SpanStyle(color = crispColorForCluster(taMarbutahDotDimIdx)), taMarbutahDotDimIdx, taOverlayText.length)
         }
     } else null
 
@@ -4028,6 +3968,8 @@ private fun buildGuidedWordRenderLayers(
     return GuidedWordRenderLayers(
         base = baseAnnotated,
         crispOverlay = crispOverlay,
+        taMarbutahBodyOverlay = taMarbutahBodyOverlay,
+        taMarbutahAlignLeft = taMarbutahAlignLeft,
         baseWithoutMadd6Wave = baseWithoutMadd6Wave,
         madd6WaveFull = madd6WaveFull,
         madd6WaveMask = madd6WaveMask,

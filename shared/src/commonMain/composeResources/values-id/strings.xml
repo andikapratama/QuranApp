@@ -831,6 +831,8 @@
     <string name="guided_sajdah_label">Ayat Sajdah — disunnahkan sujud tilawah</string>
     <string name="guided_saktah_pill">Jeda, tahan napas</string>
     <string name="guided_muanaqah_pill">Pilih satu</string>
-    <string name="guided_cue_phonetic_labels_title">Label Bunyi pada Petunjuk</string>
-    <string name="guided_cue_phonetic_labels_sub">Tampilkan bunyi Latin di samping petunjuk Arab umum (هْ · h, م · m, نِ · +ni)</string>
+    <string name="guided_dim_ta_marbutah_dots_title">Ta Marbutah saat Waqaf (ة → ه)</string>
+    <string name="guided_dim_ta_marbutah_dots_sub">Redupkan dua titik di atas ة saat berhenti agar langsung terbaca seperti \'h\' (ه)</string>
+    <string name="guided_gharib_cues_title">Petunjuk Bacaan Gharib</string>
+    <string name="guided_gharib_cues_sub">Tampilkan catatan singkat di 7 bacaan khusus riwayat Hafs (Imalah, Isymam, Tashil, Naql, ص/س)</string>
 </resources>

@@ -41,13 +41,15 @@ import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_quran_script
 import com.quranapp.android.generated.resources.guided_chunk_boxes_sub
 import com.quranapp.android.generated.resources.guided_chunk_boxes_title
-import com.quranapp.android.generated.resources.guided_cue_phonetic_labels_sub
-import com.quranapp.android.generated.resources.guided_cue_phonetic_labels_title
 import com.quranapp.android.generated.resources.guided_dim_allah_alif_sub
 import com.quranapp.android.generated.resources.guided_dim_allah_alif_title
+import com.quranapp.android.generated.resources.guided_dim_ta_marbutah_dots_sub
+import com.quranapp.android.generated.resources.guided_dim_ta_marbutah_dots_title
 import com.quranapp.android.generated.resources.guided_flowing_verses_sub
 import com.quranapp.android.generated.resources.guided_flowing_verses_title
 import com.quranapp.android.generated.resources.guided_font_size
+import com.quranapp.android.generated.resources.guided_gharib_cues_sub
+import com.quranapp.android.generated.resources.guided_gharib_cues_title
 import com.quranapp.android.generated.resources.guided_ghost_vowels_sub
 import com.quranapp.android.generated.resources.guided_ghost_vowels_title
 import com.quranapp.android.generated.resources.guided_ghunnah_accent_sub
@@ -168,11 +170,12 @@ fun GuidedAssistSheet(
             silentDimAlpha = config.silentDimAlpha.coerceAtMost(0.24f),
             dimLafdzulJalalahAlif = false,
             stopHarakahDimEnabled = false,
+            dimTaMarbutahDots = false,
             dimTanwinIdgham = false,
             dimTanwinMadIwad = false,
             dimTanwinNunWiqayah = false,
             ghostVowelsEnabled = false,
-            showCuePhoneticLabels = false,
+            showGharibCues = false,
             boldMadd6WaveEnabled = false,
             ghunnahAccentEnabled = false,
             ghunnahColor = config.ghunnahColor,
@@ -590,10 +593,40 @@ fun GuidedAssistSheet(
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setStopHarakahDim(it) } },
                 offPreview = {
                     LiveGuidedWordsPreview(
+                        surahNo = 1,
+                        ayahNo = 2,
+                        sampleMsiText = "الْعٰلَمِيْنَ",
+                        previewConfig = previewBaseConfig.copy(stopHarakahDimEnabled = false),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+                onPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 1,
+                        ayahNo = 2,
+                        sampleMsiText = "الْعٰلَمِيْنَ",
+                        previewConfig = previewBaseConfig.copy(stopHarakahDimEnabled = true),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+            )
+
+            GuidedTogglePreviewCard(
+                title = stringResource(Res.string.guided_dim_ta_marbutah_dots_title),
+                subtitle = stringResource(Res.string.guided_dim_ta_marbutah_dots_sub),
+                checked = config.dimTaMarbutahDots,
+                onCheckedChange = { scope.launch { GuidedReadingPreferences.setDimTaMarbutahDots(it) } },
+                offPreview = {
+                    LiveGuidedWordsPreview(
                         surahNo = 101,
                         ayahNo = 1,
                         sampleMsiText = "اَلْقَارِعَةُ",
-                        previewConfig = previewBaseConfig.copy(stopHarakahDimEnabled = false),
+                        previewConfig = previewBaseConfig.copy(
+                            stopHarakahDimEnabled = true,
+                            dimTaMarbutahDots = false,
+                        ),
                         arabicTextStyle = previewArabicStyle,
                         isDark = isDark,
                     )
@@ -605,7 +638,7 @@ fun GuidedAssistSheet(
                         sampleMsiText = "اَلْقَارِعَةُ",
                         previewConfig = previewBaseConfig.copy(
                             stopHarakahDimEnabled = true,
-                            showCuePhoneticLabels = config.showCuePhoneticLabels,
+                            dimTaMarbutahDots = true,
                         ),
                         arabicTextStyle = previewArabicStyle,
                         isDark = isDark,
@@ -687,10 +720,7 @@ fun GuidedAssistSheet(
                         surahNo = 2,
                         ayahNo = 180,
                         sampleMsiText = "خَيْرًا ۨالْوَصِيَّةُ",
-                        previewConfig = previewBaseConfig.copy(
-                            dimTanwinNunWiqayah = true,
-                            showCuePhoneticLabels = config.showCuePhoneticLabels,
-                        ),
+                        previewConfig = previewBaseConfig.copy(dimTanwinNunWiqayah = true),
                         arabicTextStyle = previewArabicStyle,
                         isDark = isDark,
                     )
@@ -725,32 +755,26 @@ fun GuidedAssistSheet(
             )
 
             GuidedTogglePreviewCard(
-                title = stringResource(Res.string.guided_cue_phonetic_labels_title),
-                subtitle = stringResource(Res.string.guided_cue_phonetic_labels_sub),
-                checked = config.showCuePhoneticLabels,
-                onCheckedChange = { scope.launch { GuidedReadingPreferences.setShowCuePhoneticLabels(it) } },
+                title = stringResource(Res.string.guided_gharib_cues_title),
+                subtitle = stringResource(Res.string.guided_gharib_cues_sub),
+                checked = config.showGharibCues,
+                onCheckedChange = { scope.launch { GuidedReadingPreferences.setShowGharibCues(it) } },
                 offPreview = {
                     LiveGuidedWordsPreview(
-                        surahNo = 104,
-                        ayahNo = 4,
-                        sampleMsiText = "الْحُطَمَةِ",
-                        previewConfig = previewBaseConfig.copy(
-                            stopHarakahDimEnabled = true,
-                            showCuePhoneticLabels = false,
-                        ),
+                        surahNo = 11,
+                        ayahNo = 41,
+                        sampleMsiText = "مَجْرٰ۪ىهَا",
+                        previewConfig = previewBaseConfig.copy(showGharibCues = false),
                         arabicTextStyle = previewArabicStyle,
                         isDark = isDark,
                     )
                 },
                 onPreview = {
                     LiveGuidedWordsPreview(
-                        surahNo = 104,
-                        ayahNo = 4,
-                        sampleMsiText = "الْحُطَمَةِ",
-                        previewConfig = previewBaseConfig.copy(
-                            stopHarakahDimEnabled = true,
-                            showCuePhoneticLabels = true,
-                        ),
+                        surahNo = 11,
+                        ayahNo = 41,
+                        sampleMsiText = "مَجْرٰ۪ىهَا",
+                        previewConfig = previewBaseConfig.copy(showGharibCues = true),
                         arabicTextStyle = previewArabicStyle,
                         isDark = isDark,
                     )
