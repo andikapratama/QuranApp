@@ -243,7 +243,7 @@ private val EN_OVERRIDES: Map<String, TajweedLessonEn> = mapOf(
         title = "Main Waqaf Signs (MSI)",
         shortSummary = "Recognize where to pause, where stopping is optional, and where to keep flowing.",
         howToRead = "م (ۘ) means mandatory stop, قلى (ۗ) prefers stopping, ج (ۚ) allows stop or flow, صلى (ۖ) prefers continuing, and لا (ۙ) means do not stop.",
-        guidedCueNote = "In Guided Mode: red square (■) = stop, amber (⏸) = optional pause, green (⏪) = keep flowing.",
+        guidedCueNote = "In Guided Mode: red square (■) = stop, combined ■ / ⏪ = optional stop/continue (Intermediate), green (⏪) = keep flowing (including verse-end لا in Intermediate).",
         commonMistake = "Avoid stopping on لا (ۙ) mid-sentence; keep reading to the next natural pause.",
         exampleExplanations = listOf(
             "The م (ۘ) sign after قَوْلُهُمْ marks a required stop before starting the next phrase.",
@@ -254,7 +254,7 @@ private val EN_OVERRIDES: Map<String, TajweedLessonEn> = mapOf(
         title = "Waqaf Mu'anaqah (∴ ... ∴)",
         shortSummary = "Paired three-dot stop signs — pause at either the 1st or 2nd sign, never both.",
         howToRead = "When you see two paired ۛ signs close together, choose one to stop at and read straight past the other so the sentence meaning stays intact.",
-        guidedCueNote = "Easy Mode automatically picks the most popular consensus stop for you to reduce mental load.",
+        guidedCueNote = "Easy Mode automatically picks one consensus stop for you. Intermediate marks both spots with '∴ Pick one'.",
         commonMistake = "Never stop at both signs in the same breath.",
         exampleExplanations = listOf(
             "In 2:2, ۛ appears after رَيْبَ and after فِيْهِ — pause at one only (most popularly after فِيْهِ).",
@@ -262,8 +262,8 @@ private val EN_OVERRIDES: Map<String, TajweedLessonEn> = mapOf(
     ),
     "saktah" to TajweedLessonEn(
         shortSummary = "Pause briefly (~2 beats) without taking a breath, then continue.",
-        howToRead = "At a Saktah sign (ۜ / س), stop your voice cleanly for about 2 beats without inhaling, keeping the final consonant unmerged, then immediately resume reading.",
-        guidedCueNote = "Marked with a distinct Saktah (س) badge so you never accidentally merge across it.",
+        howToRead = "In Hafs 'an 'Asim (Tariq Ash-Shatibiyyah), there are 4 main Saktah spots. At a Saktah sign (ۜ / س), stop your voice cleanly for about 2 beats without inhaling, keeping the final consonant unmerged, then immediately resume reading.",
+        guidedCueNote = "Marked with a '⏸ Pause, no breath' badge so you never accidentally merge across it.",
         beatCount = "~2-beat pause (no breath)",
         commonMistake = "Do not inhale during Saktah, and do not merge the preceding consonant into the next word.",
         exampleExplanations = listOf(

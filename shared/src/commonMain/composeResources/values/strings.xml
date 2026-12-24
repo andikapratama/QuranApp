@@ -641,8 +641,11 @@
     <string name="guided_waqaf_intermediate_label">Level 2 — 3-Tier</string>
     <string name="guided_waqaf_standard_label">Level 3 — Native MSI</string>
     <string name="guided_waqaf_easy_desc">Red stop square (■) at safe pauses with stop-harakah dimming; green ⏪ keeps لا flowing.</string>
-    <string name="guided_waqaf_intermediate_desc">Red stop (■) for mandatory/preferred stops, amber pause (⏸) for optional breaths, green ⏪ for لا.</string>
+    <string name="guided_waqaf_intermediate_desc">Red stop (■) for mandatory/preferred stops, combined ■ / ⏪ for optional stops (ج / صلى), and green ⏪ for لا (including verse-end لا).</string>
     <string name="guided_waqaf_standard_desc">Displays all native LPMQ Isep Misbah waqaf abbreviations.</string>
+    <string name="guided_qiraat_title">Recitation Standard: Hafs \'an \'Asim</string>
+    <string name="guided_qiraat_badge">Tariq Ash-Shatibiyyah</string>
+    <string name="guided_qiraat_desc">All rules, elongation counts (2/4/6), and special words follow Hafs \'an \'Asim via Tariq Ash-Shatibiyyah — the standard Quran recitation style used by most Muslims worldwide.</string>
     <string name="guided_font_size">Font Size</string>
     <string name="guided_silent_contrast">Silent Letters Contrast</string>
     <string name="guided_reading_aids">Reading Aids</string>
@@ -737,9 +740,9 @@
 
     <!-- Tajweed Learning & Quiz -->
     <string name="tajweed_title">Learn Tajweed</string>
-    <string name="tajweed_subtitle_msi">Mushaf Standar Indonesia</string>
+    <string name="tajweed_subtitle_msi">Hafs \'an \'Asim · Mushaf Standar Indonesia</string>
     <string name="tajweed_hub_title">Practical Tajweed Guide</string>
-    <string name="tajweed_hub_subtitle">Short lessons with real examples from Mushaf Standar Indonesia</string>
+    <string name="tajweed_hub_subtitle">Short lessons following Hafs \'an \'Asim (Tariq Ash-Shatibiyyah) — the standard worldwide Quran recitation</string>
     <string name="tajweed_progress_completed">%1$d of %2$d lessons completed</string>
     <string name="tajweed_quizzes_done">%1$d× quizzes completed</string>
     <string name="tajweed_quiz_random">Random Quiz</string>

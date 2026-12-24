@@ -77,6 +77,9 @@ import com.quranapp.android.generated.resources.guided_preset_standard_short
 import com.quranapp.android.generated.resources.guided_preset_standard_summary
 import com.quranapp.android.generated.resources.guided_qalqalah_accent_sub
 import com.quranapp.android.generated.resources.guided_qalqalah_accent_title
+import com.quranapp.android.generated.resources.guided_qiraat_badge
+import com.quranapp.android.generated.resources.guided_qiraat_desc
+import com.quranapp.android.generated.resources.guided_qiraat_title
 import com.quranapp.android.generated.resources.guided_reading_aids
 import com.quranapp.android.generated.resources.guided_sheet_title
 import com.quranapp.android.generated.resources.guided_silent_contrast
@@ -647,6 +650,51 @@ fun GuidedAssistSheet(
             }
 
             HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+            // --- Official Qira'at / Riwayah Standard Card ---
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.65f)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.guided_qiraat_title),
+                            style = typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colorScheme.onSurface,
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = colorScheme.secondaryContainer,
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.guided_qiraat_badge),
+                                style = typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = colorScheme.onSecondaryContainer,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                    Text(
+                        text = stringResource(Res.string.guided_qiraat_desc),
+                        style = typography.bodySmall,
+                        color = colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
 
             Surface(
                 shape = RoundedCornerShape(12.dp),

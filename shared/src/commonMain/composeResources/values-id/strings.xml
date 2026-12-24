@@ -637,8 +637,11 @@
     <string name="guided_waqaf_intermediate_label">Tingkat 2 — 3 Tingkat</string>
     <string name="guided_waqaf_standard_label">Tingkat 3 — Asli MSI</string>
     <string name="guided_waqaf_easy_desc">Kotak merah (■) di tempat berhenti aman dengan harakat akhir redup; panah hijau ⏪ menjaga لا tetap lanjut.</string>
-    <string name="guided_waqaf_intermediate_desc">Kotak merah (■) untuk berhenti wajib/utama, jeda kuning (⏸) untuk opsional, panah hijau ⏪ untuk لا.</string>
+    <string name="guided_waqaf_intermediate_desc">Kotak merah (■) untuk berhenti wajib/utama, tanda gabung ■ / ⏪ untuk opsional (ج / صلى), dan panah hijau ⏪ untuk لا (termasuk لا di akhir ayat).</string>
     <string name="guided_waqaf_standard_desc">Menampilkan seluruh tanda waqaf asli LPMQ Isep Misbah.</string>
+    <string name="guided_qiraat_title">Standar Bacaan: Hafs \'an \'Asim</string>
+    <string name="guided_qiraat_badge">Tariq Asy-Syatibiyyah</string>
+    <string name="guided_qiraat_desc">Seluruh kaidah tajwid, panjang mad (2/4/6), dan bacaan gharib mengikuti riwayat Hafs \'an \'Asim jalur Asy-Syatibiyyah — standar bacaan Al-Qur\'an yang umum dibaca di Indonesia dan sebagian besar dunia Islam.</string>
     <string name="guided_font_size">Ukuran Huruf</string>
     <string name="guided_silent_contrast">Kontras Huruf Senyap</string>
     <string name="guided_reading_aids">Alat Bantu Baca</string>
@@ -733,9 +736,9 @@
 
     <!-- Tajweed Learning & Quiz -->
     <string name="tajweed_title">Belajar Tajwid</string>
-    <string name="tajweed_subtitle_msi">Mushaf Standar Indonesia</string>
+    <string name="tajweed_subtitle_msi">Hafs \'an \'Asim · Mushaf Standar Indonesia</string>
     <string name="tajweed_hub_title">Belajar Tajwid Praktis</string>
-    <string name="tajweed_hub_subtitle">Materi singkat + contoh nyata Mushaf Standar Indonesia</string>
+    <string name="tajweed_hub_subtitle">Materi singkat riwayat Hafs \'an \'Asim (bacaan umum di Indonesia) dengan contoh Mushaf Standar Indonesia</string>
     <string name="tajweed_progress_completed">%1$d dari %2$d materi dipahami</string>
     <string name="tajweed_quizzes_done">%1$d× latihan kuis</string>
     <string name="tajweed_quiz_random">Latihan Kuis Acak</string>

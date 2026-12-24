@@ -9,7 +9,8 @@ private fun guidedHint(en: String, id: String): String {
 
 /**
  * Pure, deterministic phonetic & Tajweed visual analyzer for official Kemenag
- * Mushaf Standar Indonesia (MSI) Unicode text.
+ * Mushaf Standar Indonesia (MSI) Unicode text, adhering strictly to
+ * **Hafs 'an 'Asim (Tariq Ash-Shatibiyyah — Muqaddam fil-Ada')**.
  *
  * Strictly non-destructive: every word preserves its exact original Rasm characters.
  * All visual assistance is emitted as metadata (atomic chunks, character-range roles,
@@ -273,8 +274,8 @@ object GuidedReadingEngine {
                 GharibNote(
                     badgeEn = "Read 'ṣ'",
                     badgeId = "Baca 'ṣ'",
-                    hintEn = "Popular Hafs reading uses 'ṣād' (ص) — al-muṣayṭirūn ('sīn' is also valid)",
-                    hintId = "Bacaan populer memakai 'ṣād' (ص) — al-muṣayṭirūn ('sīn' juga sah)",
+                    hintEn = "Hafs (Shatibiyyah) primary reading uses 'ṣād' (ص) — al-muṣayṭirūn ('sīn' is also valid)",
+                    hintId = "Bacaan utama riwayat Hafs memakai 'ṣād' (ص) — al-muṣayṭirūn ('sīn' juga sah)",
                 )
             } else null
 
@@ -282,8 +283,17 @@ object GuidedReadingEngine {
                 GharibNote(
                     badgeEn = null,
                     badgeId = null,
-                    hintEn = "Popular Hafs reading uses fathah 'ḍa'f' (dammah 'ḍu'f' is also valid)",
-                    hintId = "Bacaan populer memakai fathah 'ḍa'f' (dammah 'ḍu'f' juga sah)",
+                    hintEn = "Hafs (Shatibiyyah) primary reading uses fathah 'ḍa'f' (dammah 'ḍu'f' is also valid)",
+                    hintId = "Bacaan utama riwayat Hafs memakai fathah 'ḍa'f' (dammah 'ḍu'f' juga sah)",
+                )
+            } else null
+
+            (27 to 36) -> if (SMALL_HIGH_YEH in wordText || wordText.contains("اٰتٰىنِ")) {
+                GharibNote(
+                    badgeEn = null,
+                    badgeId = null,
+                    hintEn = "Hafs (Shatibiyyah) — read small yā' smoothly when connecting ('ātāniya-llāhu')",
+                    hintId = "Riwayat Hafs — baca ya kecil bersambung ('ātāniya-llāhu')",
                 )
             } else null
 
@@ -317,12 +327,16 @@ object GuidedReadingEngine {
             val mark = token.trailingWaqaf
 
             if (isLast) {
-                isHardStopAfter[i] = true
+                val honorVerseEndLa = config.waqafLevel == WaqafLevel.INTERMEDIATE && mark == WaqafMark.NO_STOP_LA
+                isHardStopAfter[i] = !honorVerseEndLa
                 isChunkBreakAfter[i] = true
-                waqafDisplays[i] = if (config.waqafLevel == WaqafLevel.STANDARD && token.nativeWaqaf.isNotEmpty()) {
-                    WaqafDisplayStyle.NATIVE_GLYPH
-                } else {
-                    WaqafDisplayStyle.NONE
+                waqafDisplays[i] = when {
+                    config.waqafLevel == WaqafLevel.STANDARD && token.nativeWaqaf.isNotEmpty() ->
+                        WaqafDisplayStyle.NATIVE_GLYPH
+                    honorVerseEndLa ->
+                        WaqafDisplayStyle.NO_STOP_FLOW
+                    else ->
+                        WaqafDisplayStyle.NONE
                 }
                 continue
             }
@@ -995,10 +1009,18 @@ object GuidedReadingEngine {
             )
         }
 
-        // Famous Gharib special readings (~8 Hafs exceptions)
+        // Famous Gharib special readings (Hafs 'an 'Asim — Tariq Ash-Shatibiyyah)
         val gharibNote = detectGharibNote(surahNo, ayahNo, text)
         if (gharibNote != null) {
             hints.add(guidedHint(gharibNote.hintEn, gharibNote.hintId))
+        }
+        if (isVerseEnd && waqafDisplay == WaqafDisplayStyle.NO_STOP_FLOW) {
+            hints.add(
+                guidedHint(
+                    "Waqaf La (لا) — keep flowing smoothly into the next verse",
+                    "Waqaf La (لا) — teruskan bacaan langsung ke ayat berikutnya",
+                )
+            )
         }
         var stopEnding = StopEndingTreatment.NONE
 
@@ -1062,10 +1084,14 @@ object GuidedReadingEngine {
 
         // 2. Word-internal prefixed Hamzatul Wasl:
         //    - Definite article: وَ/فَ/بِ/تَ/كَ + ال... (e.g. وَالَّذِيْنَ, بِالْغَيْبِ, وَاللّٰهُ, تَاللّٰهِ)
+        //    - Mad Farq interrogative hamzah: ءٰۤ + ال... (6:143, 6:144 ءٰۤالذَّكَرَيْنِ; 10:59, 27:59 ءٰۤاللّٰهُ)
         //    - Prefixed Form VII/VIII/X verbs, masdars, imperatives, اسْم/ابْن:
         //      وَ/فَ/بِ/تَ/كَ + bare ا + consonant with sukun or shaddah (e.g. فَاتِّبَاعٌۢ, وَاسْتَكْبَرَ, فَاتَّقُوا, وَابْنَ, بِاسْمِ)
         if (clusters.size >= 3 &&
-            clusters[0].baseChar in setOf(WAW, FA, BA, TA, KAF) &&
+            (
+                clusters[0].baseChar in setOf(WAW, FA, BA, TA, KAF) ||
+                    (clusters[0].baseChar == HAMZA && clusters[0].hasMaddahWajibOrLazim)
+            ) &&
             clusters[1].baseChar in setOf(ALIF, ALIF_WASLA) &&
             clusters[1].isBare &&
             (
@@ -1075,6 +1101,16 @@ object GuidedReadingEngine {
             )
         ) {
             silentClusterIndices.add(1)
+        }
+
+        // 2b. Naql in 49:11 (بِئْسَ الِاسْمُ): second internal bare Hamzatul Wasl ا after لِ before سْ is silent
+        if (surahNo == 49 && ayahNo == 11 &&
+            clusters.size >= 4 &&
+            clusters[1].baseChar == LAM && clusters[1].hasKasra &&
+            clusters[2].baseChar == ALIF && clusters[2].isBare &&
+            clusters[3].hasSukun
+        ) {
+            silentClusterIndices.add(2)
         }
 
         // 3. Lam Syamsiyah: bare ل immediately after Alif (or prefixed Alif) before a shaddah sun letter
@@ -1101,15 +1137,25 @@ object GuidedReadingEngine {
                 silentClusterIndices.add(idx)
             }
 
-            // Conditional Sifr Mustathil (۠ e.g. أَنَا۠): silent when continuing, full when stopping!
-            if (c.hasSifrMustathil && !isStopAtEnd) {
-                silentClusterIndices.add(idx)
-                hints.add(
-                    guidedHint(
-                        "Sifr Mustathil — short alif when continuing",
-                        "Sifr Mustathil — alif pendek saat bersambung",
+            // Conditional Sifr Mustathil (۠ e.g. أَنَا۠, لٰكِنَّا۠, الظُّنُوْنَا۠, الرَّسُوْلَا۠, السَّبِيْلَا۠, قَوَارِيْرَا۠):
+            // silent when continuing, pronounced long (2 beats) when stopping!
+            if (c.hasSifrMustathil) {
+                if (!isStopAtEnd) {
+                    silentClusterIndices.add(idx)
+                    hints.add(
+                        guidedHint(
+                            "Sifr Mustathil — short alif when continuing",
+                            "Sifr Mustathil — alif pendek saat bersambung",
+                        )
                     )
-                )
+                } else {
+                    hints.add(
+                        guidedHint(
+                            "Sifr Mustathil — read alif long (2 beats) when stopping",
+                            "Sifr Mustathil — alif dibaca panjang 2 harakat saat berhenti",
+                        )
+                    )
+                }
             }
 
             // Silent trailing Alif on plural verbs: وْا or وْٓا
@@ -1317,11 +1363,10 @@ object GuidedReadingEngine {
             }
         }
 
-        // --- D. Madd Beat Markers (Most popular Hafs 'an 'Asim Tawassut recitation: 2, 4, 6) ---
-        // For every variable-length Madd, we pick the single most widely heard standard recitation
-        // (Mishary, Husary, Minshawi, Sudais, Kemenag Murattal):
-        //   - Mad Wajib Muttasil (4-5) -> 4, Mad Jaiz / Shilah Thawilah (2/4/5) -> 4,
-        //   - Mad 'Aridh Lissukun & Mad Lin (2/4/6) -> 4, Mad Lazim & Ain in Muqatta'ah (4/6) -> 6,
+        // --- D. Madd Beat Markers (Hafs 'an 'Asim — Tariq Ash-Shatibiyyah Tawassut: 2, 4, 6) ---
+        // Follows the primary (Muqaddam fil-Ada') lengths in Hafs 'an 'Asim via Tariq Ash-Shatibiyyah:
+        //   - Mad Wajib Muttasil (4-5) -> 4, Mad Jaiz / Shilah Thawilah (4-5) -> 4,
+        //   - Mad 'Aridh Lissukun & Mad Lin (2/4/6) -> 4, Mad Lazim, Mad Farq & 'Aīn in Muqatta'ah (4/6) -> 6,
         //   - Mad Thabi'i / Badal / Shilah Qashirah / 'Iwad -> 2.
         val maddCoveredClusters = HashSet<Int>()
 
@@ -1330,31 +1375,45 @@ object GuidedReadingEngine {
             val next = clusters.getOrNull(idx + 1)
             val prev = clusters.getOrNull(idx - 1)
 
-            // 6-beat Mad Lazim: SMALL_HIGH_MADDA (ۤ) followed by shaddah or sukun, OR Muqatta'at (including 42:2 عۤسۤقۤ)
+            // 6-beat Mad Lazim / Mad Farq: SMALL_HIGH_MADDA (ۤ) followed by shaddah or sukun
+            // (including Mad Farq where bare silent ا + ل sit before shaddah: 6:143-144 ءٰۤالذَّكَرَيْنِ,
+            // 10:59 & 27:59 ءٰۤاللّٰهُ; plus 10:51 & 10:91 اٰۤلْـٰٔنَ), OR Muqatta'at (including 42:2 عۤسۤقۤ)
             if (c.hasMaddahWajibOrLazim) {
-                val isLazim = (next != null && (next.hasShadda || next.hasSukun)) ||
+                val isMadFarq = (idx == 0 && (surahNo to ayahNo) in setOf(
+                    6 to 143, 6 to 144, 10 to 51, 10 to 59, 10 to 91, 27 to 59,
+                ) && (c.baseChar == HAMZA || c.baseChar == ALIF))
+                val nextSilentAlifLamBeforeShaddah = next != null &&
+                        next.baseChar in setOf(ALIF, ALIF_WASLA) && next.isBare &&
+                        clusters.getOrNull(idx + 2)?.let { it.baseChar == LAM && it.isBare } == true &&
+                        clusters.getOrNull(idx + 3)?.hasShadda == true
+                val isLazim = isMadFarq ||
+                        nextSilentAlifLamBeforeShaddah ||
+                        (next != null && (next.hasShadda || next.hasSukun)) ||
                         (c.hasShadda) ||
                         ((ayahNo == 1 || (surahNo == 42 && ayahNo == 2)) && clusters.all { !it.hasShortVowel })
                 if (isLazim) {
+                    val lazimLabel = if (isMadFarq) {
+                        guidedHint(
+                            "Mad Farq (Mad Lazim) — stretch 6 beats (Hafs primary reading)",
+                            "Mad Farq (Mad Lazim) — panjangkan 6 harakat (riwayat Hafs)",
+                        )
+                    } else {
+                        guidedHint(
+                            "Mad Lazim — stretch 6 beats",
+                            "Mad Lazim — panjangkan 6 harakat",
+                        )
+                    }
                     maddBadges.add(
                         MaddBadge(
                             label = "6",
                             isOptionalTwoBeat = false,
                             anchorCharIndex = c.baseIndex,
-                            ruleLabel = guidedHint(
-                                "Mad Lazim — stretch 6 beats",
-                                "Mad Lazim — panjangkan 6 harakat",
-                            ),
+                            ruleLabel = lazimLabel,
                         )
                     )
                     spans.add(CharVisualSpan(c.baseIndex, c.endExclusive, CharVisualRole.MADD6_WAVE))
                     maddCoveredClusters.add(idx)
-                    hints.add(
-                        guidedHint(
-                            "Mad Lazim — stretch 6 beats",
-                            "Mad Lazim — panjangkan 6 harakat",
-                        )
-                    )
+                    hints.add(lazimLabel)
                 } else {
                     maddBadges.add(
                         MaddBadge(
@@ -1410,7 +1469,9 @@ object GuidedReadingEngine {
             }
 
             val isDaggerAlifMadd = c.hasDaggerAlif && !(next != null && next.hasMaddahWajibOrLazim) && !c.hasMaddahJaiz
-            val isAlifMadd = c.baseChar == ALIF && c.isBare && prev != null && prev.hasFatha && !prev.hasMaddahJaiz
+            val isAlifMadd = c.baseChar == ALIF &&
+                    (c.isBare || (c.hasSifrMustathil && isStopAtEnd)) &&
+                    prev != null && prev.hasFatha && !prev.hasMaddahJaiz
             val isYehMadd = c.baseChar == YEH && (c.hasSukun || c.isBare) && prev != null && prev.hasKasra
             val isWawMadd = c.baseChar == WAW && (c.hasSukun || c.isBare) && prev != null && prev.hasDamma
             val isShilahQashirah = c.baseChar == HEH &&
@@ -1614,7 +1675,7 @@ object GuidedReadingEngine {
     private fun isLafdzulJalalah(clusters: List<LetterCluster>): Boolean {
         if (clusters.size < 3) return false
         val start = if (clusters.size >= 4 &&
-            clusters[0].baseChar in setOf(WAW, FA, BA, TA, LAM) &&
+            clusters[0].baseChar in setOf(WAW, FA, BA, TA, LAM, HAMZA) &&
             clusters[1].baseChar in setOf(ALIF, ALIF_WASLA)
         ) 1 else 0
         val bases = clusters.subList(start, clusters.size).map { it.baseChar }

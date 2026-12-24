@@ -272,6 +272,7 @@ object GuidedBeatPacer {
         // Trailing breath pause at stops / verse ends / loop boundary
         val pauseBeats = when {
             isSingleChunkLoop -> 1.5f
+            chunk.endsVerse && chunk.trailingWaqafDisplay == WaqafDisplayStyle.NO_STOP_FLOW -> 0f
             chunk.endsVerse || chunk.trailingWaqafDisplay == WaqafDisplayStyle.SOLID_STOP -> 2.0f
             chunk.trailingWaqafDisplay == WaqafDisplayStyle.DASHED_OPTIONAL -> 1.0f
             else -> 0f

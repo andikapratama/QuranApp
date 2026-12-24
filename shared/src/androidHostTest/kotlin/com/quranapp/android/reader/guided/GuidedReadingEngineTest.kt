@@ -829,4 +829,161 @@ class GuidedReadingEngineTest {
             dallun.maddBadges.any { it.label == "6" },
         )
     }
+
+    @Test
+    fun intermediateModeHonorsVerseEndLaWhileEasyModeStopsSafely() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+        val inter = GuidedReadingConfig.forPreset(GuidedAssistPreset.INTERMEDIATE)
+
+        // 107:4 فَوَيْلٌ لِّلْمُصَلِّيْنَۙ has verse-end NO_STOP_LA (ۙ)
+        val maun4Easy = GuidedReadingEngine.analyzeAyah(107, 4, ayah(107, 4), easy)
+        val lastChunkEasy = maun4Easy.chunks.last()
+        assertTrue("Easy mode must stop safely at verse end 107:4", lastChunkEasy.endsWithStop)
+        assertEquals(WaqafDisplayStyle.NONE, lastChunkEasy.trailingWaqafDisplay)
+        assertEquals(StopEndingTreatment.DROP_VOWEL_SUKUN, lastChunkEasy.words.last().stopEnding)
+
+        val maun4Inter = GuidedReadingEngine.analyzeAyah(107, 4, ayah(107, 4), inter)
+        val lastChunkInter = maun4Inter.chunks.last()
+        assertFalse("Intermediate mode must honor verse-end لا on 107:4", lastChunkInter.endsWithStop)
+        assertEquals(WaqafDisplayStyle.NO_STOP_FLOW, lastChunkInter.trailingWaqafDisplay)
+        assertEquals(StopEndingTreatment.NONE, lastChunkInter.words.last().stopEnding)
+        assertTrue(
+            "Intermediate verse-end لا should not emit Mad 'Aridh 4-beat stop badge",
+            lastChunkInter.words.last().maddBadges.none { it.label == "4" },
+        )
+
+        // 1:2 الْعٰلَمِيْنَۙ also has verse-end لا -> Intermediate shows NO_STOP_FLOW without stop-harakah dim
+        val fatihah2Inter = GuidedReadingEngine.analyzeAyah(1, 2, ayah(1, 2), inter)
+        assertEquals(WaqafDisplayStyle.NO_STOP_FLOW, fatihah2Inter.chunks.last().trailingWaqafDisplay)
+        assertEquals(StopEndingTreatment.NONE, fatihah2Inter.chunks.last().words.last().stopEnding)
+
+        // 1:4 الدِّيْنِۗ does NOT have لا -> Intermediate still stops cleanly
+        val fatihah4Inter = GuidedReadingEngine.analyzeAyah(1, 4, ayah(1, 4), inter)
+        assertTrue(fatihah4Inter.chunks.last().endsWithStop)
+        assertEquals(WaqafDisplayStyle.NONE, fatihah4Inter.chunks.last().trailingWaqafDisplay)
+        assertEquals(StopEndingTreatment.DROP_VOWEL_SUKUN, fatihah4Inter.chunks.last().words.last().stopEnding)
+    }
+
+    @Test
+    fun hafsShatibiyyahEdgeCasesAreAccurateAcrossCorpus() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+
+        // 1. All 6 Mad Farq verses (Hafs Shatibiyyah primary reading = 6-beat Mad Lazim)
+        val madFarqSpots = listOf(
+            Triple(6, 143, "ءٰۤالذَّكَرَيْنِ"),
+            Triple(6, 144, "ءٰۤالذَّكَرَيْنِ"),
+            Triple(10, 51, "اٰۤلْـٰٔنَ"),
+            Triple(10, 59, "ءٰۤاللّٰهُ"),
+            Triple(10, 91, "اٰۤلْـٰٔنَ"),
+            Triple(27, 59, "ءٰۤاللّٰهُ"),
+        )
+        for ((s, a, needle) in madFarqSpots) {
+            val analyzed = GuidedReadingEngine.analyzeAyah(s, a, ayah(s, a), easy)
+            val word = analyzed.chunks.flatMap { it.words }.first { needle in it.displayText }
+            assertTrue(
+                "Expected 6-beat Mad Farq badge on $s:$a $needle, got ${word.maddBadges}",
+                word.maddBadges.any { it.label == "6" },
+            )
+            assertTrue(
+                "Expected MADD6_WAVE span on $s:$a $needle",
+                word.spans.any { it.role == CharVisualRole.MADD6_WAVE },
+            )
+            if (needle.startsWith("ءٰۤا")) {
+                val silentAlifPos = word.displayText.indexOf('\u0627')
+                assertTrue(
+                    "Expected silent Hamzatul Wasl ا dimmed in $s:$a $needle",
+                    word.spans.any {
+                        it.role == CharVisualRole.SILENT_LETTER &&
+                            silentAlifPos in it.startIndex until it.endIndexExclusive
+                    },
+                )
+            }
+        }
+
+        // 2. 49:11 Naql (بِئْسَ الِاسْمُ): both leading ا and internal silent ا after لِ are dimmed
+        val hujurat11 = GuidedReadingEngine.analyzeAyah(49, 11, ayah(49, 11), easy)
+        val alismu = hujurat11.chunks.flatMap { it.words }.first { "الِاسْمُ" in it.displayText }
+        val firstAlif = alismu.displayText.indexOf('\u0627')
+        val secondAlif = alismu.displayText.indexOf('\u0627', startIndex = firstAlif + 1)
+        assertTrue(firstAlif >= 0 && secondAlif > firstAlif)
+        assertTrue(
+            "Expected leading ا in 49:11 الِاسْمُ to be dimmed",
+            alismu.spans.any { it.role == CharVisualRole.SILENT_LETTER && firstAlif in it.startIndex until it.endIndexExclusive },
+        )
+        assertTrue(
+            "Expected internal silent ا in 49:11 الِاسْمُ to be dimmed",
+            alismu.spans.any { it.role == CharVisualRole.SILENT_LETTER && secondAlif in it.startIndex until it.endIndexExclusive },
+        )
+
+        // 3. 77:20 نَخْلُقْكُّمْ (Hafs Shatibiyyah Idgham Kamil): قْ dimmed, Qalqalah suppressed
+        val mursalat20 = GuidedReadingEngine.analyzeAyah(77, 20, ayah(77, 20), easy)
+        val nakhluqkum = mursalat20.chunks.flatMap { it.words }.first { "نَخْلُقْكُّمْ" in it.displayText }
+        val qafIdx = nakhluqkum.displayText.indexOf('\u0642')
+        assertTrue(
+            "Expected قْ in 77:20 نَخْلُقْكُّمْ to be dimmed (Idgham Kamil)",
+            nakhluqkum.spans.any { it.role == CharVisualRole.SILENT_LETTER && qafIdx in it.startIndex until it.endIndexExclusive },
+        )
+        assertFalse(
+            "Qalqalah must be suppressed on merged قْ in 77:20 نَخْلُقْكُّمْ",
+            nakhluqkum.hasQalqalah,
+        )
+
+        // 4. 11:42 ارْكَبْ مَّعَنَا (Hafs Shatibiyyah Idgham Mutajanisayn): بْ dimmed, Qalqalah suppressed
+        val hud42 = GuidedReadingEngine.analyzeAyah(11, 42, ayah(11, 42), easy)
+        val irkab = hud42.chunks.flatMap { it.words }.first { "ارْكَبْ" in it.displayText }
+        assertFalse("Qalqalah must be suppressed on merged بْ in 11:42 ارْكَبْ مَّعَنَا", irkab.hasQalqalah)
+
+        // 5. Sifr Mustathil (۠) at stops (33:10, 33:66, 33:67, 76:15): stays undimmed + emits 2-beat Madd
+        val sifrStopSpots = listOf(
+            Triple(33, 10, "الظُّنُوْنَا۠"),
+            Triple(33, 66, "الرَّسُوْلَا۠"),
+            Triple(33, 67, "السَّبِيْلَا۠"),
+            Triple(76, 15, "قَوَارِيْرَا۠"),
+        )
+        for ((s, a, needle) in sifrStopSpots) {
+            val analyzed = GuidedReadingEngine.analyzeAyah(s, a, ayah(s, a), easy)
+            val word = analyzed.chunks.flatMap { it.words }.first { needle in it.displayText }
+            val sifrAlifIdx = word.displayText.lastIndexOf('\u0627')
+            assertFalse(
+                "Sifr Mustathil alif at stop in $s:$a $needle must NOT be dimmed",
+                word.spans.any { it.role == CharVisualRole.SILENT_LETTER && sifrAlifIdx in it.startIndex until it.endIndexExclusive },
+            )
+            assertTrue(
+                "Sifr Mustathil alif at stop in $s:$a $needle should emit 2-beat Madd badge",
+                word.maddBadges.any { it.label == "2" && it.anchorCharIndex == sifrAlifIdx },
+            )
+        }
+
+        // 5b. Sifr Mustathil mid-verse (18:38 لٰكِنَّا۠) & Sifr Mustadir (76:16 قَوَارِيْرَا۟): MUST be dimmed
+        val kahf38 = GuidedReadingEngine.analyzeAyah(18, 38, ayah(18, 38), easy)
+        val lakinna = kahf38.chunks.first().words.first()
+        val lakinnaAlif = lakinna.displayText.lastIndexOf('\u0627')
+        assertTrue(
+            "Mid-verse Sifr Mustathil in 18:38 لٰكِنَّا۠ must be dimmed",
+            lakinna.spans.any { it.role == CharVisualRole.SILENT_LETTER && lakinnaAlif in it.startIndex until it.endIndexExclusive },
+        )
+        val insan16 = GuidedReadingEngine.analyzeAyah(76, 16, ayah(76, 16), easy)
+        val qawarira16 = insan16.chunks.first().words.first()
+        val qaw16Alif = qawarira16.displayText.lastIndexOf('\u0627')
+        assertTrue(
+            "Sifr Mustadir in 76:16 قَوَارِيْرَا۟ must be dimmed",
+            qawarira16.spans.any { it.role == CharVisualRole.SILENT_LETTER && qaw16Alif in it.startIndex until it.endIndexExclusive },
+        )
+
+        // 6. Unique Hafs Shilah exceptions: 25:69 فِيْهٖ (has 2-beat Shilah) vs 39:7 يَرْضَهُ (no Shilah)
+        val furqan69 = GuidedReadingEngine.analyzeAyah(25, 69, ayah(25, 69), easy)
+        val fihi = furqan69.chunks.flatMap { it.words }.first { "فِيْهٖ" in it.displayText }
+        val hehIdx69 = fihi.displayText.indexOf('\u0647')
+        assertTrue(
+            "25:69 فِيْهٖ must emit unique Hafs 2-beat Mad Shilah Qashirah",
+            fihi.maddBadges.any { it.label == "2" && it.anchorCharIndex == hehIdx69 },
+        )
+        val zumar7 = GuidedReadingEngine.analyzeAyah(39, 7, ayah(39, 7), easy)
+        val yardahu = zumar7.chunks.flatMap { it.words }.first { "يَرْضَهُ" in it.displayText }
+        val hehIdx39 = yardahu.displayText.indexOf('\u0647')
+        assertFalse(
+            "39:7 يَرْضَهُ must NOT emit Mad Shilah on ه in Hafs",
+            yardahu.maddBadges.any { it.anchorCharIndex == hehIdx39 },
+        )
+    }
 }

@@ -2318,7 +2318,8 @@ private fun GuidedChunkCell(
             }
 
             // Trailing badges (children 1..N): vertically centered beside the pill without stretching
-            if (chunk.trailingWaqafDisplay != WaqafDisplayStyle.NONE) {
+            val isVerseEndFlowCue = chunk.endsVerse && chunk.trailingWaqafDisplay == WaqafDisplayStyle.NO_STOP_FLOW
+            if (chunk.trailingWaqafDisplay != WaqafDisplayStyle.NONE && !isVerseEndFlowCue) {
                 WaqafDividerCue(
                     displayStyle = chunk.trailingWaqafDisplay,
                     nativeWaqaf = chunk.trailingWaqafNative,
@@ -2343,6 +2344,17 @@ private fun GuidedChunkCell(
                     arabicTextStyle = arabicTextStyle,
                     useLatinDigits = config.useLatinVerseNumbers,
                     onClick = onAyahBadgeClick,
+                )
+            }
+
+            if (isVerseEndFlowCue) {
+                WaqafDividerCue(
+                    displayStyle = chunk.trailingWaqafDisplay,
+                    nativeWaqaf = chunk.trailingWaqafNative,
+                    muanaqahIndex = chunk.trailingMuanaqahIndex,
+                    arabicTextStyle = arabicTextStyle,
+                    isDark = isDark,
+                    onClick = onTap,
                 )
             }
         },
@@ -4085,32 +4097,64 @@ internal fun WaqafDividerCue(
         }
 
         WaqafDisplayStyle.DASHED_OPTIONAL -> {
-            // Soft muted amber pause icon (⏸) for optional breath
-            val pauseAmber = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = 5.dp)
-                    .size(20.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(pauseAmber.alpha(if (isDark) 0.16f else 0.12f))
-                    .clickable(onClick = onClick),
-                contentAlignment = Alignment.Center,
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
+            // Combined intuitive "Stop / Continue" badge (■ / <<) for optional pauses (ج / صلى) in Intermediate mode
+            val stopRed = if (isDark) Color(0xFFF87171) else Color(0xFFDC2626)
+            val flowGreen = if (isDark) Color(0xFF4ADE80) else Color(0xFF16A34A)
+            val slashColor = colorScheme.onSurfaceVariant.alpha(if (isDark) 0.65f else 0.55f)
+            val bg = colorScheme.surfaceVariant.alpha(if (isDark) 0.55f else 0.70f)
+            val border = colorScheme.outlineVariant.alpha(if (isDark) 0.55f else 0.60f)
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(
+                    modifier = Modifier
+                        .padding(horizontal = 5.dp)
+                        .height(20.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(bg)
+                        .border(0.75.dp, border, RoundedCornerShape(6.dp))
+                        .clickable(onClick = onClick)
+                        .padding(horizontal = 5.5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.5.dp),
+                ) {
+                    // Red stop square (■)
                     Box(
                         modifier = Modifier
-                            .width(2.5.dp)
-                            .height(9.dp)
-                            .clip(RoundedCornerShape(1.dp))
-                            .background(pauseAmber.alpha(0.9f)),
+                            .size(7.5.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(stopRed.alpha(0.88f)),
                     )
-                    Box(
-                        modifier = Modifier
-                            .width(2.5.dp)
-                            .height(9.dp)
-                            .clip(RoundedCornerShape(1.dp))
-                            .background(pauseAmber.alpha(0.9f)),
-                    )
+                    // Clean diagonal slash (/)
+                    Canvas(modifier = Modifier.size(width = 5.dp, height = 10.dp)) {
+                        drawLine(
+                            color = slashColor,
+                            start = Offset(size.width * 0.85f, size.height * 0.12f),
+                            end = Offset(size.width * 0.15f, size.height * 0.88f),
+                            strokeWidth = 1.4.dp.toPx(),
+                            cap = StrokeCap.Round,
+                        )
+                    }
+                    // Green RTL double chevron (<<)
+                    Canvas(modifier = Modifier.size(11.dp)) {
+                        val stroke = Stroke(
+                            width = 1.55.dp.toPx(),
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round,
+                        )
+                        val h = size.height
+                        val w = size.width
+                        val p1 = Path().apply {
+                            moveTo(w * 0.85f, h * 0.22f)
+                            lineTo(w * 0.52f, h * 0.50f)
+                            lineTo(w * 0.85f, h * 0.78f)
+                        }
+                        val p2 = Path().apply {
+                            moveTo(w * 0.48f, h * 0.22f)
+                            lineTo(w * 0.15f, h * 0.50f)
+                            lineTo(w * 0.48f, h * 0.78f)
+                        }
+                        drawPath(p1, color = flowGreen.alpha(0.9f), style = stroke)
+                        drawPath(p2, color = flowGreen.alpha(0.9f), style = stroke)
+                    }
                 }
             }
         }

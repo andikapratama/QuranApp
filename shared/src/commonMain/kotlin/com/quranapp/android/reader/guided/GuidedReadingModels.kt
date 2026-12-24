@@ -152,7 +152,7 @@ enum class WaqafMark(val nativeChar: Char) {
 enum class WaqafDisplayStyle {
     NONE,
     SOLID_STOP,        // Red stop square + stop-harakah dimming
-    DASHED_OPTIONAL,   // Amber pause (optional breath, no stop-harakah dimming)
+    DASHED_OPTIONAL,   // Combined stop / flow (■ / << — optional breath, no stop-harakah dimming)
     NO_STOP_FLOW,      // Green RTL flow arrow (لا — keep reading!)
     MUANAQAH_PAIR,     // ∴ Pick one / Pilih satu
     SAKTAH_BADGE,      // ⏸ Pause, no breath / Jeda, tahan napas
