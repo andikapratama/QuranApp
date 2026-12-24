@@ -82,10 +82,6 @@ fun SimpleLettersSheet(
     isOpen: Boolean,
     onDismiss: () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
-    val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
-    val lpmqFont = FontFamily(Font(Res.font.lpmq_isep_misbah))
-
     BottomSheet(
         isOpen = isOpen,
         onDismiss = onDismiss,
@@ -101,74 +97,90 @@ fun SimpleLettersSheet(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringResource(Res.string.ligature_sheet_intro),
-                style = typography.bodySmall,
-                color = colorScheme.onSurfaceVariant,
-            )
+            SimpleLettersControls()
+        }
+    }
+}
 
-            // Master toggle: unstack all 6 groups or restore traditional LPMQ ligatures
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colorScheme.surfaceContainer)
-                    .clickable {
-                        val target = if (ligatureConfig.allUnstacked) {
-                            ArabicLigatureConfig.TRADITIONAL
-                        } else {
-                            ArabicLigatureConfig.ALL_UNSTACKED
-                        }
-                        scope.launch { ReaderPreferences.setArabicLigatureConfig(target) }
+@Composable
+fun SimpleLettersControls(
+    modifier: Modifier = Modifier,
+) {
+    val scope = rememberCoroutineScope()
+    val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
+    val lpmqFont = FontFamily(Font(Res.font.lpmq_isep_misbah))
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = stringResource(Res.string.ligature_sheet_intro),
+            style = typography.bodySmall,
+            color = colorScheme.onSurfaceVariant,
+        )
+
+        // Master toggle: unstack all 6 groups or restore traditional LPMQ ligatures
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(colorScheme.surfaceContainer)
+                .clickable {
+                    val target = if (ligatureConfig.allUnstacked) {
+                        ArabicLigatureConfig.TRADITIONAL
+                    } else {
+                        ArabicLigatureConfig.ALL_UNSTACKED
                     }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = stringResource(Res.string.ligature_all_title),
-                        style = typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(Res.string.ligature_all_desc),
-                        style = typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant,
-                    )
+                    scope.launch { ReaderPreferences.setArabicLigatureConfig(target) }
                 }
-                Switch(
-                    checked = ligatureConfig.allUnstacked,
-                    onCheckedChange = { checked ->
-                        val target = if (checked) {
-                            ArabicLigatureConfig.ALL_UNSTACKED
-                        } else {
-                            ArabicLigatureConfig.TRADITIONAL
-                        }
-                        scope.launch { ReaderPreferences.setArabicLigatureConfig(target) }
-                    },
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(Res.string.ligature_all_title),
+                    style = typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(Res.string.ligature_all_desc),
+                    style = typography.bodySmall,
+                    color = colorScheme.onSurfaceVariant,
                 )
             }
+            Switch(
+                checked = ligatureConfig.allUnstacked,
+                onCheckedChange = { checked ->
+                    val target = if (checked) {
+                        ArabicLigatureConfig.ALL_UNSTACKED
+                    } else {
+                        ArabicLigatureConfig.TRADITIONAL
+                    }
+                    scope.launch { ReaderPreferences.setArabicLigatureConfig(target) }
+                },
+            )
+        }
 
-            HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
+        HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
 
-            ArabicLigatureGroup.entries.forEach { group ->
-                val isUnstacked = ligatureConfig.isUnstacked(group)
-                LigatureGroupPreviewCard(
-                    group = group,
-                    lpmqFont = lpmqFont,
-                    isUnstacked = isUnstacked,
-                    onToggle = { next ->
-                        scope.launch {
-                            ReaderPreferences.setArabicLigatureGroup(group, next)
-                        }
-                    },
-                )
-            }
+        ArabicLigatureGroup.entries.forEach { group ->
+            val isUnstacked = ligatureConfig.isUnstacked(group)
+            LigatureGroupPreviewCard(
+                group = group,
+                lpmqFont = lpmqFont,
+                isUnstacked = isUnstacked,
+                onToggle = { next ->
+                    scope.launch {
+                        ReaderPreferences.setArabicLigatureGroup(group, next)
+                    }
+                },
+            )
         }
     }
 }
