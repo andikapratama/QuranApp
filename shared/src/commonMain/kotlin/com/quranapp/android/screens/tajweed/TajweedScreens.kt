@@ -698,6 +698,7 @@ private fun TajweedLessonCard(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
+                val titleLigatures = arabicFontFeatureSettings(ReaderPreferences.observeArabicLigatureConfig())
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     Text(
                         text = lesson.arabicTitle,
@@ -705,6 +706,7 @@ private fun TajweedLessonCard(
                             fontFamily = lpmqFontFamily,
                             fontSize = 15.sp,
                             lineHeight = 24.sp,
+                            fontFeatureSettings = titleLigatures,
                         ),
                         color = cueColor,
                         maxLines = 1,
@@ -924,6 +926,7 @@ private fun TajweedLessonDetailScreen(
                                 )
                             }
                         }
+                        val detailLigatures = arabicFontFeatureSettings(ReaderPreferences.observeArabicLigatureConfig())
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                             Text(
                                 text = lesson.arabicTitle,
@@ -931,6 +934,7 @@ private fun TajweedLessonDetailScreen(
                                     fontFamily = lpmqFontFamily,
                                     fontSize = 24.sp,
                                     lineHeight = 40.sp,
+                                    fontFeatureSettings = detailLigatures,
                                 ),
                                 color = cueColor,
                             )
@@ -1167,13 +1171,13 @@ private fun TajweedLiveExampleCard(
         }
     }
 
-    val disableLigatures = ReaderPreferences.observeDisableArabicLigatures()
-    val arabicTextStyle = remember(lpmqFontFamily, disableLigatures) {
+    val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
+    val arabicTextStyle = remember(lpmqFontFamily, ligatureConfig) {
         TextStyle(
             fontFamily = lpmqFontFamily,
             fontSize = 28.sp,
             lineHeight = 60.sp,
-            fontFeatureSettings = arabicFontFeatureSettings(disableLigatures),
+            fontFeatureSettings = arabicFontFeatureSettings(ligatureConfig),
         )
     }
 
@@ -1494,13 +1498,13 @@ private fun TajweedQuizScreen(
             }
         }
 
-        val disableLigatures = ReaderPreferences.observeDisableArabicLigatures()
-        val arabicTextStyle = remember(lpmqFontFamily, disableLigatures) {
+        val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
+        val arabicTextStyle = remember(lpmqFontFamily, ligatureConfig) {
             TextStyle(
                 fontFamily = lpmqFontFamily,
                 fontSize = 32.sp,
                 lineHeight = 68.sp,
-                fontFeatureSettings = arabicFontFeatureSettings(disableLigatures),
+                fontFeatureSettings = arabicFontFeatureSettings(ligatureConfig),
             )
         }
 
@@ -1662,6 +1666,7 @@ private fun TajweedQuizScreen(
                                     color = colorScheme.onSurfaceVariant,
                                 )
                             }
+                            val optionLigatures = arabicFontFeatureSettings(ReaderPreferences.observeArabicLigatureConfig())
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                                 Text(
                                     text = option.arabicTitle,
@@ -1669,6 +1674,7 @@ private fun TajweedQuizScreen(
                                         fontFamily = lpmqFontFamily,
                                         fontSize = 15.sp,
                                         lineHeight = 24.sp,
+                                        fontFeatureSettings = optionLigatures,
                                     ),
                                     color = colorScheme.onSurfaceVariant,
                                 )

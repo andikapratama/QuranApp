@@ -24,7 +24,9 @@ import com.quranapp.android.components.reader.guided.GuidedAssistSheet
 import com.quranapp.android.components.reader.guided.presetShortLabel
 import com.quranapp.android.components.settings.ListItemCategoryLabel
 import com.quranapp.android.components.settings.SettingsItem
+import com.quranapp.android.components.settings.SimpleLettersSheet
 import com.quranapp.android.components.settings.TextSizeSheet
+import com.quranapp.android.components.settings.ligatureConfigStatusLabel
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.advanced_settings
 import com.quranapp.android.generated.resources.cloudSyncGoogleDrive
@@ -92,7 +94,9 @@ fun SettingsMainScreen(
 
     var showTextSizesSheet by rememberSaveable { mutableStateOf(false) }
     var showGuidedAssistSheet by rememberSaveable { mutableStateOf(false) }
+    var showSimpleLettersSheet by rememberSaveable { mutableStateOf(false) }
     val guidedConfig = GuidedReadingPreferences.observeConfig()
+    val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
 
     val systemDefaultName = stringResource(Res.string.strLabelSystemDefault)
     val selectedLanguage = remember(appLocale, systemDefaultName) {
@@ -217,15 +221,11 @@ fun SettingsMainScreen(
                 navController.navigate(SettingRoutes.WWB)
             }
 
-            SwitchItem(
+            SettingsItem(
                 title = Res.string.settings_disable_ligatures_title,
-                subtitle = Res.string.settings_disable_ligatures_desc,
-                checked = ReaderPreferences.observeDisableArabicLigatures(),
-            ) {
-                coroutineScope.launch {
-                    ReaderPreferences.setDisableArabicLigatures(it)
-                }
-            }
+                icon = Res.drawable.dr_icon_quran_script,
+                subtitleStr = ligatureConfigStatusLabel(ligatureConfig),
+            ) { showSimpleLettersSheet = true }
 
             SwitchItem(
                 title = Res.string.settings_show_mushaf_page_title,
@@ -273,6 +273,11 @@ fun SettingsMainScreen(
                 isOpen = showGuidedAssistSheet,
                 config = guidedConfig,
                 onDismiss = { showGuidedAssistSheet = false },
+            )
+
+            SimpleLettersSheet(
+                isOpen = showSimpleLettersSheet,
+                onDismiss = { showSimpleLettersSheet = false },
             )
         }
     }

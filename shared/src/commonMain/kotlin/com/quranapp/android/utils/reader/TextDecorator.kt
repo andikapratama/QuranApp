@@ -30,14 +30,14 @@ data class TextBuilderParams(
     val arabicSizeMultiplier: Float,
     val translationSizeMultiplier: Float,
     val slugs: Set<String>,
-    val disableLigatures: Boolean = false,
+    val ligatureConfig: ArabicLigatureConfig = ArabicLigatureConfig.TRADITIONAL,
 ) {
     fun toKey(): String {
-        return "$script,$arabicSizeMultiplier,$translationSizeMultiplier,$slugs,$disableLigatures"
+        return "$script,$arabicSizeMultiplier,$translationSizeMultiplier,$slugs,${ligatureConfig.toMask()}"
     }
 
     override fun toString(): String {
-        return "script:$script, arabicSizeMultiplier:$arabicSizeMultiplier, translationSizeMultiplier:$translationSizeMultiplier ,slugs:$slugs, disableLigatures:$disableLigatures"
+        return "script:$script, arabicSizeMultiplier:$arabicSizeMultiplier, translationSizeMultiplier:$translationSizeMultiplier ,slugs:$slugs, ligatureMask:${ligatureConfig.toMask()}"
     }
 }
 
@@ -45,10 +45,10 @@ data class PageBuilderParams(
     val uiConfig: ComposeUiConfig,
     val contentWidthPx: Int,
     val isDark: Boolean,
-    val disableLigatures: Boolean = false,
+    val ligatureConfig: ArabicLigatureConfig = ArabicLigatureConfig.TRADITIONAL,
 ) {
     fun toKey(): String {
-        return "$contentWidthPx:${uiConfig.density.density}:$isDark:$disableLigatures"
+        return "$contentWidthPx:${uiConfig.density.density}:$isDark:${ligatureConfig.toMask()}"
     }
 }
 
@@ -77,7 +77,7 @@ data class QuranTextStyleParams(
     val script: String,
     val sizeMultiplier: Float,
     val isDark: Boolean,
-    val disableLigatures: Boolean = false,
+    val ligatureConfig: ArabicLigatureConfig = ArabicLigatureConfig.TRADITIONAL,
 )
 
 fun quranTextStyleParams(
@@ -89,7 +89,7 @@ fun quranTextStyleParams(
     sizeMultiplier: Float,
     useSmallSize: Boolean = false,
     isDark: Boolean,
-    disableLigatures: Boolean = false,
+    ligatureConfig: ArabicLigatureConfig = ArabicLigatureConfig.TRADITIONAL,
 ): QuranTextStyleParams {
     val textSizeSp = if (useSmallSize) {
         script.getQuranScriptVerseTextSizeSmallSp()
@@ -108,25 +108,23 @@ fun quranTextStyleParams(
         script = script,
         sizeMultiplier = sizeMultiplier,
         isDark = isDark,
-        disableLigatures = disableLigatures,
+        ligatureConfig = ligatureConfig,
     )
 }
 
 /**
- * OpenType feature settings to turn off optional & stacked Arabic ligatures for beginner
- * readability while keeping standard cursive joining (`init`, `medi`, `fina`, `ccmp`).
+ * Fallback OpenType feature settings to turn off stacked Arabic ligatures on non-LPMQ scripts
+ * while keeping standard cursive joining (`init`, `medi`, `fina`, `ccmp`).
  *
  * Uses unquoted 4-char tags because Skiko's `FontFeature.parseW3` requires `tag.length == 4`
  * (silently dropping quoted `"'liga'"`) and Android Minikin/HarfBuzz accepts the exact same syntax.
- *
- * LPMQ-specific note: LPMQ Isep Misbah places multi-base ligatures (`مم`, `لله`, `اللهم`, `فلله`,
- * `كلا`) in `liga` and stacked contextual letter pairs (`لح`, `مح`, `يخ`, `حم`, `لم`, `في`, `لا`)
- * in `calt`. Disabling both lays every letter cleanly side-by-side.
  */
 const val ARABIC_DISABLE_LIGATURES_FEATURES = "liga 0, calt 0"
 
-fun arabicFontFeatureSettings(disableLigatures: Boolean): String? =
-    if (disableLigatures) ARABIC_DISABLE_LIGATURES_FEATURES else null
+fun arabicFontFeatureSettings(
+    ligatureConfig: ArabicLigatureConfig = ArabicLigatureConfig.TRADITIONAL,
+    script: String = QuranScriptUtils.SCRIPT_LPMQ_MSI,
+): String? = ligatureConfig.toFontFeatureSettings(script = script)
 
 fun getTranslationTextStyle(
     params: TranslationTextStyleParams,
@@ -165,7 +163,7 @@ fun getQuranTextStyle(
         fontSize = fontSize,
         color = params.colors.onBackground,
         textDirection = TextDirection.Rtl,
-        fontFeatureSettings = arabicFontFeatureSettings(params.disableLigatures),
+        fontFeatureSettings = arabicFontFeatureSettings(params.ligatureConfig, params.script),
         lineHeight = fontSize * lineHeightMult,
         lineHeightStyle = LineHeightStyle(
             alignment = LineHeightStyle.Alignment.Center,

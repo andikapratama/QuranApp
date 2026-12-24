@@ -39,8 +39,9 @@ fun TextStyleProvider(
 ) {
     val wbwMult = ReaderPreferences.observeWbwTextSizeMultiplier()
     val wbwId = ReaderPreferences.observeWbwId()
-    val disableLigatures = ReaderPreferences.observeDisableArabicLigatures()
-    val arabicFeatures = arabicFontFeatureSettings(disableLigatures)
+    val script = ReaderPreferences.observeQuranScript()
+    val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
+    val arabicFeatures = arabicFontFeatureSettings(ligatureConfig, script)
 
     val wbwInfo by produceState<WbwLanguageInfo?>(null, wbwId) {
         value = WbwManager.getAvailable(false)?.wbw?.firstOrNull {

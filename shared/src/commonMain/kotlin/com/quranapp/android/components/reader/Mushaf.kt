@@ -107,10 +107,10 @@ fun ReaderLayoutPageMode(
     val typography by rememberUpdatedState(MaterialTheme.typography)
     val density = LocalDensity.current
     val isDark = ThemeUtils.observeDarkTheme()
-    val disableLigatures = ReaderPreferences.observeDisableArabicLigatures()
+    val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
 
     val pageBuilderParams =
-        remember(colors, typography, textMeasurer, density, contentWidth, isDark, disableLigatures) {
+        remember(colors, typography, textMeasurer, density, contentWidth, isDark, ligatureConfig) {
             PageBuilderParams(
                 uiConfig = ComposeUiConfig(
                     colors = colors,
@@ -122,7 +122,7 @@ fun ReaderLayoutPageMode(
                     (contentWidth - MUSHAF_PAGE_HORIZONTAL_PADDING * 2).roundToPx()
                 },
                 isDark = isDark,
-                disableLigatures = disableLigatures,
+                ligatureConfig = ligatureConfig,
             )
         }
 

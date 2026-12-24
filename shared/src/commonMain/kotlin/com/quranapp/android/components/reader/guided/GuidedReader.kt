@@ -284,7 +284,7 @@ fun ReaderLayoutGuided(
     val pacerShowTranslit = GuidedReadingPreferences.observePacerShowTranslit()
     val pacerShowTranslation = GuidedReadingPreferences.observePacerShowTranslation()
     val arabicSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
-    val disableLigatures = ReaderPreferences.observeDisableArabicLigatures()
+    val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
     val isDark = ThemeUtils.observeDarkTheme()
     val appLocale = LocalAppLocale.current
     val isIndonesian = appLocale.language == "id" || appLocale.language == "in"
@@ -303,12 +303,12 @@ fun ReaderLayoutGuided(
 
     val lpmqFontFamily = FontFamily(Font(Res.font.lpmq_isep_misbah))
     val baseFontSizeSp = (28f * effectiveArabicSizeMult).coerceIn(16f, 58f)
-    val arabicTextStyle = remember(lpmqFontFamily, baseFontSizeSp, disableLigatures) {
+    val arabicTextStyle = remember(lpmqFontFamily, baseFontSizeSp, ligatureConfig) {
         TextStyle(
             fontFamily = lpmqFontFamily,
             fontSize = baseFontSizeSp.sp,
             letterSpacing = 0.sp,
-            fontFeatureSettings = arabicFontFeatureSettings(disableLigatures),
+            fontFeatureSettings = arabicFontFeatureSettings(ligatureConfig),
             // Alignment.Bottom puts extra leading ABOVE the baseline (tall harakat + overhead cues)
             // so we don't waste empty space below the baseline; per-line descent tiers handle bottom padding.
             lineHeight = (baseFontSizeSp * 1.96f).sp,
@@ -2648,7 +2648,9 @@ internal fun GuidedWordCell(
         else -> OverheadCueAlign.CENTER
     }
 
-    val globalLigaturesDisabled = arabicTextStyle.fontFeatureSettings != null
+    val doubleMimUnstacked = arabicTextStyle.fontFeatureSettings.let { features ->
+        features != null && (features.contains("ss05 0") || features.contains("liga 0"))
+    }
     val renderLayers = remember(
         word.displayText,
         word.spans,
@@ -2667,7 +2669,7 @@ internal fun GuidedWordCell(
         config.ghostVowelsEnabled,
         config.ghunnahAccentEnabled,
         config.qalqalahDotEnabled,
-        globalLigaturesDisabled,
+        doubleMimUnstacked,
     ) {
         buildGuidedWordRenderLayers(
             word = word,
@@ -2676,7 +2678,7 @@ internal fun GuidedWordCell(
             qalqalahColor = qalqalahColor,
             madd6WaveColor = madd6WaveColor,
             config = config,
-            ligaturesDisabled = globalLigaturesDisabled,
+            ligaturesDisabled = doubleMimUnstacked,
         )
     }
 
@@ -2733,10 +2735,16 @@ internal fun GuidedWordCell(
     val primaryColor = colorScheme.primary
     val resolvedArabicStyle = LocalTextStyle.current.merge(arabicTextStyle).let { style ->
         val withColor = if (style.color == Color.Unspecified) style.copy(color = baseColor) else style
-        if (withColor.fontFeatureSettings == null && renderLayers.disableStandardLigatures) {
-            // Unquoted 4-char tag ("liga 0"): Skiko's FontFeature.parseW3 requires length==4 (silently
-            // drops "'liga'"), and Android Minikin/HarfBuzz accepts "liga 0" identically.
-            withColor.copy(fontFeatureSettings = "liga 0")
+        if (renderLayers.disableStandardLigatures) {
+            // Split-color special word ligatures (اللّٰهُمَّ / فَلِلّٰهِ / فَكُلَا): turn off only
+            // ss09 (special word ligatures) on LPMQ so shaddah+harakah and other sets stay intact.
+            val current = withColor.fontFeatureSettings
+            val updated = when {
+                current == null -> "liga 0"
+                current.contains("ss09 1") -> current.replace("ss09 1", "ss09 0")
+                else -> current
+            }
+            withColor.copy(fontFeatureSettings = updated)
         } else {
             withColor
         }

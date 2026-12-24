@@ -23,13 +23,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.quranapp.android.components.common.dialogs.BottomSheet
+import com.quranapp.android.components.settings.SimpleLettersSheet
+import com.quranapp.android.components.settings.ligatureConfigStatusLabel
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_quran_script
 import com.quranapp.android.generated.resources.guided_chunk_boxes_sub
@@ -103,7 +109,6 @@ import com.quranapp.android.generated.resources.guided_waqaf_intermediate_desc
 import com.quranapp.android.generated.resources.guided_waqaf_intermediate_label
 import com.quranapp.android.generated.resources.guided_waqaf_standard_desc
 import com.quranapp.android.generated.resources.guided_waqaf_standard_label
-import com.quranapp.android.generated.resources.settings_disable_ligatures_desc
 import com.quranapp.android.generated.resources.settings_disable_ligatures_title
 import com.quranapp.android.navigation.AppRoute
 import com.quranapp.android.navigation.AppRoutes
@@ -128,7 +133,8 @@ fun GuidedAssistSheet(
 ) {
     val scope = rememberCoroutineScope()
     val arabicSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
-    val disableLigatures = ReaderPreferences.observeDisableArabicLigatures()
+    val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
+    var showSimpleLettersSheet by rememberSaveable { mutableStateOf(false) }
 
     BottomSheet(
         isOpen = isOpen,
@@ -587,12 +593,42 @@ fun GuidedAssistSheet(
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setUseLatinVerseNumbers(it) } },
             )
 
-            GuidedToggleRow(
-                title = stringResource(Res.string.settings_disable_ligatures_title),
-                subtitle = stringResource(Res.string.settings_disable_ligatures_desc),
-                checked = disableLigatures,
-                onCheckedChange = { scope.launch { ReaderPreferences.setDisableArabicLigatures(it) } },
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colorScheme.surfaceContainerLow)
+                    .clickable { showSimpleLettersSheet = true }
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.settings_disable_ligatures_title),
+                        style = typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = colorScheme.onSurface,
+                    )
+                    Text(
+                        text = ligatureConfigStatusLabel(ligatureConfig),
+                        style = typography.bodySmall,
+                        color = if (ligatureConfig.anyUnstacked) {
+                            colorScheme.primary
+                        } else {
+                            colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
+                Text(
+                    text = stringResource(Res.string.guided_open_arrow),
+                    style = typography.titleMedium,
+                    color = colorScheme.onSurfaceVariant,
+                )
+            }
 
             GuidedToggleRow(
                 title = stringResource(Res.string.guided_flowing_verses_title),
@@ -668,6 +704,11 @@ fun GuidedAssistSheet(
             Spacer(Modifier.height(8.dp))
         }
     }
+
+    SimpleLettersSheet(
+        isOpen = showSimpleLettersSheet,
+        onDismiss = { showSimpleLettersSheet = false },
+    )
 }
 
 @Composable

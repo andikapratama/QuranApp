@@ -221,6 +221,7 @@ object CloudSyncManager {
         )
 
         val guided = GuidedReadingPreferences.getConfigSnapshot()
+        val ligatureConfig = ReaderPreferences.getArabicLigatureConfig()
         val settingsUpdatedAt = CloudSyncPreferences.getSettingsUpdatedAt()
         val settings = SyncedReaderSettings(
             updatedAtMillis = settingsUpdatedAt,
@@ -230,7 +231,8 @@ object CloudSyncManager {
             arabicTextSizeMult = ReaderPreferences.getArabicTextSizeMultiplier(),
             translationTextSizeMult = ReaderPreferences.getTranslationTextSizeMultiplier(),
             translationSlugs = ReaderPreferences.getTranslations(),
-            disableArabicLigatures = ReaderPreferences.getDisableArabicLigatures(),
+            disableArabicLigatures = ligatureConfig.allUnstacked,
+            arabicLigaturesMask = ligatureConfig.toMask(),
             guidedPreset = guided.preset.level,
             guidedWaqafLevel = guided.waqafLevel.level,
             guidedSilentDimAlpha = guided.silentDimAlpha,
@@ -314,7 +316,13 @@ object CloudSyncManager {
             )
             ReaderPreferences.setArabicTextSizeMultiplier(mergedSettings.arabicTextSizeMult)
             ReaderPreferences.setTranslationTextSizeMultiplier(mergedSettings.translationTextSizeMult)
-            ReaderPreferences.setDisableArabicLigatures(mergedSettings.disableArabicLigatures)
+            ReaderPreferences.setArabicLigatureConfig(
+                com.quranapp.android.utils.reader.ArabicLigatureConfig.resolve(
+                    mask = mergedSettings.arabicLigaturesMask
+                        ?: com.quranapp.android.utils.reader.ArabicLigatureConfig.MASK_UNSET,
+                    legacyDisableAll = mergedSettings.disableArabicLigatures,
+                ),
+            )
             if (mergedSettings.translationSlugs.isNotEmpty()) {
                 ReaderPreferences.setTranslations(mergedSettings.translationSlugs)
             }

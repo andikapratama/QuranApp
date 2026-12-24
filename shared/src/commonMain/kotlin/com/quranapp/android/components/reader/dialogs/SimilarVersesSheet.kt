@@ -185,14 +185,14 @@ fun SimilarVersesSheet(
 
     val colors by rememberUpdatedState(MaterialTheme.colorScheme)
     val type by rememberUpdatedState(MaterialTheme.typography)
-    val disableLigatures = ReaderPreferences.observeDisableArabicLigatures()
+    val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
 
     val quranTextStyle = remember(
         sourceVerse,
         scriptCode,
         arabicMult,
         isDark,
-        disableLigatures,
+        ligatureConfig,
     ) {
         { pageNo: Int ->
             getQuranTextStyle(
@@ -205,7 +205,7 @@ fun SimilarVersesSheet(
                     sizeMultiplier = arabicMult,
                     useSmallSize = true,
                     isDark = isDark,
-                    disableLigatures = disableLigatures,
+                    ligatureConfig = ligatureConfig,
                 ),
             )
         }

@@ -3,6 +3,7 @@ package com.quranapp.android.preferences
 import androidx.compose.runtime.Composable
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -11,11 +12,14 @@ import com.quranapp.android.reader.ReaderMode
 import com.quranapp.android.sync.CloudSyncPreferences
 import com.quranapp.android.utils.miscellenous.DateUtils
 import com.quranapp.android.utils.miscellenous.Keys
+import com.quranapp.android.utils.reader.ArabicLigatureConfig
+import com.quranapp.android.utils.reader.ArabicLigatureGroup
 import com.quranapp.android.utils.reader.QuranScriptVariant
 import com.quranapp.android.utils.reader.QuranScripts
 import com.quranapp.android.utils.reader.ReaderTextSizeUtils
 import com.quranapp.android.utils.reader.TranslUtils
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 object ReaderPreferences {
@@ -81,6 +85,9 @@ object ReaderPreferences {
 
     val KEY_DISABLE_ARABIC_LIGATURES =
         PrefKey(booleanPreferencesKey("reader.disable_arabic_ligatures"), false)
+
+    val KEY_ARABIC_LIGATURES_MASK =
+        PrefKey(intPreferencesKey("reader.arabic_ligatures_mask"), ArabicLigatureConfig.MASK_UNSET)
 
     val KEY_TAFSIR =
         PrefKey(stringPreferencesKey("key.tafsir"), "")
@@ -240,13 +247,42 @@ object ReaderPreferences {
         }
     }
 
+    suspend fun getArabicLigatureConfig(): ArabicLigatureConfig {
+        val mask = DataStoreManager.readFirst(KEY_ARABIC_LIGATURES_MASK)
+        val legacy = DataStoreManager.readFirst(KEY_DISABLE_ARABIC_LIGATURES)
+        return ArabicLigatureConfig.resolve(mask, legacy)
+    }
+
+    suspend fun setArabicLigatureConfig(config: ArabicLigatureConfig) {
+        DataStoreManager.edit {
+            this[KEY_ARABIC_LIGATURES_MASK.key] = config.toMask()
+            this[KEY_DISABLE_ARABIC_LIGATURES.key] = config.allUnstacked
+        }
+        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+    }
+
+    suspend fun setArabicLigatureGroup(group: ArabicLigatureGroup, unstacked: Boolean) {
+        val updated = getArabicLigatureConfig().withGroup(group, unstacked)
+        setArabicLigatureConfig(updated)
+    }
+
+    fun arabicLigatureConfigFlow(): Flow<ArabicLigatureConfig> {
+        return combine(
+            DataStoreManager.flow(KEY_ARABIC_LIGATURES_MASK),
+            DataStoreManager.flow(KEY_DISABLE_ARABIC_LIGATURES),
+        ) { mask, legacy ->
+            ArabicLigatureConfig.resolve(mask, legacy)
+        }
+    }
+
     suspend fun getDisableArabicLigatures(): Boolean {
-        return DataStoreManager.readFirst(KEY_DISABLE_ARABIC_LIGATURES)
+        return getArabicLigatureConfig().allUnstacked
     }
 
     suspend fun setDisableArabicLigatures(disabled: Boolean) {
-        DataStoreManager.write(KEY_DISABLE_ARABIC_LIGATURES, disabled)
-        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
+        setArabicLigatureConfig(
+            if (disabled) ArabicLigatureConfig.ALL_UNSTACKED else ArabicLigatureConfig.TRADITIONAL,
+        )
     }
 
     fun disableArabicLigaturesFlow(): Flow<Boolean> {
@@ -416,8 +452,15 @@ object ReaderPreferences {
     }
 
     @Composable
+    fun observeArabicLigatureConfig(): ArabicLigatureConfig {
+        val mask = DataStoreManager.observe(KEY_ARABIC_LIGATURES_MASK)
+        val legacy = DataStoreManager.observe(KEY_DISABLE_ARABIC_LIGATURES)
+        return ArabicLigatureConfig.resolve(mask, legacy)
+    }
+
+    @Composable
     fun observeDisableArabicLigatures(): Boolean {
-        return DataStoreManager.observe(KEY_DISABLE_ARABIC_LIGATURES)
+        return observeArabicLigatureConfig().allUnstacked
     }
 
     @Composable

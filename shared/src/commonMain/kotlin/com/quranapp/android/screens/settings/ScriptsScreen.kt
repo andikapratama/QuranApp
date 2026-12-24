@@ -208,6 +208,7 @@ private fun ScriptItem(
         ) {
             if (script == QuranScriptUtils.SCRIPT_LPMQ_MSI) {
                 val lpmqFont = FontFamily(Font(Res.font.lpmq_isep_misbah))
+                val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -223,6 +224,7 @@ private fun ScriptItem(
                                 fontSize = 24.sp,
                                 lineHeight = 48.sp,
                                 color = colorScheme.onSurface,
+                                fontFeatureSettings = com.quranapp.android.utils.reader.arabicFontFeatureSettings(ligatureConfig),
                             ),
                             maxLines = 1,
                         )

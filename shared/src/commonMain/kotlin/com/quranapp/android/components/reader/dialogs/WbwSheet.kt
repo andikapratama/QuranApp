@@ -237,7 +237,7 @@ private fun Content(data: WbwSheetData) {
                     arabicSizeMultiplier = ReaderPreferences.getArabicTextSizeMultiplier(),
                     translationSizeMultiplier = ReaderPreferences.getTranslationTextSizeMultiplier(),
                     slugs = ReaderPreferences.getTranslations(),
-                    disableLigatures = ReaderPreferences.getDisableArabicLigatures(),
+                    ligatureConfig = ReaderPreferences.getArabicLigatureConfig(),
                 ),
                 chapterNo = chapterNo,
                 verseNos = listOf(currentData.verseNo),

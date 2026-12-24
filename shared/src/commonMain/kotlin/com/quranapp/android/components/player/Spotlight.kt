@@ -324,7 +324,7 @@ private fun SpotlightQuranText(
     val density = LocalDensity.current
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
-    val disableLigatures = ReaderPreferences.observeDisableArabicLigatures()
+    val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
 
     val style = remember(
         vwd.pageNo,
@@ -332,7 +332,7 @@ private fun SpotlightQuranText(
         arabicMultiplier,
         colors,
         type,
-        disableLigatures,
+        ligatureConfig,
     ) {
         getQuranTextStyle(
             quranTextStyleParams(
@@ -344,7 +344,7 @@ private fun SpotlightQuranText(
                 sizeMultiplier = arabicMultiplier,
                 useSmallSize = false,
                 isDark = true,
-                disableLigatures = disableLigatures,
+                ligatureConfig = ligatureConfig,
             ),
         ).copy(
             color = PlayerContentColor,

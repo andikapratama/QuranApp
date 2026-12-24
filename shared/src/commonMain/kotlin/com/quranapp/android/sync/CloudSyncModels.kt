@@ -199,6 +199,7 @@ data class SyncedReaderSettings(
     val translationTextSizeMult: Float = 1.0f,
     val translationSlugs: Set<String> = emptySet(),
     val disableArabicLigatures: Boolean = false,
+    val arabicLigaturesMask: Int? = null,
     val guidedPreset: Int = GuidedAssistPreset.EASY.level,
     val guidedWaqafLevel: Int = WaqafLevel.EASY.level,
     val guidedSilentDimAlpha: Float = 0.18f,
