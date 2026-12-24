@@ -433,7 +433,13 @@ internal fun SilentContrastLivePreview(
         GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY).copy(
             silentDimAlpha = silentDimAlpha,
             stopHarakahDimEnabled = false,
+            dimTaMarbutahDots = false,
+            dimIqlabSilentNun = false,
+            dimIdghamKamilNun = false,
+            highlightSadSinCue = false,
+            highlightGharibMarks = false,
             ghostVowelsEnabled = false,
+            showGharibCues = false,
             ghunnahAccentEnabled = false,
             qalqalahDotEnabled = false,
             boldMadd6WaveEnabled = false,
@@ -544,61 +550,6 @@ internal fun VerseNumberStylePreview(
         arabicTextStyle = badgeStyle,
         useLatinDigits = useLatinDigits,
     )
-}
-
-@Composable
-internal fun FlowingVersesMiniPreview(
-    continuousFlow: Boolean,
-    arabicTextStyle: TextStyle,
-) {
-    val onBg = colorScheme.onBackground
-    BoxWithConstraints(
-        modifier = Modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center,
-    ) {
-        val sampleForMeasure = if (continuousFlow) "بِسْمِ اللّٰهِ ١ اَلْحَمْدُ ٢" else "اَلْحَمْدُ لِلّٰهِ ٢"
-        val fittedStyle = rememberAutoFitArabicStyle(
-            sampleText = sampleForMeasure,
-            targetStyle = arabicTextStyle.copy(color = onBg, textAlign = TextAlign.Center),
-            maxWidthPx = constraints.maxWidth,
-            widthBudgetFraction = 0.80f,
-            minFontSizeSp = 12f,
-            lineHeightRatio = 1.45f,
-        )
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            if (continuousFlow) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(text = "بِسْمِ اللّٰهِ", style = fittedStyle, maxLines = 1, softWrap = false)
-                    AyahEndMarker(ayahNo = 1, arabicTextStyle = fittedStyle, useLatinDigits = false)
-                    Text(text = "اَلْحَمْدُ", style = fittedStyle, maxLines = 1, softWrap = false)
-                    AyahEndMarker(ayahNo = 2, arabicTextStyle = fittedStyle, useLatinDigits = false)
-                }
-            } else {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(1.dp),
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(text = "بِسْمِ اللّٰهِ", style = fittedStyle, maxLines = 1, softWrap = false)
-                        AyahEndMarker(ayahNo = 1, arabicTextStyle = fittedStyle, useLatinDigits = false)
-                    }
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(text = "اَلْحَمْدُ لِلّٰهِ", style = fittedStyle, maxLines = 1, softWrap = false)
-                        AyahEndMarker(ayahNo = 2, arabicTextStyle = fittedStyle, useLatinDigits = false)
-                    }
-                }
-            }
-        }
-    }
 }
 
 @Composable

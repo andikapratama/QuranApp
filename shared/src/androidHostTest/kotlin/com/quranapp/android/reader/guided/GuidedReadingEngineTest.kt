@@ -1014,4 +1014,54 @@ class GuidedReadingEngineTest {
         }
         assertEquals(GuidedAssistPreset.CUSTOM, GuidedAssistPreset.fromLevel(GuidedAssistPreset.CUSTOM.level))
     }
+
+    @Test
+    fun inGlyphCuesHandleIqlabIdghamKamilAndSadSinAccurately() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+
+        // 1. Iqlab Nun Sukun (104:4 لَيُنْۢبَذَنَّ): silent نْ dimmed when dimIqlabSilentNun=true
+        val humazah4 = GuidedReadingEngine.analyzeAyah(104, 4, ayah(104, 4), easy)
+        val iqlabWord = humazah4.chunks.flatMap { it.words }.first { "لَيُنْۢبَذَنَّ" in it.displayText }
+        val nunIdx = iqlabWord.displayText.indexOf('\u0646')
+        assertTrue(iqlabWord.hasIqlab)
+        assertTrue(
+            "Expected silent نْ dimmed in 104:4 لَيُنْۢبَذَنَّ when dimIqlabSilentNun=true",
+            iqlabWord.spans.any { it.role == CharVisualRole.SILENT_LETTER && nunIdx in it.startIndex until it.endIndexExclusive },
+        )
+        // Tanwin Iqlab (2:18 صُمٌّۢ بُكْمٌ): emits PartialTanwinDim(IQLAB)
+        val baqarah18 = GuidedReadingEngine.analyzeAyah(2, 18, ayah(2, 18), easy)
+        val summun = baqarah18.chunks.flatMap { it.words }.first { "صُمٌّ" in it.displayText }
+        assertEquals(TanwinDimReason.IQLAB, summun.partialTanwinDim?.reason)
+
+        // 2. Idgham Kamil Bighunnah (77:20 مِّنْ مَّاۤءٍ): swallowed نْ dimmed when dimIdghamKamilNun=true
+        val mursalat20 = GuidedReadingEngine.analyzeAyah(77, 20, ayah(77, 20), easy)
+        val minWord = mursalat20.chunks.flatMap { it.words }.first { it.displayText == "مِّنْ" }
+        val minNunIdx = minWord.displayText.lastIndexOf('\u0646')
+        assertTrue(
+            "Expected swallowed نْ in 77:20 مِّنْ مَّاۤءٍ to be dimmed when dimIdghamKamilNun=true",
+            minWord.spans.any { it.role == CharVisualRole.SILENT_LETTER && minNunIdx in it.startIndex until it.endIndexExclusive },
+        )
+        val mursalat20Off = GuidedReadingEngine.analyzeAyah(77, 20, ayah(77, 20), easy.copy(dimIdghamKamilNun = false))
+        val minWordOff = mursalat20Off.chunks.flatMap { it.words }.first { it.displayText == "مِّنْ" }
+        assertFalse(
+            "When dimIdghamKamilNun=false, نْ in مِّنْ مَّاۤءٍ should NOT be dimmed",
+            minWordOff.spans.any { it.role == CharVisualRole.SILENT_LETTER && minNunIdx in it.startIndex until it.endIndexExclusive },
+        )
+
+        // 3. Sad -> Sin (2:245 وَيَبْصُۣطُ & 7:69 بَصْۣطَةً): ص dimmed when highlightSadSinCue=true, 52:37 NOT dimmed
+        val baqarah245 = GuidedReadingEngine.analyzeAyah(2, 245, ayah(2, 245), easy)
+        val yabsutu = baqarah245.chunks.flatMap { it.words }.first { "وَيَبْصُۣطُ" in it.displayText }
+        val sadIdx245 = yabsutu.displayText.indexOf('\u0635')
+        assertTrue(
+            "Expected ص dimmed in 2:245 وَيَبْصُۣطُ when highlightSadSinCue=true",
+            yabsutu.spans.any { it.role == CharVisualRole.SILENT_LETTER && sadIdx245 in it.startIndex until it.endIndexExclusive },
+        )
+        val tur37 = GuidedReadingEngine.analyzeAyah(52, 37, ayah(52, 37), easy)
+        val musaytirun = tur37.chunks.flatMap { it.words }.first { "الْمُصَۣيْطِرُوْنَ" in it.displayText }
+        val sadIdx37 = musaytirun.displayText.indexOf('\u0635')
+        assertFalse(
+            "52:37 الْمُصَۣيْطِرُوْنَ primary Hafs reading is ص, so ص must NOT be dimmed",
+            musaytirun.spans.any { it.role == CharVisualRole.SILENT_LETTER && sadIdx37 in it.startIndex until it.endIndexExclusive },
+        )
+    }
 }

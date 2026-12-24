@@ -514,6 +514,8 @@ object GuidedReadingEngine {
             val outgoingLink = linkAfter[i]
             val isStopAtEnd = isHardStopAfter[i]
 
+            val nextWordFirstBase = clustersPerWord.getOrNull(i + 1)?.firstOrNull()?.baseChar
+
             val word = analyzeWord(
                 surahNo = surahNo,
                 ayahNo = ayahNo,
@@ -523,6 +525,7 @@ object GuidedReadingEngine {
                 isStartAfterBreak = isStartAfterBreak,
                 incomingLink = incomingLink,
                 outgoingLink = outgoingLink,
+                nextWordFirstBase = nextWordFirstBase,
                 isStopAtEnd = isStopAtEnd,
                 waqafDisplay = waqafDisplays[i],
                 isVerseEnd = i == wordCount - 1,
@@ -994,6 +997,7 @@ object GuidedReadingEngine {
         isStartAfterBreak: Boolean,
         incomingLink: CrossWordLinkType?,
         outgoingLink: CrossWordLinkType?,
+        nextWordFirstBase: Char?,
         isStopAtEnd: Boolean,
         waqafDisplay: WaqafDisplayStyle,
         isVerseEnd: Boolean,
@@ -1055,6 +1059,10 @@ object GuidedReadingEngine {
         val isStandardMode = config.waqafLevel == WaqafLevel.STANDARD &&
                 config.silentDimAlpha >= 0.99f &&
                 !config.dimTaMarbutahDots &&
+                !config.dimIqlabSilentNun &&
+                !config.dimIdghamKamilNun &&
+                !config.highlightSadSinCue &&
+                !config.highlightGharibMarks &&
                 !config.showGharibCues &&
                 !config.boldMadd6WaveEnabled &&
                 !config.ghostVowelsEnabled &&
@@ -1268,12 +1276,48 @@ object GuidedReadingEngine {
         }
 
         // 6. Fully swallowed ending consonant in Idgham (e.g. ن in مِنْ رَّبِّهِمْ, د in قَدْ تَّبَيَّنَ, م in لَهُمْ مَّغْفِرَةٌ)
+        //    plus Complete Idgham Bighunnah (نْ before مّ or نّ: مِنْ مَّاۤءٍ, مِنْ نِّعْمَةٍ) when dimIdghamKamilNun is enabled.
+        val isSwallowedIdghamKamilNun = outgoingLink == CrossWordLinkType.IDGHAM_BIGHUNNAH &&
+                config.dimIdghamKamilNun &&
+                nextWordFirstBase in setOf(MIM, NUN) &&
+                clusters.lastOrNull()?.baseChar == NUN
         if (outgoingLink == CrossWordLinkType.IDGHAM_BILAGHUNNAH ||
             outgoingLink == CrossWordLinkType.IDGHAM_MIMI ||
-            outgoingLink == CrossWordLinkType.CONSONANT_MERGE
+            outgoingLink == CrossWordLinkType.CONSONANT_MERGE ||
+            isSwallowedIdghamKamilNun
         ) {
             if (clusters.isNotEmpty() && clusters.last().baseChar in setOf(NUN, MIM, DAL, TA, THA, DHAL, TTA, BA, LAM, QAF, RA, KAF)) {
                 silentClusterIndices.add(clusters.lastIndex)
+            }
+        }
+
+        // 6b. Iqlab silent نْ (when native MSI ۢ is present and dimIqlabSilentNun is enabled):
+        //     dim the silent نْ so the reader's eye jumps straight to the highlighted small mim ۢ.
+        val hasNativeIqlabMeemInWord = SMALL_HIGH_MEEM in text
+        if (config.dimIqlabSilentNun && hasNativeIqlabMeemInWord) {
+            for (idx in clusters.indices) {
+                val c = clusters[idx]
+                val next = clusters.getOrNull(idx + 1)
+                val isIntraIqlabNun = c.baseChar == NUN &&
+                        (c.hasSukun || c.isBare || c.hasIqlabMeem) &&
+                        next != null &&
+                        (c.hasIqlabMeem || next.baseChar == BA)
+                val isCrossWordIqlabNun = outgoingLink == CrossWordLinkType.IQLAB &&
+                        idx == clusters.lastIndex &&
+                        c.baseChar == NUN
+                if (isIntraIqlabNun || isCrossWordIqlabNun) {
+                    silentClusterIndices.add(idx)
+                }
+            }
+        }
+
+        // 6c. Hafs (Shatibiyyah) mandatory ص -> س (2:245 وَيَبْصُۣطُ & 7:69 بَصْۣطَةً):
+        //     dim ص when highlightSadSinCue is enabled so the highlighted tiny س (ۣ) above it leads the eye.
+        if (config.highlightSadSinCue && (surahNo to ayahNo) in setOf(2 to 245, 7 to 69)) {
+            for (idx in clusters.indices) {
+                if (clusters[idx].baseChar == '\u0635' && '\u06E3' in clusters[idx].marks) {
+                    silentClusterIndices.add(idx)
+                }
             }
         }
 
@@ -1596,7 +1640,9 @@ object GuidedReadingEngine {
                 if (c.hasIqlabMeem || next.baseChar == BA) {
                     hasGhunnah = true
                     hasIqlab = true
-                    spans.add(CharVisualSpan(c.baseIndex, c.endExclusive, CharVisualRole.GHUNNAH_ACCENT))
+                    if (idx !in silentClusterIndices) {
+                        spans.add(CharVisualSpan(c.baseIndex, c.endExclusive, CharVisualRole.GHUNNAH_ACCENT))
+                    }
                     hints.add(
                         guidedHint(
                             "Iqlab — turn 'n' into 'm' (close lips) and hum 2 beats",
@@ -1633,7 +1679,10 @@ object GuidedReadingEngine {
                     clusters.last().isBareOrIqlabOnly &&
                     clusters.size >= 2
             val targetIdx = if (trailingCarrierAlif) clusters.lastIndex - 1 else clusters.lastIndex
-            if (targetIdx !in silentClusterIndices) {
+            val suppressIqlabBaseAccent = outgoingLink == CrossWordLinkType.IQLAB &&
+                    config.dimIqlabSilentNun &&
+                    hasNativeIqlabMeemInWord
+            if (targetIdx !in silentClusterIndices && !suppressIqlabBaseAccent) {
                 val c = clusters[targetIdx]
                 val endIdx = if (trailingCarrierAlif && clusters.last().hasIqlabMeem) {
                     clusters.last().endExclusive
@@ -1727,6 +1776,7 @@ object GuidedReadingEngine {
             outgoingLink == CrossWordLinkType.IDGHAM_BIGHUNNAH ||
                     outgoingLink == CrossWordLinkType.IDGHAM_BILAGHUNNAH -> TanwinDimReason.IDGHAM
             outgoingLink == CrossWordLinkType.NUN_WIQAYAH -> TanwinDimReason.NUN_WIQAYAH
+            outgoingLink == CrossWordLinkType.IQLAB -> TanwinDimReason.IQLAB
             else -> null
         } ?: return null
 

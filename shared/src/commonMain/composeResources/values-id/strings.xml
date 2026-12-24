@@ -656,8 +656,6 @@
     <string name="guided_preview_on">Aktif</string>
     <string name="guided_preview_arabic_digits">Arab</string>
     <string name="guided_preview_latin_digits">Latin</string>
-    <string name="guided_preview_per_line">Per ayat</string>
-    <string name="guided_preview_flowing">Mengalir</string>
     <string name="guided_preview_plain">Polos</string>
     <string name="guided_preview_boxed">Kotak</string>
     <string name="guided_mode_on_focus">Saat Fokus</string>
@@ -686,8 +684,6 @@
     <string name="guided_madd6_wave_sub">Beri warna ungu pada tanda gelombang Mad Lazim 6 harakat (الضَّاۤلِّيْنَ, الطَّاۤمَّةُ)</string>
     <string name="guided_latin_verse_numbers_title">Nomor Ayat Angka Biasa (1, 2, 3)</string>
     <string name="guided_latin_verse_numbers_sub">Tampilkan angka biasa sebagai ganti angka Arab (١, ٢, ٣)</string>
-    <string name="guided_flowing_verses_title">Ayat Mengalir (Gaya Mushaf)</string>
-    <string name="guided_flowing_verses_sub">Ayat berikutnya langsung mengalir setelah ayat sebelumnya (saat Transliterasi &amp; Terjemahan bukan Per Ayat)</string>
     <string name="guided_chunk_boxes_title">Kotak Potongan Bacaan</string>
     <string name="guided_chunk_boxes_sub">Latar tipis di setiap potongan bacaan (mati = hanya spasi)</string>
     <string name="guided_ghunnah_accent_title">Aksen Ghunnah</string>
@@ -833,6 +829,14 @@
     <string name="guided_muanaqah_pill">Pilih satu</string>
     <string name="guided_dim_ta_marbutah_dots_title">Ta Marbutah saat Waqaf (ة → ه)</string>
     <string name="guided_dim_ta_marbutah_dots_sub">Redupkan dua titik di atas ة saat berhenti agar langsung terbaca seperti \'h\' (ه)</string>
-    <string name="guided_gharib_cues_title">Petunjuk Bacaan Gharib</string>
+    <string name="guided_dim_iqlab_nun_title">Iqlab — Redupkan Nun Senyap (نْۢ → ۢ)</string>
+    <string name="guided_dim_iqlab_nun_sub">Redupkan نْ atau baris ke-2 tanwin saat Iqlab dan sorot hanya mim kecil (ۢ)</string>
+    <string name="guided_dim_idgham_kamil_nun_title">Idgham Kamil — Redupkan Nun Lebur</string>
+    <string name="guided_dim_idgham_kamil_nun_sub">Redupkan نْ yang melebur penuh sebelum مّ / نّ (مِنْ مَّاۤءٍ) agar langsung masuk dengung</string>
+    <string name="guided_highlight_sad_sin_title">Petunjuk Sad → Sin (صۣ)</string>
+    <string name="guided_highlight_sad_sin_sub">Redupkan ص dan sorot huruf س kecil di atasnya pada bacaan wajib س riwayat Hafs (2:245, 7:69)</string>
+    <string name="guided_highlight_gharib_marks_title">Sorot Tanda Gharib Asli (۪ / ۫ / ۬)</string>
+    <string name="guided_highlight_gharib_marks_sub">Beri warna kuning lembut pada tanda mushaf asli Imalah, Isymam, dan Tashil</string>
+    <string name="guided_gharib_cues_title">Label Bacaan Gharib</string>
     <string name="guided_gharib_cues_sub">Tampilkan catatan singkat di 7 bacaan khusus riwayat Hafs (Imalah, Isymam, Tashil, Naql, ص/س)</string>
 </resources>

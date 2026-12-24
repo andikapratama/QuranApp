@@ -43,10 +43,12 @@ import com.quranapp.android.generated.resources.guided_chunk_boxes_sub
 import com.quranapp.android.generated.resources.guided_chunk_boxes_title
 import com.quranapp.android.generated.resources.guided_dim_allah_alif_sub
 import com.quranapp.android.generated.resources.guided_dim_allah_alif_title
+import com.quranapp.android.generated.resources.guided_dim_idgham_kamil_nun_sub
+import com.quranapp.android.generated.resources.guided_dim_idgham_kamil_nun_title
+import com.quranapp.android.generated.resources.guided_dim_iqlab_nun_sub
+import com.quranapp.android.generated.resources.guided_dim_iqlab_nun_title
 import com.quranapp.android.generated.resources.guided_dim_ta_marbutah_dots_sub
 import com.quranapp.android.generated.resources.guided_dim_ta_marbutah_dots_title
-import com.quranapp.android.generated.resources.guided_flowing_verses_sub
-import com.quranapp.android.generated.resources.guided_flowing_verses_title
 import com.quranapp.android.generated.resources.guided_font_size
 import com.quranapp.android.generated.resources.guided_gharib_cues_sub
 import com.quranapp.android.generated.resources.guided_gharib_cues_title
@@ -54,6 +56,10 @@ import com.quranapp.android.generated.resources.guided_ghost_vowels_sub
 import com.quranapp.android.generated.resources.guided_ghost_vowels_title
 import com.quranapp.android.generated.resources.guided_ghunnah_accent_sub
 import com.quranapp.android.generated.resources.guided_ghunnah_accent_title
+import com.quranapp.android.generated.resources.guided_highlight_gharib_marks_sub
+import com.quranapp.android.generated.resources.guided_highlight_gharib_marks_title
+import com.quranapp.android.generated.resources.guided_highlight_sad_sin_sub
+import com.quranapp.android.generated.resources.guided_highlight_sad_sin_title
 import com.quranapp.android.generated.resources.guided_latin_verse_numbers_sub
 import com.quranapp.android.generated.resources.guided_latin_verse_numbers_title
 import com.quranapp.android.generated.resources.guided_madd6_wave_sub
@@ -81,9 +87,7 @@ import com.quranapp.android.generated.resources.guided_preset_standard_short
 import com.quranapp.android.generated.resources.guided_preset_standard_summary
 import com.quranapp.android.generated.resources.guided_preview_arabic_digits
 import com.quranapp.android.generated.resources.guided_preview_boxed
-import com.quranapp.android.generated.resources.guided_preview_flowing
 import com.quranapp.android.generated.resources.guided_preview_latin_digits
-import com.quranapp.android.generated.resources.guided_preview_per_line
 import com.quranapp.android.generated.resources.guided_preview_plain
 import com.quranapp.android.generated.resources.guided_qalqalah_accent_sub
 import com.quranapp.android.generated.resources.guided_qalqalah_accent_title
@@ -174,6 +178,10 @@ fun GuidedAssistSheet(
             dimTanwinIdgham = false,
             dimTanwinMadIwad = false,
             dimTanwinNunWiqayah = false,
+            dimIqlabSilentNun = false,
+            dimIdghamKamilNun = false,
+            highlightSadSinCue = false,
+            highlightGharibMarks = false,
             ghostVowelsEnabled = false,
             showGharibCues = false,
             boldMadd6WaveEnabled = false,
@@ -728,6 +736,126 @@ fun GuidedAssistSheet(
             )
 
             GuidedTogglePreviewCard(
+                title = stringResource(Res.string.guided_dim_iqlab_nun_title),
+                subtitle = stringResource(Res.string.guided_dim_iqlab_nun_sub),
+                checked = config.dimIqlabSilentNun,
+                onCheckedChange = { scope.launch { GuidedReadingPreferences.setDimIqlabSilentNun(it) } },
+                offPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 104,
+                        ayahNo = 4,
+                        sampleMsiText = "لَيُنْۢبَذَنَّ",
+                        previewConfig = previewBaseConfig.copy(
+                            ghunnahAccentEnabled = true,
+                            dimIqlabSilentNun = false,
+                        ),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+                onPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 104,
+                        ayahNo = 4,
+                        sampleMsiText = "لَيُنْۢبَذَنَّ",
+                        previewConfig = previewBaseConfig.copy(
+                            ghunnahAccentEnabled = true,
+                            dimIqlabSilentNun = true,
+                        ),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+            )
+
+            GuidedTogglePreviewCard(
+                title = stringResource(Res.string.guided_dim_idgham_kamil_nun_title),
+                subtitle = stringResource(Res.string.guided_dim_idgham_kamil_nun_sub),
+                checked = config.dimIdghamKamilNun,
+                onCheckedChange = { scope.launch { GuidedReadingPreferences.setDimIdghamKamilNun(it) } },
+                offPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 2,
+                        ayahNo = 22,
+                        sampleMsiText = "مِنْ مَّاۤءٍ",
+                        previewConfig = previewBaseConfig.copy(
+                            ghunnahAccentEnabled = true,
+                            dimIdghamKamilNun = false,
+                        ),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+                onPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 2,
+                        ayahNo = 22,
+                        sampleMsiText = "مِنْ مَّاۤءٍ",
+                        previewConfig = previewBaseConfig.copy(
+                            ghunnahAccentEnabled = true,
+                            dimIdghamKamilNun = true,
+                        ),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+            )
+
+            GuidedTogglePreviewCard(
+                title = stringResource(Res.string.guided_highlight_sad_sin_title),
+                subtitle = stringResource(Res.string.guided_highlight_sad_sin_sub),
+                checked = config.highlightSadSinCue,
+                onCheckedChange = { scope.launch { GuidedReadingPreferences.setHighlightSadSinCue(it) } },
+                offPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 2,
+                        ayahNo = 245,
+                        sampleMsiText = "وَيَبْصُۣطُ",
+                        previewConfig = previewBaseConfig.copy(highlightSadSinCue = false),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+                onPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 2,
+                        ayahNo = 245,
+                        sampleMsiText = "وَيَبْصُۣطُ",
+                        previewConfig = previewBaseConfig.copy(highlightSadSinCue = true),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+            )
+
+            GuidedTogglePreviewCard(
+                title = stringResource(Res.string.guided_highlight_gharib_marks_title),
+                subtitle = stringResource(Res.string.guided_highlight_gharib_marks_sub),
+                checked = config.highlightGharibMarks,
+                onCheckedChange = { scope.launch { GuidedReadingPreferences.setHighlightGharibMarks(it) } },
+                offPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 11,
+                        ayahNo = 41,
+                        sampleMsiText = "مَجْرٰ۪ىهَا",
+                        previewConfig = previewBaseConfig.copy(highlightGharibMarks = false),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+                onPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 11,
+                        ayahNo = 41,
+                        sampleMsiText = "مَجْرٰ۪ىهَا",
+                        previewConfig = previewBaseConfig.copy(highlightGharibMarks = true),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+            )
+
+            GuidedTogglePreviewCard(
                 title = stringResource(Res.string.guided_ghost_vowels_title),
                 subtitle = stringResource(Res.string.guided_ghost_vowels_sub),
                 checked = config.ghostVowelsEnabled,
@@ -820,21 +948,6 @@ fun GuidedAssistSheet(
                 },
                 onPreview = {
                     VerseNumberStylePreview(useLatinDigits = true, arabicTextStyle = previewArabicStyle)
-                },
-            )
-
-            GuidedTogglePreviewCard(
-                title = stringResource(Res.string.guided_flowing_verses_title),
-                subtitle = stringResource(Res.string.guided_flowing_verses_sub),
-                checked = config.continuousFlowEnabled,
-                onCheckedChange = { scope.launch { GuidedReadingPreferences.setContinuousFlowEnabled(it) } },
-                offLabel = stringResource(Res.string.guided_preview_per_line),
-                onLabel = stringResource(Res.string.guided_preview_flowing),
-                offPreview = {
-                    FlowingVersesMiniPreview(continuousFlow = false, arabicTextStyle = previewArabicStyle)
-                },
-                onPreview = {
-                    FlowingVersesMiniPreview(continuousFlow = true, arabicTextStyle = previewArabicStyle)
                 },
             )
 

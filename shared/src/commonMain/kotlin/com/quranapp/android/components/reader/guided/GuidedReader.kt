@@ -327,6 +327,10 @@ fun ReaderLayoutGuided(
         config.dimLafdzulJalalahAlif,
         config.stopHarakahDimEnabled,
         config.dimTaMarbutahDots,
+        config.dimIqlabSilentNun,
+        config.dimIdghamKamilNun,
+        config.highlightSadSinCue,
+        config.highlightGharibMarks,
         config.ghostVowelsEnabled,
         config.showGharibCues,
         config.boldMadd6WaveEnabled,
@@ -334,7 +338,6 @@ fun ReaderLayoutGuided(
         config.qalqalahDotEnabled,
         config.transliterationMode,
         config.translationMode,
-        config.continuousFlowEnabled,
         pacerShowTranslit,
         pacerShowTranslation,
         appLocale.language,
@@ -374,7 +377,7 @@ fun ReaderLayoutGuided(
                 emptyMap()
             }
 
-            val useContinuousFlow = config.continuousFlowEnabled &&
+            val useContinuousFlow =
                     config.transliterationMode != GuidedTransliterationMode.PER_AYAH &&
                     config.translationMode != GuidedTranslationMode.PER_AYAH
 
@@ -2635,12 +2638,17 @@ internal fun GuidedWordCell(
         ghunnahBlue,
         qalqalahColor,
         madd6WaveColor,
+        gharibAmber,
         config.silentDimAlpha,
         config.stopHarakahDimEnabled,
         config.dimTaMarbutahDots,
         config.dimTanwinIdgham,
         config.dimTanwinMadIwad,
         config.dimTanwinNunWiqayah,
+        config.dimIqlabSilentNun,
+        config.dimIdghamKamilNun,
+        config.highlightSadSinCue,
+        config.highlightGharibMarks,
         config.boldMadd6WaveEnabled,
         config.ghostVowelsEnabled,
         config.ghunnahAccentEnabled,
@@ -2653,6 +2661,7 @@ internal fun GuidedWordCell(
             ghunnahColor = ghunnahBlue,
             qalqalahColor = qalqalahColor,
             madd6WaveColor = madd6WaveColor,
+            gharibAmberColor = gharibAmber,
             config = config,
             ligaturesDisabled = doubleMimUnstacked,
         )
@@ -2799,10 +2808,9 @@ internal fun GuidedWordCell(
     Layout(
         modifier = modifier.padding(horizontal = 2.dp),
         content = {
-            val hasMadd6Overlay = renderLayers.madd6WaveFull != null &&
-                    renderLayers.madd6WaveMask != null &&
-                    renderLayers.baseWithoutMadd6Wave != null
-            val needsUnifiedCanvas = hasMadd6Overlay ||
+            val hasIsolatedMarks = renderLayers.isolatedMarkOverlays.isNotEmpty() &&
+                    renderLayers.baseWithoutIsolatedMarks != null
+            val needsUnifiedCanvas = hasIsolatedMarks ||
                     renderLayers.crispOverlay != null ||
                     renderLayers.taMarbutahBodyOverlay != null
 
@@ -2846,12 +2854,11 @@ internal fun GuidedWordCell(
                 )
             if (needsUnifiedCanvas) {
                 GuidedWordOverlayCanvas(
-                    baseText = renderLayers.baseWithoutMadd6Wave ?: renderLayers.base,
+                    baseText = renderLayers.baseWithoutIsolatedMarks ?: renderLayers.base,
                     crispOverlay = renderLayers.crispOverlay,
                     taMarbutahBodyOverlay = renderLayers.taMarbutahBodyOverlay,
                     taMarbutahAlignLeft = renderLayers.taMarbutahAlignLeft,
-                    waveFullText = renderLayers.madd6WaveFull,
-                    waveMaskText = renderLayers.madd6WaveMask,
+                    isolatedMarkOverlays = renderLayers.isolatedMarkOverlays,
                     arabicTextStyle = resolvedArabicStyle,
                     modifier = wordBoxModifier,
                     onAnchorPositioned = if (trackPosition) { pos ->
@@ -3055,11 +3062,17 @@ private fun isArabicDiacriticForCueAnchor(ch: Char): Boolean {
     return (cp in 0x064B..0x065F) || cp == 0x0670 || (cp in 0x06D6..0x06ED) || (cp in 0x08D4..0x08FF)
 }
 
+private data class IsolatedMarkOverlay(
+    val full: AnnotatedString,
+    val mask: AnnotatedString,
+)
+
 /**
- * Unified HarfBuzz-aligned word renderer for words with a crisp overlay (stop-harakah dimming,
- * silent tanwin dimming) and/or a Mad Lazim (6-beat `ۤ`) violet wave.
+ * Unified HarfBuzz-aligned word renderer for words with crisp overlays (stop-harakah dimming,
+ * silent tanwin dimming, Ta Marbutah dot dimming) and/or isolated tinted marks (Mad Lazim `ۤ`,
+ * Iqlab `ۢ`, Sad→Sin `ۣ`, native MSI Gharib marks `۪/۫/۬`).
  * Measuring all layers with ONE [TextMeasurer], ONE [TextStyle], shared [FirstBaseline], and
- * shared RTL right-edge guarantees 0px drift across Skia and Android.
+ * shared RTL edge guarantees 0px drift across Skia and Android.
  */
 @Composable
 private fun GuidedWordOverlayCanvas(
@@ -3067,8 +3080,7 @@ private fun GuidedWordOverlayCanvas(
     crispOverlay: AnnotatedString?,
     taMarbutahBodyOverlay: AnnotatedString?,
     taMarbutahAlignLeft: Boolean,
-    waveFullText: AnnotatedString?,
-    waveMaskText: AnnotatedString?,
+    isolatedMarkOverlays: List<IsolatedMarkOverlay>,
     arabicTextStyle: TextStyle,
     modifier: Modifier = Modifier,
     onAnchorPositioned: ((Offset) -> Unit)? = null,
@@ -3110,26 +3122,23 @@ private fun GuidedWordOverlayCanvas(
             )
         }
     }
-    val waveFullLayout = remember(waveFullText, arabicTextStyle, layoutDirection) {
-        waveFullText?.let {
-            textMeasurer.measure(
-                text = it,
+    val isolatedLayouts = remember(isolatedMarkOverlays, arabicTextStyle, layoutDirection) {
+        isolatedMarkOverlays.map { overlay ->
+            val fullL = textMeasurer.measure(
+                text = overlay.full,
                 style = arabicTextStyle,
                 softWrap = false,
                 maxLines = 1,
                 layoutDirection = layoutDirection,
             )
-        }
-    }
-    val waveMaskLayout = remember(waveMaskText, arabicTextStyle, layoutDirection) {
-        waveMaskText?.let {
-            textMeasurer.measure(
-                text = it,
+            val maskL = textMeasurer.measure(
+                text = overlay.mask,
                 style = arabicTextStyle,
                 softWrap = false,
                 maxLines = 1,
                 layoutDirection = layoutDirection,
             )
+            fullL to maskL
         }
     }
 
@@ -3137,19 +3146,19 @@ private fun GuidedWordOverlayCanvas(
         baseLayout.size.width,
         crispLayout?.size?.width ?: 0,
         taBodyLayout?.size?.width ?: 0,
-        waveFullLayout?.size?.width ?: 0,
+        isolatedLayouts.maxOfOrNull { it.first.size.width } ?: 0,
     )
     val targetBaseline = maxOf(
         baseLayout.firstBaseline,
-        waveFullLayout?.firstBaseline ?: 0f,
         crispLayout?.firstBaseline ?: 0f,
         taBodyLayout?.firstBaseline ?: 0f,
+        isolatedLayouts.maxOfOrNull { it.first.firstBaseline } ?: 0f,
     )
     val maxBelowBaseline = maxOf(
         baseLayout.size.height - baseLayout.firstBaseline,
-        waveFullLayout?.let { it.size.height - it.firstBaseline } ?: 0f,
         crispLayout?.let { it.size.height - it.firstBaseline } ?: 0f,
         taBodyLayout?.let { it.size.height - it.firstBaseline } ?: 0f,
+        isolatedLayouts.maxOfOrNull { it.first.size.height - it.first.firstBaseline } ?: 0f,
     )
     val heightPx = ceil(targetBaseline + maxBelowBaseline).toInt()
     val canvasWidthDp = with(density) { widthPx.toDp() }
@@ -3165,7 +3174,7 @@ private fun GuidedWordOverlayCanvas(
         return Offset(x, targetBaseline - layout.firstBaseline)
     }
 
-    val anchorLayoutResult = waveFullLayout ?: baseLayout
+    val anchorLayoutResult = isolatedLayouts.firstOrNull()?.first ?: baseLayout
     if (onAnchorLayout != null) {
         val anchorOffset = offsetFor(anchorLayoutResult)
         LaunchedEffect(anchorLayoutResult, anchorOffset, onAnchorLayout) {
@@ -3203,32 +3212,29 @@ private fun GuidedWordOverlayCanvas(
             }
             if (taBodyLayout != null) {
                 val taOffset = if (taMarbutahAlignLeft) {
-                    // Isolated ة (adv=650) vs isolated ه (adv=626): align left glyph origin so
-                    // dotless ه body lands pixel-for-pixel over ة's body while its 2 dots stay dimmed.
                     Offset(offsetFor(baseLayout).x, targetBaseline - taBodyLayout.firstBaseline)
                 } else {
-                    // Connected ـة (and لَة): align right edge so it joins identically to the preceding letter.
                     offsetFor(taBodyLayout)
                 }
                 drawText(textLayoutResult = taBodyLayout, topLeft = taOffset)
             }
         }
-        if (waveFullLayout != null && waveMaskLayout != null) {
+        isolatedLayouts.forEach { (fullL, maskL) ->
             Canvas(
                 modifier = Modifier
                     .matchParentSize()
                     .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen),
             ) {
-                val waveMaskOffset = offsetFor(waveMaskLayout)
-                drawText(textLayoutResult = waveFullLayout, topLeft = offsetFor(waveFullLayout))
+                val maskOffset = offsetFor(maskL)
+                drawText(textLayoutResult = fullL, topLeft = offsetFor(fullL))
                 drawText(
-                    textLayoutResult = waveMaskLayout,
-                    topLeft = waveMaskOffset,
+                    textLayoutResult = maskL,
+                    topLeft = maskOffset,
                     blendMode = BlendMode.DstOut,
                 )
                 drawText(
-                    textLayoutResult = waveMaskLayout,
-                    topLeft = waveMaskOffset,
+                    textLayoutResult = maskL,
+                    topLeft = maskOffset,
                     drawStyle = Stroke(
                         width = maskFringePx,
                         cap = StrokeCap.Round,
@@ -3285,9 +3291,8 @@ private data class GuidedWordRenderLayers(
     val crispOverlay: AnnotatedString?,
     val taMarbutahBodyOverlay: AnnotatedString? = null,
     val taMarbutahAlignLeft: Boolean = false,
-    val baseWithoutMadd6Wave: AnnotatedString? = null,
-    val madd6WaveFull: AnnotatedString? = null,
-    val madd6WaveMask: AnnotatedString? = null,
+    val baseWithoutIsolatedMarks: AnnotatedString? = null,
+    val isolatedMarkOverlays: List<IsolatedMarkOverlay> = emptyList(),
     val ghostInsertPos: Int = -1,
     val disableStandardLigatures: Boolean = false,
 )
@@ -3372,6 +3377,7 @@ private fun isTanwinDimEnabled(
     TanwinDimReason.IDGHAM -> config.dimTanwinIdgham
     TanwinDimReason.MAD_IWAD -> config.dimTanwinMadIwad
     TanwinDimReason.NUN_WIQAYAH -> config.dimTanwinNunWiqayah
+    TanwinDimReason.IQLAB -> config.dimIqlabSilentNun
 }
 
 private fun buildGuidedWordRenderLayers(
@@ -3380,6 +3386,7 @@ private fun buildGuidedWordRenderLayers(
     ghunnahColor: Color,
     qalqalahColor: Color,
     madd6WaveColor: Color,
+    gharibAmberColor: Color,
     config: GuidedReadingConfig,
     ligaturesDisabled: Boolean = false,
 ): GuidedWordRenderLayers {
@@ -3658,6 +3665,69 @@ private fun buildGuidedWordRenderLayers(
         }
     }
 
+    // Collect all isolated-mark groups (each rendered via an offscreen DstOut pass with 0px HarfBuzz drift):
+    // 1. Mad Lazim 6-beat violet wave (`ۤ` U+06E4)
+    // 2. Iqlab small mim (`ۢ` U+06E2) in Ghunnah accent color when dimIqlabSilentNun is enabled
+    // 3. Hafs mandatory ص -> س (`ۣ` U+06E3 + attached harakah on 2:245 وَيَبْصُۣطُ & 7:69 بَصْۣطَةً) in amber
+    // 4. Native MSI Gharib marks (`۪` Imalah 11:41, `۫` Ishmam 12:11, `۬` Tashil 41:44) in amber
+    val isolatedSpecs = ArrayList<Pair<Set<Int>, Color>>()
+
+    val madd6Spans = if (config.boldMadd6WaveEnabled) {
+        mappedSpans.filter { it.role == CharVisualRole.MADD6_WAVE }
+    } else emptyList()
+    if (madd6Spans.isNotEmpty()) {
+        val waveIndices = HashSet<Int>()
+        for (span in madd6Spans) {
+            val s = span.startIndex.coerceIn(0, text.length)
+            val e = span.endIndexExclusive.coerceIn(s, text.length)
+            for (i in s until e) {
+                if (text[i] == SMALL_HIGH_MADDA_CHAR) waveIndices.add(i)
+            }
+        }
+        if (waveIndices.isNotEmpty()) isolatedSpecs.add(waveIndices to madd6WaveColor)
+    }
+
+    if (config.dimIqlabSilentNun && word.hasIqlab) {
+        val iqlabMeemIndices = HashSet<Int>()
+        for (i in text.indices) {
+            if (text[i] == '\u06E2') iqlabMeemIndices.add(i)
+        }
+        if (iqlabMeemIndices.isNotEmpty()) {
+            val iqlabTint = if (config.ghunnahAccentEnabled) ghunnahColor else baseColor
+            isolatedSpecs.add(iqlabMeemIndices to iqlabTint)
+        }
+    }
+
+    if (config.highlightSadSinCue && (word.surahNo to word.ayahNo) in setOf(2 to 245, 7 to 69)) {
+        val sinIndices = HashSet<Int>()
+        for (i in text.indices) {
+            if (text[i] == '\u06E3') {
+                sinIndices.add(i)
+                if (i + 1 < text.length && text[i + 1] in setOf('\u064F', '\u0652', '\u064E')) {
+                    sinIndices.add(i + 1)
+                }
+            }
+        }
+        if (sinIndices.isNotEmpty()) isolatedSpecs.add(sinIndices to gharibAmberColor)
+    }
+
+    if (config.highlightGharibMarks) {
+        val gharibMarkIndices = HashSet<Int>()
+        for (i in text.indices) {
+            when (text[i]) {
+                '\u06EA', '\u06EB' -> gharibMarkIndices.add(i)
+                '\u06EC' -> {
+                    gharibMarkIndices.add(i)
+                    if (i > 0 && text[i - 1] == '\u064E') gharibMarkIndices.add(i - 1)
+                }
+            }
+        }
+        if (gharibMarkIndices.isNotEmpty()) isolatedSpecs.add(gharibMarkIndices to gharibAmberColor)
+    }
+
+    val allIsolatedIndices = HashSet<Int>()
+    for ((indices, _) in isolatedSpecs) allIsolatedIndices.addAll(indices)
+
     // --- Layer 2: Crisp Overlay for Stop-Harakah, Silent-Tanwin, and/or Stacked Mim-Mim Ligature Recolor ---
     // When Ta Marbutah dot dimming is active on the final cluster, skip repainting ة here so its
     // 2 dots stay dimmed while Layer 2b (`taMarbutahBodyOverlay`) paints crisp dotless `ه` over the body.
@@ -3678,12 +3748,12 @@ private fun buildGuidedWordRenderLayers(
             for (i in s until e) stopCharIndices.add(i)
         }
 
-        // Map original index -> overlay index while stripping STOP_HARAKAH and replacing silent tanwin with single vowel
+        // Map original index -> overlay index while stripping STOP_HARAKAH & isolated marks, and replacing silent tanwin
         val indexMap = IntArray(text.length + 1)
         val overlayText = buildString(text.length) {
             for (i in text.indices) {
                 indexMap[i] = length
-                if (i in stopCharIndices) continue
+                if (i in stopCharIndices || i in allIsolatedIndices) continue
                 if (activeTanwinDim != null && i == activeTanwinDim.tanwinCharIndex) {
                     append(activeTanwinDim.replacementSingleVowel)
                 } else {
@@ -3790,178 +3860,121 @@ private fun buildGuidedWordRenderLayers(
         }
     } else null
 
-    // --- Layer 3: Tinted `ۤ` Wavy Line Overlay for Mad Lazim (6 beats) ---
-    val madd6Spans = if (config.boldMadd6WaveEnabled) {
-        mappedSpans.filter { it.role == CharVisualRole.MADD6_WAVE }
-    } else {
-        emptyList()
-    }
+    // --- Layer 3: Isolated Tinted Mark Overlays (Mad Lazim ۤ, Iqlab ۢ, Sad→Sin ۣ, Gharib marks ۪/۫/۬) ---
+    var baseWithoutIsolatedMarks: AnnotatedString? = null
+    val isolatedMarkOverlays = ArrayList<IsolatedMarkOverlay>(isolatedSpecs.size)
 
-    var baseWithoutMadd6Wave: AnnotatedString? = null
-    var madd6WaveFull: AnnotatedString? = null
-    var madd6WaveMask: AnnotatedString? = null
+    if (allIsolatedIndices.isNotEmpty()) {
+        fun nudgeRgb(color: Color, delta: Int): Color {
+            val b = ((color.blue * 255f).roundToInt() xor delta).coerceIn(0, 255)
+            return color.copy(blue = b / 255f)
+        }
 
-    if (madd6Spans.isNotEmpty()) {
-        val waveIndicesToStrip = HashSet<Int>()
-        for (span in madd6Spans) {
-            val s = span.startIndex.coerceIn(0, text.length)
-            val e = span.endIndexExclusive.coerceIn(s, text.length)
-            for (i in s until e) {
-                if (text[i] == SMALL_HIGH_MADDA_CHAR) {
-                    waveIndicesToStrip.add(i)
+        fun buildStyled(
+            source: String,
+            indexMap: IntArray?,
+            normalColor: Color,
+            ghunnahCol: Color,
+            qalqalahCol: Color,
+            silentCol: Color,
+            stopCol: Color,
+        ): AnnotatedString = buildAnnotatedString {
+            fun mapIdx(i: Int): Int {
+                val clamped = i.coerceIn(0, text.length)
+                return indexMap?.get(clamped) ?: clamped
+            }
+            append(source)
+            addStyle(SpanStyle(color = normalColor), 0, source.length)
+            if (config.ghunnahAccentEnabled) {
+                for (span in mappedSpans) {
+                    if (span.role == CharVisualRole.GHUNNAH_ACCENT) {
+                        val s = mapIdx(span.startIndex)
+                        val e = mapIdx(span.endIndexExclusive)
+                        if (e > s) addStyle(SpanStyle(color = ghunnahCol), s, e)
+                    }
                 }
+            }
+            if (config.qalqalahDotEnabled) {
+                for (span in mappedSpans) {
+                    if (span.role == CharVisualRole.QALQALAH) {
+                        val s = mapIdx(span.startIndex)
+                        val e = mapIdx(span.endIndexExclusive)
+                        if (e > s) addStyle(SpanStyle(color = qalqalahCol), s, e)
+                    }
+                }
+            }
+            if (config.silentDimAlpha < 0.99f) {
+                for (span in mappedSpans) {
+                    if (span.role == CharVisualRole.SILENT_LETTER) {
+                        val s = mapIdx(span.startIndex)
+                        val e = mapIdx(span.endIndexExclusive)
+                        if (e > s) addStyle(SpanStyle(color = silentCol), s, e)
+                    }
+                }
+            }
+            if (stopClusterBaseStart in 0 until text.length) {
+                val s = mapIdx(stopClusterBaseStart)
+                if (source.length > s) addStyle(SpanStyle(color = stopCol), s, source.length)
+            }
+            if (activeTanwinDim != null) {
+                val s = mapIdx(activeTanwinDim.clusterBaseIndex)
+                val e = mapIdx(activeTanwinDim.clusterEndExclusive)
+                if (e > s) addStyle(SpanStyle(color = stopCol), s, e)
             }
         }
 
-        if (waveIndicesToStrip.isNotEmpty()) {
-            // Visually identical 1-LSB color variants per base role so HarfBuzz keeps 100% IDENTICAL
-            // cursive ligature & run boundaries across baseWithoutWave, waveFull, and waveMask!
-            fun nudgeRgb(color: Color, delta: Int): Color {
-                val b = ((color.blue * 255f).roundToInt() xor delta).coerceIn(0, 255)
-                return color.copy(blue = b / 255f)
+        val baseStripMap = IntArray(text.length + 1)
+        val baseStripString = buildString(text.length) {
+            for (i in text.indices) {
+                baseStripMap[i] = length
+                if (i !in allIsolatedIndices) append(text[i])
             }
-            val waveNormal = madd6WaveColor
-            val waveGhunnah = nudgeRgb(madd6WaveColor, 1)
-            val waveQalqalah = nudgeRgb(madd6WaveColor, 2)
-            val waveSilent = nudgeRgb(madd6WaveColor, 3)
-            val waveStop = nudgeRgb(madd6WaveColor, 4)
+            baseStripMap[text.length] = length
+        }
+        baseWithoutIsolatedMarks = buildStyled(
+            source = baseStripString,
+            indexMap = baseStripMap,
+            normalColor = baseColor,
+            ghunnahCol = ghunnahColor,
+            qalqalahCol = qalqalahColor,
+            silentCol = dimColor,
+            stopCol = dimColor,
+        )
 
-            val maskNormal = Color(0xFF000000)
-            val maskGhunnah = Color(0xFF000001)
-            val maskQalqalah = Color(0xFF000002)
-            val maskSilent = Color(0xFF000003)
-            val maskStop = Color(0xFF000004)
+        val maskNormal = Color(0xFF000000)
+        val maskGhunnah = Color(0xFF000001)
+        val maskQalqalah = Color(0xFF000002)
+        val maskSilent = Color(0xFF000003)
+        val maskStop = Color(0xFF000004)
 
-            madd6WaveFull = buildAnnotatedString {
-                append(text)
-                addStyle(SpanStyle(color = waveNormal), 0, text.length)
-                if (config.ghunnahAccentEnabled) {
-                    for (span in mappedSpans) {
-                        if (span.role == CharVisualRole.GHUNNAH_ACCENT) {
-                            val s = span.startIndex.coerceIn(0, text.length)
-                            val e = span.endIndexExclusive.coerceIn(s, text.length)
-                            if (e > s) addStyle(SpanStyle(color = waveGhunnah), s, e)
-                        }
-                    }
-                }
-                if (config.qalqalahDotEnabled) {
-                    for (span in mappedSpans) {
-                        if (span.role == CharVisualRole.QALQALAH) {
-                            val s = span.startIndex.coerceIn(0, text.length)
-                            val e = span.endIndexExclusive.coerceIn(s, text.length)
-                            if (e > s) addStyle(SpanStyle(color = waveQalqalah), s, e)
-                        }
-                    }
-                }
-                if (config.silentDimAlpha < 0.99f) {
-                    for (span in mappedSpans) {
-                        if (span.role == CharVisualRole.SILENT_LETTER) {
-                            val s = span.startIndex.coerceIn(0, text.length)
-                            val e = span.endIndexExclusive.coerceIn(s, text.length)
-                            if (e > s) addStyle(SpanStyle(color = waveSilent), s, e)
-                        }
-                    }
-                }
-                if (stopClusterBaseStart in 0 until text.length) {
-                    addStyle(SpanStyle(color = waveStop), stopClusterBaseStart, text.length)
-                }
-                if (activeTanwinDim != null) {
-                    val s = activeTanwinDim.clusterBaseIndex.coerceIn(0, text.length)
-                    val e = activeTanwinDim.clusterEndExclusive.coerceIn(s, text.length)
-                    if (e > s) addStyle(SpanStyle(color = waveStop), s, e)
-                }
-            }
-
+        for ((targetIndices, tintColor) in isolatedSpecs) {
+            val fullAnnotated = buildStyled(
+                source = text,
+                indexMap = null,
+                normalColor = tintColor,
+                ghunnahCol = nudgeRgb(tintColor, 1),
+                qalqalahCol = nudgeRgb(tintColor, 2),
+                silentCol = nudgeRgb(tintColor, 3),
+                stopCol = nudgeRgb(tintColor, 4),
+            )
             val maskMap = IntArray(text.length + 1)
             val maskString = buildString(text.length) {
                 for (i in text.indices) {
                     maskMap[i] = length
-                    if (i !in waveIndicesToStrip) append(text[i])
+                    if (i !in targetIndices) append(text[i])
                 }
                 maskMap[text.length] = length
             }
-
-            baseWithoutMadd6Wave = buildAnnotatedString {
-                append(maskString)
-                addStyle(SpanStyle(color = baseColor), 0, maskString.length)
-                if (config.ghunnahAccentEnabled) {
-                    for (span in mappedSpans) {
-                        if (span.role == CharVisualRole.GHUNNAH_ACCENT) {
-                            val s = maskMap[span.startIndex.coerceIn(0, text.length)]
-                            val e = maskMap[span.endIndexExclusive.coerceIn(0, text.length)]
-                            if (e > s) addStyle(SpanStyle(color = ghunnahColor), s, e)
-                        }
-                    }
-                }
-                if (config.qalqalahDotEnabled) {
-                    for (span in mappedSpans) {
-                        if (span.role == CharVisualRole.QALQALAH) {
-                            val s = maskMap[span.startIndex.coerceIn(0, text.length)]
-                            val e = maskMap[span.endIndexExclusive.coerceIn(0, text.length)]
-                            if (e > s) addStyle(SpanStyle(color = qalqalahColor), s, e)
-                        }
-                    }
-                }
-                if (config.silentDimAlpha < 0.99f) {
-                    for (span in mappedSpans) {
-                        if (span.role == CharVisualRole.SILENT_LETTER) {
-                            val s = maskMap[span.startIndex.coerceIn(0, text.length)]
-                            val e = maskMap[span.endIndexExclusive.coerceIn(0, text.length)]
-                            if (e > s) addStyle(SpanStyle(color = dimColor), s, e)
-                        }
-                    }
-                }
-                if (stopClusterBaseStart in 0 until text.length) {
-                    val s = maskMap[stopClusterBaseStart]
-                    if (maskString.length > s) addStyle(SpanStyle(color = dimColor), s, maskString.length)
-                }
-                if (activeTanwinDim != null) {
-                    val s = maskMap[activeTanwinDim.clusterBaseIndex.coerceIn(0, text.length)]
-                    val e = maskMap[activeTanwinDim.clusterEndExclusive.coerceIn(0, text.length)]
-                    if (e > s) addStyle(SpanStyle(color = dimColor), s, e)
-                }
-            }
-
-            madd6WaveMask = buildAnnotatedString {
-                append(maskString)
-                addStyle(SpanStyle(color = maskNormal), 0, maskString.length)
-                if (config.ghunnahAccentEnabled) {
-                    for (span in mappedSpans) {
-                        if (span.role == CharVisualRole.GHUNNAH_ACCENT) {
-                            val s = maskMap[span.startIndex.coerceIn(0, text.length)]
-                            val e = maskMap[span.endIndexExclusive.coerceIn(0, text.length)]
-                            if (e > s) addStyle(SpanStyle(color = maskGhunnah), s, e)
-                        }
-                    }
-                }
-                if (config.qalqalahDotEnabled) {
-                    for (span in mappedSpans) {
-                        if (span.role == CharVisualRole.QALQALAH) {
-                            val s = maskMap[span.startIndex.coerceIn(0, text.length)]
-                            val e = maskMap[span.endIndexExclusive.coerceIn(0, text.length)]
-                            if (e > s) addStyle(SpanStyle(color = maskQalqalah), s, e)
-                        }
-                    }
-                }
-                if (config.silentDimAlpha < 0.99f) {
-                    for (span in mappedSpans) {
-                        if (span.role == CharVisualRole.SILENT_LETTER) {
-                            val s = maskMap[span.startIndex.coerceIn(0, text.length)]
-                            val e = maskMap[span.endIndexExclusive.coerceIn(0, text.length)]
-                            if (e > s) addStyle(SpanStyle(color = maskSilent), s, e)
-                        }
-                    }
-                }
-                if (stopClusterBaseStart in 0 until text.length) {
-                    val s = maskMap[stopClusterBaseStart]
-                    if (maskString.length > s) addStyle(SpanStyle(color = maskStop), s, maskString.length)
-                }
-                if (activeTanwinDim != null) {
-                    val s = maskMap[activeTanwinDim.clusterBaseIndex.coerceIn(0, text.length)]
-                    val e = maskMap[activeTanwinDim.clusterEndExclusive.coerceIn(0, text.length)]
-                    if (e > s) addStyle(SpanStyle(color = maskStop), s, e)
-                }
-            }
+            val maskAnnotated = buildStyled(
+                source = maskString,
+                indexMap = maskMap,
+                normalColor = maskNormal,
+                ghunnahCol = maskGhunnah,
+                qalqalahCol = maskQalqalah,
+                silentCol = maskSilent,
+                stopCol = maskStop,
+            )
+            isolatedMarkOverlays.add(IsolatedMarkOverlay(full = fullAnnotated, mask = maskAnnotated))
         }
     }
 
@@ -3970,9 +3983,8 @@ private fun buildGuidedWordRenderLayers(
         crispOverlay = crispOverlay,
         taMarbutahBodyOverlay = taMarbutahBodyOverlay,
         taMarbutahAlignLeft = taMarbutahAlignLeft,
-        baseWithoutMadd6Wave = baseWithoutMadd6Wave,
-        madd6WaveFull = madd6WaveFull,
-        madd6WaveMask = madd6WaveMask,
+        baseWithoutIsolatedMarks = baseWithoutIsolatedMarks,
+        isolatedMarkOverlays = isolatedMarkOverlays,
         ghostInsertPos = ghostInsertPos,
         disableStandardLigatures = disableStandardLigatures,
     )

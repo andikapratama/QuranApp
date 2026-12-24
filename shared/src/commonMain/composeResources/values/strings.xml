@@ -660,8 +660,6 @@
     <string name="guided_preview_on">On</string>
     <string name="guided_preview_arabic_digits">Arabic</string>
     <string name="guided_preview_latin_digits">Latin</string>
-    <string name="guided_preview_per_line">Per line</string>
-    <string name="guided_preview_flowing">Flowing</string>
     <string name="guided_preview_plain">Plain</string>
     <string name="guided_preview_boxed">Boxed</string>
     <string name="guided_mode_on_focus">On Focus</string>
@@ -690,8 +688,6 @@
     <string name="guided_madd6_wave_sub">Tint only the wavy mark violet on 6-beat Mad Lazim (الضَّاۤلِّيْنَ, الطَّاۤمَّةُ)</string>
     <string name="guided_latin_verse_numbers_title">Regular Verse Numbers (1, 2, 3)</string>
     <string name="guided_latin_verse_numbers_sub">Show standard digits instead of Arabic numerals (١, ٢, ٣)</string>
-    <string name="guided_flowing_verses_title">Flowing Verses (Mushaf Style)</string>
-    <string name="guided_flowing_verses_sub">Next verse flows directly after the previous one (when Transliteration &amp; Translation are not Per Ayah)</string>
     <string name="guided_chunk_boxes_title">Chunk Pills</string>
     <string name="guided_chunk_boxes_sub">Subtle pill around each phonetic chunk (off = spacing only)</string>
     <string name="guided_ghunnah_accent_title">Ghunnah Accent</string>
@@ -837,6 +833,14 @@
     <string name="guided_muanaqah_pill">Pick one</string>
     <string name="guided_dim_ta_marbutah_dots_title">Ta Marbutah Stop (ة → ه)</string>
     <string name="guided_dim_ta_marbutah_dots_sub">Dim the two dots on ة at stops so it naturally reads as soft \'h\' (ه)</string>
-    <string name="guided_gharib_cues_title">Gharib Reading Cues</string>
+    <string name="guided_dim_iqlab_nun_title">Iqlab — Dim Silent Nun (نْۢ → ۢ)</string>
+    <string name="guided_dim_iqlab_nun_sub">Dim silent نْ or 2nd tanwin stroke in Iqlab and highlight only the small mim (ۢ)</string>
+    <string name="guided_dim_idgham_kamil_nun_title">Idgham Kamil — Dim Swallowed Nun</string>
+    <string name="guided_dim_idgham_kamil_nun_sub">Dim completely swallowed نْ before مّ / نّ (مِنْ مَّاۤءٍ) so you jump straight into the hum</string>
+    <string name="guided_highlight_sad_sin_title">Sad → Sin In-Script Cue (صۣ)</string>
+    <string name="guided_highlight_sad_sin_sub">Dim ص and highlight the small س above it on Hafs mandatory س words (2:245, 7:69)</string>
+    <string name="guided_highlight_gharib_marks_title">Highlight Native Gharib Marks (۪ / ۫ / ۬)</string>
+    <string name="guided_highlight_gharib_marks_sub">Tint the tiny Mushaf Imalah, Ishmam, and Tashil marks in warm amber</string>
+    <string name="guided_gharib_cues_title">Gharib Reading Labels</string>
     <string name="guided_gharib_cues_sub">Show brief pronunciation hints on the 7 rare Hafs exceptions (Imalah, Ishmam, Tashil, Naql, ص/س)</string>
 </resources>

@@ -27,12 +27,15 @@ data class CustomGuidedPresetSnapshot(
     val dimTanwinIdgham: Boolean = true,
     val dimTanwinMadIwad: Boolean = true,
     val dimTanwinNunWiqayah: Boolean = true,
+    val dimIqlabSilentNun: Boolean = true,
+    val dimIdghamKamilNun: Boolean = true,
+    val highlightSadSinCue: Boolean = true,
+    val highlightGharibMarks: Boolean = true,
     val ghostVowelsEnabled: Boolean = true,
     val showGharibCues: Boolean = true,
     val boldMadd6WaveEnabled: Boolean = true,
     val chunkGapDp: Float = 16f,
     val chunkBoxesEnabled: Boolean = true,
-    val continuousFlowEnabled: Boolean = false,
     val useLatinVerseNumbers: Boolean = false,
     val ghunnahAccentEnabled: Boolean = true,
     val ghunnahColor: String = GuidedAccentColor.BLUE.key,
@@ -54,12 +57,15 @@ object GuidedReadingPreferences {
     val KEY_DIM_TANWIN_IDGHAM = PrefKey(booleanPreferencesKey("guided.dim_tanwin_idgham"), true)
     val KEY_DIM_TANWIN_MAD_IWAD = PrefKey(booleanPreferencesKey("guided.dim_tanwin_mad_iwad"), true)
     val KEY_DIM_TANWIN_NUN_WIQAYAH = PrefKey(booleanPreferencesKey("guided.dim_tanwin_nun_wiqayah"), true)
+    val KEY_DIM_IQLAB_SILENT_NUN = PrefKey(booleanPreferencesKey("guided.dim_iqlab_silent_nun"), true)
+    val KEY_DIM_IDGHAM_KAMIL_NUN = PrefKey(booleanPreferencesKey("guided.dim_idgham_kamil_nun"), true)
+    val KEY_HIGHLIGHT_SAD_SIN_CUE = PrefKey(booleanPreferencesKey("guided.highlight_sad_sin_cue"), true)
+    val KEY_HIGHLIGHT_GHARIB_MARKS = PrefKey(booleanPreferencesKey("guided.highlight_gharib_marks"), true)
     val KEY_GHOST_VOWELS = PrefKey(booleanPreferencesKey("guided.ghost_vowels_v3"), true)
     val KEY_GHARIB_CUES = PrefKey(booleanPreferencesKey("guided.gharib_cues"), true)
     val KEY_BOLD_MADD6_WAVE = PrefKey(booleanPreferencesKey("guided.bold_madd6_wave"), true)
     val KEY_CHUNK_GAP_DP = PrefKey(floatPreferencesKey("guided.chunk_gap_dp"), 16f)
     val KEY_CHUNK_BOXES = PrefKey(booleanPreferencesKey("guided.chunk_boxes"), true)
-    val KEY_CONTINUOUS_FLOW = PrefKey(booleanPreferencesKey("guided.continuous_flow"), false)
     val KEY_LATIN_VERSE_NUMBERS = PrefKey(booleanPreferencesKey("guided.latin_verse_numbers"), false)
     val KEY_GHUNNAH_ACCENT = PrefKey(booleanPreferencesKey("guided.ghunnah_accent"), true)
     val KEY_GHUNNAH_COLOR = PrefKey(stringPreferencesKey("guided.ghunnah_color"), GuidedAccentColor.BLUE.key)
@@ -101,12 +107,15 @@ object GuidedReadingPreferences {
             dimTanwinIdgham = this[KEY_DIM_TANWIN_IDGHAM.key] ?: KEY_DIM_TANWIN_IDGHAM.default,
             dimTanwinMadIwad = this[KEY_DIM_TANWIN_MAD_IWAD.key] ?: KEY_DIM_TANWIN_MAD_IWAD.default,
             dimTanwinNunWiqayah = this[KEY_DIM_TANWIN_NUN_WIQAYAH.key] ?: KEY_DIM_TANWIN_NUN_WIQAYAH.default,
+            dimIqlabSilentNun = this[KEY_DIM_IQLAB_SILENT_NUN.key] ?: KEY_DIM_IQLAB_SILENT_NUN.default,
+            dimIdghamKamilNun = this[KEY_DIM_IDGHAM_KAMIL_NUN.key] ?: KEY_DIM_IDGHAM_KAMIL_NUN.default,
+            highlightSadSinCue = this[KEY_HIGHLIGHT_SAD_SIN_CUE.key] ?: KEY_HIGHLIGHT_SAD_SIN_CUE.default,
+            highlightGharibMarks = this[KEY_HIGHLIGHT_GHARIB_MARKS.key] ?: KEY_HIGHLIGHT_GHARIB_MARKS.default,
             ghostVowelsEnabled = this[KEY_GHOST_VOWELS.key] ?: KEY_GHOST_VOWELS.default,
             showGharibCues = this[KEY_GHARIB_CUES.key] ?: KEY_GHARIB_CUES.default,
             boldMadd6WaveEnabled = this[KEY_BOLD_MADD6_WAVE.key] ?: KEY_BOLD_MADD6_WAVE.default,
             chunkGapDp = this[KEY_CHUNK_GAP_DP.key] ?: KEY_CHUNK_GAP_DP.default,
             chunkBoxesEnabled = this[KEY_CHUNK_BOXES.key] ?: KEY_CHUNK_BOXES.default,
-            continuousFlowEnabled = this[KEY_CONTINUOUS_FLOW.key] ?: KEY_CONTINUOUS_FLOW.default,
             useLatinVerseNumbers = this[KEY_LATIN_VERSE_NUMBERS.key] ?: KEY_LATIN_VERSE_NUMBERS.default,
             ghunnahAccentEnabled = this[KEY_GHUNNAH_ACCENT.key] ?: KEY_GHUNNAH_ACCENT.default,
             ghunnahColor = this[KEY_GHUNNAH_COLOR.key] ?: KEY_GHUNNAH_COLOR.default,
@@ -124,12 +133,15 @@ object GuidedReadingPreferences {
         this[KEY_DIM_TANWIN_IDGHAM.key] = snap.dimTanwinIdgham
         this[KEY_DIM_TANWIN_MAD_IWAD.key] = snap.dimTanwinMadIwad
         this[KEY_DIM_TANWIN_NUN_WIQAYAH.key] = snap.dimTanwinNunWiqayah
+        this[KEY_DIM_IQLAB_SILENT_NUN.key] = snap.dimIqlabSilentNun
+        this[KEY_DIM_IDGHAM_KAMIL_NUN.key] = snap.dimIdghamKamilNun
+        this[KEY_HIGHLIGHT_SAD_SIN_CUE.key] = snap.highlightSadSinCue
+        this[KEY_HIGHLIGHT_GHARIB_MARKS.key] = snap.highlightGharibMarks
         this[KEY_GHOST_VOWELS.key] = snap.ghostVowelsEnabled
         this[KEY_GHARIB_CUES.key] = snap.showGharibCues
         this[KEY_BOLD_MADD6_WAVE.key] = snap.boldMadd6WaveEnabled
         this[KEY_CHUNK_GAP_DP.key] = snap.chunkGapDp
         this[KEY_CHUNK_BOXES.key] = snap.chunkBoxesEnabled
-        this[KEY_CONTINUOUS_FLOW.key] = snap.continuousFlowEnabled
         this[KEY_LATIN_VERSE_NUMBERS.key] = snap.useLatinVerseNumbers
         this[KEY_GHUNNAH_ACCENT.key] = snap.ghunnahAccentEnabled
         this[KEY_GHUNNAH_COLOR.key] = snap.ghunnahColor
@@ -138,11 +150,6 @@ object GuidedReadingPreferences {
         this[KEY_POINTER_FOCUS.key] = snap.pointerFocusEnabled
     }
 
-    /**
-     * Atomically applies a user toggle/slider edit, switches the active preset to CUSTOM,
-     * and persists the full Custom preset snapshot so switching to Easy/Intermediate/Standard
-     * and back to Custom restores every choice.
-     */
     private suspend fun editAndSaveCustom(block: MutablePreferences.() -> Unit) {
         DataStoreManager.edit {
             block()
@@ -178,12 +185,15 @@ object GuidedReadingPreferences {
                 this[KEY_DIM_TANWIN_IDGHAM.key] = cfg.dimTanwinIdgham
                 this[KEY_DIM_TANWIN_MAD_IWAD.key] = cfg.dimTanwinMadIwad
                 this[KEY_DIM_TANWIN_NUN_WIQAYAH.key] = cfg.dimTanwinNunWiqayah
+                this[KEY_DIM_IQLAB_SILENT_NUN.key] = cfg.dimIqlabSilentNun
+                this[KEY_DIM_IDGHAM_KAMIL_NUN.key] = cfg.dimIdghamKamilNun
+                this[KEY_HIGHLIGHT_SAD_SIN_CUE.key] = cfg.highlightSadSinCue
+                this[KEY_HIGHLIGHT_GHARIB_MARKS.key] = cfg.highlightGharibMarks
                 this[KEY_GHOST_VOWELS.key] = cfg.ghostVowelsEnabled
                 this[KEY_GHARIB_CUES.key] = cfg.showGharibCues
                 this[KEY_BOLD_MADD6_WAVE.key] = cfg.boldMadd6WaveEnabled
                 this[KEY_CHUNK_GAP_DP.key] = cfg.chunkGapDp
                 this[KEY_CHUNK_BOXES.key] = cfg.chunkBoxesEnabled
-                this[KEY_CONTINUOUS_FLOW.key] = cfg.continuousFlowEnabled
                 this[KEY_GHUNNAH_ACCENT.key] = cfg.ghunnahAccentEnabled
                 this[KEY_QALQALAH_DOT.key] = cfg.qalqalahDotEnabled
                 this[KEY_POINTER_FOCUS.key] = cfg.pointerFocusEnabled
@@ -195,10 +205,6 @@ object GuidedReadingPreferences {
     suspend fun getConfigSnapshot(): GuidedReadingConfig = configFlow().first()
 
     suspend fun getCustomPresetJson(): String = DataStoreManager.readFirst(KEY_CUSTOM_PRESET_JSON)
-
-    @Composable
-    fun observeHasSavedCustomPreset(): Boolean =
-        DataStoreManager.observe(KEY_CUSTOM_PRESET_JSON).isNotBlank()
 
     suspend fun applySyncedConfig(
         cfg: GuidedReadingConfig,
@@ -214,12 +220,15 @@ object GuidedReadingPreferences {
             this[KEY_DIM_TANWIN_IDGHAM.key] = cfg.dimTanwinIdgham
             this[KEY_DIM_TANWIN_MAD_IWAD.key] = cfg.dimTanwinMadIwad
             this[KEY_DIM_TANWIN_NUN_WIQAYAH.key] = cfg.dimTanwinNunWiqayah
+            this[KEY_DIM_IQLAB_SILENT_NUN.key] = cfg.dimIqlabSilentNun
+            this[KEY_DIM_IDGHAM_KAMIL_NUN.key] = cfg.dimIdghamKamilNun
+            this[KEY_HIGHLIGHT_SAD_SIN_CUE.key] = cfg.highlightSadSinCue
+            this[KEY_HIGHLIGHT_GHARIB_MARKS.key] = cfg.highlightGharibMarks
             this[KEY_GHOST_VOWELS.key] = cfg.ghostVowelsEnabled
             this[KEY_GHARIB_CUES.key] = cfg.showGharibCues
             this[KEY_BOLD_MADD6_WAVE.key] = cfg.boldMadd6WaveEnabled
             this[KEY_CHUNK_GAP_DP.key] = cfg.chunkGapDp
             this[KEY_CHUNK_BOXES.key] = cfg.chunkBoxesEnabled
-            this[KEY_CONTINUOUS_FLOW.key] = cfg.continuousFlowEnabled
             this[KEY_LATIN_VERSE_NUMBERS.key] = cfg.useLatinVerseNumbers
             this[KEY_GHUNNAH_ACCENT.key] = cfg.ghunnahAccentEnabled
             this[KEY_GHUNNAH_COLOR.key] = cfg.ghunnahColor.key
@@ -266,6 +275,22 @@ object GuidedReadingPreferences {
         this[KEY_DIM_TANWIN_NUN_WIQAYAH.key] = enabled
     }
 
+    suspend fun setDimIqlabSilentNun(enabled: Boolean) = editAndSaveCustom {
+        this[KEY_DIM_IQLAB_SILENT_NUN.key] = enabled
+    }
+
+    suspend fun setDimIdghamKamilNun(enabled: Boolean) = editAndSaveCustom {
+        this[KEY_DIM_IDGHAM_KAMIL_NUN.key] = enabled
+    }
+
+    suspend fun setHighlightSadSinCue(enabled: Boolean) = editAndSaveCustom {
+        this[KEY_HIGHLIGHT_SAD_SIN_CUE.key] = enabled
+    }
+
+    suspend fun setHighlightGharibMarks(enabled: Boolean) = editAndSaveCustom {
+        this[KEY_HIGHLIGHT_GHARIB_MARKS.key] = enabled
+    }
+
     suspend fun setShowGharibCues(enabled: Boolean) = editAndSaveCustom {
         this[KEY_GHARIB_CUES.key] = enabled
     }
@@ -280,10 +305,6 @@ object GuidedReadingPreferences {
 
     suspend fun setChunkBoxesEnabled(enabled: Boolean) = editAndSaveCustom {
         this[KEY_CHUNK_BOXES.key] = enabled
-    }
-
-    suspend fun setContinuousFlowEnabled(enabled: Boolean) = editAndSaveCustom {
-        this[KEY_CONTINUOUS_FLOW.key] = enabled
     }
 
     suspend fun setUseLatinVerseNumbers(enabled: Boolean) = editAndSaveCustom {
@@ -386,13 +407,13 @@ object GuidedReadingPreferences {
         }
 
         val partD = combine(
-            DataStoreManager.flow(KEY_CONTINUOUS_FLOW),
             DataStoreManager.flow(KEY_DIM_TANWIN_IDGHAM),
             DataStoreManager.flow(KEY_DIM_TANWIN_MAD_IWAD),
             DataStoreManager.flow(KEY_DIM_TANWIN_NUN_WIQAYAH),
             DataStoreManager.flow(KEY_BOLD_MADD6_WAVE),
-        ) { continuousFlow, tanwinIdgham, tanwinIwad, tanwinWiqayah, boldMadd6 ->
-            listOf(continuousFlow, tanwinIdgham, tanwinIwad, tanwinWiqayah, boldMadd6)
+            DataStoreManager.flow(KEY_DIM_IQLAB_SILENT_NUN),
+        ) { tanwinIdgham, tanwinIwad, tanwinWiqayah, boldMadd6, dimIqlab ->
+            listOf(tanwinIdgham, tanwinIwad, tanwinWiqayah, boldMadd6, dimIqlab)
         }
 
         val partE = combine(
@@ -400,8 +421,15 @@ object GuidedReadingPreferences {
             DataStoreManager.flow(KEY_LATIN_VERSE_NUMBERS),
             DataStoreManager.flow(KEY_DIM_TA_MARBUTAH_DOTS),
             DataStoreManager.flow(KEY_GHARIB_CUES),
-        ) { dimAllahAlif, latinVerseNumbers, dimTaMarbutahDots, showGharibCues ->
-            listOf(dimAllahAlif, latinVerseNumbers, dimTaMarbutahDots, showGharibCues)
+            combine(
+                DataStoreManager.flow(KEY_DIM_IDGHAM_KAMIL_NUN),
+                DataStoreManager.flow(KEY_HIGHLIGHT_SAD_SIN_CUE),
+                DataStoreManager.flow(KEY_HIGHLIGHT_GHARIB_MARKS),
+            ) { idghamKamil, sadSin, gharibMarks ->
+                Triple(idghamKamil, sadSin, gharibMarks)
+            },
+        ) { dimAllahAlif, latinVerseNumbers, dimTaMarbutahDots, showGharibCues, extra ->
+            listOf(dimAllahAlif, latinVerseNumbers, dimTaMarbutahDots, showGharibCues, extra.first, extra.second, extra.third)
         }
 
         return combine(
@@ -416,16 +444,19 @@ object GuidedReadingPreferences {
                 useLatinVerseNumbers = e[1],
                 dimTaMarbutahDots = e[2],
                 showGharibCues = e[3],
+                dimIdghamKamilNun = e[4],
+                highlightSadSinCue = e[5],
+                highlightGharibMarks = e[6],
                 chunkGapDp = b[0] as Float,
                 chunkBoxesEnabled = b[1] as Boolean,
                 ghunnahAccentEnabled = b[2] as Boolean,
                 ghunnahColor = GuidedAccentColor.fromKey(b[3] as String, GuidedAccentColor.BLUE),
                 qalqalahColor = GuidedAccentColor.fromKey(b[4] as String, GuidedAccentColor.TEAL),
-                continuousFlowEnabled = d[0] as Boolean,
-                dimTanwinIdgham = d[1] as Boolean,
-                dimTanwinMadIwad = d[2] as Boolean,
-                dimTanwinNunWiqayah = d[3] as Boolean,
-                boldMadd6WaveEnabled = d[4] as Boolean,
+                dimTanwinIdgham = d[0],
+                dimTanwinMadIwad = d[1],
+                dimTanwinNunWiqayah = d[2],
+                boldMadd6WaveEnabled = d[3],
+                dimIqlabSilentNun = d[4],
                 qalqalahDotEnabled = c[0] as Boolean,
                 pointerFocusEnabled = c[1] as Boolean,
                 transliterationMode = GuidedTransliterationMode.fromKey(c[2] as String),
@@ -451,12 +482,15 @@ object GuidedReadingPreferences {
             dimTanwinIdgham = DataStoreManager.observe(KEY_DIM_TANWIN_IDGHAM),
             dimTanwinMadIwad = DataStoreManager.observe(KEY_DIM_TANWIN_MAD_IWAD),
             dimTanwinNunWiqayah = DataStoreManager.observe(KEY_DIM_TANWIN_NUN_WIQAYAH),
+            dimIqlabSilentNun = DataStoreManager.observe(KEY_DIM_IQLAB_SILENT_NUN),
+            dimIdghamKamilNun = DataStoreManager.observe(KEY_DIM_IDGHAM_KAMIL_NUN),
+            highlightSadSinCue = DataStoreManager.observe(KEY_HIGHLIGHT_SAD_SIN_CUE),
+            highlightGharibMarks = DataStoreManager.observe(KEY_HIGHLIGHT_GHARIB_MARKS),
             ghostVowelsEnabled = DataStoreManager.observe(KEY_GHOST_VOWELS),
             showGharibCues = DataStoreManager.observe(KEY_GHARIB_CUES),
             boldMadd6WaveEnabled = DataStoreManager.observe(KEY_BOLD_MADD6_WAVE),
             chunkGapDp = DataStoreManager.observe(KEY_CHUNK_GAP_DP),
             chunkBoxesEnabled = DataStoreManager.observe(KEY_CHUNK_BOXES),
-            continuousFlowEnabled = DataStoreManager.observe(KEY_CONTINUOUS_FLOW),
             useLatinVerseNumbers = DataStoreManager.observe(KEY_LATIN_VERSE_NUMBERS),
             ghunnahAccentEnabled = DataStoreManager.observe(KEY_GHUNNAH_ACCENT),
             ghunnahColor = GuidedAccentColor.fromKey(
