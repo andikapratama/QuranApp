@@ -650,6 +650,13 @@
     <string name="guided_transliteration_title">Transliterasi Indonesia</string>
     <string name="guided_translation_title">Terjemahan Indonesia</string>
     <string name="guided_mode_off">Mati</string>
+    <string name="guided_preview_on">Aktif</string>
+    <string name="guided_preview_arabic_digits">Arab</string>
+    <string name="guided_preview_latin_digits">Latin</string>
+    <string name="guided_preview_per_line">Per ayat</string>
+    <string name="guided_preview_flowing">Mengalir</string>
+    <string name="guided_preview_plain">Polos</string>
+    <string name="guided_preview_boxed">Kotak</string>
     <string name="guided_mode_on_focus">Saat Fokus</string>
     <string name="guided_mode_per_chunk">Per Potongan</string>
     <string name="guided_mode_per_ayah">Per Ayat</string>

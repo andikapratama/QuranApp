@@ -20,15 +20,20 @@ import androidx.compose.material3.MaterialTheme.shapes
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.quranapp.android.components.common.dialogs.BottomSheet
 import com.quranapp.android.components.settings.SimpleLettersControls
 import com.quranapp.android.components.settings.ligatureConfigStatusLabel
@@ -75,6 +80,12 @@ import com.quranapp.android.generated.resources.guided_preset_intermediate_summa
 import com.quranapp.android.generated.resources.guided_preset_standard_label
 import com.quranapp.android.generated.resources.guided_preset_standard_short
 import com.quranapp.android.generated.resources.guided_preset_standard_summary
+import com.quranapp.android.generated.resources.guided_preview_arabic_digits
+import com.quranapp.android.generated.resources.guided_preview_boxed
+import com.quranapp.android.generated.resources.guided_preview_flowing
+import com.quranapp.android.generated.resources.guided_preview_latin_digits
+import com.quranapp.android.generated.resources.guided_preview_per_line
+import com.quranapp.android.generated.resources.guided_preview_plain
 import com.quranapp.android.generated.resources.guided_qalqalah_accent_sub
 import com.quranapp.android.generated.resources.guided_qalqalah_accent_title
 import com.quranapp.android.generated.resources.guided_qiraat_badge
@@ -108,6 +119,7 @@ import com.quranapp.android.generated.resources.guided_waqaf_intermediate_desc
 import com.quranapp.android.generated.resources.guided_waqaf_intermediate_label
 import com.quranapp.android.generated.resources.guided_waqaf_standard_desc
 import com.quranapp.android.generated.resources.guided_waqaf_standard_label
+import com.quranapp.android.generated.resources.lpmq_isep_misbah
 import com.quranapp.android.generated.resources.settings_disable_ligatures_title
 import com.quranapp.android.navigation.AppRoute
 import com.quranapp.android.navigation.AppRoutes
@@ -119,8 +131,12 @@ import com.quranapp.android.reader.guided.GuidedReadingPreferences
 import com.quranapp.android.reader.guided.GuidedTranslationMode
 import com.quranapp.android.reader.guided.GuidedTransliterationMode
 import com.quranapp.android.reader.guided.WaqafLevel
+import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.utils.reader.ReaderTextSizeUtils
+import com.quranapp.android.utils.reader.arabicFontFeatureSettings
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -133,6 +149,40 @@ fun GuidedAssistSheet(
     val scope = rememberCoroutineScope()
     val arabicSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
     val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
+    val isDark = ThemeUtils.observeDarkTheme()
+    val lpmqFont = FontFamily(Font(Res.font.lpmq_isep_misbah))
+    val ligatureFeatures = remember(ligatureConfig) { arabicFontFeatureSettings(ligatureConfig) }
+    val previewArabicStyle = remember(lpmqFont, ligatureFeatures) {
+        TextStyle(
+            fontFamily = lpmqFont,
+            fontSize = 21.sp,
+            lineHeight = 40.sp,
+            textAlign = TextAlign.Center,
+            fontFeatureSettings = ligatureFeatures,
+            lineHeightStyle = LineHeightStyle(
+                alignment = LineHeightStyle.Alignment.Center,
+                trim = LineHeightStyle.Trim.None,
+            ),
+        )
+    }
+    val previewBaseConfig = remember(config.silentDimAlpha) {
+        GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY).copy(
+            silentDimAlpha = config.silentDimAlpha.coerceAtMost(0.24f),
+            dimLafdzulJalalahAlif = false,
+            stopHarakahDimEnabled = false,
+            dimTanwinIdgham = false,
+            dimTanwinMadIwad = false,
+            dimTanwinNunWiqayah = false,
+            ghostVowelsEnabled = false,
+            showCuePhoneticLabels = false,
+            boldMadd6WaveEnabled = false,
+            showMadd456 = false,
+            showMadd4OnlyWhenNoWave = false,
+            showMadd2 = false,
+            ghunnahAccentEnabled = false,
+            qalqalahDotEnabled = false,
+        )
+    }
 
     BottomSheet(
         isOpen = isOpen,
@@ -266,6 +316,12 @@ fun GuidedAssistSheet(
                     steps = 1,
                     modifier = Modifier.fillMaxWidth(),
                 )
+
+                WaqafLevelLivePreviewStrip(
+                    level = config.waqafLevel,
+                    arabicTextStyle = previewArabicStyle,
+                    isDark = isDark,
+                )
             }
 
             HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
@@ -329,6 +385,12 @@ fun GuidedAssistSheet(
                     valueRange = 0.15f..1.0f,
                     modifier = Modifier.fillMaxWidth(),
                 )
+
+                SilentContrastLivePreview(
+                    silentDimAlpha = config.silentDimAlpha,
+                    arabicTextStyle = previewArabicStyle,
+                    isDark = isDark,
+                )
             }
 
             // --- Individual Feature Toggles ---
@@ -339,11 +401,13 @@ fun GuidedAssistSheet(
                 color = colorScheme.onSurface,
             )
 
-            GuidedToggleRow(
+            GuidedTogglePreviewCard(
                 title = stringResource(Res.string.guided_pointer_focus_title),
                 subtitle = stringResource(Res.string.guided_pointer_focus_sub),
                 checked = config.pointerFocusEnabled,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setPointerFocus(it) } },
+                offPreview = { PointerFocusMiniPreview(enabled = false, arabicTextStyle = previewArabicStyle) },
+                onPreview = { PointerFocusMiniPreview(enabled = true, arabicTextStyle = previewArabicStyle) },
             )
 
             // --- Transliterasi Indonesia (Off / On Focus / Per Chunk / Per Ayah) ---
@@ -503,120 +567,428 @@ fun GuidedAssistSheet(
                 }
             }
 
-            GuidedToggleRow(
+            GuidedTogglePreviewCard(
                 title = stringResource(Res.string.guided_dim_allah_alif_title),
                 subtitle = stringResource(Res.string.guided_dim_allah_alif_sub),
                 checked = config.dimLafdzulJalalahAlif,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setDimLafdzulJalalahAlif(it) } },
+                offPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 1,
+                        ayahNo = 1,
+                        sampleMsiText = "بِسْمِ اللّٰهِ",
+                        previewConfig = previewBaseConfig.copy(dimLafdzulJalalahAlif = false),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+                onPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 1,
+                        ayahNo = 1,
+                        sampleMsiText = "بِسْمِ اللّٰهِ",
+                        previewConfig = previewBaseConfig.copy(dimLafdzulJalalahAlif = true),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
             )
 
-            GuidedToggleRow(
+            GuidedTogglePreviewCard(
                 title = stringResource(Res.string.guided_stop_harakah_title),
                 subtitle = stringResource(Res.string.guided_stop_harakah_sub),
                 checked = config.stopHarakahDimEnabled,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setStopHarakahDim(it) } },
+                offPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 101,
+                        ayahNo = 1,
+                        sampleMsiText = "اَلْقَارِعَةُ",
+                        previewConfig = previewBaseConfig.copy(stopHarakahDimEnabled = false),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+                onPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 101,
+                        ayahNo = 1,
+                        sampleMsiText = "اَلْقَارِعَةُ",
+                        previewConfig = previewBaseConfig.copy(
+                            stopHarakahDimEnabled = true,
+                            showCuePhoneticLabels = config.showCuePhoneticLabels,
+                        ),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
             )
 
-            GuidedToggleRow(
+            GuidedTogglePreviewCard(
                 title = stringResource(Res.string.guided_tanwin_idgham_title),
                 subtitle = stringResource(Res.string.guided_tanwin_idgham_sub),
                 checked = config.dimTanwinIdgham,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setDimTanwinIdgham(it) } },
+                offPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 2,
+                        ayahNo = 5,
+                        sampleMsiText = "هُدًى مِّنْ",
+                        previewConfig = previewBaseConfig.copy(dimTanwinIdgham = false),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+                onPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 2,
+                        ayahNo = 5,
+                        sampleMsiText = "هُدًى مِّنْ",
+                        previewConfig = previewBaseConfig.copy(dimTanwinIdgham = true),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
             )
 
-            GuidedToggleRow(
+            GuidedTogglePreviewCard(
                 title = stringResource(Res.string.guided_tanwin_madiwad_title),
                 subtitle = stringResource(Res.string.guided_tanwin_madiwad_sub),
                 checked = config.dimTanwinMadIwad,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setDimTanwinMadIwad(it) } },
+                offPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 78,
+                        ayahNo = 6,
+                        sampleMsiText = "مِهٰدًا",
+                        previewConfig = previewBaseConfig.copy(dimTanwinMadIwad = false),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+                onPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 78,
+                        ayahNo = 6,
+                        sampleMsiText = "مِهٰدًا",
+                        previewConfig = previewBaseConfig.copy(dimTanwinMadIwad = true),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
             )
 
-            GuidedToggleRow(
+            GuidedTogglePreviewCard(
                 title = stringResource(Res.string.guided_tanwin_nunwiqayah_title),
                 subtitle = stringResource(Res.string.guided_tanwin_nunwiqayah_sub),
                 checked = config.dimTanwinNunWiqayah,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setDimTanwinNunWiqayah(it) } },
+                offPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 2,
+                        ayahNo = 180,
+                        sampleMsiText = "خَيْرًا ۨالْوَصِيَّةُ",
+                        previewConfig = previewBaseConfig.copy(dimTanwinNunWiqayah = false),
+                        arabicTextStyle = previewArabicStyle.copy(fontSize = 18.sp, lineHeight = 36.sp),
+                        isDark = isDark,
+                    )
+                },
+                onPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 2,
+                        ayahNo = 180,
+                        sampleMsiText = "خَيْرًا ۨالْوَصِيَّةُ",
+                        previewConfig = previewBaseConfig.copy(
+                            dimTanwinNunWiqayah = true,
+                            showCuePhoneticLabels = config.showCuePhoneticLabels,
+                        ),
+                        arabicTextStyle = previewArabicStyle.copy(fontSize = 18.sp, lineHeight = 36.sp),
+                        isDark = isDark,
+                    )
+                },
             )
 
-            GuidedToggleRow(
+            GuidedTogglePreviewCard(
                 title = stringResource(Res.string.guided_ghost_vowels_title),
                 subtitle = stringResource(Res.string.guided_ghost_vowels_sub),
                 checked = config.ghostVowelsEnabled,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setGhostVowels(it) } },
+                offPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 1,
+                        ayahNo = 6,
+                        sampleMsiText = "اهْدِنَا",
+                        previewConfig = previewBaseConfig.copy(ghostVowelsEnabled = false),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+                onPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 1,
+                        ayahNo = 6,
+                        sampleMsiText = "اهْدِنَا",
+                        previewConfig = previewBaseConfig.copy(ghostVowelsEnabled = true),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
             )
 
-            GuidedToggleRow(
+            GuidedTogglePreviewCard(
                 title = stringResource(Res.string.guided_cue_phonetic_labels_title),
                 subtitle = stringResource(Res.string.guided_cue_phonetic_labels_sub),
                 checked = config.showCuePhoneticLabels,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setShowCuePhoneticLabels(it) } },
+                offPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 104,
+                        ayahNo = 4,
+                        sampleMsiText = "الْحُطَمَةِ",
+                        previewConfig = previewBaseConfig.copy(
+                            stopHarakahDimEnabled = true,
+                            showCuePhoneticLabels = false,
+                        ),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+                onPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 104,
+                        ayahNo = 4,
+                        sampleMsiText = "الْحُطَمَةِ",
+                        previewConfig = previewBaseConfig.copy(
+                            stopHarakahDimEnabled = true,
+                            showCuePhoneticLabels = true,
+                        ),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
             )
 
-            GuidedToggleRow(
+            GuidedTogglePreviewCard(
                 title = stringResource(Res.string.guided_madd6_wave_title),
                 subtitle = stringResource(Res.string.guided_madd6_wave_sub),
                 checked = config.boldMadd6WaveEnabled,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setBoldMadd6WaveEnabled(it) } },
+                offPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 1,
+                        ayahNo = 7,
+                        sampleMsiText = "الضَّاۤلِّيْنَ",
+                        previewConfig = previewBaseConfig.copy(boldMadd6WaveEnabled = false),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+                onPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 1,
+                        ayahNo = 7,
+                        sampleMsiText = "الضَّاۤلِّيْنَ",
+                        previewConfig = previewBaseConfig.copy(boldMadd6WaveEnabled = true),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
             )
 
-            GuidedToggleRow(
+            GuidedTogglePreviewCard(
                 title = stringResource(Res.string.guided_madd_numbers_title),
                 subtitle = stringResource(Res.string.guided_madd_numbers_sub),
                 checked = config.showMadd456,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setShowMadd456(it) } },
+                offPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 1,
+                        ayahNo = 7,
+                        sampleMsiText = "الضَّاۤلِّيْنَ",
+                        previewConfig = previewBaseConfig.copy(
+                            boldMadd6WaveEnabled = config.boldMadd6WaveEnabled,
+                            showMadd456 = false,
+                        ),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+                onPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 1,
+                        ayahNo = 7,
+                        sampleMsiText = "الضَّاۤلِّيْنَ",
+                        previewConfig = previewBaseConfig.copy(
+                            boldMadd6WaveEnabled = config.boldMadd6WaveEnabled,
+                            showMadd456 = true,
+                        ),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
             )
 
             if (config.showMadd456) {
-                GuidedToggleRow(
+                GuidedTogglePreviewCard(
                     title = stringResource(Res.string.guided_madd4_no_wave_title),
                     subtitle = stringResource(Res.string.guided_madd4_no_wave_sub),
                     checked = config.showMadd4OnlyWhenNoWave,
                     onCheckedChange = {
                         scope.launch { GuidedReadingPreferences.setShowMadd4OnlyWhenNoWave(it) }
                     },
+                    offPreview = {
+                        LiveGuidedWordsPreview(
+                            surahNo = 110,
+                            ayahNo = 1,
+                            sampleMsiText = "جَاۤءَ الدِّيْنِ",
+                            previewConfig = previewBaseConfig.copy(
+                                showMadd456 = true,
+                                showMadd4OnlyWhenNoWave = false,
+                            ),
+                            arabicTextStyle = previewArabicStyle.copy(fontSize = 19.sp, lineHeight = 36.sp),
+                            isDark = isDark,
+                        )
+                    },
+                    onPreview = {
+                        LiveGuidedWordsPreview(
+                            surahNo = 110,
+                            ayahNo = 1,
+                            sampleMsiText = "جَاۤءَ الدِّيْنِ",
+                            previewConfig = previewBaseConfig.copy(
+                                showMadd456 = true,
+                                showMadd4OnlyWhenNoWave = true,
+                            ),
+                            arabicTextStyle = previewArabicStyle.copy(fontSize = 19.sp, lineHeight = 36.sp),
+                            isDark = isDark,
+                        )
+                    },
                 )
             }
 
-            GuidedToggleRow(
+            GuidedTogglePreviewCard(
                 title = stringResource(Res.string.guided_madd2_title),
                 subtitle = stringResource(Res.string.guided_madd2_sub),
                 checked = config.showMadd2,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setShowMadd2(it) } },
+                offPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 2,
+                        ayahNo = 30,
+                        sampleMsiText = "قَالَ",
+                        previewConfig = previewBaseConfig.copy(showMadd2 = false),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+                onPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 2,
+                        ayahNo = 30,
+                        sampleMsiText = "قَالَ",
+                        previewConfig = previewBaseConfig.copy(showMadd2 = true),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
             )
 
-            GuidedToggleRow(
+            GuidedTogglePreviewCard(
                 title = stringResource(Res.string.guided_latin_verse_numbers_title),
                 subtitle = stringResource(Res.string.guided_latin_verse_numbers_sub),
                 checked = config.useLatinVerseNumbers,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setUseLatinVerseNumbers(it) } },
+                offLabel = stringResource(Res.string.guided_preview_arabic_digits),
+                onLabel = stringResource(Res.string.guided_preview_latin_digits),
+                offPreview = {
+                    VerseNumberStylePreview(useLatinDigits = false, arabicTextStyle = previewArabicStyle)
+                },
+                onPreview = {
+                    VerseNumberStylePreview(useLatinDigits = true, arabicTextStyle = previewArabicStyle)
+                },
             )
 
-            GuidedToggleRow(
+            GuidedTogglePreviewCard(
                 title = stringResource(Res.string.guided_flowing_verses_title),
                 subtitle = stringResource(Res.string.guided_flowing_verses_sub),
                 checked = config.continuousFlowEnabled,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setContinuousFlowEnabled(it) } },
+                offLabel = stringResource(Res.string.guided_preview_per_line),
+                onLabel = stringResource(Res.string.guided_preview_flowing),
+                offPreview = {
+                    FlowingVersesMiniPreview(continuousFlow = false, arabicTextStyle = previewArabicStyle)
+                },
+                onPreview = {
+                    FlowingVersesMiniPreview(continuousFlow = true, arabicTextStyle = previewArabicStyle)
+                },
             )
 
-            GuidedToggleRow(
+            GuidedTogglePreviewCard(
                 title = stringResource(Res.string.guided_chunk_boxes_title),
                 subtitle = stringResource(Res.string.guided_chunk_boxes_sub),
                 checked = config.chunkBoxesEnabled,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setChunkBoxesEnabled(it) } },
+                offLabel = stringResource(Res.string.guided_preview_plain),
+                onLabel = stringResource(Res.string.guided_preview_boxed),
+                offPreview = {
+                    ChunkBoxesMiniPreview(boxed = false, arabicTextStyle = previewArabicStyle, isDark = isDark)
+                },
+                onPreview = {
+                    ChunkBoxesMiniPreview(boxed = true, arabicTextStyle = previewArabicStyle, isDark = isDark)
+                },
             )
 
-            GuidedToggleRow(
+            GuidedTogglePreviewCard(
                 title = stringResource(Res.string.guided_ghunnah_accent_title),
                 subtitle = stringResource(Res.string.guided_ghunnah_accent_sub),
                 checked = config.ghunnahAccentEnabled,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setGhunnahAccent(it) } },
+                offPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 108,
+                        ayahNo = 1,
+                        sampleMsiText = "اِنَّآ",
+                        previewConfig = previewBaseConfig.copy(ghunnahAccentEnabled = false),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+                onPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 108,
+                        ayahNo = 1,
+                        sampleMsiText = "اِنَّآ",
+                        previewConfig = previewBaseConfig.copy(ghunnahAccentEnabled = true),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
             )
 
-            GuidedToggleRow(
+            GuidedTogglePreviewCard(
                 title = stringResource(Res.string.guided_qalqalah_accent_title),
                 subtitle = stringResource(Res.string.guided_qalqalah_accent_sub),
                 checked = config.qalqalahDotEnabled,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setQalqalahDot(it) } },
+                offPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 96,
+                        ayahNo = 1,
+                        sampleMsiText = "اِقْرَأْ",
+                        previewConfig = previewBaseConfig.copy(qalqalahDotEnabled = false),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
+                onPreview = {
+                    LiveGuidedWordsPreview(
+                        surahNo = 96,
+                        ayahNo = 1,
+                        sampleMsiText = "اِقْرَأْ",
+                        previewConfig = previewBaseConfig.copy(qalqalahDotEnabled = true),
+                        arabicTextStyle = previewArabicStyle,
+                        isDark = isDark,
+                    )
+                },
             )
 
             HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
@@ -739,43 +1111,6 @@ fun GuidedAssistSheet(
 
             Spacer(Modifier.height(8.dp))
         }
-    }
-}
-
-@Composable
-private fun GuidedToggleRow(
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(colorScheme.surfaceContainerLow)
-            .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                color = colorScheme.onSurface,
-            )
-            Text(
-                text = subtitle,
-                style = typography.bodySmall,
-                color = colorScheme.onSurfaceVariant,
-            )
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-        )
     }
 }
 

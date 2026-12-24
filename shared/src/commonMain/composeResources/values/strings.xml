@@ -654,6 +654,13 @@
     <string name="guided_transliteration_title">Indonesian Transliteration</string>
     <string name="guided_translation_title">Indonesian Translation</string>
     <string name="guided_mode_off">Off</string>
+    <string name="guided_preview_on">On</string>
+    <string name="guided_preview_arabic_digits">Arabic</string>
+    <string name="guided_preview_latin_digits">Latin</string>
+    <string name="guided_preview_per_line">Per line</string>
+    <string name="guided_preview_flowing">Flowing</string>
+    <string name="guided_preview_plain">Plain</string>
+    <string name="guided_preview_boxed">Boxed</string>
     <string name="guided_mode_on_focus">On Focus</string>
     <string name="guided_mode_per_chunk">Per Chunk</string>
     <string name="guided_mode_per_ayah">Per Ayah</string>
