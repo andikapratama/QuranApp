@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -1546,8 +1547,6 @@ fun ReaderLayoutGuided(
                                     text = formattedHintTranslit,
                                     style = typography.bodyMedium,
                                     color = colorScheme.onSurface,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             val hintTransl = hint.translationText?.takeIf { it.isNotBlank() }
@@ -1557,8 +1556,6 @@ fun ReaderLayoutGuided(
                                     style = typography.bodySmall,
                                     fontWeight = FontWeight.Medium,
                                     color = colorScheme.secondary,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             Text(
@@ -2201,11 +2198,19 @@ private fun GuidedChunkCell(
     val pillTopPadding by animateDpAsState(if (isPacerActive) 22.dp else 4.dp)
     val descentTier = remember(chunk.id, chunk.words) { computeChunkDescentTier(chunk) }
     val arabicFontSp = arabicTextStyle.fontSize.value
-    val pillBottomPadding = when (descentTier) {
+    val hasPerChunkTranslit = config.transliterationMode == GuidedTransliterationMode.PER_CHUNK
+    val hasPerChunkTransl = config.translationMode == GuidedTranslationMode.PER_CHUNK
+    val hasPerChunkSubtext = hasPerChunkTranslit || hasPerChunkTransl
+    val arabicDescentClearance = when (descentTier) {
         ChunkDescentTier.SHALLOW -> 2.dp
         ChunkDescentTier.NORMAL -> (2f + arabicFontSp * 0.14f).dp
-        ChunkDescentTier.DEEP -> (2f + arabicFontSp * 0.32f).dp
+        ChunkDescentTier.DEEP -> (2f + arabicFontSp * 0.34f).dp
     }
+    // When per-chunk subtext is visible, clear deep LPMQ descenders + kasrah BETWEEN the Arabic
+    // row and the subtext (uniform per-line gap so neighbor baselines align cleanly), then keep a
+    // tidy bottom margin below the subtext.
+    val arabicToSubtextGap = (6f + arabicFontSp * 0.36f).dp
+    val pillBottomPadding = if (hasPerChunkSubtext) 8.dp else arabicDescentClearance
 
     Layout(
         modifier = Modifier
@@ -2267,9 +2272,13 @@ private fun GuidedChunkCell(
                     }
                 }
 
-                if (config.transliterationMode == GuidedTransliterationMode.PER_CHUNK) {
+                if (hasPerChunkSubtext) {
+                    Spacer(modifier = Modifier.height(arabicToSubtextGap))
+                }
+
+                if (hasPerChunkTranslit) {
                     Box(
-                        modifier = Modifier.height(18.dp),
+                        modifier = Modifier.defaultMinSize(minHeight = 18.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (chunkTransliteration != null) {
@@ -2290,17 +2299,19 @@ private fun GuidedChunkCell(
                                     lineHeight = 16.sp,
                                     color = if (isActive) colorScheme.primary else colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    softWrap = false,
                                 )
                             }
                         }
                     }
                 }
 
-                if (config.translationMode == GuidedTranslationMode.PER_CHUNK) {
+                if (hasPerChunkTranslit && hasPerChunkTransl) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                }
+
+                if (hasPerChunkTransl) {
                     Box(
-                        modifier = Modifier.height(17.dp),
+                        modifier = Modifier.defaultMinSize(minHeight = 17.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (chunkTranslation != null) {
@@ -2312,9 +2323,6 @@ private fun GuidedChunkCell(
                                     lineHeight = 15.sp,
                                     color = colorScheme.onSurface.alpha(0.72f),
                                     textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.widthIn(max = 220.dp),
                                 )
                             }
                         }
