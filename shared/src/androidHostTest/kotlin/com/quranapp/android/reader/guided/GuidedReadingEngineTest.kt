@@ -12,6 +12,8 @@ import com.quranapp.android.utils.reader.isKFQPCScript
 import com.quranapp.android.utils.reader.isQuranAtlasScript
 import com.quranapp.android.utils.reader.parseTranslationText
 import com.quranapp.android.utils.reader.toQuranMushafId
+import com.quranapp.android.components.reader.guided.LegendAudioSamples
+import com.quranapp.android.components.reader.guided.resolveWordIndicesForSample
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -1176,5 +1178,50 @@ class GuidedReadingEngineTest {
         val biaidin = dhariyat47.chunks.flatMap { it.words }.first { it.displayText == "بِاَيْىدٍ" }
         val extraYehIdx = biaidin.displayText.indexOf('\u0649')
         assertTrue(biaidin.spans.any { it.role == CharVisualRole.SILENT_LETTER && extraYehIdx in it.startIndex until it.endIndexExclusive })
+    }
+
+    @Test
+    fun legendAudioSamplesResolveValidWordRangesInMsiQuran() {
+        val wordSamples = listOf(
+            LegendAudioSamples.GHUNNAH,
+            LegendAudioSamples.QALQALAH,
+            LegendAudioSamples.MADD6,
+            LegendAudioSamples.RARE_GHARIB,
+            LegendAudioSamples.FADED_LETTER,
+            LegendAudioSamples.FADED_TANWIN,
+            LegendAudioSamples.HELPER_VOWEL,
+            LegendAudioSamples.NUN_WIQAYAH,
+        )
+        for (sample in wordSamples) {
+            val msiText = ayah(sample.surahNo, sample.ayahNo)
+            val resolved = resolveWordIndicesForSample(
+                surahNo = sample.surahNo,
+                ayahNo = sample.ayahNo,
+                msiAyahText = msiText,
+                startTokenMatch = requireNotNull(sample.startTokenMatch),
+                endTokenMatch = sample.endTokenMatch,
+            )
+            assertNotNull("Expected valid word range for legend sample ${sample.id} (${sample.refLabel})", resolved)
+            val (startIdx, endIdx, totalWords) = resolved!!
+            assertTrue("startIdx ($startIdx) must be >= 0 for ${sample.id}", startIdx >= 0)
+            assertTrue("endIdx ($endIdx) must be >= startIdx ($startIdx) for ${sample.id}", endIdx >= startIdx)
+            assertTrue("endIdx ($endIdx) must be < totalWords ($totalWords) for ${sample.id}", endIdx < totalWords)
+        }
+
+        val fullVerseSamples = listOf(
+            LegendAudioSamples.STOP_PAUSE,
+            LegendAudioSamples.STOP_FLOW,
+            LegendAudioSamples.STOP_OPTIONAL,
+            LegendAudioSamples.STOP_JIM,
+            LegendAudioSamples.STOP_SHILA,
+            LegendAudioSamples.STOP_SAKTAH,
+            LegendAudioSamples.STOP_MUANAQAH,
+            LegendAudioSamples.STOP_SAJDAH,
+            LegendAudioSamples.FADED_STOP,
+        )
+        for (sample in fullVerseSamples) {
+            val msiText = ayah(sample.surahNo, sample.ayahNo)
+            assertTrue("Expected non-blank MSI ayah for ${sample.id} (${sample.refLabel})", msiText.isNotBlank())
+        }
     }
 }

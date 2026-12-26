@@ -21,7 +21,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.shapes
 import androidx.compose.material3.MaterialTheme.typography
@@ -29,9 +31,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,6 +44,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -49,8 +58,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quranapp.android.components.common.dialogs.BottomSheet
 import com.quranapp.android.components.reader.LocalReaderWordFlight
+import com.quranapp.android.components.reader.LocalRecitation
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_help
+import com.quranapp.android.generated.resources.guided_legend_audio_unavailable
 import com.quranapp.android.generated.resources.guided_legend_change_assist
 import com.quranapp.android.generated.resources.guided_legend_color_key_title
 import com.quranapp.android.generated.resources.guided_legend_faded_letter_desc
@@ -79,6 +90,7 @@ import com.quranapp.android.generated.resources.guided_legend_nun_wiqayah_desc
 import com.quranapp.android.generated.resources.guided_legend_nun_wiqayah_title
 import com.quranapp.android.generated.resources.guided_legend_off_badge
 import com.quranapp.android.generated.resources.guided_legend_palette_bar
+import com.quranapp.android.generated.resources.guided_legend_play_sample
 import com.quranapp.android.generated.resources.guided_legend_qalqalah_desc
 import com.quranapp.android.generated.resources.guided_legend_qalqalah_title
 import com.quranapp.android.generated.resources.guided_legend_rare_desc
@@ -113,12 +125,15 @@ import com.quranapp.android.generated.resources.guided_legend_stop_sajdah_desc
 import com.quranapp.android.generated.resources.guided_legend_stop_sajdah_title
 import com.quranapp.android.generated.resources.guided_legend_stop_saktah_desc
 import com.quranapp.android.generated.resources.guided_legend_stop_saktah_title
+import com.quranapp.android.generated.resources.guided_legend_stop_sample
 import com.quranapp.android.generated.resources.guided_legend_subtitle
 import com.quranapp.android.generated.resources.guided_legend_tap_tip
 import com.quranapp.android.generated.resources.guided_legend_title
 import com.quranapp.android.generated.resources.guided_open_arrow
 import com.quranapp.android.generated.resources.guided_tajweed_banner_sub
 import com.quranapp.android.generated.resources.guided_tajweed_banner_title
+import com.quranapp.android.generated.resources.ic_pause
+import com.quranapp.android.generated.resources.ic_play
 import com.quranapp.android.generated.resources.lpmq_isep_misbah
 import com.quranapp.android.navigation.AppRoute
 import com.quranapp.android.navigation.AppRoutes
@@ -126,14 +141,18 @@ import com.quranapp.android.platform.Platform
 import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.reader.guided.GuidedAssistPreset
 import com.quranapp.android.reader.guided.GuidedReadingConfig
+import com.quranapp.android.reader.guided.GuidedReadingEngine
 import com.quranapp.android.reader.guided.GuidedSemanticPalette
+import com.quranapp.android.reader.guided.MsiQuranRepository
 import com.quranapp.android.reader.guided.WaqafDisplayStyle
 import com.quranapp.android.reader.guided.WaqafLevel
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.utils.reader.arabicFontFeatureSettings
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.Font
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private enum class LegendFilter {
@@ -143,12 +162,75 @@ private enum class LegendFilter {
     FADED,
 }
 
+internal data class LegendAudioSample(
+    val id: String,
+    val surahNo: Int,
+    val ayahNo: Int,
+    /**
+     * Optional token substring(s) matching the start/end `GuidedWord.displayText` in the
+     * analyzed MSI ayah. When null, plays the entire short ayah.
+     */
+    val startTokenMatch: String? = null,
+    val endTokenMatch: String? = null,
+) {
+    val refLabel: String get() = "$surahNo:$ayahNo"
+}
+
+internal object LegendAudioSamples {
+    val GHUNNAH = LegendAudioSample("ghunnah", 108, 1, "اِنَّآ")
+    val QALQALAH = LegendAudioSample("qalqalah", 96, 1, "اِقْرَأْ")
+    val MADD6 = LegendAudioSample("madd6", 1, 7, "الضَّاۤلِّيْنَ")
+    val RARE_GHARIB = LegendAudioSample("rare_gharib", 11, 41, "مَجْر")
+
+    val STOP_PAUSE = LegendAudioSample("stop_pause", 15, 79)
+    val STOP_FLOW = LegendAudioSample("stop_flow", 23, 67)
+    val STOP_OPTIONAL = LegendAudioSample("stop_optional", 70, 15)
+    val STOP_JIM = LegendAudioSample("stop_jim", 11, 122)
+    val STOP_SHILA = LegendAudioSample("stop_shila", 77, 23)
+    val STOP_SAKTAH = LegendAudioSample("stop_saktah", 75, 27)
+    val STOP_MUANAQAH = LegendAudioSample("stop_muanaqah", 2, 2)
+    val STOP_SAJDAH = LegendAudioSample("stop_sajdah", 96, 19)
+
+    val FADED_LETTER = LegendAudioSample("faded_letter", 1, 6, "اِهْدِنَا", "الصِّرَاطَ")
+    val FADED_STOP = LegendAudioSample("faded_stop", 101, 1)
+    val FADED_TANWIN = LegendAudioSample("faded_tanwin", 78, 6, "مِهٰدًا")
+    val HELPER_VOWEL = LegendAudioSample("helper_vowel", 1, 6, "اِهْدِنَا")
+    val NUN_WIQAYAH = LegendAudioSample("nun_wiqayah", 53, 50, "عَادًا", "الْاُوْلٰى")
+}
+
+internal fun resolveWordIndicesForSample(
+    surahNo: Int,
+    ayahNo: Int,
+    msiAyahText: String,
+    startTokenMatch: String,
+    endTokenMatch: String? = null,
+): Triple<Int, Int, Int>? {
+    val words = GuidedReadingEngine.analyzeAyah(
+        surahNo = surahNo,
+        ayahNo = ayahNo,
+        msiText = msiAyahText,
+        config = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY),
+    ).chunks.flatMap { it.words }
+    if (words.isEmpty()) return null
+
+    val startIdx = words.indexOfFirst { it.displayText.contains(startTokenMatch) }
+    if (startIdx < 0) return null
+
+    val endIdx = if (endTokenMatch != null) {
+        val found = words.indexOfFirst { it.displayText.contains(endTokenMatch) }
+        if (found >= startIdx) found else startIdx
+    } else {
+        startIdx
+    }
+    return Triple(startIdx, endIdx, words.size)
+}
+
 /**
- * Glanceable, live-rendered Guided Reading Legend lookup sheet.
+ * Glanceable, live-rendered Guided Reading Legend lookup sheet with real Qari audio samples.
  *
  * Every visual sample uses the exact same live LPMQ word renderer, Waqaf icon badges,
  * active Color Vision palette, light/dark theme, and ligature settings as the reader itself,
- * so the legend can never drift from what the user sees on the page.
+ * paired with a 1-tap audio clip from the user's selected reciter.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -164,6 +246,60 @@ fun GuidedLegendSheet(
     val ligatureFeatures = remember(ligatureConfig) { arabicFontFeatureSettings(ligatureConfig) }
     val palette = remember(config.colorVisionMode, isDark) {
         config.colorVisionMode.palette(isDark)
+    }
+
+    val recitationState = LocalRecitation.current
+    val scope = rememberCoroutineScope()
+    val sampleAudioPlayer = remember { GuidedChunkAudioPlayer() }
+    var audioErrorVisible by remember { mutableStateOf(false) }
+
+    DisposableEffect(sampleAudioPlayer) {
+        onDispose { sampleAudioPlayer.release() }
+    }
+
+    LaunchedEffect(isOpen) {
+        if (!isOpen) {
+            sampleAudioPlayer.stop()
+            audioErrorVisible = false
+        }
+    }
+
+    val playLegendSample: (LegendAudioSample) -> Unit = { sample ->
+        audioErrorVisible = false
+        val isSameActive = sampleAudioPlayer.activeChunkId == sample.id &&
+            (sampleAudioPlayer.isPlaying || sampleAudioPlayer.isLoading)
+        if (isSameActive) {
+            sampleAudioPlayer.stop()
+        } else {
+            if (recitationState.isAnyPlayingState.value) {
+                recitationState.controller.pause()
+            }
+            scope.launch {
+                val range = sample.startTokenMatch?.let { startMatch ->
+                    MsiQuranRepository.getAyah(sample.surahNo, sample.ayahNo)?.let { ayah ->
+                        resolveWordIndicesForSample(
+                            surahNo = sample.surahNo,
+                            ayahNo = sample.ayahNo,
+                            msiAyahText = ayah.text,
+                            startTokenMatch = startMatch,
+                            endTokenMatch = sample.endTokenMatch,
+                        )
+                    }
+                }
+                val started = sampleAudioPlayer.playSample(
+                    sampleId = sample.id,
+                    surahNo = sample.surahNo,
+                    ayahNo = sample.ayahNo,
+                    startWordIdx = range?.first,
+                    endWordIdx = range?.second,
+                    totalWordsInAyah = range?.third ?: 0,
+                    settings = recitationState.controller.state.value.settings,
+                )
+                if (!started) {
+                    audioErrorVisible = true
+                }
+            }
+        }
     }
 
     val previewArabicStyle = remember(lpmqFont, ligatureFeatures) {
@@ -206,7 +342,10 @@ fun GuidedLegendSheet(
 
     BottomSheet(
         isOpen = isOpen,
-        onDismiss = onDismiss,
+        onDismiss = {
+            sampleAudioPlayer.stop()
+            onDismiss()
+        },
         icon = Res.drawable.dr_icon_help,
         title = stringResource(Res.string.guided_legend_title),
     ) {
@@ -229,11 +368,27 @@ fun GuidedLegendSheet(
                     color = colorScheme.onSurfaceVariant,
                 )
 
+                if (audioErrorVisible) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = colorScheme.errorContainer.alpha(0.75f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.guided_legend_audio_unavailable),
+                            style = typography.labelSmall,
+                            color = colorScheme.onErrorContainer,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+
                 // --- 1 Color = 1 Meaning At-a-Glance Strip ---
                 LegendColorSummaryCard(
                     palette = palette,
                     colorVisionName = colorVisionModeTitle(config.colorVisionMode),
                     onOpenAssist = {
+                        sampleAudioPlayer.stop()
                         onDismiss()
                         onOpenAssist()
                     },
@@ -284,6 +439,9 @@ fun GuidedLegendSheet(
                         description = stringResource(Res.string.guided_legend_ghunnah_desc),
                         swatchColor = Color(palette.ghunnahArgb),
                         isEnabledInSettings = config.ghunnahAccentEnabled,
+                        audioSample = LegendAudioSamples.GHUNNAH,
+                        audioPlayer = sampleAudioPlayer,
+                        onPlaySample = playLegendSample,
                     ) {
                         LiveGuidedWordsPreview(
                             surahNo = 108,
@@ -300,6 +458,9 @@ fun GuidedLegendSheet(
                         description = stringResource(Res.string.guided_legend_qalqalah_desc),
                         swatchColor = Color(palette.qalqalahArgb),
                         isEnabledInSettings = config.qalqalahDotEnabled,
+                        audioSample = LegendAudioSamples.QALQALAH,
+                        audioPlayer = sampleAudioPlayer,
+                        onPlaySample = playLegendSample,
                     ) {
                         LiveGuidedWordsPreview(
                             surahNo = 96,
@@ -316,6 +477,9 @@ fun GuidedLegendSheet(
                         description = stringResource(Res.string.guided_legend_madd6_desc),
                         swatchColor = Color(palette.madd6Argb),
                         isEnabledInSettings = config.boldMadd6WaveEnabled,
+                        audioSample = LegendAudioSamples.MADD6,
+                        audioPlayer = sampleAudioPlayer,
+                        onPlaySample = playLegendSample,
                     ) {
                         LiveGuidedWordsPreview(
                             surahNo = 1,
@@ -332,6 +496,9 @@ fun GuidedLegendSheet(
                         description = stringResource(Res.string.guided_legend_rare_desc),
                         swatchColor = Color(palette.rareCueArgb),
                         isEnabledInSettings = config.highlightGharibMarks || config.showGharibCues || config.highlightSadSinCue,
+                        audioSample = LegendAudioSamples.RARE_GHARIB,
+                        audioPlayer = sampleAudioPlayer,
+                        onPlaySample = playLegendSample,
                     ) {
                         LiveGuidedWordsPreview(
                             surahNo = 11,
@@ -363,29 +530,73 @@ fun GuidedLegendSheet(
                         val nativeStyle = remember(previewArabicStyle) {
                             previewArabicStyle.copy(fontSize = 24.sp, lineHeight = 36.sp)
                         }
-                        val stdItems = listOf(
-                            Triple("ۘ", stringResource(Res.string.guided_legend_std_mim_title), stringResource(Res.string.guided_legend_std_mim_desc)),
-                            Triple("ۗ", stringResource(Res.string.guided_legend_std_qila_title), stringResource(Res.string.guided_legend_std_qila_desc)),
-                            Triple("ۚ", stringResource(Res.string.guided_legend_std_jim_title), stringResource(Res.string.guided_legend_std_jim_desc)),
-                            Triple("ۖ", stringResource(Res.string.guided_legend_std_shila_title), stringResource(Res.string.guided_legend_std_shila_desc)),
-                            Triple("ۙ", stringResource(Res.string.guided_legend_std_la_title), stringResource(Res.string.guided_legend_std_la_desc)),
-                            Triple("ۛ", stringResource(Res.string.guided_legend_std_muanaqah_title), stringResource(Res.string.guided_legend_std_muanaqah_desc)),
-                            Triple("ۜ", stringResource(Res.string.guided_legend_std_saktah_title), stringResource(Res.string.guided_legend_std_saktah_desc)),
+                        data class StdWaqafItem(
+                            val glyph: String,
+                            val title: String,
+                            val desc: String,
+                            val sample: LegendAudioSample,
                         )
-                        stdItems.forEach { (glyph, title, desc) ->
+                        val stdItems = listOf(
+                            StdWaqafItem(
+                                "ۘ",
+                                stringResource(Res.string.guided_legend_std_mim_title),
+                                stringResource(Res.string.guided_legend_std_mim_desc),
+                                LegendAudioSamples.STOP_PAUSE,
+                            ),
+                            StdWaqafItem(
+                                "ۗ",
+                                stringResource(Res.string.guided_legend_std_qila_title),
+                                stringResource(Res.string.guided_legend_std_qila_desc),
+                                LegendAudioSamples.STOP_OPTIONAL,
+                            ),
+                            StdWaqafItem(
+                                "ۚ",
+                                stringResource(Res.string.guided_legend_std_jim_title),
+                                stringResource(Res.string.guided_legend_std_jim_desc),
+                                LegendAudioSamples.STOP_JIM,
+                            ),
+                            StdWaqafItem(
+                                "ۖ",
+                                stringResource(Res.string.guided_legend_std_shila_title),
+                                stringResource(Res.string.guided_legend_std_shila_desc),
+                                LegendAudioSamples.STOP_SHILA,
+                            ),
+                            StdWaqafItem(
+                                "ۙ",
+                                stringResource(Res.string.guided_legend_std_la_title),
+                                stringResource(Res.string.guided_legend_std_la_desc),
+                                LegendAudioSamples.STOP_FLOW,
+                            ),
+                            StdWaqafItem(
+                                "ۛ",
+                                stringResource(Res.string.guided_legend_std_muanaqah_title),
+                                stringResource(Res.string.guided_legend_std_muanaqah_desc),
+                                LegendAudioSamples.STOP_MUANAQAH,
+                            ),
+                            StdWaqafItem(
+                                "ۜ",
+                                stringResource(Res.string.guided_legend_std_saktah_title),
+                                stringResource(Res.string.guided_legend_std_saktah_desc),
+                                LegendAudioSamples.STOP_SAKTAH,
+                            ),
+                        )
+                        stdItems.forEach { item ->
                             LegendRowCard(
-                                title = title,
-                                description = desc,
+                                title = item.title,
+                                description = item.desc,
+                                audioSample = item.sample,
+                                audioPlayer = sampleAudioPlayer,
+                                onPlaySample = playLegendSample,
                             ) {
                                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                     WaqafDividerCue(
                                         displayStyle = WaqafDisplayStyle.NATIVE_GLYPH,
-                                        nativeWaqaf = glyph,
+                                        nativeWaqaf = item.glyph,
                                         muanaqahIndex = null,
                                         arabicTextStyle = nativeStyle,
                                         isDark = isDark,
                                         colorVisionMode = config.colorVisionMode,
-                                        onClick = {},
+                                        onClick = { playLegendSample(item.sample) },
                                     )
                                 }
                             }
@@ -395,6 +606,9 @@ fun GuidedLegendSheet(
                             title = stringResource(Res.string.guided_legend_stop_pause_title),
                             description = stringResource(Res.string.guided_legend_stop_pause_desc),
                             swatchColor = Color(palette.pauseArgb),
+                            audioSample = LegendAudioSamples.STOP_PAUSE,
+                            audioPlayer = sampleAudioPlayer,
+                            onPlaySample = playLegendSample,
                         ) {
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                 WaqafDividerCue(
@@ -404,7 +618,7 @@ fun GuidedLegendSheet(
                                     arabicTextStyle = previewArabicStyle,
                                     isDark = isDark,
                                     colorVisionMode = config.colorVisionMode,
-                                    onClick = {},
+                                    onClick = { playLegendSample(LegendAudioSamples.STOP_PAUSE) },
                                 )
                             }
                         }
@@ -413,6 +627,9 @@ fun GuidedLegendSheet(
                             title = stringResource(Res.string.guided_legend_stop_flow_title),
                             description = stringResource(Res.string.guided_legend_stop_flow_desc),
                             swatchColor = Color(palette.flowArgb),
+                            audioSample = LegendAudioSamples.STOP_FLOW,
+                            audioPlayer = sampleAudioPlayer,
+                            onPlaySample = playLegendSample,
                         ) {
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                 WaqafDividerCue(
@@ -422,7 +639,7 @@ fun GuidedLegendSheet(
                                     arabicTextStyle = previewArabicStyle,
                                     isDark = isDark,
                                     colorVisionMode = config.colorVisionMode,
-                                    onClick = {},
+                                    onClick = { playLegendSample(LegendAudioSamples.STOP_FLOW) },
                                 )
                             }
                         }
@@ -431,6 +648,9 @@ fun GuidedLegendSheet(
                             LegendRowCard(
                                 title = stringResource(Res.string.guided_legend_stop_optional_title),
                                 description = stringResource(Res.string.guided_legend_stop_optional_desc),
+                                audioSample = LegendAudioSamples.STOP_OPTIONAL,
+                                audioPlayer = sampleAudioPlayer,
+                                onPlaySample = playLegendSample,
                             ) {
                                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                     Column(
@@ -444,7 +664,7 @@ fun GuidedLegendSheet(
                                             arabicTextStyle = previewArabicStyle,
                                             isDark = isDark,
                                             colorVisionMode = config.colorVisionMode,
-                                            onClick = {},
+                                            onClick = { playLegendSample(LegendAudioSamples.STOP_OPTIONAL) },
                                         )
                                         WaqafDividerCue(
                                             displayStyle = WaqafDisplayStyle.OPTIONAL_PREFER_CONTINUE,
@@ -453,7 +673,7 @@ fun GuidedLegendSheet(
                                             arabicTextStyle = previewArabicStyle,
                                             isDark = isDark,
                                             colorVisionMode = config.colorVisionMode,
-                                            onClick = {},
+                                            onClick = { playLegendSample(LegendAudioSamples.STOP_OPTIONAL) },
                                         )
                                     }
                                 }
@@ -464,6 +684,9 @@ fun GuidedLegendSheet(
                             title = stringResource(Res.string.guided_legend_stop_saktah_title),
                             description = stringResource(Res.string.guided_legend_stop_saktah_desc),
                             swatchColor = Color(palette.pauseArgb),
+                            audioSample = LegendAudioSamples.STOP_SAKTAH,
+                            audioPlayer = sampleAudioPlayer,
+                            onPlaySample = playLegendSample,
                         ) {
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                 WaqafDividerCue(
@@ -473,7 +696,7 @@ fun GuidedLegendSheet(
                                     arabicTextStyle = previewArabicStyle,
                                     isDark = isDark,
                                     colorVisionMode = config.colorVisionMode,
-                                    onClick = {},
+                                    onClick = { playLegendSample(LegendAudioSamples.STOP_SAKTAH) },
                                 )
                             }
                         }
@@ -482,6 +705,9 @@ fun GuidedLegendSheet(
                             title = stringResource(Res.string.guided_legend_stop_muanaqah_title),
                             description = stringResource(Res.string.guided_legend_stop_muanaqah_desc),
                             swatchColor = Color(palette.pauseArgb),
+                            audioSample = LegendAudioSamples.STOP_MUANAQAH,
+                            audioPlayer = sampleAudioPlayer,
+                            onPlaySample = playLegendSample,
                         ) {
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                 WaqafDividerCue(
@@ -491,7 +717,7 @@ fun GuidedLegendSheet(
                                     arabicTextStyle = previewArabicStyle,
                                     isDark = isDark,
                                     colorVisionMode = config.colorVisionMode,
-                                    onClick = {},
+                                    onClick = { playLegendSample(LegendAudioSamples.STOP_MUANAQAH) },
                                 )
                             }
                         }
@@ -500,12 +726,15 @@ fun GuidedLegendSheet(
                             title = stringResource(Res.string.guided_legend_stop_sajdah_title),
                             description = stringResource(Res.string.guided_legend_stop_sajdah_desc),
                             swatchColor = Color(palette.rareCueArgb),
+                            audioSample = LegendAudioSamples.STOP_SAJDAH,
+                            audioPlayer = sampleAudioPlayer,
+                            onPlaySample = playLegendSample,
                         ) {
                             SajdahProstrationBadge(
                                 isDark = isDark,
                                 colorVisionMode = config.colorVisionMode,
                                 modifier = Modifier,
-                                onClick = {},
+                                onClick = { playLegendSample(LegendAudioSamples.STOP_SAJDAH) },
                             )
                         }
                     }
@@ -522,12 +751,14 @@ fun GuidedLegendSheet(
                         title = stringResource(Res.string.guided_legend_faded_letter_title),
                         description = stringResource(Res.string.guided_legend_faded_letter_desc),
                         isEnabledInSettings = config.silentDimAlpha < 0.99f,
+                        audioSample = LegendAudioSamples.FADED_LETTER,
+                        audioPlayer = sampleAudioPlayer,
+                        onPlaySample = playLegendSample,
                     ) {
                         LiveGuidedWordsPreview(
                             surahNo = 1,
                             ayahNo = 6,
                             sampleMsiText = "اِهْدِنَا الصِّرَاطَ",
-                            wordIndices = 1..1,
                             previewConfig = basePreviewConfig,
                             arabicTextStyle = previewArabicStyle,
                             isDark = isDark,
@@ -538,6 +769,9 @@ fun GuidedLegendSheet(
                         title = stringResource(Res.string.guided_legend_faded_stop_title),
                         description = stringResource(Res.string.guided_legend_faded_stop_desc),
                         isEnabledInSettings = config.stopHarakahDimEnabled || config.dimTaMarbutahDots,
+                        audioSample = LegendAudioSamples.FADED_STOP,
+                        audioPlayer = sampleAudioPlayer,
+                        onPlaySample = playLegendSample,
                     ) {
                         LiveGuidedWordsPreview(
                             surahNo = 101,
@@ -556,6 +790,9 @@ fun GuidedLegendSheet(
                         title = stringResource(Res.string.guided_legend_faded_tanwin_title),
                         description = stringResource(Res.string.guided_legend_faded_tanwin_desc),
                         isEnabledInSettings = config.dimTanwinMadIwad || config.dimTanwinIdgham,
+                        audioSample = LegendAudioSamples.FADED_TANWIN,
+                        audioPlayer = sampleAudioPlayer,
+                        onPlaySample = playLegendSample,
                     ) {
                         LiveGuidedWordsPreview(
                             surahNo = 78,
@@ -571,6 +808,9 @@ fun GuidedLegendSheet(
                         title = stringResource(Res.string.guided_legend_helper_vowel_title),
                         description = stringResource(Res.string.guided_legend_helper_vowel_desc),
                         isEnabledInSettings = config.ghostVowelsEnabled,
+                        audioSample = LegendAudioSamples.HELPER_VOWEL,
+                        audioPlayer = sampleAudioPlayer,
+                        onPlaySample = playLegendSample,
                     ) {
                         LiveGuidedWordsPreview(
                             surahNo = 1,
@@ -586,11 +826,14 @@ fun GuidedLegendSheet(
                         title = stringResource(Res.string.guided_legend_nun_wiqayah_title),
                         description = stringResource(Res.string.guided_legend_nun_wiqayah_desc),
                         isEnabledInSettings = config.dimTanwinNunWiqayah,
+                        audioSample = LegendAudioSamples.NUN_WIQAYAH,
+                        audioPlayer = sampleAudioPlayer,
+                        onPlaySample = playLegendSample,
                     ) {
                         LiveGuidedWordsPreview(
-                            surahNo = 2,
-                            ayahNo = 180,
-                            sampleMsiText = "خَيْرًا ۨالْوَصِيَّةُ",
+                            surahNo = 53,
+                            ayahNo = 50,
+                            sampleMsiText = "عَادًا ۨالْاُوْلٰى",
                             previewConfig = basePreviewConfig.copy(dimTanwinNunWiqayah = true),
                             arabicTextStyle = previewArabicStyle,
                             isDark = isDark,
@@ -615,6 +858,7 @@ fun GuidedLegendSheet(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .clickable {
+                            sampleAudioPlayer.stop()
                             onDismiss()
                             Platform.navigator.navigate(AppRoute.Screen(AppRoutes.TAJWEED))
                         },
@@ -765,19 +1009,29 @@ private fun LegendRowCard(
     description: String,
     swatchColor: Color? = null,
     isEnabledInSettings: Boolean = true,
+    audioSample: LegendAudioSample? = null,
+    audioPlayer: GuidedChunkAudioPlayer? = null,
+    onPlaySample: ((LegendAudioSample) -> Unit)? = null,
     visualSample: @Composable () -> Unit,
 ) {
+    val isThisActive = audioSample != null && audioPlayer?.activeChunkId == audioSample.id
+    val isThisLoading = isThisActive && (audioPlayer?.isLoading == true)
+    val isThisPlaying = isThisActive && (audioPlayer?.isPlaying == true)
+
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.5f)),
+        border = BorderStroke(
+            width = if (isThisActive) 1.25.dp else 1.dp,
+            color = if (isThisActive) colorScheme.primary.alpha(0.65f) else colorScheme.outlineVariant.alpha(0.5f),
+        ),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
@@ -785,8 +1039,17 @@ private fun LegendRowCard(
                 color = colorScheme.surface,
                 border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.55f)),
                 modifier = Modifier
-                    .width(122.dp)
-                    .heightIn(min = 50.dp),
+                    .width(118.dp)
+                    .heightIn(min = 50.dp)
+                    .then(
+                        if (audioSample != null && onPlaySample != null) {
+                            Modifier
+                                .clip(shapes.medium)
+                                .clickable { onPlaySample(audioSample) }
+                        } else {
+                            Modifier
+                        }
+                    ),
             ) {
                 Box(
                     modifier = Modifier
@@ -840,6 +1103,62 @@ private fun LegendRowCard(
                     style = typography.bodySmall,
                     color = colorScheme.onSurfaceVariant,
                 )
+            }
+
+            if (audioSample != null && onPlaySample != null) {
+                val actionDesc = stringResource(
+                    if (isThisPlaying || isThisLoading) Res.string.guided_legend_stop_sample
+                    else Res.string.guided_legend_play_sample,
+                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isThisPlaying || isThisLoading) colorScheme.primary
+                                else colorScheme.surface
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = if (isThisPlaying || isThisLoading) colorScheme.primary
+                                else colorScheme.outlineVariant.alpha(0.75f),
+                                shape = CircleShape,
+                            )
+                            .semantics {
+                                role = Role.Button
+                                contentDescription = "$actionDesc (${audioSample.refLabel})"
+                            }
+                            .clickable { onPlaySample(audioSample) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (isThisLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(15.dp),
+                                strokeWidth = 2.dp,
+                                color = colorScheme.onPrimary,
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(
+                                    if (isThisPlaying) Res.drawable.ic_pause else Res.drawable.ic_play
+                                ),
+                                contentDescription = null,
+                                tint = if (isThisPlaying) colorScheme.onPrimary else colorScheme.primary,
+                                modifier = Modifier.size(15.dp),
+                            )
+                        }
+                    }
+                    Text(
+                        text = audioSample.refLabel,
+                        style = typography.labelSmall,
+                        fontSize = 10.sp,
+                        color = if (isThisActive) colorScheme.primary else colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

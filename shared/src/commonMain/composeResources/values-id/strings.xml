@@ -770,6 +770,9 @@
     <string name="guided_legend_nun_wiqayah_desc">Nun Wiqayah: baca \'-ni\' untuk menyambungkan tanwin ke kata berikutnya</string>
     <string name="guided_legend_palette_bar">Palet: %1$s</string>
     <string name="guided_legend_change_assist">Atur →</string>
+    <string name="guided_legend_play_sample">Putar contoh audio</string>
+    <string name="guided_legend_stop_sample">Hentikan contoh audio</string>
+    <string name="guided_legend_audio_unavailable">Contoh audio tidak tersedia saat ini — periksa koneksi internet atau unduh surah ini.</string>
     <string name="guided_legend_tap_tip">Tips: Ketuk kata mana saja saat membaca untuk mendengar audio, melihat latin, atau mempelajari hukumnya.</string>
 
     <!-- Guided Reader Hints & Controls -->

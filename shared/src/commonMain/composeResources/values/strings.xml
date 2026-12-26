@@ -774,6 +774,9 @@
     <string name="guided_legend_nun_wiqayah_desc">Nun Wiqayah: read \'-ni\' to link a tanwin smoothly into the next word</string>
     <string name="guided_legend_palette_bar">Palette: %1$s</string>
     <string name="guided_legend_change_assist">Customize →</string>
+    <string name="guided_legend_play_sample">Play audio sample</string>
+    <string name="guided_legend_stop_sample">Stop audio sample</string>
+    <string name="guided_legend_audio_unavailable">Audio sample unavailable right now — check your internet connection or download this surah.</string>
     <string name="guided_legend_tap_tip">Tip: Tap any word while reading to hear it, see its transliteration, or learn its rule.</string>
 
     <!-- Guided Reader Hints & Controls -->
