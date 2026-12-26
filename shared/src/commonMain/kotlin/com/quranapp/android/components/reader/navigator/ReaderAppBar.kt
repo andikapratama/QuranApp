@@ -69,6 +69,7 @@ import com.quranapp.android.components.JuzIcon
 import com.quranapp.android.components.common.dialogs.SimpleTooltip
 import com.quranapp.android.components.reader.guided.BeatPacerIcon
 import com.quranapp.android.components.reader.guided.GuidedAssistSheet
+import com.quranapp.android.components.reader.guided.GuidedLegendSheet
 import com.quranapp.android.components.reader.guided.presetShortLabel
 import com.quranapp.android.db.DatabaseProvider
 import com.quranapp.android.generated.resources.Res
@@ -76,9 +77,11 @@ import com.quranapp.android.generated.resources.col_moon_star
 import com.quranapp.android.generated.resources.col_sun
 import com.quranapp.android.generated.resources.dr_icon_chevron_down
 import com.quranapp.android.generated.resources.dr_icon_chevron_left
+import com.quranapp.android.generated.resources.dr_icon_help
 import com.quranapp.android.generated.resources.dr_icon_settings
 import com.quranapp.android.generated.resources.dr_icon_translations
 import com.quranapp.android.generated.resources.guided_assist_chip
+import com.quranapp.android.generated.resources.guided_legend_chip
 import com.quranapp.android.generated.resources.guided_pacer_chip
 import com.quranapp.android.generated.resources.reader_mode_guided
 import com.quranapp.android.generated.resources.reader_mode_mushaf
@@ -470,13 +473,14 @@ private fun StickyHeaderModeGuided(
 ) {
     val guidedConfig = GuidedReadingPreferences.observeConfig()
     var showAssistSheet by rememberSaveable { mutableStateOf(false) }
+    var showLegendSheet by rememberSaveable { mutableStateOf(false) }
 
     Row(
         modifier = Modifier
             .then(if (isWideScreen) Modifier else Modifier.fillMaxWidth())
             .padding(horizontal = if (isWideScreen) 4.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (isWideScreen) 8.dp else 6.dp),
     ) {
         Row(
             modifier = Modifier
@@ -524,6 +528,35 @@ private fun StickyHeaderModeGuided(
                 color = if (isPacerOpen) colorScheme.onPrimary else colorScheme.onSecondaryContainer,
                 maxLines = 1,
             )
+        }
+
+        val legendLabel = stringResource(Res.string.guided_legend_chip)
+        SimpleTooltip(text = legendLabel) {
+            Row(
+                modifier = Modifier
+                    .clip(shapes.extraLarge)
+                    .background(colorScheme.surfaceContainerHigh.alpha(0.85f))
+                    .border(1.dp, colorScheme.outlineVariant.alpha(0.65f), shapes.extraLarge)
+                    .clickable { showLegendSheet = true }
+                    .padding(horizontal = if (isWideScreen) 10.dp else 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Icon(
+                    painter = painterResource(Res.drawable.dr_icon_help),
+                    contentDescription = legendLabel,
+                    tint = colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(15.dp),
+                )
+                if (isWideScreen) {
+                    Text(
+                        text = legendLabel,
+                        style = typography.labelMedium,
+                        color = colorScheme.onSurface,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
 
         if (!isWideScreen) {
@@ -575,6 +608,20 @@ private fun StickyHeaderModeGuided(
         isOpen = showAssistSheet,
         config = guidedConfig,
         onDismiss = { showAssistSheet = false },
+        onOpenLegend = {
+            showAssistSheet = false
+            showLegendSheet = true
+        },
+    )
+
+    GuidedLegendSheet(
+        isOpen = showLegendSheet,
+        config = guidedConfig,
+        onDismiss = { showLegendSheet = false },
+        onOpenAssist = {
+            showLegendSheet = false
+            showAssistSheet = true
+        },
     )
 }
 

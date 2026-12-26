@@ -708,6 +708,74 @@
     <string name="guided_tajweed_banner_sub">Learn color cues, madd, waqaf &amp; interactive quizzes</string>
     <string name="guided_open_arrow">Open →</string>
 
+    <!-- Guided Reading Legend Lookup -->
+    <string name="guided_legend_chip">Legend</string>
+    <string name="guided_legend_title">Reading Legend</string>
+    <string name="guided_legend_subtitle">Every color &amp; symbol has one meaning — live preview of your current settings</string>
+    <string name="guided_legend_filter_all">All</string>
+    <string name="guided_legend_filter_colors">Colors</string>
+    <string name="guided_legend_filter_stops">Pause &amp; Flow</string>
+    <string name="guided_legend_filter_faded">Faded &amp; Helpers</string>
+    <string name="guided_legend_color_key_title">1 Color = 1 Meaning</string>
+    <string name="guided_legend_key_pause">Pause</string>
+    <string name="guided_legend_key_flow">Continue</string>
+    <string name="guided_legend_key_ghunnah">Nasal 2</string>
+    <string name="guided_legend_key_qalqalah">Bounce</string>
+    <string name="guided_legend_key_madd6">Stretch 6</string>
+    <string name="guided_legend_key_rare">Special</string>
+    <string name="guided_legend_sec_colors">Letter &amp; Mark Colors</string>
+    <string name="guided_legend_sec_stops">Pause &amp; Flow Marks</string>
+    <string name="guided_legend_sec_faded">Faded Ink &amp; Helpers</string>
+    <string name="guided_legend_off_badge">Off</string>
+    <string name="guided_legend_ghunnah_title">Nasal Hum · 2 beats</string>
+    <string name="guided_legend_ghunnah_desc">Hold a gentle nasal hum for 2 beats (Ghunnah, Ikhfa, Idgham Bighunnah, and small mim ۢ Iqlab)</string>
+    <string name="guided_legend_qalqalah_title">Bouncing Echo</string>
+    <string name="guided_legend_qalqalah_desc">Give a light bounce when stopping on Qalqalah letters (ق ط ب ج د)</string>
+    <string name="guided_legend_madd6_title">Long Stretch · 6 beats</string>
+    <string name="guided_legend_madd6_desc">Stretch the vowel for 6 full beats whenever you see the colored wave (Mad Lazim)</string>
+    <string name="guided_legend_rare_title">Special Reading (Gharib)</string>
+    <string name="guided_legend_rare_desc">Rare Hafs \'an \'Asim readings (Imalah, Isymam, Tashil, صۣ) — tap the word for details</string>
+    <string name="guided_legend_stop_pause_title">Pause here</string>
+    <string name="guided_legend_stop_pause_desc">Safe place to stop and catch your breath</string>
+    <string name="guided_legend_stop_flow_title">Do not stop</string>
+    <string name="guided_legend_stop_flow_desc">Keep reading straight into the next word without stopping</string>
+    <string name="guided_legend_stop_optional_title">Optional pause or continue</string>
+    <string name="guided_legend_stop_optional_desc">Either works — the brighter icon shows which choice is preferred</string>
+    <string name="guided_legend_stop_saktah_title">Saktah · Pause without breath</string>
+    <string name="guided_legend_stop_saktah_desc">Pause briefly (~1 second) without inhaling, then continue</string>
+    <string name="guided_legend_stop_muanaqah_title">Mu\'anaqah · Pick one</string>
+    <string name="guided_legend_stop_muanaqah_desc">Appears as a pair — pause at one of the two ∴ marks, not both</string>
+    <string name="guided_legend_stop_sajdah_title">Prostration Verse (Sajdah)</string>
+    <string name="guided_legend_stop_sajdah_desc">Verse of Sujud Tilawah (prostration of recitation)</string>
+    <string name="guided_legend_std_note">Showing traditional Mushaf marks (Standard waqaf mode)</string>
+    <string name="guided_legend_std_mim_title">Waqaf Lazim (م)</string>
+    <string name="guided_legend_std_mim_desc">Must pause here so the meaning stays clear</string>
+    <string name="guided_legend_std_qila_title">Al-Waqfu Aula (قلى)</string>
+    <string name="guided_legend_std_qila_desc">Optional, pausing here is preferred</string>
+    <string name="guided_legend_std_jim_title">Waqaf Ja\'iz (ج)</string>
+    <string name="guided_legend_std_jim_desc">Equally fine to pause or continue</string>
+    <string name="guided_legend_std_shila_title">Al-Waslu Aula (صلى)</string>
+    <string name="guided_legend_std_shila_desc">Optional, continuing is preferred</string>
+    <string name="guided_legend_std_la_title">La Waqfa Fih (لا)</string>
+    <string name="guided_legend_std_la_desc">Do not stop — continue reading smoothly</string>
+    <string name="guided_legend_std_muanaqah_title">Waqaf Mu\'anaqah (ۛ)</string>
+    <string name="guided_legend_std_muanaqah_desc">Pause at one of the two triple-dot marks, not both</string>
+    <string name="guided_legend_std_saktah_title">Saktah (س)</string>
+    <string name="guided_legend_std_saktah_desc">Brief pause (~1 second) without taking a breath</string>
+    <string name="guided_legend_faded_letter_title">Faded letter = Silent</string>
+    <string name="guided_legend_faded_letter_desc">Skip over faded letters — they are written in the script but not pronounced (Hamzatul Wasl, Lam Shamsiyyah, swallowed nun)</string>
+    <string name="guided_legend_faded_stop_title">Faded end vowel &amp; dots</string>
+    <string name="guided_legend_faded_stop_desc">When stopping: drop the faded end vowel; ة with faded dots sounds like \'h\'</string>
+    <string name="guided_legend_faded_tanwin_title">Faded extra tanwin stroke</string>
+    <string name="guided_legend_faded_tanwin_desc">Read only the dark stroke (e.g. \'-an\' becomes long \'-aa\' at a stop, or blends smoothly)</string>
+    <string name="guided_legend_helper_vowel_title">Small opening vowel</string>
+    <string name="guided_legend_helper_vowel_desc">Shows which vowel (a / i / u) to use when starting on a bare Alif</string>
+    <string name="guided_legend_nun_wiqayah_title">Small linking نِ</string>
+    <string name="guided_legend_nun_wiqayah_desc">Nun Wiqayah: read \'-ni\' to link a tanwin smoothly into the next word</string>
+    <string name="guided_legend_palette_bar">Palette: %1$s</string>
+    <string name="guided_legend_change_assist">Customize →</string>
+    <string name="guided_legend_tap_tip">Tip: Tap any word while reading to hear it, see its transliteration, or learn its rule.</string>
+
     <!-- Guided Reader Hints & Controls -->
     <string name="guided_hint_saktah">Saktah (س) — pause briefly without taking a breath</string>
     <string name="guided_hint_muanaqah">Waqaf Mu\'anaqah (∴) — stop at one of the two marks, not both</string>

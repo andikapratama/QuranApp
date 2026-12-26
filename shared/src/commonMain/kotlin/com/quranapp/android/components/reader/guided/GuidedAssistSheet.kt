@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -64,6 +65,7 @@ import com.quranapp.android.generated.resources.guided_highlight_sad_sin_sub
 import com.quranapp.android.generated.resources.guided_highlight_sad_sin_title
 import com.quranapp.android.generated.resources.guided_latin_verse_numbers_sub
 import com.quranapp.android.generated.resources.guided_latin_verse_numbers_title
+import com.quranapp.android.generated.resources.guided_legend_chip
 import com.quranapp.android.generated.resources.guided_madd6_wave_sub
 import com.quranapp.android.generated.resources.guided_madd6_wave_title
 import com.quranapp.android.generated.resources.guided_master_assist
@@ -150,6 +152,7 @@ fun GuidedAssistSheet(
     isOpen: Boolean,
     config: GuidedReadingConfig,
     onDismiss: () -> Unit,
+    onOpenLegend: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val arabicSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
@@ -198,6 +201,17 @@ fun GuidedAssistSheet(
         onDismiss = onDismiss,
         icon = Res.drawable.dr_icon_quran_script,
         title = stringResource(Res.string.guided_sheet_title),
+        actions = onOpenLegend?.let { openLegend ->
+            {
+                TextButton(onClick = openLegend) {
+                    Text(
+                        text = stringResource(Res.string.guided_legend_chip),
+                        style = typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        },
     ) {
         Column(
             modifier = Modifier

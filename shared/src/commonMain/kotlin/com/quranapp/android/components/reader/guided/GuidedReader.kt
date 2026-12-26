@@ -4301,9 +4301,10 @@ private fun OptionalStopFlowCue(
 }
 
 @Composable
-private fun SajdahProstrationBadge(
+internal fun SajdahProstrationBadge(
     isDark: Boolean,
     colorVisionMode: GuidedColorVisionMode = GuidedColorVisionMode.DEFAULT,
+    modifier: Modifier = Modifier.padding(start = 6.dp),
     onClick: () -> Unit,
 ) {
     val label = stringResource(Res.string.guided_sajdah_label)
@@ -4314,8 +4315,7 @@ private fun SajdahProstrationBadge(
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
-            modifier = Modifier
-                .padding(start = 6.dp)
+            modifier = modifier
                 .clip(CircleShape)
                 .background(bg)
                 .border(1.dp, border, CircleShape)

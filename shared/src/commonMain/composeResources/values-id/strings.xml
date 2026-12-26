@@ -704,6 +704,74 @@
     <string name="guided_tajweed_banner_sub">Pelajari arti warna, mad, waqaf &amp; kuis interaktif</string>
     <string name="guided_open_arrow">Buka →</string>
 
+    <!-- Guided Reading Legend Lookup -->
+    <string name="guided_legend_chip">Legenda</string>
+    <string name="guided_legend_title">Legenda Bacaan</string>
+    <string name="guided_legend_subtitle">Setiap warna &amp; simbol punya satu arti — pratinjau langsung sesuai pengaturan Anda</string>
+    <string name="guided_legend_filter_all">Semua</string>
+    <string name="guided_legend_filter_colors">Warna</string>
+    <string name="guided_legend_filter_stops">Waqaf &amp; Lanjut</string>
+    <string name="guided_legend_filter_faded">Pudar &amp; Bantu</string>
+    <string name="guided_legend_color_key_title">1 Warna = 1 Arti</string>
+    <string name="guided_legend_key_pause">Berhenti</string>
+    <string name="guided_legend_key_flow">Lanjut</string>
+    <string name="guided_legend_key_ghunnah">Dengung 2</string>
+    <string name="guided_legend_key_qalqalah">Pantul</string>
+    <string name="guided_legend_key_madd6">Panjang 6</string>
+    <string name="guided_legend_key_rare">Khusus</string>
+    <string name="guided_legend_sec_colors">Warna Huruf &amp; Tanda</string>
+    <string name="guided_legend_sec_stops">Tanda Berhenti &amp; Lanjut</string>
+    <string name="guided_legend_sec_faded">Tinta Pudar &amp; Petunjuk</string>
+    <string name="guided_legend_off_badge">Mati</string>
+    <string name="guided_legend_ghunnah_title">Dengung · 2 harakat</string>
+    <string name="guided_legend_ghunnah_desc">Tahan dengung hidung 2 ketukan (Ghunnah, Ikhfa, Idgham Bighunnah, dan mim kecil ۢ Iqlab)</string>
+    <string name="guided_legend_qalqalah_title">Bunyi Pantulan</string>
+    <string name="guided_legend_qalqalah_desc">Pantulkan ringan saat sukun/berhenti pada huruf Qalqalah (ق ط ب ج د)</string>
+    <string name="guided_legend_madd6_title">Panjang Penuh · 6 harakat</string>
+    <string name="guided_legend_madd6_desc">Panjangkan bacaan 6 ketukan pada tanda gelombang berwarna (Mad Lazim)</string>
+    <string name="guided_legend_rare_title">Bacaan Khusus (Gharib)</string>
+    <string name="guided_legend_rare_desc">Bacaan khusus Hafs \'an \'Asim (Imalah, Isymam, Tashil, صۣ) — ketuk kata untuk penjelasannya</string>
+    <string name="guided_legend_stop_pause_title">Berhenti di sini</string>
+    <string name="guided_legend_stop_pause_desc">Tempat aman untuk berhenti dan mengambil napas</string>
+    <string name="guided_legend_stop_flow_title">Jangan berhenti</string>
+    <string name="guided_legend_stop_flow_desc">Terus lanjutkan bacaan ke kata berikutnya tanpa berhenti</string>
+    <string name="guided_legend_stop_optional_title">Boleh berhenti atau lanjut</string>
+    <string name="guided_legend_stop_optional_desc">Keduanya boleh — ikon yang lebih terang menunjukkan pilihan yang lebih utama</string>
+    <string name="guided_legend_stop_saktah_title">Saktah · Jeda tanpa napas</string>
+    <string name="guided_legend_stop_saktah_desc">Berhenti sejenak (~1 detik) tanpa menarik napas, lalu lanjutkan</string>
+    <string name="guided_legend_stop_muanaqah_title">Mu\'anaqah · Pilih salah satu</string>
+    <string name="guided_legend_stop_muanaqah_desc">Muncul berpasangan — berhenti di salah satu tanda ∴, jangan keduanya</string>
+    <string name="guided_legend_stop_sajdah_title">Ayat Sajdah</string>
+    <string name="guided_legend_stop_sajdah_desc">Ayat yang disunnahkan Sujud Tilawah saat membacanya</string>
+    <string name="guided_legend_std_note">Menampilkan tanda waqaf mushaf standar (mode Standar)</string>
+    <string name="guided_legend_std_mim_title">Waqaf Lazim (م)</string>
+    <string name="guided_legend_std_mim_desc">Harus berhenti di sini agar makna ayat tetap tepat</string>
+    <string name="guided_legend_std_qila_title">Al-Waqfu Aula (قلى)</string>
+    <string name="guided_legend_std_qila_desc">Boleh lanjut, tetapi berhenti lebih utama</string>
+    <string name="guided_legend_std_jim_title">Waqaf Ja\'iz (ج)</string>
+    <string name="guided_legend_std_jim_desc">Sama kuat — boleh berhenti atau lanjut</string>
+    <string name="guided_legend_std_shila_title">Al-Waslu Aula (صلى)</string>
+    <string name="guided_legend_std_shila_desc">Boleh berhenti, tetapi lanjut lebih utama</string>
+    <string name="guided_legend_std_la_title">La Waqfa Fih (لا)</string>
+    <string name="guided_legend_std_la_desc">Jangan berhenti — terus lanjutkan bacaan</string>
+    <string name="guided_legend_std_muanaqah_title">Waqaf Mu\'anaqah (ۛ)</string>
+    <string name="guided_legend_std_muanaqah_desc">Berhenti di salah satu tanda titik tiga, jangan keduanya</string>
+    <string name="guided_legend_std_saktah_title">Saktah (س)</string>
+    <string name="guided_legend_std_saktah_desc">Berhenti sejenak (~1 detik) tanpa mengambil napas</string>
+    <string name="guided_legend_faded_letter_title">Huruf pudar = Tidak dibaca</string>
+    <string name="guided_legend_faded_letter_desc">Lewati huruf yang dipudarkan — tertulis di mushaf tetapi tidak dilafalkan (Hamzatul Wasl, Lam Syamsiyyah, nun lebur)</string>
+    <string name="guided_legend_faded_stop_title">Harakat akhir &amp; titik pudar</string>
+    <string name="guided_legend_faded_stop_desc">Saat berhenti: sukun-kan harakat akhir yang pudar; ة dengan titik pudar dibaca \'h\'</string>
+    <string name="guided_legend_faded_tanwin_title">Garis tanwin tambahan pudar</string>
+    <string name="guided_legend_faded_tanwin_desc">Baca hanya garis gelapnya saja (mis. \'-an\' dibaca panjang \'-aa\' saat berhenti, atau melebur)</string>
+    <string name="guided_legend_helper_vowel_title">Harakat awal kecil</string>
+    <string name="guided_legend_helper_vowel_desc">Petunjuk bunyi awal (a / i / u) saat memulai bacaan pada Alif tanpa harakat</string>
+    <string name="guided_legend_nun_wiqayah_title">Huruf sambung نِ kecil</string>
+    <string name="guided_legend_nun_wiqayah_desc">Nun Wiqayah: baca \'-ni\' untuk menyambungkan tanwin ke kata berikutnya</string>
+    <string name="guided_legend_palette_bar">Palet: %1$s</string>
+    <string name="guided_legend_change_assist">Atur →</string>
+    <string name="guided_legend_tap_tip">Tips: Ketuk kata mana saja saat membaca untuk mendengar audio, melihat latin, atau mempelajari hukumnya.</string>
+
     <!-- Guided Reader Hints & Controls -->
     <string name="guided_hint_saktah">Saktah (س) — berhenti sejenak tanpa mengambil napas</string>
     <string name="guided_hint_muanaqah">Waqaf Mu\'anaqah (∴) — boleh berhenti di salah satu tanda, jangan keduanya</string>
