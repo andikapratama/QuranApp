@@ -13,26 +13,123 @@ enum class GuidedAssistPreset(val level: Int) {
 }
 
 /**
- * Curated high-contrast accent color presets tuned for both light and dark themes
- * (for Ghunnah nasal hum highlights and Qalqalah bounce dots).
+ * Color Vision accessibility modes for the Guided Reader semantic palette.
+ * Each mode guarantees strict 1-color = 1-meaning separation across all recitation roles
+ * (Pause, Do Not Stop, Ghunnah, Qalqalah, Mad Lazim 6, and Rare Cues).
  */
-enum class GuidedAccentColor(
-    val key: String,
-    val lightArgb: Long,
-    val darkArgb: Long,
-) {
-    BLUE("blue", 0xFF2563EBL, 0xFF60A5FAL),
-    TEAL("teal", 0xFF0D9488L, 0xFF34D399L),
-    INDIGO("indigo", 0xFF4F46E5L, 0xFF818CF8L),
-    AMBER("amber", 0xFFB45309L, 0xFFFBBF24L),
-    ROSE("rose", 0xFFBE185DL, 0xFFF472B6L),
-    SLATE("slate", 0xFF475569L, 0xFF94A3B8L);
+enum class GuidedColorVisionMode(val key: String) {
+    DEFAULT("default"),
+    DEUTERANOPIA("deuteranopia"),
+    PROTANOPIA("protanopia"),
+    TRITANOPIA("tritanopia");
 
-    fun argb(isDark: Boolean): Long = if (isDark) darkArgb else lightArgb
+    fun palette(isDark: Boolean): GuidedSemanticPalette =
+        GuidedSemanticPalette.forMode(this, isDark)
 
     companion object {
-        fun fromKey(key: String?, fallback: GuidedAccentColor): GuidedAccentColor =
-            entries.firstOrNull { it.key == key } ?: fallback
+        fun fromKey(key: String?): GuidedColorVisionMode =
+            entries.firstOrNull { it.key == key } ?: DEFAULT
+    }
+}
+
+/**
+ * Single source of truth for all semantic recitation colors (Light & Dark, standard & CVD-safe).
+ * Every semantic color has exactly ONE meaning across Guided Reader, Beat Pacer, Tajweed Learn,
+ * and Settings previews.
+ */
+data class GuidedSemanticPalette(
+    val pauseArgb: Long,
+    val flowArgb: Long,
+    val ghunnahArgb: Long,
+    val qalqalahArgb: Long,
+    val madd6Argb: Long,
+    val rareCueArgb: Long,
+) {
+    val swatchArgbs: List<Long>
+        get() = listOf(pauseArgb, flowArgb, ghunnahArgb, qalqalahArgb, madd6Argb, rareCueArgb)
+
+    companion object {
+        fun forMode(mode: GuidedColorVisionMode, isDark: Boolean): GuidedSemanticPalette = when (mode) {
+            GuidedColorVisionMode.DEFAULT -> if (isDark) {
+                GuidedSemanticPalette(
+                    pauseArgb = 0xFFF87171L,    // Red — Pause (⏸) & Saktah (⏸ No breath)
+                    flowArgb = 0xFF4ADE80L,     // Green — Do not stop (⏪) ONLY
+                    ghunnahArgb = 0xFF60A5FAL,  // Blue — Ghunnah + Iqlab ۢ
+                    qalqalahArgb = 0xFFFB923CL, // Warm Orange — Qalqalah bounce
+                    madd6Argb = 0xFFA78BFAL,    // Violet — Mad Lazim 6 wave (ۤ)
+                    rareCueArgb = 0xFFF472B6L,  // Berry — Gharib marks & Sajdah
+                )
+            } else {
+                GuidedSemanticPalette(
+                    pauseArgb = 0xFFDC2626L,    // Red — Pause (⏸) & Saktah (⏸ No breath)
+                    flowArgb = 0xFF16A34AL,     // Green — Do not stop (⏪) ONLY
+                    ghunnahArgb = 0xFF2563EBL,  // Blue — Ghunnah + Iqlab ۢ
+                    qalqalahArgb = 0xFFD95B16L, // Warm Orange — Qalqalah bounce
+                    madd6Argb = 0xFF7C3AEDL,    // Violet — Mad Lazim 6 wave (ۤ)
+                    rareCueArgb = 0xFFB81D74L,  // Berry — Gharib marks & Sajdah
+                )
+            }
+
+            GuidedColorVisionMode.DEUTERANOPIA -> if (isDark) {
+                GuidedSemanticPalette(
+                    pauseArgb = 0xFFE07A38L,    // Warm Terracotta
+                    flowArgb = 0xFF38BDF8L,     // Bright Sky Cyan
+                    ghunnahArgb = 0xFF60A5FAL,  // Cobalt Blue
+                    qalqalahArgb = 0xFFFDE047L, // Vivid Lemon Gold
+                    madd6Argb = 0xFFF472B6L,    // Soft Rose
+                    rareCueArgb = 0xFFCBD5E1L,  // Neutral Slate
+                )
+            } else {
+                GuidedSemanticPalette(
+                    pauseArgb = 0xFFB43403L,    // Dark Vermilion
+                    flowArgb = 0xFF0284C7L,     // Bright Sky Blue
+                    ghunnahArgb = 0xFF1D4ED8L,  // Deep Royal Blue
+                    qalqalahArgb = 0xFFCA8A04L, // Vivid Gold
+                    madd6Argb = 0xFFBE185DL,    // Berry Rose
+                    rareCueArgb = 0xFF475569L,  // Neutral Slate
+                )
+            }
+
+            GuidedColorVisionMode.PROTANOPIA -> if (isDark) {
+                GuidedSemanticPalette(
+                    pauseArgb = 0xFFFBBF24L,    // Vivid Amber-Gold
+                    flowArgb = 0xFF38BDF8L,     // Bright Sky Cyan
+                    ghunnahArgb = 0xFF60A5FAL,  // Cobalt Blue
+                    qalqalahArgb = 0xFFD4A359L, // Warm Sand-Bronze
+                    madd6Argb = 0xFFE879F9L,    // Light Orchid
+                    rareCueArgb = 0xFFCBD5E1L,  // Neutral Slate
+                )
+            } else {
+                GuidedSemanticPalette(
+                    pauseArgb = 0xFFEA7C00L,    // Vivid Amber-Orange
+                    flowArgb = 0xFF0284C7L,     // Sky Cyan
+                    ghunnahArgb = 0xFF1E3A8AL,  // Deep Navy
+                    qalqalahArgb = 0xFF784900L, // Deep Bronze
+                    madd6Argb = 0xFFC026D3L,    // Bright Fuchsia
+                    rareCueArgb = 0xFF475569L,  // Neutral Slate
+                )
+            }
+
+            GuidedColorVisionMode.TRITANOPIA -> if (isDark) {
+                GuidedSemanticPalette(
+                    pauseArgb = 0xFFF87171L,    // Vivid Coral-Red
+                    flowArgb = 0xFF22D3EEL,     // Bright Aqua-Cyan
+                    ghunnahArgb = 0xFF14B8A6L,  // Deep Teal
+                    qalqalahArgb = 0xFFF9A8D4L, // Soft Pastel Pink
+                    madd6Argb = 0xFFE11D48L,    // Deep Crimson
+                    rareCueArgb = 0xFFCBD5E1L,  // Neutral Slate
+                )
+            } else {
+                GuidedSemanticPalette(
+                    pauseArgb = 0xFFDC2626L,    // Vivid Red
+                    flowArgb = 0xFF0891B2L,     // Bright Cyan
+                    ghunnahArgb = 0xFF134E4AL,  // Deep Pine Teal
+                    qalqalahArgb = 0xFFEC4899L, // Rose Pink
+                    madd6Argb = 0xFF881337L,    // Deep Burgundy
+                    rareCueArgb = 0xFF475569L,  // Neutral Slate
+                )
+            }
+        }
     }
 }
 
@@ -92,9 +189,8 @@ data class GuidedReadingConfig(
     val chunkBoxesEnabled: Boolean = true,
     val useLatinVerseNumbers: Boolean = false,
     val ghunnahAccentEnabled: Boolean = true,
-    val ghunnahColor: GuidedAccentColor = GuidedAccentColor.BLUE,
     val qalqalahDotEnabled: Boolean = true,
-    val qalqalahColor: GuidedAccentColor = GuidedAccentColor.TEAL,
+    val colorVisionMode: GuidedColorVisionMode = GuidedColorVisionMode.DEFAULT,
     val pointerFocusEnabled: Boolean = false,
     val transliterationMode: GuidedTransliterationMode = GuidedTransliterationMode.ON_FOCUS,
     val translationMode: GuidedTranslationMode = GuidedTranslationMode.ON_FOCUS,
@@ -188,13 +284,13 @@ enum class WaqafMark(val nativeChar: Char) {
 
 enum class WaqafDisplayStyle {
     NONE,
-    SOLID_STOP,                // Red stop square (■) + stop-harakah dimming (م in all levels, قلى/ج/صلى in Easy)
-    OPTIONAL_PREFER_STOP,      // Combined ■ / ⏪ with ⏪ dimmed (قلى in Intermediate: stopping preferred)
-    DASHED_OPTIONAL,           // Combined ■ / ⏪ with both full contrast (ج in Intermediate: equally valid)
-    OPTIONAL_PREFER_CONTINUE,  // Combined ■ / ⏪ with ■ dimmed (صلى in Intermediate: continuing preferred)
-    NO_STOP_FLOW,              // Green RTL flow arrow (⏪ — لا keep reading!)
+    SOLID_STOP,                // Pause symbol (⏸) + stop-harakah dimming (م in all levels, قلى/ج/صلى in Easy)
+    OPTIONAL_PREFER_STOP,      // Combined ⏸ / ⏪ with ⏪ dimmed (قلى in Intermediate: pausing preferred)
+    DASHED_OPTIONAL,           // Combined ⏸ / ⏪ with both full contrast (ج in Intermediate: equally valid)
+    OPTIONAL_PREFER_CONTINUE,  // Combined ⏸ / ⏪ with ⏸ dimmed (صلى in Intermediate: continuing preferred)
+    NO_STOP_FLOW,              // Flow chevron (⏪ — لا keep reading!)
     MUANAQAH_PAIR,             // ∴ Pick one / Pilih satu
-    SAKTAH_BADGE,              // ⏸ Pause, no breath / Jeda, tahan napas
+    SAKTAH_BADGE,              // ⏸ No breath / Tahan napas
     NATIVE_GLYPH,              // Level 3: original MSI waqaf sign
 }
 

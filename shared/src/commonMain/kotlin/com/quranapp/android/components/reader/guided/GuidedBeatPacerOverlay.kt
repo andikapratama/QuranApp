@@ -83,6 +83,7 @@ import com.quranapp.android.generated.resources.guided_pacer_tick_sound_on
 import com.quranapp.android.generated.resources.guided_pacer_title
 import com.quranapp.android.generated.resources.ic_pause
 import com.quranapp.android.generated.resources.ic_play
+import com.quranapp.android.reader.guided.GuidedColorVisionMode
 import com.quranapp.android.reader.guided.PacerBeatKind
 import com.quranapp.android.reader.guided.PacerStep
 import com.quranapp.android.reader.guided.PacerTempoPreset
@@ -160,16 +161,19 @@ internal val LocalPacerAnchorRegistry = staticCompositionLocalOf<PacerAnchorRegi
 internal fun pacerBeatColor(
     kind: PacerBeatKind,
     isDark: Boolean,
-    primaryColor: Color,
-): Color = when (kind) {
-    PacerBeatKind.SYLLABLE -> primaryColor
-    PacerBeatKind.GHUNNAH -> if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)
-    PacerBeatKind.QALQALAH -> if (isDark) Color(0xFF34D399) else Color(0xFF0D9488)
-    PacerBeatKind.MADD_6 -> if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
-    PacerBeatKind.MADD_4 -> if (isDark) Color(0xFFFB923C) else Color(0xFFEA580C)
-    PacerBeatKind.MADD_2 -> if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
-    PacerBeatKind.STOP_PAUSE -> if (isDark) Color(0xFFF87171) else Color(0xFFDC2626)
-    PacerBeatKind.SAKTAH_PAUSE -> if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
+    colorVisionMode: GuidedColorVisionMode = GuidedColorVisionMode.DEFAULT,
+): Color {
+    val palette = colorVisionMode.palette(isDark)
+    return when (kind) {
+        PacerBeatKind.SYLLABLE -> if (isDark) Color(0xFFD6D3D1) else Color(0xFF44403C)
+        PacerBeatKind.GHUNNAH -> Color(palette.ghunnahArgb)
+        PacerBeatKind.QALQALAH -> Color(palette.qalqalahArgb)
+        PacerBeatKind.MADD_6,
+        PacerBeatKind.MADD_4,
+        PacerBeatKind.MADD_2 -> Color(palette.madd6Argb)
+        PacerBeatKind.STOP_PAUSE,
+        PacerBeatKind.SAKTAH_PAUSE -> Color(palette.pauseArgb)
+    }
 }
 
 internal fun formatPacerDigits(value: Int, useLatinDigits: Boolean): String {
@@ -270,7 +274,7 @@ internal fun GuidedBeatPacerOverlayCanvas(
     registry: PacerAnchorRegistry,
     containerRootOffsetProvider: () -> Offset,
     isDark: Boolean,
-    primaryColor: Color,
+    colorVisionMode: GuidedColorVisionMode,
     useLatinDigits: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -308,7 +312,7 @@ internal fun GuidedBeatPacerOverlayCanvas(
         val endLocal = endRoot - containerOffset
 
         val stepProgress = ((beat - step.startBeat) / step.beats.coerceAtLeast(0.01f)).coerceIn(0f, 1f)
-        val dotColor = pacerBeatColor(step.kind, isDark, primaryColor)
+        val dotColor = pacerBeatColor(step.kind, isDark, colorVisionMode)
 
         val lineBreakThresholdPx = 28.dp.toPx()
 
@@ -566,6 +570,7 @@ internal fun GuidedSurahPacerBar(
     activeTranslationText: String?,
     currentStep: PacerStep?,
     isDark: Boolean,
+    colorVisionMode: GuidedColorVisionMode,
     useLatinDigits: Boolean,
     onTogglePlay: () -> Unit,
     onPrevChunk: () -> Unit,
@@ -579,8 +584,8 @@ internal fun GuidedSurahPacerBar(
     modifier: Modifier = Modifier,
 ) {
     val statusColor = currentStep?.let {
-        pacerBeatColor(it.kind, isDark, colorScheme.primary)
-    } ?: colorScheme.primary
+        pacerBeatColor(it.kind, isDark, colorVisionMode)
+    } ?: if (isDark) Color(0xFFD6D3D1) else Color(0xFF44403C)
     var sliderValue by remember(speed) { mutableFloatStateOf(speed) }
 
     val hasLiveTranslit = showTranslit && !activeTranslitRaw.isNullOrBlank()
@@ -907,14 +912,15 @@ internal fun ChunkPracticePacerStrip(
     tickSoundEnabled: Boolean,
     currentStep: PacerStep?,
     isDark: Boolean,
+    colorVisionMode: GuidedColorVisionMode,
     useLatinDigits: Boolean,
     onSetSpeed: (Float) -> Unit,
     onToggleTickSound: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val statusColor = currentStep?.let {
-        pacerBeatColor(it.kind, isDark, colorScheme.primary)
-    } ?: colorScheme.primary
+        pacerBeatColor(it.kind, isDark, colorVisionMode)
+    } ?: if (isDark) Color(0xFFD6D3D1) else Color(0xFF44403C)
     val tickDesc = stringResource(
         if (tickSoundEnabled) Res.string.guided_pacer_tick_sound_on
         else Res.string.guided_pacer_tick_sound_off

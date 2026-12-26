@@ -95,11 +95,11 @@ enum class TajweedVisualCueType(
     val legendLabelEn: String,
     val legendLabelId: String,
 ) {
-    GHUNNAH_BLUE("Soft Blue (Nasal Hum)", "Biru Lembut (Dengung)"),
-    QALQALAH_TEAL("Teal (Bounce)", "Teal (Pantulan)"),
-    MADD_BADGE("Violet Wave / 2-4-6 Beat Marker", "Gelombang Ungu / Angka 2-4-6"),
+    GHUNNAH_BLUE("Ghunnah Accent (Nasal Hum)", "Aksen Ghunnah (Dengung)"),
+    QALQALAH_TEAL("Qalqalah Accent (Bounce)", "Aksen Qalqalah (Pantulan)"),
+    MADD_BADGE("Madd Wave Accent (6 Beats)", "Aksen Gelombang Mad (6 Harakat)"),
     SILENT_DIM("Dimmed Letter (Not Pronounced)", "Huruf Redup (Tidak Dibaca)"),
-    STOP_DIVIDER("Red Stop Square / Dimmed Ending", "Kotak Berhenti Merah / Harakat Redup"),
+    STOP_DIVIDER("Pause Symbol (⏸) / Dimmed Ending", "Tanda Jeda (⏸) / Harakat Redup"),
     GHOST_VOWEL("Helper Start Vowel (َ / ِ / ُ)", "Harakat Bantu Awal (َ / ِ / ُ)"),
     CHUNK_LINK("Grouped in One Phonetic Pill", "Digabung dalam Satu Kotak"),
     CLEAR_NONE("Read Clearly (No Nasal Hum)", "Dibaca Jelas (Tanpa Dengung)");

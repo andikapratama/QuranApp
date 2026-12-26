@@ -140,7 +140,7 @@ private val EN_OVERRIDES: Map<String, TajweedLessonEn> = mapOf(
     "qalqalah_sughra" to TajweedLessonEn(
         shortSummary = "Light echoing bounce on ق ط ب ج د with sukun in the middle of a word or phrase.",
         howToRead = "When any of the 5 Qalqalah letters (ق ط ب ج د) carries a sukun mid-word or mid-recitation, release a quick, light bounce without adding a full vowel like 'a' or 'e'.",
-        guidedCueNote = "Highlighted in soft teal so your eye spots bouncing letters immediately.",
+        guidedCueNote = "Highlighted in Qalqalah accent color so your eye spots bouncing letters immediately.",
         beatCount = "Light bounce",
         commonMistake = "Do not turn the bounce into a heavy extra syllable or pause after it.",
         exampleExplanations = listOf(
@@ -152,7 +152,7 @@ private val EN_OVERRIDES: Map<String, TajweedLessonEn> = mapOf(
     "qalqalah_kubra" to TajweedLessonEn(
         shortSummary = "Clear, resonant bounce when stopping on ق ط ب ج د.",
         howToRead = "When stopping on one of ق ط ب ج د at a verse end or waqaf, drop its final vowel and release a fuller, clearer echoing bounce (stronger if the letter has shaddah).",
-        guidedCueNote = "Highlighted in soft teal, with the dropped ending vowel dimmed at stops.",
+        guidedCueNote = "Highlighted in Qalqalah accent color, with the dropped ending vowel dimmed at stops.",
         beatCount = "Clear bounce",
         commonMistake = "Avoid swallowing the final consonant silently without releasing the bounce.",
         exampleExplanations = listOf(
@@ -243,7 +243,7 @@ private val EN_OVERRIDES: Map<String, TajweedLessonEn> = mapOf(
         title = "Main Waqaf Signs (MSI)",
         shortSummary = "Recognize where to pause, where stopping is optional, and where to keep flowing.",
         howToRead = "م (ۘ) means mandatory stop, قلى (ۗ) prefers stopping, ج (ۚ) allows stop or flow, صلى (ۖ) prefers continuing, and لا (ۙ) means do not stop.",
-        guidedCueNote = "In Guided Mode: red square (■) = stop, combined ■ / ⏪ = optional with the less-preferred side dimmed (قلى / ج / صلى in Intermediate), green (⏪) = keep flowing (including verse-end لا in Intermediate).",
+        guidedCueNote = "In Guided Mode: pause (⏸) = stop to breathe, combined ⏸ / ⏪ = optional with the less-preferred side dimmed (قلى / ج / صلى in Intermediate), flow (⏪) = keep going (including verse-end لا in Intermediate).",
         commonMistake = "Avoid stopping on لا (ۙ) mid-sentence; keep reading to the next natural pause.",
         exampleExplanations = listOf(
             "The م (ۘ) sign after قَوْلُهُمْ marks a required stop before starting the next phrase.",

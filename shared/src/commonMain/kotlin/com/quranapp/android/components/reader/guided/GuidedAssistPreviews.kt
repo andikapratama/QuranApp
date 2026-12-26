@@ -45,17 +45,18 @@ import androidx.compose.ui.unit.sp
 import com.quranapp.android.components.reader.AyahEndMarker
 import com.quranapp.android.components.reader.LocalReaderWordFlight
 import com.quranapp.android.generated.resources.Res
-import com.quranapp.android.generated.resources.guided_accent_color_amber
-import com.quranapp.android.generated.resources.guided_accent_color_blue
-import com.quranapp.android.generated.resources.guided_accent_color_indigo
-import com.quranapp.android.generated.resources.guided_accent_color_label
-import com.quranapp.android.generated.resources.guided_accent_color_rose
-import com.quranapp.android.generated.resources.guided_accent_color_slate
-import com.quranapp.android.generated.resources.guided_accent_color_teal
+import com.quranapp.android.generated.resources.guided_color_vision_default_desc
+import com.quranapp.android.generated.resources.guided_color_vision_default_title
+import com.quranapp.android.generated.resources.guided_color_vision_deuteranopia_desc
+import com.quranapp.android.generated.resources.guided_color_vision_deuteranopia_title
+import com.quranapp.android.generated.resources.guided_color_vision_protanopia_desc
+import com.quranapp.android.generated.resources.guided_color_vision_protanopia_title
+import com.quranapp.android.generated.resources.guided_color_vision_tritanopia_desc
+import com.quranapp.android.generated.resources.guided_color_vision_tritanopia_title
 import com.quranapp.android.generated.resources.guided_mode_off
 import com.quranapp.android.generated.resources.guided_preview_on
-import com.quranapp.android.reader.guided.GuidedAccentColor
 import com.quranapp.android.reader.guided.GuidedAssistPreset
+import com.quranapp.android.reader.guided.GuidedColorVisionMode
 import com.quranapp.android.reader.guided.GuidedReadingConfig
 import com.quranapp.android.reader.guided.GuidedReadingEngine
 import com.quranapp.android.reader.guided.GuidedWord
@@ -295,56 +296,73 @@ internal fun LiveGuidedWordsPreview(
 }
 
 /**
- * Curated accent color swatch row (tuned for both light and dark themes).
+ * Accessibility Color Vision selector showing all 4 curated 1-color-1-meaning palettes
+ * (Default, Deuteranopia, Protanopia, Tritanopia) with live 6-role swatch strips.
  */
 @Composable
-internal fun AccentColorPresetRow(
-    selected: GuidedAccentColor,
+internal fun ColorVisionModeSelector(
+    selected: GuidedColorVisionMode,
     isDark: Boolean,
-    onSelect: (GuidedAccentColor) -> Unit,
+    onSelect: (GuidedColorVisionMode) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 2.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = stringResource(Res.string.guided_accent_color_label),
-            style = typography.labelMedium,
-            color = colorScheme.onSurfaceVariant,
-        )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            GuidedAccentColor.entries.forEach { preset ->
-                val isSelected = preset == selected
-                val swatchColor = Color(preset.argb(isDark))
-                val presetName = accentColorLabel(preset)
-                Box(
+        GuidedColorVisionMode.entries.forEach { mode ->
+            val isSelected = mode == selected
+            val palette = mode.palette(isDark)
+            val title = colorVisionModeTitle(mode)
+            val desc = colorVisionModeDesc(mode)
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(shapes.medium)
+                    .clickable { onSelect(mode) },
+                shape = shapes.medium,
+                color = if (isSelected) colorScheme.surface else colorScheme.surfaceContainerLow,
+                border = BorderStroke(
+                    width = if (isSelected) 1.5.dp else 1.dp,
+                    color = if (isSelected) colorScheme.primary else colorScheme.outlineVariant.copy(alpha = 0.6f),
+                ),
+            ) {
+                Row(
                     modifier = Modifier
-                        .size(26.dp)
-                        .clip(CircleShape)
-                        .then(
-                            if (isSelected) {
-                                Modifier.border(2.dp, colorScheme.onSurface, CircleShape)
-                            } else {
-                                Modifier.border(1.dp, colorScheme.outlineVariant.copy(alpha = 0.7f), CircleShape)
-                            }
-                        )
-                        .clickable { onSelect(preset) }
-                        .padding(if (isSelected) 3.dp else 1.dp)
-                        .semantics { contentDescription = presetName },
-                    contentAlignment = Alignment.Center,
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(20.dp)
-                            .clip(CircleShape)
-                            .background(swatchColor),
-                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = title,
+                            style = typography.bodyMedium,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (isSelected) colorScheme.primary else colorScheme.onSurface,
+                        )
+                        Text(
+                            text = desc,
+                            style = typography.bodySmall,
+                            color = colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        palette.swatchArgbs.forEach { argb ->
+                            Box(
+                                modifier = Modifier
+                                    .size(14.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(argb))
+                                    .border(0.75.dp, colorScheme.outlineVariant.copy(alpha = 0.45f), CircleShape),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -352,13 +370,19 @@ internal fun AccentColorPresetRow(
 }
 
 @Composable
-private fun accentColorLabel(color: GuidedAccentColor): String = when (color) {
-    GuidedAccentColor.BLUE -> stringResource(Res.string.guided_accent_color_blue)
-    GuidedAccentColor.TEAL -> stringResource(Res.string.guided_accent_color_teal)
-    GuidedAccentColor.INDIGO -> stringResource(Res.string.guided_accent_color_indigo)
-    GuidedAccentColor.AMBER -> stringResource(Res.string.guided_accent_color_amber)
-    GuidedAccentColor.ROSE -> stringResource(Res.string.guided_accent_color_rose)
-    GuidedAccentColor.SLATE -> stringResource(Res.string.guided_accent_color_slate)
+internal fun colorVisionModeTitle(mode: GuidedColorVisionMode): String = when (mode) {
+    GuidedColorVisionMode.DEFAULT -> stringResource(Res.string.guided_color_vision_default_title)
+    GuidedColorVisionMode.DEUTERANOPIA -> stringResource(Res.string.guided_color_vision_deuteranopia_title)
+    GuidedColorVisionMode.PROTANOPIA -> stringResource(Res.string.guided_color_vision_protanopia_title)
+    GuidedColorVisionMode.TRITANOPIA -> stringResource(Res.string.guided_color_vision_tritanopia_title)
+}
+
+@Composable
+private fun colorVisionModeDesc(mode: GuidedColorVisionMode): String = when (mode) {
+    GuidedColorVisionMode.DEFAULT -> stringResource(Res.string.guided_color_vision_default_desc)
+    GuidedColorVisionMode.DEUTERANOPIA -> stringResource(Res.string.guided_color_vision_deuteranopia_desc)
+    GuidedColorVisionMode.PROTANOPIA -> stringResource(Res.string.guided_color_vision_protanopia_desc)
+    GuidedColorVisionMode.TRITANOPIA -> stringResource(Res.string.guided_color_vision_tritanopia_desc)
 }
 
 /**
@@ -370,6 +394,7 @@ internal fun WaqafLevelLivePreviewStrip(
     level: WaqafLevel,
     arabicTextStyle: TextStyle,
     isDark: Boolean,
+    colorVisionMode: GuidedColorVisionMode = GuidedColorVisionMode.DEFAULT,
 ) {
     Surface(
         shape = shapes.medium,
@@ -391,18 +416,18 @@ internal fun WaqafLevelLivePreviewStrip(
             ) {
                 when (level) {
                     WaqafLevel.EASY -> {
-                        WaqafDividerCue(WaqafDisplayStyle.SOLID_STOP, "", null, arabicTextStyle, isDark) {}
-                        WaqafDividerCue(WaqafDisplayStyle.NO_STOP_FLOW, "", null, arabicTextStyle, isDark) {}
-                        WaqafDividerCue(WaqafDisplayStyle.SAKTAH_BADGE, "", null, arabicTextStyle, isDark) {}
+                        WaqafDividerCue(WaqafDisplayStyle.SOLID_STOP, "", null, arabicTextStyle, isDark, colorVisionMode) {}
+                        WaqafDividerCue(WaqafDisplayStyle.NO_STOP_FLOW, "", null, arabicTextStyle, isDark, colorVisionMode) {}
+                        WaqafDividerCue(WaqafDisplayStyle.SAKTAH_BADGE, "", null, arabicTextStyle, isDark, colorVisionMode) {}
                     }
 
                     WaqafLevel.INTERMEDIATE -> {
-                        WaqafDividerCue(WaqafDisplayStyle.SOLID_STOP, "", null, arabicTextStyle, isDark) {}
-                        WaqafDividerCue(WaqafDisplayStyle.OPTIONAL_PREFER_STOP, "", null, arabicTextStyle, isDark) {}
-                        WaqafDividerCue(WaqafDisplayStyle.DASHED_OPTIONAL, "", null, arabicTextStyle, isDark) {}
-                        WaqafDividerCue(WaqafDisplayStyle.OPTIONAL_PREFER_CONTINUE, "", null, arabicTextStyle, isDark) {}
-                        WaqafDividerCue(WaqafDisplayStyle.NO_STOP_FLOW, "", null, arabicTextStyle, isDark) {}
-                        WaqafDividerCue(WaqafDisplayStyle.MUANAQAH_PAIR, "", 1, arabicTextStyle, isDark) {}
+                        WaqafDividerCue(WaqafDisplayStyle.SOLID_STOP, "", null, arabicTextStyle, isDark, colorVisionMode) {}
+                        WaqafDividerCue(WaqafDisplayStyle.OPTIONAL_PREFER_STOP, "", null, arabicTextStyle, isDark, colorVisionMode) {}
+                        WaqafDividerCue(WaqafDisplayStyle.DASHED_OPTIONAL, "", null, arabicTextStyle, isDark, colorVisionMode) {}
+                        WaqafDividerCue(WaqafDisplayStyle.OPTIONAL_PREFER_CONTINUE, "", null, arabicTextStyle, isDark, colorVisionMode) {}
+                        WaqafDividerCue(WaqafDisplayStyle.NO_STOP_FLOW, "", null, arabicTextStyle, isDark, colorVisionMode) {}
+                        WaqafDividerCue(WaqafDisplayStyle.MUANAQAH_PAIR, "", 1, arabicTextStyle, isDark, colorVisionMode) {}
                     }
 
                     WaqafLevel.STANDARD -> {
@@ -411,7 +436,7 @@ internal fun WaqafLevelLivePreviewStrip(
                             lineHeight = (arabicTextStyle.fontSize.value.coerceIn(18f, 28f) * 1.45f).sp,
                         )
                         listOf("ۘ", "ۗ", "ۚ", "ۖ", "ۙ", "ۛ", "ۜ").forEach { sign ->
-                            WaqafDividerCue(WaqafDisplayStyle.NATIVE_GLYPH, sign, null, nativeStyle, isDark) {}
+                            WaqafDividerCue(WaqafDisplayStyle.NATIVE_GLYPH, sign, null, nativeStyle, isDark, colorVisionMode) {}
                         }
                     }
                 }
@@ -478,8 +503,11 @@ internal fun SilentContrastLivePreview(
 internal fun PointerFocusMiniPreview(
     enabled: Boolean,
     arabicTextStyle: TextStyle,
+    isDark: Boolean = false,
 ) {
     val onBg = colorScheme.onBackground
+    val activeFill = if (isDark) Color(0xFF2B2926) else Color(0xFFF3EFE6)
+    val activeBorder = if (isDark) Color(0xFF78716C).alpha(0.78f) else Color(0xFFA8A29E).alpha(0.85f)
     BoxWithConstraints(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center,
@@ -501,11 +529,11 @@ internal fun PointerFocusMiniPreview(
                     modifier = Modifier
                         .clip(RoundedCornerShape(7.dp))
                         .background(
-                            if (enabled) colorScheme.primary.alpha(0.14f)
+                            if (enabled) activeFill
                             else colorScheme.surfaceContainerHigh.alpha(0.55f)
                         )
                         .then(
-                            if (enabled) Modifier.border(1.dp, colorScheme.primary.alpha(0.65f), RoundedCornerShape(7.dp))
+                            if (enabled) Modifier.border(1.dp, activeBorder, RoundedCornerShape(7.dp))
                             else Modifier
                         )
                         .padding(horizontal = 6.dp, vertical = 2.dp),

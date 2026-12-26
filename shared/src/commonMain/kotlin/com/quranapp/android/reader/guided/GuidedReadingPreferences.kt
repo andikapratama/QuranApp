@@ -38,9 +38,7 @@ data class CustomGuidedPresetSnapshot(
     val chunkBoxesEnabled: Boolean = true,
     val useLatinVerseNumbers: Boolean = false,
     val ghunnahAccentEnabled: Boolean = true,
-    val ghunnahColor: String = GuidedAccentColor.BLUE.key,
     val qalqalahDotEnabled: Boolean = true,
-    val qalqalahColor: String = GuidedAccentColor.TEAL.key,
     val pointerFocusEnabled: Boolean = false,
 )
 
@@ -68,9 +66,11 @@ object GuidedReadingPreferences {
     val KEY_CHUNK_BOXES = PrefKey(booleanPreferencesKey("guided.chunk_boxes"), true)
     val KEY_LATIN_VERSE_NUMBERS = PrefKey(booleanPreferencesKey("guided.latin_verse_numbers"), false)
     val KEY_GHUNNAH_ACCENT = PrefKey(booleanPreferencesKey("guided.ghunnah_accent"), true)
-    val KEY_GHUNNAH_COLOR = PrefKey(stringPreferencesKey("guided.ghunnah_color"), GuidedAccentColor.BLUE.key)
     val KEY_QALQALAH_DOT = PrefKey(booleanPreferencesKey("guided.qalqalah_dot"), true)
-    val KEY_QALQALAH_COLOR = PrefKey(stringPreferencesKey("guided.qalqalah_color"), GuidedAccentColor.TEAL.key)
+    val KEY_COLOR_VISION_MODE = PrefKey(
+        stringPreferencesKey("guided.color_vision_mode"),
+        GuidedColorVisionMode.DEFAULT.key,
+    )
     val KEY_POINTER_FOCUS = PrefKey(booleanPreferencesKey("guided.pointer_focus"), false)
     val KEY_TRANSLITERATION_MODE = PrefKey(
         stringPreferencesKey("guided.transliteration_mode"),
@@ -118,9 +118,7 @@ object GuidedReadingPreferences {
             chunkBoxesEnabled = this[KEY_CHUNK_BOXES.key] ?: KEY_CHUNK_BOXES.default,
             useLatinVerseNumbers = this[KEY_LATIN_VERSE_NUMBERS.key] ?: KEY_LATIN_VERSE_NUMBERS.default,
             ghunnahAccentEnabled = this[KEY_GHUNNAH_ACCENT.key] ?: KEY_GHUNNAH_ACCENT.default,
-            ghunnahColor = this[KEY_GHUNNAH_COLOR.key] ?: KEY_GHUNNAH_COLOR.default,
             qalqalahDotEnabled = this[KEY_QALQALAH_DOT.key] ?: KEY_QALQALAH_DOT.default,
-            qalqalahColor = this[KEY_QALQALAH_COLOR.key] ?: KEY_QALQALAH_COLOR.default,
             pointerFocusEnabled = this[KEY_POINTER_FOCUS.key] ?: KEY_POINTER_FOCUS.default,
         )
 
@@ -144,9 +142,7 @@ object GuidedReadingPreferences {
         this[KEY_CHUNK_BOXES.key] = snap.chunkBoxesEnabled
         this[KEY_LATIN_VERSE_NUMBERS.key] = snap.useLatinVerseNumbers
         this[KEY_GHUNNAH_ACCENT.key] = snap.ghunnahAccentEnabled
-        this[KEY_GHUNNAH_COLOR.key] = snap.ghunnahColor
         this[KEY_QALQALAH_DOT.key] = snap.qalqalahDotEnabled
-        this[KEY_QALQALAH_COLOR.key] = snap.qalqalahColor
         this[KEY_POINTER_FOCUS.key] = snap.pointerFocusEnabled
     }
 
@@ -231,9 +227,8 @@ object GuidedReadingPreferences {
             this[KEY_CHUNK_BOXES.key] = cfg.chunkBoxesEnabled
             this[KEY_LATIN_VERSE_NUMBERS.key] = cfg.useLatinVerseNumbers
             this[KEY_GHUNNAH_ACCENT.key] = cfg.ghunnahAccentEnabled
-            this[KEY_GHUNNAH_COLOR.key] = cfg.ghunnahColor.key
             this[KEY_QALQALAH_DOT.key] = cfg.qalqalahDotEnabled
-            this[KEY_QALQALAH_COLOR.key] = cfg.qalqalahColor.key
+            this[KEY_COLOR_VISION_MODE.key] = cfg.colorVisionMode.key
             this[KEY_POINTER_FOCUS.key] = cfg.pointerFocusEnabled
             this[KEY_TRANSLITERATION_MODE.key] = cfg.transliterationMode.key
             this[KEY_TRANSLATION_MODE.key] = cfg.translationMode.key
@@ -315,17 +310,18 @@ object GuidedReadingPreferences {
         this[KEY_GHUNNAH_ACCENT.key] = enabled
     }
 
-    suspend fun setGhunnahColor(color: GuidedAccentColor) = editAndSaveCustom {
-        this[KEY_GHUNNAH_COLOR.key] = color.key
-    }
-
     suspend fun setQalqalahDot(enabled: Boolean) = editAndSaveCustom {
         this[KEY_QALQALAH_DOT.key] = enabled
     }
 
-    suspend fun setQalqalahColor(color: GuidedAccentColor) = editAndSaveCustom {
-        this[KEY_QALQALAH_COLOR.key] = color.key
+    suspend fun setColorVisionMode(mode: GuidedColorVisionMode) {
+        DataStoreManager.write(KEY_COLOR_VISION_MODE, mode.key)
+        CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
     }
+
+    @Composable
+    fun observeColorVisionMode(): GuidedColorVisionMode =
+        GuidedColorVisionMode.fromKey(DataStoreManager.observe(KEY_COLOR_VISION_MODE))
 
     suspend fun setPointerFocus(enabled: Boolean) = editAndSaveCustom {
         this[KEY_POINTER_FOCUS.key] = enabled
@@ -391,10 +387,9 @@ object GuidedReadingPreferences {
             DataStoreManager.flow(KEY_CHUNK_GAP_DP),
             DataStoreManager.flow(KEY_CHUNK_BOXES),
             DataStoreManager.flow(KEY_GHUNNAH_ACCENT),
-            DataStoreManager.flow(KEY_GHUNNAH_COLOR),
-            DataStoreManager.flow(KEY_QALQALAH_COLOR),
-        ) { chunkGap, chunkBoxes, ghunnah, ghunnahColor, qalqalahColor ->
-            listOf(chunkGap, chunkBoxes, ghunnah, ghunnahColor, qalqalahColor)
+            DataStoreManager.flow(KEY_COLOR_VISION_MODE),
+        ) { chunkGap, chunkBoxes, ghunnah, colorVisionKey ->
+            listOf(chunkGap, chunkBoxes, ghunnah, colorVisionKey)
         }
 
         val partC = combine(
@@ -450,8 +445,7 @@ object GuidedReadingPreferences {
                 chunkGapDp = b[0] as Float,
                 chunkBoxesEnabled = b[1] as Boolean,
                 ghunnahAccentEnabled = b[2] as Boolean,
-                ghunnahColor = GuidedAccentColor.fromKey(b[3] as String, GuidedAccentColor.BLUE),
-                qalqalahColor = GuidedAccentColor.fromKey(b[4] as String, GuidedAccentColor.TEAL),
+                colorVisionMode = GuidedColorVisionMode.fromKey(b[3] as String),
                 dimTanwinIdgham = d[0],
                 dimTanwinMadIwad = d[1],
                 dimTanwinNunWiqayah = d[2],
@@ -493,14 +487,9 @@ object GuidedReadingPreferences {
             chunkBoxesEnabled = DataStoreManager.observe(KEY_CHUNK_BOXES),
             useLatinVerseNumbers = DataStoreManager.observe(KEY_LATIN_VERSE_NUMBERS),
             ghunnahAccentEnabled = DataStoreManager.observe(KEY_GHUNNAH_ACCENT),
-            ghunnahColor = GuidedAccentColor.fromKey(
-                DataStoreManager.observe(KEY_GHUNNAH_COLOR),
-                GuidedAccentColor.BLUE,
-            ),
             qalqalahDotEnabled = DataStoreManager.observe(KEY_QALQALAH_DOT),
-            qalqalahColor = GuidedAccentColor.fromKey(
-                DataStoreManager.observe(KEY_QALQALAH_COLOR),
-                GuidedAccentColor.TEAL,
+            colorVisionMode = GuidedColorVisionMode.fromKey(
+                DataStoreManager.observe(KEY_COLOR_VISION_MODE)
             ),
             pointerFocusEnabled = DataStoreManager.observe(KEY_POINTER_FOCUS),
             transliterationMode = GuidedTransliterationMode.fromKey(

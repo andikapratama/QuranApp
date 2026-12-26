@@ -41,6 +41,8 @@ import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_quran_script
 import com.quranapp.android.generated.resources.guided_chunk_boxes_sub
 import com.quranapp.android.generated.resources.guided_chunk_boxes_title
+import com.quranapp.android.generated.resources.guided_color_vision_sub
+import com.quranapp.android.generated.resources.guided_color_vision_title
 import com.quranapp.android.generated.resources.guided_dim_allah_alif_sub
 import com.quranapp.android.generated.resources.guided_dim_allah_alif_title
 import com.quranapp.android.generated.resources.guided_dim_idgham_kamil_nun_sub
@@ -169,7 +171,7 @@ fun GuidedAssistSheet(
             ),
         )
     }
-    val previewBaseConfig = remember(config.silentDimAlpha, config.ghunnahColor, config.qalqalahColor) {
+    val previewBaseConfig = remember(config.silentDimAlpha, config.colorVisionMode) {
         GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY).copy(
             silentDimAlpha = config.silentDimAlpha.coerceAtMost(0.24f),
             dimLafdzulJalalahAlif = false,
@@ -186,9 +188,8 @@ fun GuidedAssistSheet(
             showGharibCues = false,
             boldMadd6WaveEnabled = false,
             ghunnahAccentEnabled = false,
-            ghunnahColor = config.ghunnahColor,
             qalqalahDotEnabled = false,
-            qalqalahColor = config.qalqalahColor,
+            colorVisionMode = config.colorVisionMode,
         )
     }
 
@@ -321,6 +322,7 @@ fun GuidedAssistSheet(
                     level = config.waqafLevel,
                     arabicTextStyle = previewArabicStyle,
                     isDark = isDark,
+                    colorVisionMode = config.colorVisionMode,
                 )
             }
 
@@ -393,6 +395,46 @@ fun GuidedAssistSheet(
                 )
             }
 
+            HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+            // --- Color Vision Accessibility Palette ---
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.guided_color_vision_title),
+                        style = typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.onSurface,
+                    )
+                    Text(
+                        text = colorVisionModeTitle(config.colorVisionMode),
+                        style = typography.labelMedium,
+                        color = colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+
+                Text(
+                    text = stringResource(Res.string.guided_color_vision_sub),
+                    style = typography.bodySmall,
+                    color = colorScheme.onSurfaceVariant,
+                )
+
+                ColorVisionModeSelector(
+                    selected = config.colorVisionMode,
+                    isDark = isDark,
+                    onSelect = { mode ->
+                        scope.launch { GuidedReadingPreferences.setColorVisionMode(mode) }
+                    },
+                )
+            }
+
+            HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
+
             // --- Individual Feature Toggles ---
             Text(
                 text = stringResource(Res.string.guided_reading_aids),
@@ -406,8 +448,8 @@ fun GuidedAssistSheet(
                 subtitle = stringResource(Res.string.guided_pointer_focus_sub),
                 checked = config.pointerFocusEnabled,
                 onCheckedChange = { scope.launch { GuidedReadingPreferences.setPointerFocus(it) } },
-                offPreview = { PointerFocusMiniPreview(enabled = false, arabicTextStyle = previewArabicStyle) },
-                onPreview = { PointerFocusMiniPreview(enabled = true, arabicTextStyle = previewArabicStyle) },
+                offPreview = { PointerFocusMiniPreview(enabled = false, arabicTextStyle = previewArabicStyle, isDark = isDark) },
+                onPreview = { PointerFocusMiniPreview(enabled = true, arabicTextStyle = previewArabicStyle, isDark = isDark) },
             )
 
             // --- Transliterasi Indonesia (Off / On Focus / Per Chunk / Per Ayah) ---
@@ -986,21 +1028,9 @@ fun GuidedAssistSheet(
                         surahNo = 108,
                         ayahNo = 1,
                         sampleMsiText = "اِنَّآ",
-                        previewConfig = previewBaseConfig.copy(
-                            ghunnahAccentEnabled = true,
-                            ghunnahColor = config.ghunnahColor,
-                        ),
+                        previewConfig = previewBaseConfig.copy(ghunnahAccentEnabled = true),
                         arabicTextStyle = previewArabicStyle,
                         isDark = isDark,
-                    )
-                },
-                footer = {
-                    AccentColorPresetRow(
-                        selected = config.ghunnahColor,
-                        isDark = isDark,
-                        onSelect = { color ->
-                            scope.launch { GuidedReadingPreferences.setGhunnahColor(color) }
-                        },
                     )
                 },
             )
@@ -1025,21 +1055,9 @@ fun GuidedAssistSheet(
                         surahNo = 96,
                         ayahNo = 1,
                         sampleMsiText = "اِقْرَأْ",
-                        previewConfig = previewBaseConfig.copy(
-                            qalqalahDotEnabled = true,
-                            qalqalahColor = config.qalqalahColor,
-                        ),
+                        previewConfig = previewBaseConfig.copy(qalqalahDotEnabled = true),
                         arabicTextStyle = previewArabicStyle,
                         isDark = isDark,
-                    )
-                },
-                footer = {
-                    AccentColorPresetRow(
-                        selected = config.qalqalahColor,
-                        isDark = isDark,
-                        onSelect = { color ->
-                            scope.launch { GuidedReadingPreferences.setQalqalahColor(color) }
-                        },
                     )
                 },
             )

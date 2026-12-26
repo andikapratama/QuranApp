@@ -236,8 +236,8 @@ private fun QuranTextWbwWordCell(
                 if (trackFlight && flightController != null && flightController.isWordLandedHighlight(flightKey)) {
                     val glowAlpha = flightController.landedHighlightAlpha.value.coerceIn(0f, 1f)
                     val radius = 8.dp.toPx()
-                    val fill = if (isDark) primaryColor.alpha(0.28f * glowAlpha) else Color(0xFFFFF3CC).alpha(glowAlpha)
-                    val border = if (isDark) primaryColor.alpha(0.65f * glowAlpha) else Color(0xFFD97706).alpha(0.55f * glowAlpha)
+                    val fill = if (isDark) Color(0xFF33302C).alpha(0.85f * glowAlpha) else Color(0xFFEAE4D7).alpha(glowAlpha)
+                    val border = if (isDark) Color(0xFFA8A29E).alpha(0.65f * glowAlpha) else Color(0xFF78716C).alpha(0.55f * glowAlpha)
                     drawRoundRect(
                         color = fill,
                         cornerRadius = CornerRadius(radius, radius),

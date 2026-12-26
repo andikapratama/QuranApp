@@ -1007,10 +1007,14 @@ class GuidedReadingEngineTest {
         val jimChunk = baqarah4.chunks.first { it.words.last().trailingWaqaf == WaqafMark.JAIZ_JIM }
         assertEquals(WaqafDisplayStyle.DASHED_OPTIONAL, jimChunk.trailingWaqafDisplay)
 
-        // Accent color presets all resolve cleanly for light & dark themes
-        GuidedAccentColor.entries.forEach { preset ->
-            assertEquals(preset, GuidedAccentColor.fromKey(preset.key, GuidedAccentColor.BLUE))
-            assertTrue(preset.argb(isDark = false) != preset.argb(isDark = true))
+        // Color Vision modes all resolve cleanly with distinct light & dark semantic palettes
+        GuidedColorVisionMode.entries.forEach { mode ->
+            assertEquals(mode, GuidedColorVisionMode.fromKey(mode.key))
+            val light = mode.palette(isDark = false)
+            val dark = mode.palette(isDark = true)
+            assertTrue(light.pauseArgb != dark.pauseArgb)
+            assertEquals(6, light.swatchArgbs.toSet().size)
+            assertEquals(6, dark.swatchArgbs.toSet().size)
         }
         assertEquals(GuidedAssistPreset.CUSTOM, GuidedAssistPreset.fromLevel(GuidedAssistPreset.CUSTOM.level))
     }

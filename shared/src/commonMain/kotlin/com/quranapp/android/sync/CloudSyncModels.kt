@@ -5,7 +5,7 @@ import com.quranapp.android.backup.BackupCollection
 import com.quranapp.android.backup.BackupCollectionItem
 import com.quranapp.android.db.entities.user.BookmarkEntity
 import com.quranapp.android.db.entities.user.ReadHistoryEntity
-import com.quranapp.android.reader.guided.GuidedAccentColor
+import com.quranapp.android.reader.guided.GuidedColorVisionMode
 import com.quranapp.android.reader.guided.GuidedAssistPreset
 import com.quranapp.android.reader.guided.GuidedReadingConfig
 import com.quranapp.android.reader.guided.GuidedTranslationMode
@@ -226,9 +226,8 @@ data class SyncedReaderSettings(
     val guidedContinuousFlow: Boolean = false,
     val guidedLatinVerseNumbers: Boolean = false,
     val guidedGhunnahAccent: Boolean = true,
-    val guidedGhunnahColor: String = GuidedAccentColor.BLUE.key,
     val guidedQalqalahDot: Boolean = true,
-    val guidedQalqalahColor: String = GuidedAccentColor.TEAL.key,
+    val guidedColorVisionMode: String = GuidedColorVisionMode.DEFAULT.key,
     val guidedPointerFocus: Boolean = false,
     val guidedTransliterationMode: String = GuidedTransliterationMode.ON_FOCUS.key,
     val guidedTranslationMode: String = GuidedTranslationMode.ON_FOCUS.key,
@@ -255,9 +254,8 @@ data class SyncedReaderSettings(
         chunkBoxesEnabled = guidedChunkBoxes,
         useLatinVerseNumbers = guidedLatinVerseNumbers,
         ghunnahAccentEnabled = guidedGhunnahAccent,
-        ghunnahColor = GuidedAccentColor.fromKey(guidedGhunnahColor, GuidedAccentColor.BLUE),
         qalqalahDotEnabled = guidedQalqalahDot,
-        qalqalahColor = GuidedAccentColor.fromKey(guidedQalqalahColor, GuidedAccentColor.TEAL),
+        colorVisionMode = GuidedColorVisionMode.fromKey(guidedColorVisionMode),
         pointerFocusEnabled = guidedPointerFocus,
         transliterationMode = GuidedTransliterationMode.fromKey(guidedTransliterationMode),
         translationMode = GuidedTranslationMode.fromKey(guidedTranslationMode),

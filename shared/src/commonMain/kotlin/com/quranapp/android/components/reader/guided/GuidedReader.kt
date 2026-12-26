@@ -169,6 +169,7 @@ import com.quranapp.android.reader.guided.ChunkTransliterationAligner
 import com.quranapp.android.reader.guided.GuidedAyah
 import com.quranapp.android.reader.guided.GuidedBeatPacer
 import com.quranapp.android.reader.guided.GuidedChunk
+import com.quranapp.android.reader.guided.GuidedColorVisionMode
 import com.quranapp.android.reader.guided.GuidedReadingConfig
 import com.quranapp.android.reader.guided.GuidedReadingEngine
 import com.quranapp.android.reader.guided.GuidedReadingPreferences
@@ -1466,7 +1467,7 @@ fun ReaderLayoutGuided(
                 registry = pacerRegistry,
                 containerRootOffsetProvider = { Offset(containerRootLeft, containerRootTop) },
                 isDark = isDark,
-                primaryColor = colorScheme.primary,
+                colorVisionMode = config.colorVisionMode,
                 useLatinDigits = config.useLatinVerseNumbers,
             )
         }
@@ -1602,6 +1603,7 @@ fun ReaderLayoutGuided(
                                     tickSoundEnabled = pacerTickSoundEnabled,
                                     currentStep = currentPacerStep,
                                     isDark = isDark,
+                                    colorVisionMode = config.colorVisionMode,
                                     useLatinDigits = config.useLatinVerseNumbers,
                                     onSetSpeed = { newSpeed ->
                                         livePacerSpeedPreview = null
@@ -1868,6 +1870,7 @@ fun ReaderLayoutGuided(
                 activeTranslationText = activeChunkTextMeta?.second,
                 currentStep = currentPacerStep,
                 isDark = isDark,
+                colorVisionMode = config.colorVisionMode,
                 useLatinDigits = config.useLatinVerseNumbers,
                 onTogglePlay = {
                     if (!isSurahPacerPlaying && activePacerTimeline.totalBeats > 0f && pacerCurrentBeat >= activePacerTimeline.totalBeats) {
@@ -2182,15 +2185,19 @@ private fun GuidedChunkCell(
 ) {
     val showBox = config.chunkBoxesEnabled
     val chunkAlpha = if (isDimmed) 0.58f else 1f
-    // Borderless white pills on warm paper in light theme; neutral warm highlight on focus so teal Qalqalah & blue Ghunnah stay crisp!
+    // Borderless white pills on warm paper in light theme; neutral warm stone highlight on focus & playback
+    // so zero green/amber leaks onto the reading canvas (1 color = 1 meaning).
     val pillBg = when {
-        isActive -> if (isDark) colorScheme.surfaceContainerHighest else Color(0xFFFFF7E2)
-        isVerseHighlighted -> if (isDark) colorScheme.surfaceContainerHigh.alpha(0.72f) else Color(0xFFEDF6F2)
+        isActive -> if (isDark) Color(0xFF2B2926) else Color(0xFFF3EFE6)
+        isVerseHighlighted -> if (isDark) colorScheme.surfaceContainerHigh.alpha(0.72f) else Color(0xFFECE8DF)
         showBox -> if (isDark) colorScheme.surfaceContainerHigh.alpha(0.28f) else Color.White
         else -> Color.Transparent
     }
     val pillBorder = when {
-        isActive -> BorderStroke(1.2.dp, colorScheme.primary.alpha(0.6f))
+        isActive -> BorderStroke(
+            1.2.dp,
+            if (isDark) Color(0xFF78716C).alpha(0.78f) else Color(0xFFA8A29E).alpha(0.85f),
+        )
         else -> null
     }
 
@@ -2297,7 +2304,7 @@ private fun GuidedChunkCell(
                                     style = typography.labelSmall,
                                     fontSize = 12.sp,
                                     lineHeight = 16.sp,
-                                    color = if (isActive) colorScheme.primary else colorScheme.onSurfaceVariant,
+                                    color = if (isActive) colorScheme.onSurface else colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center,
                                 )
                             }
@@ -2339,6 +2346,7 @@ private fun GuidedChunkCell(
                     muanaqahIndex = chunk.trailingMuanaqahIndex,
                     arabicTextStyle = arabicTextStyle,
                     isDark = isDark,
+                    colorVisionMode = config.colorVisionMode,
                     onClick = onTap,
                 )
             }
@@ -2346,6 +2354,7 @@ private fun GuidedChunkCell(
             if (chunk.hasSajdah && config.waqafLevel != WaqafLevel.STANDARD) {
                 SajdahProstrationBadge(
                     isDark = isDark,
+                    colorVisionMode = config.colorVisionMode,
                     onClick = onTap,
                 )
             }
@@ -2367,6 +2376,7 @@ private fun GuidedChunkCell(
                     muanaqahIndex = chunk.trailingMuanaqahIndex,
                     arabicTextStyle = arabicTextStyle,
                     isDark = isDark,
+                    colorVisionMode = config.colorVisionMode,
                     onClick = onTap,
                 )
             }
@@ -2604,9 +2614,11 @@ internal fun GuidedWordCell(
     isInFocusedChunk: Boolean = false,
 ) {
     val baseColor = colorScheme.onBackground
-    val ghunnahBlue = Color(config.ghunnahColor.argb(isDark))
-    val qalqalahColor = Color(config.qalqalahColor.argb(isDark))
-    val madd6WaveColor = if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
+    val palette = config.colorVisionMode.palette(isDark)
+    val ghunnahBlue = Color(palette.ghunnahArgb)
+    val qalqalahColor = Color(palette.qalqalahArgb)
+    val madd6WaveColor = Color(palette.madd6Argb)
+    val rareCueColor = Color(palette.rareCueArgb)
 
     val appLocale = LocalAppLocale.current
     val isIndonesian = appLocale.language == "id" || appLocale.language == "in"
@@ -2628,7 +2640,7 @@ internal fun GuidedWordCell(
     val gharibBadge = if (config.showGharibCues && config.waqafLevel != WaqafLevel.STANDARD) {
         word.localizedGharibBadge(isIndonesian)
     } else null
-    val gharibAmber = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
+    val gharibAmber = rareCueColor
     val badgeAlign = when {
         isIqlabAtWordEnd && gharibBadge == null ->
             OverheadCueAlign.END
@@ -2838,8 +2850,8 @@ internal fun GuidedWordCell(
                                     val baselineY = latestTextLayout?.firstBaseline ?: (size.height * 0.72f)
                                     val top = (baselineY - fontSizePx * 0.92f - padY).coerceAtLeast(0f)
                                     val h = fontSizePx * 1.28f + padY * 2f
-                                    val fill = if (isDark) primaryColor.alpha(0.28f * glowAlpha) else Color(0xFFFFF3CC).alpha(glowAlpha)
-                                    val border = if (isDark) primaryColor.alpha(0.65f * glowAlpha) else Color(0xFFD97706).alpha(0.55f * glowAlpha)
+                                    val fill = if (isDark) Color(0xFF33302C).alpha(0.85f * glowAlpha) else Color(0xFFEAE4D7).alpha(glowAlpha)
+                                    val border = if (isDark) Color(0xFFA8A29E).alpha(0.65f * glowAlpha) else Color(0xFF78716C).alpha(0.55f * glowAlpha)
                                     drawRoundRect(
                                         color = fill,
                                         topLeft = Offset(-padX, top),
@@ -4007,69 +4019,87 @@ internal fun WaqafDividerCue(
     muanaqahIndex: Int?,
     arabicTextStyle: TextStyle,
     isDark: Boolean = ThemeUtils.observeDarkTheme(),
+    colorVisionMode: GuidedColorVisionMode = GuidedColorVisionMode.DEFAULT,
     onClick: () -> Unit,
 ) {
+    val palette = colorVisionMode.palette(isDark)
+    val pauseColor = Color(palette.pauseArgb)
+    val flowColor = Color(palette.flowArgb)
     when (displayStyle) {
         WaqafDisplayStyle.SOLID_STOP -> {
-            // Soft muted red stop square (■)
-            val stopRed = if (isDark) Color(0xFFF87171) else Color(0xFFDC2626)
+            // Pause symbol (⏸) in dedicated pause color
             Box(
                 modifier = Modifier
                     .padding(horizontal = 6.dp)
                     .size(20.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(stopRed.alpha(if (isDark) 0.18f else 0.12f))
+                    .background(pauseColor.alpha(if (isDark) 0.18f else 0.12f))
                     .clickable(onClick = onClick),
                 contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(stopRed.alpha(0.88f)),
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(2.2.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .width(2.6.dp)
+                            .height(9.5.dp)
+                            .clip(RoundedCornerShape(1.dp))
+                            .background(pauseColor.alpha(0.90f)),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(2.6.dp)
+                            .height(9.5.dp)
+                            .clip(RoundedCornerShape(1.dp))
+                            .background(pauseColor.alpha(0.90f)),
+                    )
+                }
             }
         }
 
         WaqafDisplayStyle.OPTIONAL_PREFER_STOP -> {
-            // Combined ■ / ⏪ with ⏪ dimmed (قلى: stopping preferred, continuing allowed)
+            // Combined ⏸ / ⏪ with ⏪ dimmed (قلى: pausing preferred, continuing allowed)
             OptionalStopFlowCue(
                 stopAlpha = 0.92f,
                 flowAlpha = 0.26f,
+                pauseColor = pauseColor,
+                flowColor = flowColor,
                 isDark = isDark,
                 onClick = onClick,
             )
         }
 
         WaqafDisplayStyle.DASHED_OPTIONAL -> {
-            // Combined ■ / ⏪ with both full contrast (ج: stop or continue equally)
+            // Combined ⏸ / ⏪ with both full contrast (ج: pause or continue equally)
             OptionalStopFlowCue(
                 stopAlpha = 0.90f,
                 flowAlpha = 0.90f,
+                pauseColor = pauseColor,
+                flowColor = flowColor,
                 isDark = isDark,
                 onClick = onClick,
             )
         }
 
         WaqafDisplayStyle.OPTIONAL_PREFER_CONTINUE -> {
-            // Combined ■ / ⏪ with ■ dimmed (صلى: continuing preferred, stopping allowed)
+            // Combined ⏸ / ⏪ with ⏸ dimmed (صلى: continuing preferred, pausing allowed)
             OptionalStopFlowCue(
                 stopAlpha = 0.26f,
                 flowAlpha = 0.92f,
+                pauseColor = pauseColor,
+                flowColor = flowColor,
                 isDark = isDark,
                 onClick = onClick,
             )
         }
 
         WaqafDisplayStyle.NO_STOP_FLOW -> {
-            // Muted green RTL fast-forward double chevron pointing LEFT (⏪ — keep reading!)
-            val flowGreen = if (isDark) Color(0xFF4ADE80) else Color(0xFF16A34A)
+            // RTL flow double chevron pointing LEFT (⏪ — keep reading!)
             Box(
                 modifier = Modifier
                     .padding(horizontal = 4.dp)
                     .size(20.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(flowGreen.alpha(if (isDark) 0.16f else 0.12f))
+                    .background(flowColor.alpha(if (isDark) 0.16f else 0.12f))
                     .clickable(onClick = onClick),
                 contentAlignment = Alignment.Center,
             ) {
@@ -4093,25 +4123,24 @@ internal fun WaqafDividerCue(
                         lineTo(w * 0.15f, h * 0.50f)
                         lineTo(w * 0.48f, h * 0.78f)
                     }
-                    drawPath(p1, color = flowGreen.alpha(0.9f), style = stroke)
-                    drawPath(p2, color = flowGreen.alpha(0.9f), style = stroke)
+                    drawPath(p1, color = flowColor.alpha(0.9f), style = stroke)
+                    drawPath(p2, color = flowColor.alpha(0.9f), style = stroke)
                 }
             }
         }
 
         WaqafDisplayStyle.MUANAQAH_PAIR -> {
-            // Glanceable paired stop pill with authentic 3-dot Mu'anaqah mark (∴) + "Pick one"
+            // Neutral pill with pause-colored 3-dot Mu'anaqah mark (∴) + "Pick one"
             val pillText = stringResource(Res.string.guided_muanaqah_pill)
-            val tint = colorScheme.tertiary
-            val bg = tint.alpha(if (isDark) 0.18f else 0.11f)
-            val border = tint.alpha(if (isDark) 0.38f else 0.28f)
+            val bg = colorScheme.surfaceVariant.alpha(if (isDark) 0.55f else 0.70f)
+            val border = colorScheme.outlineVariant.alpha(if (isDark) 0.55f else 0.60f)
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Row(
                     modifier = Modifier
                         .padding(horizontal = 5.dp)
                         .clip(CircleShape)
                         .background(bg)
-                        .border(1.dp, border, CircleShape)
+                        .border(0.75.dp, border, CircleShape)
                         .clickable(onClick = onClick)
                         .padding(horizontal = 8.dp, vertical = 3.5.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -4120,15 +4149,15 @@ internal fun WaqafDividerCue(
                     // Authentic 3-dot triangle (∴) matching Mushaf Mu'anaqah sign
                     Canvas(modifier = Modifier.size(width = 10.dp, height = 9.dp)) {
                         val r = size.height * 0.18f
-                        drawCircle(color = tint, radius = r, center = Offset(size.width * 0.50f, size.height * 0.22f))
-                        drawCircle(color = tint, radius = r, center = Offset(size.width * 0.22f, size.height * 0.78f))
-                        drawCircle(color = tint, radius = r, center = Offset(size.width * 0.78f, size.height * 0.78f))
+                        drawCircle(color = pauseColor, radius = r, center = Offset(size.width * 0.50f, size.height * 0.22f))
+                        drawCircle(color = pauseColor, radius = r, center = Offset(size.width * 0.22f, size.height * 0.78f))
+                        drawCircle(color = pauseColor, radius = r, center = Offset(size.width * 0.78f, size.height * 0.78f))
                     }
                     Text(
                         text = pillText,
                         style = typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = tint,
+                        color = colorScheme.onSurface,
                         maxLines = 1,
                         softWrap = false,
                     )
@@ -4137,11 +4166,10 @@ internal fun WaqafDividerCue(
         }
 
         WaqafDisplayStyle.SAKTAH_BADGE -> {
-            // Glanceable Saktah pill matching Sajdah / Pacer amber palette: pause bars + "Pause, no breath"
+            // Glanceable Saktah pill in unified Pause color: ⏸ + "No breath" / "Tahan napas"
             val pillText = stringResource(Res.string.guided_saktah_pill)
-            val saktahAmber = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
-            val bg = saktahAmber.alpha(if (isDark) 0.18f else 0.13f)
-            val border = saktahAmber.alpha(if (isDark) 0.38f else 0.30f)
+            val bg = pauseColor.alpha(if (isDark) 0.18f else 0.12f)
+            val border = pauseColor.alpha(if (isDark) 0.38f else 0.28f)
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Row(
                     modifier = Modifier
@@ -4160,21 +4188,21 @@ internal fun WaqafDividerCue(
                                 .width(2.2.dp)
                                 .height(9.dp)
                                 .clip(RoundedCornerShape(1.dp))
-                                .background(saktahAmber),
+                                .background(pauseColor),
                         )
                         Box(
                             modifier = Modifier
                                 .width(2.2.dp)
                                 .height(9.dp)
                                 .clip(RoundedCornerShape(1.dp))
-                                .background(saktahAmber),
+                                .background(pauseColor),
                         )
                     }
                     Text(
                         text = pillText,
                         style = typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = saktahAmber,
+                        color = pauseColor,
                         maxLines = 1,
                         softWrap = false,
                     )
@@ -4201,11 +4229,11 @@ internal fun WaqafDividerCue(
 private fun OptionalStopFlowCue(
     stopAlpha: Float,
     flowAlpha: Float,
+    pauseColor: Color,
+    flowColor: Color,
     isDark: Boolean,
     onClick: () -> Unit,
 ) {
-    val stopRed = if (isDark) Color(0xFFF87171) else Color(0xFFDC2626)
-    val flowGreen = if (isDark) Color(0xFF4ADE80) else Color(0xFF16A34A)
     val slashColor = colorScheme.onSurfaceVariant.alpha(if (isDark) 0.60f else 0.50f)
     val bg = colorScheme.surfaceVariant.alpha(if (isDark) 0.55f else 0.70f)
     val border = colorScheme.outlineVariant.alpha(if (isDark) 0.55f else 0.60f)
@@ -4222,12 +4250,22 @@ private fun OptionalStopFlowCue(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.5.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(7.5.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(stopRed.alpha(stopAlpha)),
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(1.8.dp)) {
+                Box(
+                    modifier = Modifier
+                        .width(2.2.dp)
+                        .height(8.5.dp)
+                        .clip(RoundedCornerShape(0.8.dp))
+                        .background(pauseColor.alpha(stopAlpha)),
+                )
+                Box(
+                    modifier = Modifier
+                        .width(2.2.dp)
+                        .height(8.5.dp)
+                        .clip(RoundedCornerShape(0.8.dp))
+                        .background(pauseColor.alpha(stopAlpha)),
+                )
+            }
             Canvas(modifier = Modifier.size(width = 5.dp, height = 10.dp)) {
                 drawLine(
                     color = slashColor,
@@ -4255,8 +4293,8 @@ private fun OptionalStopFlowCue(
                     lineTo(w * 0.15f, h * 0.50f)
                     lineTo(w * 0.48f, h * 0.78f)
                 }
-                drawPath(p1, color = flowGreen.alpha(flowAlpha), style = stroke)
-                drawPath(p2, color = flowGreen.alpha(flowAlpha), style = stroke)
+                drawPath(p1, color = flowColor.alpha(flowAlpha), style = stroke)
+                drawPath(p2, color = flowColor.alpha(flowAlpha), style = stroke)
             }
         }
     }
@@ -4265,11 +4303,12 @@ private fun OptionalStopFlowCue(
 @Composable
 private fun SajdahProstrationBadge(
     isDark: Boolean,
+    colorVisionMode: GuidedColorVisionMode = GuidedColorVisionMode.DEFAULT,
     onClick: () -> Unit,
 ) {
     val label = stringResource(Res.string.guided_sajdah_label)
     val pillText = stringResource(Res.string.guided_sajdah_pill)
-    val tint = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
+    val tint = Color(colorVisionMode.palette(isDark).rareCueArgb)
     val bg = tint.alpha(if (isDark) 0.18f else 0.13f)
     val border = tint.alpha(if (isDark) 0.38f else 0.30f)
 

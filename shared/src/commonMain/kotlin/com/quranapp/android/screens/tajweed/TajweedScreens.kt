@@ -144,6 +144,7 @@ import com.quranapp.android.reader.guided.GuidedAssistPreset
 import com.quranapp.android.reader.guided.GuidedAyah
 import com.quranapp.android.reader.guided.GuidedReadingConfig
 import com.quranapp.android.reader.guided.GuidedReadingEngine
+import com.quranapp.android.reader.guided.GuidedReadingPreferences
 import com.quranapp.android.reader.guided.GuidedWord
 import com.quranapp.android.reader.guided.MsiQuranRepository
 import com.quranapp.android.reader.guided.WaqafDisplayStyle
@@ -1145,11 +1146,12 @@ private fun TajweedLiveExampleCard(
     lpmqFontFamily: FontFamily,
     onOpenInQuran: () -> Unit,
 ) {
-    val config = remember(showGuidedHints) {
+    val colorVisionMode = GuidedReadingPreferences.observeColorVisionMode()
+    val config = remember(showGuidedHints, colorVisionMode) {
         if (showGuidedHints) {
-            GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+            GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY).copy(colorVisionMode = colorVisionMode)
         } else {
-            GuidedReadingConfig.forPreset(GuidedAssistPreset.STANDARD)
+            GuidedReadingConfig.forPreset(GuidedAssistPreset.STANDARD).copy(colorVisionMode = colorVisionMode)
         }
     }
 
@@ -1320,6 +1322,8 @@ private fun GuidedArabicSnippet(
                             nativeWaqaf = word.nativeTrailingWaqaf,
                             muanaqahIndex = word.muanaqahIndex,
                             arabicTextStyle = arabicTextStyle,
+                            isDark = isDark,
+                            colorVisionMode = config.colorVisionMode,
                             onClick = {},
                         )
                     }
@@ -1471,11 +1475,12 @@ private fun TajweedQuizScreen(
         val isCorrect = selectedLessonId == question.correctLesson.id
         val showGuidedOnSnippet = isAnswered || showHintColor
 
-        val config = remember(showGuidedOnSnippet) {
+        val colorVisionMode = GuidedReadingPreferences.observeColorVisionMode()
+        val config = remember(showGuidedOnSnippet, colorVisionMode) {
             if (showGuidedOnSnippet) {
-                GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+                GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY).copy(colorVisionMode = colorVisionMode)
             } else {
-                GuidedReadingConfig.forPreset(GuidedAssistPreset.STANDARD)
+                GuidedReadingConfig.forPreset(GuidedAssistPreset.STANDARD).copy(colorVisionMode = colorVisionMode)
             }
         }
 
@@ -1768,13 +1773,16 @@ private fun TajweedQuizScreen(
 private fun visualCueColor(
     cue: TajweedVisualCueType,
     isDark: Boolean,
-): Color = when (cue) {
-    TajweedVisualCueType.GHUNNAH_BLUE -> if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)
-    TajweedVisualCueType.QALQALAH_TEAL -> if (isDark) Color(0xFF34D399) else Color(0xFF0D9488)
-    TajweedVisualCueType.MADD_BADGE -> if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
-    TajweedVisualCueType.SILENT_DIM -> colorScheme.onSurfaceVariant
-    TajweedVisualCueType.STOP_DIVIDER -> colorScheme.primary
-    TajweedVisualCueType.GHOST_VOWEL -> colorScheme.secondary
-    TajweedVisualCueType.CHUNK_LINK -> colorScheme.tertiary
-    TajweedVisualCueType.CLEAR_NONE -> colorScheme.onSurfaceVariant
+): Color {
+    val palette = GuidedReadingPreferences.observeColorVisionMode().palette(isDark)
+    return when (cue) {
+        TajweedVisualCueType.GHUNNAH_BLUE -> Color(palette.ghunnahArgb)
+        TajweedVisualCueType.QALQALAH_TEAL -> Color(palette.qalqalahArgb)
+        TajweedVisualCueType.MADD_BADGE -> Color(palette.madd6Argb)
+        TajweedVisualCueType.STOP_DIVIDER -> Color(palette.pauseArgb)
+        TajweedVisualCueType.SILENT_DIM,
+        TajweedVisualCueType.GHOST_VOWEL,
+        TajweedVisualCueType.CHUNK_LINK,
+        TajweedVisualCueType.CLEAR_NONE -> colorScheme.onSurfaceVariant
+    }
 }

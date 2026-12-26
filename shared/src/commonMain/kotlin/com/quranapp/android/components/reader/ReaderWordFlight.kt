@@ -467,8 +467,8 @@ fun ReaderWordFlightOverlay(
     val textMeasurer = rememberTextMeasurer()
     val containerOrigin = controller.containerRootTopLeft
 
-    val focusFillColor = if (isDark) primaryColor.alpha(0.26f) else Color(0xFFFFF3CC)
-    val focusBorderColor = if (isDark) primaryColor.alpha(0.65f) else Color(0xFFD97706).alpha(0.55f)
+    val focusFillColor = if (isDark) Color(0xFF33302C).alpha(0.85f) else Color(0xFFEAE4D7)
+    val focusBorderColor = if (isDark) Color(0xFFA8A29E).alpha(0.65f) else Color(0xFF78716C).alpha(0.55f)
 
     // Pre-measure frozen source words for PREPARING phase (zero per-frame measurement)
     val preparedFrozen = remember(phase, controller.sourceSnapshot, containerOrigin) {
