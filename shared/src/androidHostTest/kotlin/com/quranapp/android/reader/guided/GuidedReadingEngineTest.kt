@@ -1276,15 +1276,15 @@ class GuidedReadingEngineTest {
         val totalWords = analyzed.chunks.sumOf { it.words.size }
         assertTrue("Expected at least 3 words in 1:1", totalWords >= 3)
 
-        assertEquals(-1, mapReciterWordIndexToMsiWord(0, totalWords))
         assertEquals(-1, mapReciterWordIndexToMsiWord(-1, totalWords))
-        assertEquals(0, mapReciterWordIndexToMsiWord(1, totalWords))
-        assertEquals(totalWords - 1, mapReciterWordIndexToMsiWord(totalWords, totalWords))
+        assertEquals(0, mapReciterWordIndexToMsiWord(0, totalWords))
+        assertEquals(1, mapReciterWordIndexToMsiWord(1, totalWords))
+        assertEquals(totalWords - 1, mapReciterWordIndexToMsiWord(totalWords - 1, totalWords))
         assertEquals(totalWords - 1, mapReciterWordIndexToMsiWord(totalWords + 5, totalWords))
 
-        // Proportional mapping when reciter timing word count differs from MSI word count
-        assertEquals(0, mapReciterWordIndexToMsiWord(1, totalMsiWords = 6, totalReciterWords = 5))
-        assertEquals(5, mapReciterWordIndexToMsiWord(5, totalMsiWords = 6, totalReciterWords = 5))
+        // Proportional mapping when reciter timing word count differs from MSI word count (0-based)
+        assertEquals(0, mapReciterWordIndexToMsiWord(0, totalMsiWords = 6, totalReciterWords = 5))
+        assertEquals(5, mapReciterWordIndexToMsiWord(4, totalMsiWords = 6, totalReciterWords = 5))
 
         assertEquals(-1, findActiveSpotlightChunkIndex(analyzed.chunks, -1))
         val firstChunkIdx = findActiveSpotlightChunkIndex(analyzed.chunks, 0)

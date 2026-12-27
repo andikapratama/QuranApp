@@ -164,22 +164,23 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Maps a 1-based reciter word timing index (`1..N`) into a 0-based MSI word index (`0..totalMsiWords-1`).
- * Returns `-1` when playback word tracking is inactive (`reciterWordIndex1Based <= 0`) or ayah has no words.
+ * Maps a 0-based reciter word timing index (`0..N-1`, matching `VerseSegment.index` in timing JSON
+ * and `AyahWordEntity.wordIndex`) into a 0-based MSI word index (`0..totalMsiWords-1`).
+ * Returns `-1` when playback word tracking is inactive (`reciterWordIndex < 0`) or ayah has no words.
  */
 internal fun mapReciterWordIndexToMsiWord(
-    reciterWordIndex1Based: Int,
+    reciterWordIndex: Int,
     totalMsiWords: Int,
     totalReciterWords: Int? = null,
 ): Int {
-    if (reciterWordIndex1Based <= 0 || totalMsiWords <= 0) return -1
+    if (reciterWordIndex < 0 || totalMsiWords <= 0) return -1
     if (totalReciterWords != null && totalReciterWords > 0 && totalReciterWords != totalMsiWords) {
         if (totalReciterWords == 1 || totalMsiWords == 1) return 0
-        val clampedReciter = reciterWordIndex1Based.coerceIn(1, totalReciterWords)
-        val fraction = (clampedReciter - 1).toFloat() / (totalReciterWords - 1).toFloat()
+        val clampedReciter = reciterWordIndex.coerceIn(0, totalReciterWords - 1)
+        val fraction = clampedReciter.toFloat() / (totalReciterWords - 1).toFloat()
         return (fraction * (totalMsiWords - 1)).roundToInt().coerceIn(0, totalMsiWords - 1)
     }
-    return (reciterWordIndex1Based - 1).coerceIn(0, totalMsiWords - 1)
+    return reciterWordIndex.coerceIn(0, totalMsiWords - 1)
 }
 
 /**
@@ -487,14 +488,14 @@ fun GuidedAudioSpotlightOverlay(
                                 LaunchedEffect(playingWordIndex, isThisVersePlaying, pair) {
                                     if (!isThisVersePlaying) {
                                         heldWordIndex = -1
-                                    } else if (playingWordIndex > 0) {
+                                    } else if (playingWordIndex >= 0) {
                                         heldWordIndex = playingWordIndex
                                     }
                                 }
-                                val effectiveWordIndex = if (playingWordIndex > 0) playingWordIndex else heldWordIndex
+                                val effectiveWordIndex = if (playingWordIndex >= 0) playingWordIndex else heldWordIndex
                                 val activeMsiWordIdx = if (isThisVersePlaying) {
                                     mapReciterWordIndexToMsiWord(
-                                        reciterWordIndex1Based = effectiveWordIndex,
+                                        reciterWordIndex = effectiveWordIndex,
                                         totalMsiWords = data.totalWords,
                                     )
                                 } else {

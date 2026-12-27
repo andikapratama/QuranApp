@@ -1147,11 +1147,11 @@ fun ReaderLayoutGuided(
     LaunchedEffect(rawPlayingWordIndex, isAnyPlaying, playingVerse) {
         if (!isAnyPlaying) {
             heldPlayingWordIndex = -1
-        } else if (rawPlayingWordIndex > 0) {
+        } else if (rawPlayingWordIndex >= 0) {
             heldPlayingWordIndex = rawPlayingWordIndex
         }
     }
-    val effectivePlayingWordIndex = if (rawPlayingWordIndex > 0) rawPlayingWordIndex else heldPlayingWordIndex
+    val effectivePlayingWordIndex = if (rawPlayingWordIndex >= 0) rawPlayingWordIndex else heldPlayingWordIndex
     val isVerseAudioActive = isAnyPlaying || isRecitationLoading
     var audioDockVisible by rememberSaveable { mutableStateOf(isVerseAudioActive) }
     LaunchedEffect(isVerseAudioActive) {
@@ -1216,7 +1216,7 @@ fun ReaderLayoutGuided(
                         val ayahTotalWords = totalWordsByAyah[item.ayah.surahNo to item.ayah.ayahNo] ?: 0
                         val activeAudioWordIdx = if (isPlayingThisAyah) {
                             mapReciterWordIndexToMsiWord(
-                                reciterWordIndex1Based = effectivePlayingWordIndex,
+                                reciterWordIndex = effectivePlayingWordIndex,
                                 totalMsiWords = ayahTotalWords,
                             )
                         } else {
@@ -1366,7 +1366,7 @@ fun ReaderLayoutGuided(
                             activeChunkId = effectiveActiveChunkId,
                             dimInactiveChunks = dimInactiveChunks,
                             playingVerse = if (isAnyPlaying) playingVerse else null,
-                            playingWordIndex1Based = if (isAnyPlaying) effectivePlayingWordIndex else -1,
+                            playingWordIndex0Based = if (isAnyPlaying) effectivePlayingWordIndex else -1,
                             transientHighlightVerse = highlightState.verse,
                             transientHighlightAlpha = highlightState.alpha.value,
                             onChunkBoundsChanged = { id, rect -> chunkBounds[id] = rect },
@@ -1920,7 +1920,7 @@ private fun GuidedFlowGroupView(
     activeChunkId: String?,
     dimInactiveChunks: Boolean,
     playingVerse: ChapterVersePair?,
-    playingWordIndex1Based: Int = -1,
+    playingWordIndex0Based: Int = -1,
     transientHighlightVerse: ChapterVersePair?,
     transientHighlightAlpha: Float,
     onChunkBoundsChanged: (String, Rect) -> Unit,
@@ -1956,7 +1956,7 @@ private fun GuidedFlowGroupView(
                     val blockTotalWords = block.ayah.chunks.sumOf { it.words.size }
                     val activeAudioWordIdx = if (isPlayingThisAyah) {
                         mapReciterWordIndexToMsiWord(
-                            reciterWordIndex1Based = playingWordIndex1Based,
+                            reciterWordIndex = playingWordIndex0Based,
                             totalMsiWords = blockTotalWords,
                         )
                     } else {

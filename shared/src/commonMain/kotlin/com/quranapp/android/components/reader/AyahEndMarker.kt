@@ -57,30 +57,51 @@ internal const val KFGQPC_MEDALLION_CENTER_X_FRACTION = 0.484f
 private const val KFGQPC_MEDALLION_FILL_CENTER_ABOVE_BASELINE_EM = 0.2410f
 private const val KFGQPC_MEDALLION_FILL_CENTER_X_FRACTION = 0.4862f
 
+private sealed interface MedallionFillCmd {
+    data class Move(val xEm: Float, val yEm: Float) : MedallionFillCmd
+    data class Quad(val cxEm: Float, val cyEm: Float, val xEm: Float, val yEm: Float) : MedallionFillCmd
+}
+
 /**
- * 18 on-curve vertices of `U+06DD` outer contour 0 shrunk 6% inward toward `(775.5, 493.5)` in em units
- * (font Y-up coordinates). Drawing this closed polygon behind the medallion fills strictly the
- * rosette's interior without ever bleeding past the ornamental outer rim.
+ * Exact quadratic Bezier commands of `U+06DD` outer contour 0 from `uthmanic_hafs.ttf`, shrunk
+ * 2.5% inward toward `(775.5, 493.5)` in em units (font Y-up coordinates). Fills 100% of the
+ * medallion interior — including all four curved filigree shoulders and top/bottom crowns —
+ * while remaining squarely inside the black outer rim stroke.
  */
-private val KFGQPC_MEDALLION_FILL_VERTICES_EM: Array<Pair<Float, Float>> = arrayOf(
-    -0.1388f to -0.3582f,
-    -0.2623f to -0.2710f,
-    -0.3367f to -0.0333f,
-    -0.2752f to 0.2210f,
-    -0.1067f to 0.3330f,
-    -0.0769f to 0.3679f,
-    -0.0443f to 0.3711f,
-    0.0002f to 0.4188f,
-    0.0448f to 0.3711f,
-    0.0778f to 0.3679f,
-    0.1067f to 0.3330f,
-    0.2756f to 0.2210f,
-    0.3376f to -0.0333f,
-    0.2628f to -0.2710f,
-    0.1388f to -0.3582f,
-    0.0760f to -0.4014f,
-    0.0002f to -0.4184f,
-    -0.0755f to -0.4014f,
+private val KFGQPC_MEDALLION_FILL_COMMANDS: Array<MedallionFillCmd> = arrayOf(
+    MedallionFillCmd.Move(-0.1440f, -0.3716f),
+    MedallionFillCmd.Quad(-0.1835f, -0.3611f, -0.2154f, -0.3373f),
+    MedallionFillCmd.Quad(-0.2473f, -0.3135f, -0.2721f, -0.2811f),
+    MedallionFillCmd.Quad(-0.3087f, -0.2326f, -0.3283f, -0.1581f),
+    MedallionFillCmd.Quad(-0.3478f, -0.0836f, -0.3492f, -0.0345f),
+    MedallionFillCmd.Quad(-0.3516f, +0.0298f, -0.3356f, +0.1040f),
+    MedallionFillCmd.Quad(-0.3197f, +0.1783f, -0.2854f, +0.2292f),
+    MedallionFillCmd.Quad(-0.2568f, +0.2730f, -0.2109f, +0.3071f),
+    MedallionFillCmd.Quad(-0.1650f, +0.3411f, -0.1107f, +0.3454f),
+    MedallionFillCmd.Quad(-0.1083f, +0.3554f, -0.1007f, +0.3659f),
+    MedallionFillCmd.Quad(-0.0931f, +0.3763f, -0.0797f, +0.3816f),
+    MedallionFillCmd.Quad(-0.0750f, +0.3844f, -0.0662f, +0.3861f),
+    MedallionFillCmd.Quad(-0.0574f, +0.3878f, -0.0459f, +0.3849f),
+    MedallionFillCmd.Quad(-0.0478f, +0.4092f, -0.0326f, +0.4218f),
+    MedallionFillCmd.Quad(-0.0174f, +0.4344f, +0.0002f, +0.4344f),
+    MedallionFillCmd.Quad(+0.0174f, +0.4344f, +0.0326f, +0.4218f),
+    MedallionFillCmd.Quad(+0.0478f, +0.4092f, +0.0464f, +0.3849f),
+    MedallionFillCmd.Quad(+0.0574f, +0.3878f, +0.0662f, +0.3861f),
+    MedallionFillCmd.Quad(+0.0750f, +0.3844f, +0.0807f, +0.3816f),
+    MedallionFillCmd.Quad(+0.0935f, +0.3763f, +0.1012f, +0.3659f),
+    MedallionFillCmd.Quad(+0.1088f, +0.3554f, +0.1107f, +0.3454f),
+    MedallionFillCmd.Quad(+0.1650f, +0.3411f, +0.2109f, +0.3071f),
+    MedallionFillCmd.Quad(+0.2568f, +0.2730f, +0.2859f, +0.2292f),
+    MedallionFillCmd.Quad(+0.3197f, +0.1783f, +0.3356f, +0.1040f),
+    MedallionFillCmd.Quad(+0.3516f, +0.0298f, +0.3502f, -0.0345f),
+    MedallionFillCmd.Quad(+0.3482f, -0.0836f, +0.3285f, -0.1581f),
+    MedallionFillCmd.Quad(+0.3087f, -0.2326f, +0.2726f, -0.2811f),
+    MedallionFillCmd.Quad(+0.2483f, -0.3135f, +0.2159f, -0.3373f),
+    MedallionFillCmd.Quad(+0.1835f, -0.3611f, +0.1440f, -0.3716f),
+    MedallionFillCmd.Quad(+0.1188f, -0.3992f, +0.0788f, -0.4163f),
+    MedallionFillCmd.Quad(+0.0383f, -0.4344f, +0.0002f, -0.4339f),
+    MedallionFillCmd.Quad(-0.0378f, -0.4344f, -0.0783f, -0.4163f),
+    MedallionFillCmd.Quad(-0.1183f, -0.3997f, -0.1440f, -0.3716f),
 )
 
 /**
@@ -245,11 +266,19 @@ fun AyahEndMarker(
         val centerX = size.width * KFGQPC_MEDALLION_FILL_CENTER_X_FRACTION
         val centerY = baseline - KFGQPC_MEDALLION_FILL_CENTER_ABOVE_BASELINE_EM * baseFontSizePx
         medallionFillPath.reset()
-        KFGQPC_MEDALLION_FILL_VERTICES_EM.forEachIndexed { idx, (dxEm, dyEm) ->
-            val vx = centerX + dxEm * baseFontSizePx
-            val vy = centerY - dyEm * baseFontSizePx
-            if (idx == 0) medallionFillPath.moveTo(vx, vy)
-            else medallionFillPath.lineTo(vx, vy)
+        for (cmd in KFGQPC_MEDALLION_FILL_COMMANDS) {
+            when (cmd) {
+                is MedallionFillCmd.Move -> medallionFillPath.moveTo(
+                    centerX + cmd.xEm * baseFontSizePx,
+                    centerY - cmd.yEm * baseFontSizePx,
+                )
+                is MedallionFillCmd.Quad -> medallionFillPath.quadraticTo(
+                    centerX + cmd.cxEm * baseFontSizePx,
+                    centerY - cmd.cyEm * baseFontSizePx,
+                    centerX + cmd.xEm * baseFontSizePx,
+                    centerY - cmd.yEm * baseFontSizePx,
+                )
+            }
         }
         medallionFillPath.close()
         drawPath(path = medallionFillPath, color = resolvedFillColor)
