@@ -1,6 +1,10 @@
 package com.quranapp.android.screens.reader
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -76,6 +80,7 @@ import com.quranapp.android.components.player.RecitationPlayerVisibilityState
 import com.quranapp.android.components.player.rememberMiniPlayerVisibilityState
 import com.quranapp.android.components.reader.ReaderLayout
 import com.quranapp.android.components.reader.ReaderProvider
+import com.quranapp.android.components.reader.guided.GuidedAudioSpotlightOverlay
 import com.quranapp.android.components.reader.navigator.FullscreenReaderHeader
 import com.quranapp.android.components.reader.navigator.ReaderAppBar
 import com.quranapp.android.components.reader.navigator.ReaderNavigator
@@ -142,15 +147,19 @@ fun ReaderScreen(
     var tajweedBarVisible by rememberSaveable { mutableStateOf(false) }
 
     val recitationVm = appViewModel<RecitationPlayerViewModel>()
+    val recitationState by recitationVm.state.collectAsStateWithLifecycle()
     val isRecitationPlaying by recitationVm.isPlaying.collectAsStateWithLifecycle()
     val isRecitationLoading by recitationVm.isLoading.collectAsStateWithLifecycle()
     val isAudioActive = isRecitationPlaying || isRecitationLoading
 
+    // In Guided Mode, the unified bottom dock + Guided Audio Spotlight replace the separate dark MiniPlayer
+    // so two bottom bars never stack or duplicate playback controls.
+    val isGuidedMode = readerMode == ReaderMode.Guided
     val playerVisibilityState = rememberMiniPlayerVisibilityState(
-        visibility = if ((isFullscreen || tajweedBarVisible) && !isAudioActive) {
-            MiniPlayerVisibility.HIDDEN
-        } else {
-            MiniPlayerVisibility.HIDDEN_BY_DEFAULT
+        visibility = when {
+            isGuidedMode -> MiniPlayerVisibility.HIDDEN
+            (isFullscreen || tajweedBarVisible) && !isAudioActive -> MiniPlayerVisibility.HIDDEN
+            else -> MiniPlayerVisibility.HIDDEN_BY_DEFAULT
         }
     )
 
@@ -165,8 +174,24 @@ fun ReaderScreen(
         isFullscreen = false
     }
 
+    val onSyncRequestHandler: (Boolean) -> Unit = { forceJump ->
+        val willSync = if (forceJump) true else !syncIndicatorLocked
+        playerVerseSyncPref = willSync
+
+        if (willSync) {
+            scope.launch { readerVm.syncToPlayingVerse() }
+        }
+    }
+
+    LaunchedEffect(readerMode) {
+        if (readerMode != ReaderMode.Guided) {
+            readerVm.guidedSpotlightOpen.value = false
+        }
+    }
+
     LaunchedEffect(launchRequestKey) {
         isSyncing = false
+        readerVm.guidedSpotlightOpen.value = false
         readerVm.initReaderIfNeeded(params, launchRequestKey)
     }
 
@@ -264,6 +289,8 @@ fun ReaderScreen(
                             readerMode = readerMode,
                             readerVm = readerVm,
                             scrollBehavior = scrollBehavior,
+                            isSyncing = syncIndicatorLocked,
+                            onSyncRequest = onSyncRequestHandler,
                             onSyncStateChanged = { isSyncing = it },
                         )
                     }
@@ -275,6 +302,8 @@ fun ReaderScreen(
                         readerMode = readerMode,
                         readerVm = readerVm,
                         scrollBehavior = scrollBehavior,
+                        isSyncing = syncIndicatorLocked,
+                        onSyncRequest = onSyncRequestHandler,
                         onSyncStateChanged = { isSyncing = it },
                     )
                 }
@@ -291,15 +320,41 @@ fun ReaderScreen(
                 onChangeTajweedBarVisible = { tajweedBarVisible = it },
                 playerVisibilityState = playerVisibilityState,
                 isSyncing = syncIndicatorLocked,
-                onSyncRequest = { forceJump ->
-                    val willSync = if (forceJump) true else !syncIndicatorLocked
-                    playerVerseSyncPref = willSync
-
-                    if (willSync) {
-                        scope.launch { readerVm.syncToPlayingVerse() }
-                    }
-                },
+                onSyncRequest = onSyncRequestHandler,
             )
+
+            // Full-screen Guided Audio Spotlight overlay (rendered above top bar & reader)
+            val spotlightOpen = isGuidedMode && readerVm.guidedSpotlightOpen.value
+            AnimatedVisibility(
+                visible = spotlightOpen,
+                enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                val spotlightVerse = recitationState.currentVerse
+                    .takeIf { it.isValid && (isAudioActive || readerVm.guidedSpotlightVerse.value == null) }
+                    ?: readerVm.guidedSpotlightVerse.value
+                    ?: readerVm.lastKnownVerse
+                    ?: recitationState.currentVerse
+                GuidedAudioSpotlightOverlay(
+                    verse = spotlightVerse,
+                    isPlaying = isRecitationPlaying,
+                    isLoading = isRecitationLoading,
+                    controller = recitationVm.controller,
+                    onClose = { readerVm.guidedSpotlightOpen.value = false },
+                    onOpenInReader = { target ->
+                        readerVm.guidedSpotlightOpen.value = false
+                        playerVerseSyncPref = true
+                        scope.launch {
+                            if (target == recitationState.currentVerse && target.isValid) {
+                                readerVm.syncToPlayingVerse()
+                            } else if (target.isValid) {
+                                readerVm.requestVerseNavigation(target.chapterNo, target.verseNo)
+                            }
+                        }
+                    },
+                )
+            }
         }
     }
 }
@@ -313,6 +368,8 @@ private fun ReaderContentColumn(
     readerMode: ReaderMode?,
     readerVm: ReaderViewModel,
     scrollBehavior: TopAppBarScrollBehavior,
+    isSyncing: Boolean,
+    onSyncRequest: (Boolean) -> Unit,
     onSyncStateChanged: (Boolean) -> Unit,
 ) {
     Column(modifier = modifier) {
@@ -332,6 +389,8 @@ private fun ReaderContentColumn(
             } else {
                 null
             },
+            isSyncing = isSyncing,
+            onSyncRequest = onSyncRequest,
             onSyncStateChanged = onSyncStateChanged,
         )
     }

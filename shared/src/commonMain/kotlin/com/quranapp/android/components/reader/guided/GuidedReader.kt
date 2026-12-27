@@ -58,6 +58,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -132,6 +133,7 @@ import com.quranapp.android.components.reader.navigator.ReaderFooterNavigator
 import com.quranapp.android.components.reader.onScrollIdle
 import com.quranapp.android.components.reader.readerAutoScroll
 import com.quranapp.android.db.DatabaseProvider
+import com.quranapp.android.extensions.appViewModel
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.copiedToClipboard
 import com.quranapp.android.generated.resources.dr_icon_close
@@ -200,6 +202,7 @@ import com.quranapp.android.utils.reader.arabicFontFeatureSettings
 import com.quranapp.android.utils.reader.buildTranslationAnnotatedString
 import com.quranapp.android.viewmodel.ReaderViewModel
 import com.quranapp.android.viewmodel.ReaderViewType
+import com.quranapp.android.viewmodel.RecitationPlayerViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -231,7 +234,7 @@ private sealed class GuidedListItem {
     ) : GuidedListItem()
 }
 
-private data class ChunkHintBanner(
+internal data class ChunkHintBanner(
     val chunkId: String,
     val chunkArabic: String,
     val startWordIdx: Int,
@@ -276,6 +279,8 @@ private fun buildChunkHintBanner(
 fun ReaderLayoutGuided(
     readerVm: ReaderViewModel,
     nestedScrollConnection: NestedScrollConnection?,
+    isSyncing: Boolean = false,
+    onSyncRequest: (Boolean) -> Unit = {},
     onSyncStateChanged: (Boolean) -> Unit = {},
 ) {
     val uiState by readerVm.uiState.collectAsStateWithLifecycle()
@@ -1132,8 +1137,17 @@ fun ReaderLayoutGuided(
         }
 
     val highlightState = LocalTransientVerseHighlight.current
+    val recitationVm = appViewModel<RecitationPlayerViewModel>()
+    val isRecitationLoading by recitationVm.isLoading.collectAsStateWithLifecycle()
     val playingVerse = playerState.playingVerseState.value
     val isAnyPlaying = playerState.isAnyPlayingState.value
+    val isVerseAudioActive = isAnyPlaying || isRecitationLoading
+    var audioDockVisible by rememberSaveable { mutableStateOf(isVerseAudioActive) }
+    LaunchedEffect(isVerseAudioActive) {
+        if (isVerseAudioActive) {
+            audioDockVisible = true
+        }
+    }
     val pageBackgroundColor = if (isDark) colorScheme.background else Color(0xFFFAF9F6)
 
     val effectiveActiveChunkId = when {
@@ -1154,7 +1168,7 @@ fun ReaderLayoutGuided(
             .then(pointerTrackingModifier),
     ) {
         val listBottomPadding by animateDpAsState(
-            targetValue = if (activeHint != null || surahPacerOpen) 180.dp else 16.dp,
+            targetValue = if (activeHint != null || audioDockVisible || surahPacerOpen) 188.dp else 20.dp,
         )
 
         LazyColumn(
@@ -1497,9 +1511,15 @@ fun ReaderLayoutGuided(
             }
         }
 
-        // Floating 1-line Tajweed Hint Banner on Press-and-Hold
+        // Consolidated Bottom Dock: unifies Focus Info Box + Verse Audio Player into one calm adaptive card
+        val showUnifiedDock = (activeHint != null || audioDockVisible) && !surahPacerOpen
+        LaunchedEffect(showUnifiedDock) {
+            if (!showUnifiedDock) {
+                hintBannerRootTop = null
+            }
+        }
         AnimatedVisibility(
-            visible = activeHint != null,
+            visible = showUnifiedDock,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
@@ -1507,346 +1527,127 @@ fun ReaderLayoutGuided(
                 .padding(horizontal = 14.dp)
                 .padding(bottom = 14.dp),
         ) {
-            activeHint?.let { hint ->
-                Surface(
-                    shape = shapes.large,
-                    color = if (isDark) colorScheme.surfaceContainerHigh else Color.White,
-                    border = BorderStroke(
-                        1.dp,
-                        if (isDark) colorScheme.primary.alpha(0.35f) else colorScheme.outlineVariant.alpha(0.75f),
-                    ),
-                    shadowElevation = 6.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onGloballyPositioned { coords ->
-                            hintBannerRootTop = coords.boundsInRoot().top
-                        },
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            val hintTranslit = hint.transliterationRaw?.takeIf { it.isNotBlank() }
-                            if (hintTranslit != null) {
-                                val colors = colorScheme
-                                val formattedHintTranslit = remember(hintTranslit, colors) {
-                                    buildTranslationAnnotatedString(
-                                        text = hintTranslit,
-                                        slug = TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION,
-                                        colorScheme = colors,
-                                        actions = null,
-                                    )
-                                }
-                                Text(
-                                    text = formattedHintTranslit,
-                                    style = typography.bodyMedium,
-                                    color = colorScheme.onSurface,
-                                )
-                            }
-                            val hintTransl = hint.translationText?.takeIf { it.isNotBlank() }
-                            if (hintTransl != null) {
-                                Text(
-                                    text = "\"$hintTransl\"",
-                                    style = typography.bodySmall,
-                                    fontWeight = FontWeight.Medium,
-                                    color = colorScheme.secondary,
-                                )
-                            }
-                            Text(
-                                text = hint.hintText,
-                                style = typography.bodySmall,
-                                color = colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            val lessonId = hint.relatedLessonId
-                            val lessonTitle = hint.relatedLessonTitle
-                            if (lessonId != null && lessonTitle != null) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = colorScheme.primary.alpha(if (isDark) 0.20f else 0.10f),
-                                    border = BorderStroke(
-                                        0.8.dp,
-                                        colorScheme.primary.alpha(if (isDark) 0.40f else 0.26f),
-                                    ),
-                                    modifier = Modifier
-                                        .padding(top = 4.dp)
-                                        .clip(CircleShape)
-                                        .clickable {
-                                            Platform.navigator.navigate(
-                                                AppRoute.Screen(
-                                                    AppRoutes.TAJWEED,
-                                                    mapOf(TajweedRouteExtras.LESSON_ID to lessonId),
-                                                )
-                                            )
-                                        },
-                                ) {
-                                    Text(
-                                        text = stringResource(Res.string.guided_learn_rule, lessonTitle),
-                                        style = typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = colorScheme.primary,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                    )
-                                }
-                            }
-                            if (practicingChunkId == hint.chunkId) {
-                                ChunkPracticePacerStrip(
-                                    speed = effectivePacerSpeed,
-                                    tickSoundEnabled = pacerTickSoundEnabled,
-                                    currentStep = currentPacerStep,
-                                    isDark = isDark,
-                                    colorVisionMode = config.colorVisionMode,
-                                    useLatinDigits = config.useLatinVerseNumbers,
-                                    onSetSpeed = { newSpeed ->
-                                        livePacerSpeedPreview = null
-                                        scope.launch {
-                                            GuidedReadingPreferences.setPacerBeatMs(
-                                                PacerTempoPreset.beatMsFromSpeed(newSpeed)
-                                            )
-                                        }
-                                    },
-                                    onToggleTickSound = {
-                                        scope.launch {
-                                            GuidedReadingPreferences.setPacerTickSoundEnabled(!pacerTickSoundEnabled)
-                                        }
-                                    },
-                                )
-                            }
-                        }
-
-                        val copyChunkDesc = stringResource(Res.string.guided_copy_chunk)
-                        val copiedMsg = stringResource(Res.string.copiedToClipboard)
-                        IconButton(
-                            onClick = {
-                                val textToCopy = "${hint.verse.chapterNo}:${hint.verse.verseNo} ${hint.chunkArabic}"
-                                Platform.system.clipboardManager.copy(textToCopy, label = copyChunkDesc)
-                                Platform.messages.showClipboard(copiedMsg)
-                            },
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .semantics { contentDescription = copyChunkDesc },
-                        ) {
-                            Icon(
-                                painter = painterResource(Res.drawable.icon_copy),
-                                contentDescription = copyChunkDesc,
-                                tint = colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-
-                        val isPracticingThisHint = practicingChunkId == hint.chunkId
-                        val practicePacerDesc = stringResource(
-                            if (isPracticingThisHint) Res.string.guided_pacer_stop_practice
-                            else Res.string.guided_pacer_practice_chunk
+            GuidedUnifiedBottomDock(
+                hint = activeHint,
+                showAudioBar = audioDockVisible,
+                playingVerse = playingVerse,
+                isVersePlaying = isAnyPlaying,
+                isVerseLoading = isRecitationLoading,
+                isSyncing = isSyncing,
+                controller = playerState.controller,
+                chunkAudioPlayer = chunkAudioPlayer,
+                practicingChunkId = practicingChunkId,
+                effectivePacerSpeed = effectivePacerSpeed,
+                pacerTickSoundEnabled = pacerTickSoundEnabled,
+                currentPacerStep = currentPacerStep,
+                isDark = isDark,
+                colorVisionMode = config.colorVisionMode,
+                useLatinDigits = config.useLatinVerseNumbers,
+                onTopMeasured = { top -> hintBannerRootTop = top },
+                onTogglePracticeChunk = { chunkId ->
+                    if (practicingChunkId == chunkId) {
+                        practicingChunkId = null
+                    } else {
+                        surahPacerOpen = false
+                        isSurahPacerPlaying = false
+                        pacerCurrentBeat = 0f
+                        practicingChunkId = chunkId
+                    }
+                },
+                onSetPacerSpeed = { newSpeed ->
+                    livePacerSpeedPreview = null
+                    scope.launch {
+                        GuidedReadingPreferences.setPacerBeatMs(
+                            PacerTempoPreset.beatMsFromSpeed(newSpeed)
                         )
-                        IconButton(
-                            onClick = {
-                                if (isPracticingThisHint) {
-                                    practicingChunkId = null
-                                } else {
-                                    surahPacerOpen = false
-                                    isSurahPacerPlaying = false
-                                    pacerCurrentBeat = 0f
-                                    practicingChunkId = hint.chunkId
-                                }
-                            },
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (isPracticingThisHint) colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
-                                    else Color.Transparent
+                    }
+                },
+                onTogglePacerTick = {
+                    scope.launch {
+                        GuidedReadingPreferences.setPacerTickSoundEnabled(!pacerTickSoundEnabled)
+                    }
+                },
+                onPlayPhrase = { hint ->
+                    val isPlayingThisChunk = chunkAudioPlayer.activeChunkId == hint.chunkId &&
+                        (chunkAudioPlayer.isPlaying || chunkAudioPlayer.isLoading)
+                    if (isPlayingThisChunk) {
+                        chunkAudioPlayer.stop()
+                    } else {
+                        if (isAnyPlaying) {
+                            playerState.controller.pause()
+                        }
+                        scope.launch {
+                            val started = chunkAudioPlayer.playChunk(
+                                chunkId = hint.chunkId,
+                                surahNo = hint.verse.chapterNo,
+                                ayahNo = hint.verse.verseNo,
+                                startWordIdx = hint.startWordIdx,
+                                endWordIdx = hint.endWordIdx,
+                                totalWordsInAyah = hint.totalWordsInAyah,
+                                settings = playerState.controller.state.value.settings,
+                            )
+                            if (started) {
+                                scrollVerseToTop(
+                                    loaded = loadedItems,
+                                    verse = hint.verse,
+                                    headerOffset = if (config.pointerFocusEnabled) 1 else 0,
+                                    keepChunkVisibleId = hint.chunkId,
                                 )
-                                .semantics { contentDescription = practicePacerDesc },
-                        ) {
-                            BeatPacerIcon(
-                                tint = if (isPracticingThisHint) colorScheme.primary else colorScheme.onSurfaceVariant,
-                                size = 18.dp,
-                            )
-                        }
-
-                        val isPlayingThisChunk = chunkAudioPlayer.activeChunkId == hint.chunkId &&
-                                (chunkAudioPlayer.isPlaying || chunkAudioPlayer.isLoading)
-                        val isLoadingThisChunk = chunkAudioPlayer.activeChunkId == hint.chunkId &&
-                                chunkAudioPlayer.isLoading
-                        val isPlayingThisHintVerse = isAnyPlaying &&
-                                playingVerse.chapterNo == hint.verse.chapterNo &&
-                                playingVerse.verseNo == hint.verse.verseNo
-
-                        // Primary: Play just this chunk (falls back to full verse if reciter lacks word timings)
-                        SimpleTooltip(
-                            text = stringResource(
-                                if (isPlayingThisChunk) Res.string.guided_stop_chunk else Res.string.guided_play_chunk,
-                            )
-                        ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = if (isPlayingThisChunk) {
-                                    colorScheme.primary
-                                } else {
-                                    colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
-                                },
-                                border = if (isPlayingThisChunk) null else BorderStroke(
-                                    0.8.dp,
-                                    colorScheme.primary.alpha(if (isDark) 0.42f else 0.28f),
-                                ),
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable {
-                                        if (isPlayingThisChunk) {
-                                            chunkAudioPlayer.stop()
-                                        } else {
-                                            if (isAnyPlaying) {
-                                                playerState.controller.pause()
-                                            }
-                                            scope.launch {
-                                                val started = chunkAudioPlayer.playChunk(
-                                                    chunkId = hint.chunkId,
-                                                    surahNo = hint.verse.chapterNo,
-                                                    ayahNo = hint.verse.verseNo,
-                                                    startWordIdx = hint.startWordIdx,
-                                                    endWordIdx = hint.endWordIdx,
-                                                    totalWordsInAyah = hint.totalWordsInAyah,
-                                                    settings = playerState.controller.state.value.settings,
-                                                )
-                                                if (started) {
-                                                    scrollVerseToTop(
-                                                        loaded = loadedItems,
-                                                        verse = hint.verse,
-                                                        headerOffset = if (config.pointerFocusEnabled) 1 else 0,
-                                                        keepChunkVisibleId = hint.chunkId,
-                                                    )
-                                                } else {
-                                                    pendingPlayVerse = hint.verse
-                                                    onVersePlay?.invoke()
-                                                    playerState.controller.start(hint.verse)
-                                                }
-                                            }
-                                        }
-                                    },
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    if (isLoadingThisChunk) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(14.dp),
-                                            strokeWidth = 1.8.dp,
-                                            color = colorScheme.onPrimary,
-                                        )
-                                    } else {
-                                        Icon(
-                                            painter = painterResource(
-                                                if (isPlayingThisChunk) Res.drawable.ic_pause else Res.drawable.ic_play
-                                            ),
-                                            contentDescription = stringResource(
-                                                if (isPlayingThisChunk) Res.string.guided_stop_chunk else Res.string.guided_play_chunk,
-                                            ),
-                                            tint = if (isPlayingThisChunk) colorScheme.onPrimary else colorScheme.primary,
-                                            modifier = Modifier.size(14.dp),
-                                        )
-                                    }
-                                    Text(
-                                        text = stringResource(Res.string.guided_play_chunk_short),
-                                        style = typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (isPlayingThisChunk) colorScheme.onPrimary else colorScheme.primary,
-                                    )
-                                }
+                            } else {
+                                pendingPlayVerse = hint.verse
+                                onVersePlay?.invoke()
+                                playerState.controller.start(hint.verse)
                             }
-                        }
-
-                        // Secondary: Play full verse continuously
-                        SimpleTooltip(
-                            text = stringResource(
-                                if (isPlayingThisHintVerse) Res.string.guided_pause_verse else Res.string.guided_play_verse,
-                            )
-                        ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = if (isPlayingThisHintVerse) {
-                                    colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
-                                } else if (isDark) {
-                                    colorScheme.surfaceContainerHighest
-                                } else {
-                                    colorScheme.surfaceContainerLow
-                                },
-                                border = BorderStroke(
-                                    0.8.dp,
-                                    if (isPlayingThisHintVerse) {
-                                        colorScheme.primary.alpha(if (isDark) 0.42f else 0.28f)
-                                    } else {
-                                        colorScheme.outlineVariant.alpha(0.75f)
-                                    },
-                                ),
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable {
-                                        chunkAudioPlayer.stop()
-                                        if (isPlayingThisHintVerse) {
-                                            playerState.controller.pause()
-                                        } else {
-                                            pendingPlayVerse = hint.verse
-                                            onVersePlay?.invoke()
-                                            playerState.controller.start(hint.verse)
-                                        }
-                                    },
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                ) {
-                                    Icon(
-                                        painter = painterResource(
-                                            if (isPlayingThisHintVerse) Res.drawable.ic_pause else Res.drawable.ic_play
-                                        ),
-                                        contentDescription = stringResource(
-                                            if (isPlayingThisHintVerse) Res.string.guided_pause_verse else Res.string.guided_play_verse,
-                                        ),
-                                        tint = if (isPlayingThisHintVerse) colorScheme.primary else colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(13.dp),
-                                    )
-                                    Text(
-                                        text = stringResource(Res.string.guided_play_verse_short),
-                                        style = typography.labelSmall,
-                                        color = if (isPlayingThisHintVerse) colorScheme.primary else colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
-
-                        IconButton(
-                            onClick = {
-                                chunkAudioPlayer.stop()
-                                activeHint = null
-                                activeChunkId = null
-                                practicingChunkId = null
-                                hintBannerRootTop = null
-                            },
-                            modifier = Modifier.size(32.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(Res.drawable.dr_icon_close),
-                                contentDescription = stringResource(Res.string.guided_dismiss_hint),
-                                tint = colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp),
-                            )
                         }
                     }
-                }
-            }
+                },
+                onPlayVerseFromHint = { hint ->
+                    chunkAudioPlayer.stop()
+                    val isPlayingThisHintVerse = isAnyPlaying &&
+                        playingVerse.chapterNo == hint.verse.chapterNo &&
+                        playingVerse.verseNo == hint.verse.verseNo
+                    if (isPlayingThisHintVerse) {
+                        playerState.controller.pause()
+                    } else {
+                        audioDockVisible = true
+                        pendingPlayVerse = hint.verse
+                        onVersePlay?.invoke()
+                        playerState.controller.start(hint.verse)
+                    }
+                },
+                onDismissHint = {
+                    chunkAudioPlayer.stop()
+                    activeHint = null
+                    activeChunkId = null
+                    practicingChunkId = null
+                    if (!audioDockVisible) {
+                        hintBannerRootTop = null
+                    }
+                },
+                onDismissAudioDock = {
+                    if (isAnyPlaying || isRecitationLoading) {
+                        playerState.controller.pause()
+                    }
+                    audioDockVisible = false
+                    if (activeHint == null) {
+                        hintBannerRootTop = null
+                    }
+                },
+                onSyncRequest = onSyncRequest,
+                onOpenSpotlight = { targetVerse ->
+                    chunkAudioPlayer.stop()
+                    surahPacerOpen = false
+                    isSurahPacerPlaying = false
+                    practicingChunkId = null
+                    readerVm.guidedSpotlightVerse.value = targetVerse
+                    if (!audioDockVisible || !playingVerse.isValid) {
+                        audioDockVisible = true
+                        onVersePlay?.invoke()
+                        playerState.controller.start(targetVerse)
+                    }
+                    readerVm.guidedSpotlightOpen.value = true
+                },
+            )
         }
 
         // Floating Full-Surah Beat Pacer Control Bar

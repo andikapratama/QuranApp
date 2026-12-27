@@ -899,6 +899,8 @@
     <string name="guided_play_chunk_short">Penggal</string>
     <string name="guided_copy_chunk">Salin penggalan</string>
     <string name="guided_play_verse_short">Ayat</string>
+    <string name="guided_spotlight_open">Buka Audio Spotlight</string>
+    <string name="guided_spotlight_tap_phrase_hint">Ketuk penggalan mana saja untuk memutar ulang atau melihat hukumnya</string>
     <string name="guided_sajdah_pill">Bersujudlah</string>
     <string name="guided_sajdah_label">Ayat Sajdah — disunnahkan sujud tilawah</string>
     <string name="guided_saktah_pill">Tahan napas</string>

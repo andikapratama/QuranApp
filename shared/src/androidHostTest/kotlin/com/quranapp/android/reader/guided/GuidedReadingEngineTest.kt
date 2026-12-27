@@ -13,6 +13,8 @@ import com.quranapp.android.utils.reader.isQuranAtlasScript
 import com.quranapp.android.utils.reader.parseTranslationText
 import com.quranapp.android.utils.reader.toQuranMushafId
 import com.quranapp.android.components.reader.guided.LegendAudioSamples
+import com.quranapp.android.components.reader.guided.findActiveSpotlightChunkIndex
+import com.quranapp.android.components.reader.guided.mapReciterWordIndexToMsiWord
 import com.quranapp.android.components.reader.guided.resolveWordIndicesForSample
 import com.quranapp.android.tajweed.TajweedCurriculum
 import org.junit.Assert.assertEquals
@@ -1261,5 +1263,33 @@ class GuidedReadingEngineTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun guidedSpotlightMapsReciterWordIndexToActiveChunk() {
+        val analyzed = GuidedReadingEngine.analyzeAyah(
+            surahNo = 1,
+            ayahNo = 1,
+            msiText = ayah(1, 1),
+            config = GuidedReadingConfig(),
+        )
+        val totalWords = analyzed.chunks.sumOf { it.words.size }
+        assertTrue("Expected at least 3 words in 1:1", totalWords >= 3)
+
+        assertEquals(-1, mapReciterWordIndexToMsiWord(0, totalWords))
+        assertEquals(-1, mapReciterWordIndexToMsiWord(-1, totalWords))
+        assertEquals(0, mapReciterWordIndexToMsiWord(1, totalWords))
+        assertEquals(totalWords - 1, mapReciterWordIndexToMsiWord(totalWords, totalWords))
+        assertEquals(totalWords - 1, mapReciterWordIndexToMsiWord(totalWords + 5, totalWords))
+
+        // Proportional mapping when reciter timing word count differs from MSI word count
+        assertEquals(0, mapReciterWordIndexToMsiWord(1, totalMsiWords = 6, totalReciterWords = 5))
+        assertEquals(5, mapReciterWordIndexToMsiWord(5, totalMsiWords = 6, totalReciterWords = 5))
+
+        assertEquals(-1, findActiveSpotlightChunkIndex(analyzed.chunks, -1))
+        val firstChunkIdx = findActiveSpotlightChunkIndex(analyzed.chunks, 0)
+        val lastChunkIdx = findActiveSpotlightChunkIndex(analyzed.chunks, totalWords - 1)
+        assertEquals(0, firstChunkIdx)
+        assertEquals(analyzed.chunks.lastIndex, lastChunkIdx)
     }
 }

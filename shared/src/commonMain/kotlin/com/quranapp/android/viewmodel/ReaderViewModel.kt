@@ -118,6 +118,8 @@ class ReaderViewModel() : ReaderProviderViewModel() {
     var autoScrollSpeed = mutableStateOf<Float?>(null)
     var playerVerseSync = mutableStateOf(false)
     var guidedPacerOpen = mutableStateOf(false)
+    var guidedSpotlightOpen = mutableStateOf(false)
+    var guidedSpotlightVerse = mutableStateOf<ChapterVersePair?>(null)
 
     /** Continuously updated by the active mode to track the user's reading position. */
     var lastKnownVerse: ChapterVersePair? by mutableStateOf(null)

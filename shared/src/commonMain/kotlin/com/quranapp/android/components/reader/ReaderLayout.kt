@@ -73,6 +73,8 @@ import kotlin.time.Duration.Companion.milliseconds
 fun ReaderLayout(
     readerVm: ReaderViewModel,
     nestedScrollConnection: NestedScrollConnection?,
+    isSyncing: Boolean = false,
+    onSyncRequest: (Boolean) -> Unit = {},
     onSyncStateChanged: (Boolean) -> Unit = {},
 ) {
     val uiState by readerVm.uiState.collectAsStateWithLifecycle()
@@ -188,6 +190,8 @@ fun ReaderLayout(
                         ReaderLayoutGuided(
                             readerVm = readerVm,
                             nestedScrollConnection = nestedScrollConnection,
+                            isSyncing = isSyncing,
+                            onSyncRequest = onSyncRequest,
                             onSyncStateChanged = onSyncStateChanged,
                         )
                     }

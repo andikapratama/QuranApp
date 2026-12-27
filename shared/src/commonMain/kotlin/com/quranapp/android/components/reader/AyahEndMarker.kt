@@ -2,6 +2,7 @@ package com.quranapp.android.components.reader
 
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,8 +14,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
@@ -34,6 +37,8 @@ import androidx.compose.ui.unit.sp
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.uthmanic_hafs
 import com.quranapp.android.reader.ReaderMode
+import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.theme.platformTextStyle
 import org.jetbrains.compose.resources.Font
 import kotlin.math.roundToInt
@@ -41,12 +46,42 @@ import kotlin.math.roundToInt
 /**
  * Exact inner-oval geometry of the KFGQPC Uthmanic Hafs (`uthmanic_hafs.ttf`) ayah medallion
  * measured from the font's `glyf` metrics and rendered digit differential:
- * - `upem = 2048`, `U+06DD` advance = `1595`, bounds `(37, -419)..(1514, 1406)`
+ * - `upem = 2048`, `U+06DD` & all precomposed `1..286` medallions: advance = `1595`,
+ *   bounds `(37, -419)..(1514, 1406)`
  * - Inner digit vertical center above baseline: `457.4 / 2048 ≈ 0.2233em`
  * - Inner digit horizontal center fraction of advance width: `0.484`
+ * - Outer silhouette geometric center: `x = 0.4862 * adv`, `y = +0.2410em` above baseline
  */
 internal const val KFGQPC_MEDALLION_CENTER_ABOVE_BASELINE_EM = 0.2233f
 internal const val KFGQPC_MEDALLION_CENTER_X_FRACTION = 0.484f
+private const val KFGQPC_MEDALLION_FILL_CENTER_ABOVE_BASELINE_EM = 0.2410f
+private const val KFGQPC_MEDALLION_FILL_CENTER_X_FRACTION = 0.4862f
+
+/**
+ * 18 on-curve vertices of `U+06DD` outer contour 0 shrunk 6% inward toward `(775.5, 493.5)` in em units
+ * (font Y-up coordinates). Drawing this closed polygon behind the medallion fills strictly the
+ * rosette's interior without ever bleeding past the ornamental outer rim.
+ */
+private val KFGQPC_MEDALLION_FILL_VERTICES_EM: Array<Pair<Float, Float>> = arrayOf(
+    -0.1388f to -0.3582f,
+    -0.2623f to -0.2710f,
+    -0.3367f to -0.0333f,
+    -0.2752f to 0.2210f,
+    -0.1067f to 0.3330f,
+    -0.0769f to 0.3679f,
+    -0.0443f to 0.3711f,
+    0.0002f to 0.4188f,
+    0.0448f to 0.3711f,
+    0.0778f to 0.3679f,
+    0.1067f to 0.3330f,
+    0.2756f to 0.2210f,
+    0.3376f to -0.0333f,
+    0.2628f to -0.2710f,
+    0.1388f to -0.3582f,
+    0.0760f to -0.4014f,
+    0.0002f to -0.4184f,
+    -0.0755f to -0.4014f,
+)
 
 /**
  * Slight scale factor so the KFGQPC oval medallion (`0.89em` tall) balances visually with
@@ -72,11 +107,18 @@ fun AyahEndMarker(
     useLatinDigits: Boolean,
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
+    fillColor: Color = Color.Unspecified,
     flightMode: ReaderMode? = null,
     flightSurahNo: Int = 0,
 ) {
     val kfgqpcFont = Font(Res.font.uthmanic_hafs)
     val kfgqpcFontFamily = remember(kfgqpcFont) { FontFamily(kfgqpcFont) }
+    val isDark = ThemeUtils.observeDarkTheme()
+    val resolvedFillColor = when {
+        fillColor != Color.Unspecified -> fillColor
+        isDark -> colorScheme.surfaceContainerHigh
+        else -> Color.White
+    }
 
     val fallbackColor = LocalContentColor.current
     val resolvedOrnamentStyle = LocalTextStyle.current.merge(arabicTextStyle).let { style ->
@@ -194,21 +236,39 @@ fun AyahEndMarker(
         Modifier
     }
 
+    val medallionFillPath = remember { Path() }
+    val medallionFillModifier = Modifier.drawBehind {
+        if (resolvedFillColor.alpha <= 0f) return@drawBehind
+        val layout = latestLayout ?: return@drawBehind
+        val baseline = layout.firstBaseline
+        if (!baseline.isFinite() || size.width <= 0f || baseFontSizePx <= 0f) return@drawBehind
+        val centerX = size.width * KFGQPC_MEDALLION_FILL_CENTER_X_FRACTION
+        val centerY = baseline - KFGQPC_MEDALLION_FILL_CENTER_ABOVE_BASELINE_EM * baseFontSizePx
+        medallionFillPath.reset()
+        KFGQPC_MEDALLION_FILL_VERTICES_EM.forEachIndexed { idx, (dxEm, dyEm) ->
+            val vx = centerX + dxEm * baseFontSizePx
+            val vy = centerY - dyEm * baseFontSizePx
+            if (idx == 0) medallionFillPath.moveTo(vx, vy)
+            else medallionFillPath.lineTo(vx, vy)
+        }
+        medallionFillPath.close()
+        drawPath(path = medallionFillPath, color = resolvedFillColor)
+    }
+
     if (!useLatinDigits) {
         Text(
             text = ornamentText,
             style = resolvedOrnamentStyle,
             maxLines = 1,
             softWrap = false,
-            onTextLayout = if (trackFlight) { layout ->
+            onTextLayout = { layout ->
                 latestLayout = layout
-                syncFlightAnchor()
-            } else {
-                {}
+                if (trackFlight) syncFlightAnchor()
             },
             modifier = modifier
                 .then(flightVisibilityModifier)
-                .then(ornamentTrackingModifier),
+                .then(ornamentTrackingModifier)
+                .then(medallionFillModifier),
         )
         return
     }
@@ -221,13 +281,11 @@ fun AyahEndMarker(
                 style = resolvedOrnamentStyle,
                 maxLines = 1,
                 softWrap = false,
-                onTextLayout = if (trackFlight) { layout ->
+                onTextLayout = { layout ->
                     latestLayout = layout
-                    syncFlightAnchor()
-                } else {
-                    {}
+                    if (trackFlight) syncFlightAnchor()
                 },
-                modifier = ornamentTrackingModifier,
+                modifier = ornamentTrackingModifier.then(medallionFillModifier),
             )
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Text(
