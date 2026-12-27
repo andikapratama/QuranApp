@@ -2117,6 +2117,16 @@ private fun GuidedChunkCell(
                             modifier = Modifier.alignByBaseline(),
                         )
                     }
+                    if (chunk.endsVerse) {
+                        AyahEndBadge(
+                            surahNo = chunk.surahNo,
+                            ayahNo = chunk.ayahNo,
+                            arabicTextStyle = arabicTextStyle,
+                            useLatinDigits = config.useLatinVerseNumbers,
+                            onClick = onAyahBadgeClick,
+                            modifier = Modifier.alignByBaseline(),
+                        )
+                    }
                 }
 
                 if (hasPerChunkSubtext) {
@@ -2196,16 +2206,6 @@ private fun GuidedChunkCell(
                     isDark = isDark,
                     colorVisionMode = config.colorVisionMode,
                     onClick = onTap,
-                )
-            }
-
-            if (chunk.endsVerse) {
-                AyahEndBadge(
-                    surahNo = chunk.surahNo,
-                    ayahNo = chunk.ayahNo,
-                    arabicTextStyle = arabicTextStyle,
-                    useLatinDigits = config.useLatinVerseNumbers,
-                    onClick = onAyahBadgeClick,
                 )
             }
 
@@ -4252,6 +4252,7 @@ private fun AyahEndBadge(
     arabicTextStyle: TextStyle,
     useLatinDigits: Boolean = false,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val inkColor = colorScheme.onBackground
     val badgeStyle = remember(arabicTextStyle, inkColor) {
@@ -4266,22 +4267,18 @@ private fun AyahEndBadge(
         )
     }
 
-    Box(
-        modifier = Modifier
-            .padding(start = 6.dp, end = 2.dp)
+    AyahEndMarker(
+        ayahNo = ayahNo,
+        arabicTextStyle = badgeStyle,
+        useLatinDigits = useLatinDigits,
+        flightMode = ReaderMode.Guided,
+        flightSurahNo = surahNo,
+        modifier = modifier
+            .padding(start = 6.dp)
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 3.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        AyahEndMarker(
-            ayahNo = ayahNo,
-            arabicTextStyle = badgeStyle,
-            useLatinDigits = useLatinDigits,
-            flightMode = ReaderMode.Guided,
-            flightSurahNo = surahNo,
-        )
-    }
+            .padding(horizontal = 2.dp),
+    )
 }
 
 private fun findNearestChunk(

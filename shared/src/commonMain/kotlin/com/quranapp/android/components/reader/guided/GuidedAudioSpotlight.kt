@@ -858,6 +858,28 @@ private fun GuidedSpotlightArabicStage(
                                     modifier = Modifier.alignByBaseline(),
                                 )
                             }
+                            if (chunk.endsVerse) {
+                                val inkColor = colorScheme.onBackground
+                                val badgeStyle = remember(arabicTextStyle, inkColor) {
+                                    arabicTextStyle.copy(
+                                        color = inkColor,
+                                        lineHeight = arabicTextStyle.fontSize * 1.55f,
+                                        lineHeightStyle = LineHeightStyle(
+                                            alignment = LineHeightStyle.Alignment.Center,
+                                            trim = LineHeightStyle.Trim.Both,
+                                        ),
+                                        platformStyle = platformTextStyle(includeFontPadding = false),
+                                    )
+                                }
+                                AyahEndMarker(
+                                    ayahNo = chunk.ayahNo,
+                                    arabicTextStyle = badgeStyle,
+                                    useLatinDigits = config.useLatinVerseNumbers,
+                                    modifier = Modifier
+                                        .alignByBaseline()
+                                        .padding(start = 6.dp),
+                                )
+                            }
                         }
                     }
 
@@ -879,27 +901,6 @@ private fun GuidedSpotlightArabicStage(
                             isDark = isDark,
                             colorVisionMode = config.colorVisionMode,
                             onClick = { onChunkTap(chunkIdx, chunk) },
-                        )
-                    }
-
-                    if (chunk.endsVerse) {
-                        val inkColor = colorScheme.onBackground
-                        val badgeStyle = remember(arabicTextStyle, inkColor) {
-                            arabicTextStyle.copy(
-                                color = inkColor,
-                                lineHeight = arabicTextStyle.fontSize * 1.55f,
-                                lineHeightStyle = LineHeightStyle(
-                                    alignment = LineHeightStyle.Alignment.Center,
-                                    trim = LineHeightStyle.Trim.Both,
-                                ),
-                                platformStyle = platformTextStyle(includeFontPadding = false),
-                            )
-                        }
-                        AyahEndMarker(
-                            ayahNo = chunk.ayahNo,
-                            arabicTextStyle = badgeStyle,
-                            useLatinDigits = config.useLatinVerseNumbers,
-                            modifier = Modifier.padding(start = 4.dp),
                         )
                     }
 
