@@ -842,6 +842,8 @@
     <string name="tajweed_guided_cues_on">Tanda bantu Terpandu aktif</string>
     <string name="tajweed_plain_mushaf_mode">Tampilan mushaf polos (uji baca)</string>
     <string name="tajweed_assist_toggle">Bantu</string>
+    <string name="tajweed_listen_audio">Dengar</string>
+    <string name="tajweed_stop_audio">Henti</string>
     <string name="tajweed_open_verse">Buka Ayat</string>
     <string name="tajweed_quiz_random_title">Kuis Tajwid Acak</string>
     <string name="tajweed_quiz_progress">Soal %1$d dari %2$d · Benar %3$d</string>

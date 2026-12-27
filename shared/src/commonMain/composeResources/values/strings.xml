@@ -846,6 +846,8 @@
     <string name="tajweed_guided_cues_on">Guided visual cues active</string>
     <string name="tajweed_plain_mushaf_mode">Plain mushaf view (self-test)</string>
     <string name="tajweed_assist_toggle">Cues</string>
+    <string name="tajweed_listen_audio">Listen</string>
+    <string name="tajweed_stop_audio">Stop</string>
     <string name="tajweed_open_verse">Open Verse</string>
     <string name="tajweed_quiz_random_title">Random Tajweed Quiz</string>
     <string name="tajweed_quiz_progress">Question %1$d of %2$d · Correct %3$d</string>

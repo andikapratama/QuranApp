@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -48,6 +49,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -79,6 +81,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.quranapp.android.components.common.BackButton
 import com.quranapp.android.components.common.Chip
+import com.quranapp.android.components.reader.guided.GuidedChunkAudioPlayer
 import com.quranapp.android.components.reader.guided.GuidedWordCell
 import com.quranapp.android.components.reader.guided.WaqafDividerCue
 import com.quranapp.android.generated.resources.Res
@@ -87,6 +90,9 @@ import com.quranapp.android.generated.resources.dr_icon_check
 import com.quranapp.android.generated.resources.dr_icon_chevron_left
 import com.quranapp.android.generated.resources.dr_icon_chevron_right
 import com.quranapp.android.generated.resources.dr_icon_read_quran
+import com.quranapp.android.generated.resources.guided_legend_audio_unavailable
+import com.quranapp.android.generated.resources.ic_pause
+import com.quranapp.android.generated.resources.ic_play
 import com.quranapp.android.generated.resources.lpmq_isep_misbah
 import com.quranapp.android.generated.resources.tajweed_assist_toggle
 import com.quranapp.android.generated.resources.tajweed_beginner_tip
@@ -99,6 +105,7 @@ import com.quranapp.android.generated.resources.tajweed_how_to_read
 import com.quranapp.android.generated.resources.tajweed_hub_subtitle
 import com.quranapp.android.generated.resources.tajweed_hub_title
 import com.quranapp.android.generated.resources.tajweed_in_guided_mode
+import com.quranapp.android.generated.resources.tajweed_listen_audio
 import com.quranapp.android.generated.resources.tajweed_mark_understood
 import com.quranapp.android.generated.resources.tajweed_marked_understood
 import com.quranapp.android.generated.resources.tajweed_next
@@ -129,6 +136,7 @@ import com.quranapp.android.generated.resources.tajweed_quiz_wrong
 import com.quranapp.android.generated.resources.tajweed_quizzes_done
 import com.quranapp.android.generated.resources.tajweed_real_examples
 import com.quranapp.android.generated.resources.tajweed_start_learning
+import com.quranapp.android.generated.resources.tajweed_stop_audio
 import com.quranapp.android.generated.resources.tajweed_subtitle_msi
 import com.quranapp.android.generated.resources.tajweed_title
 import com.quranapp.android.generated.resources.tajweed_trigger_letters
@@ -783,8 +791,49 @@ private fun TajweedLessonDetailScreen(
     val nextLesson = remember(currentIndex) { allLessons.getOrNull(currentIndex + 1) }
 
     val scrollState = rememberScrollState()
+    val sampleAudioPlayer = remember { GuidedChunkAudioPlayer() }
+    var audioErrorVisible by remember(lesson.id) { mutableStateOf(false) }
+
+    DisposableEffect(sampleAudioPlayer) {
+        onDispose { sampleAudioPlayer.release() }
+    }
+
     LaunchedEffect(lesson.id) {
+        sampleAudioPlayer.stop()
         scrollState.scrollTo(0)
+    }
+
+    val playExampleAudio: (String, TajweedExampleRef, Int) -> Unit = { sampleId, example, totalWords ->
+        audioErrorVisible = false
+        val isSameActive = sampleAudioPlayer.activeChunkId == sampleId &&
+            (sampleAudioPlayer.isPlaying || sampleAudioPlayer.isLoading)
+        if (isSameActive) {
+            sampleAudioPlayer.stop()
+        } else {
+            val mainController = Platform.audio.controller
+            if (mainController.isPlaying) {
+                mainController.pause()
+            }
+            scope.launch {
+                val clampedRange = example.wordRange?.takeIf { totalWords > 0 }?.let { r ->
+                    val s = r.first.coerceIn(0, totalWords - 1)
+                    val e = r.last.coerceIn(s, totalWords - 1)
+                    s..e
+                }
+                val started = sampleAudioPlayer.playSample(
+                    sampleId = sampleId,
+                    surahNo = example.surahNo,
+                    ayahNo = example.ayahNo,
+                    startWordIdx = clampedRange?.first,
+                    endWordIdx = clampedRange?.last,
+                    totalWordsInAyah = totalWords,
+                    settings = mainController.state.value.settings,
+                )
+                if (!started) {
+                    audioErrorVisible = true
+                }
+            }
+        }
     }
 
     Scaffold(
@@ -1115,13 +1164,35 @@ private fun TajweedLessonDetailScreen(
                 }
             }
 
-            lesson.examples.forEach { example ->
+            if (audioErrorVisible) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = colorScheme.errorContainer.alpha(0.75f),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.guided_legend_audio_unavailable),
+                        style = typography.labelSmall,
+                        color = colorScheme.onErrorContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                }
+            }
+
+            lesson.examples.forEachIndexed { idx, example ->
+                val sampleId = "${lesson.id}_ex_${idx}_${example.surahNo}_${example.ayahNo}"
                 TajweedLiveExampleCard(
+                    sampleId = sampleId,
                     example = example,
                     showGuidedHints = showGuidedHints,
                     isDark = isDark,
                     lpmqFontFamily = lpmqFontFamily,
+                    audioPlayer = sampleAudioPlayer,
+                    onPlayAudio = { totalWords ->
+                        playExampleAudio(sampleId, example, totalWords)
+                    },
                     onOpenInQuran = {
+                        sampleAudioPlayer.stop()
                         Platform.navigator.navigate(
                             AppRoute.Reader(
                                 ReaderFactory.verse(example.surahNo, example.ayahNo) {
@@ -1140,10 +1211,13 @@ private fun TajweedLessonDetailScreen(
 
 @Composable
 private fun TajweedLiveExampleCard(
+    sampleId: String,
     example: TajweedExampleRef,
     showGuidedHints: Boolean,
     isDark: Boolean,
     lpmqFontFamily: FontFamily,
+    audioPlayer: GuidedChunkAudioPlayer,
+    onPlayAudio: (totalWordsInAyah: Int) -> Unit,
     onOpenInQuran: () -> Unit,
 ) {
     val colorVisionMode = GuidedReadingPreferences.observeColorVisionMode()
@@ -1173,6 +1247,13 @@ private fun TajweedLiveExampleCard(
         }
     }
 
+    val totalWordsInAyah = remember(analyzedAyah) {
+        analyzedAyah?.chunks?.sumOf { it.words.size } ?: 0
+    }
+    val isThisActive = audioPlayer.activeChunkId == sampleId
+    val isThisLoading = isThisActive && audioPlayer.isLoading
+    val isThisPlaying = isThisActive && audioPlayer.isPlaying
+
     val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
     val arabicTextStyle = remember(lpmqFontFamily, ligatureConfig) {
         TextStyle(
@@ -1186,7 +1267,10 @@ private fun TajweedLiveExampleCard(
     Surface(
         shape = shapes.medium,
         color = colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.45f)),
+        border = BorderStroke(
+            width = if (isThisActive) 1.25.dp else 1.dp,
+            color = if (isThisActive) colorScheme.primary.alpha(0.65f) else colorScheme.outlineVariant.alpha(0.45f),
+        ),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -1212,33 +1296,47 @@ private fun TajweedLiveExampleCard(
                 }
 
                 Row(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable(onClick = onOpenInQuran)
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Icon(
-                        painter = painterResource(Res.drawable.dr_icon_read_quran),
-                        contentDescription = null,
-                        tint = colorScheme.primary,
-                        modifier = Modifier.size(14.dp),
+                    TajweedAudioSamplePill(
+                        isLoading = isThisLoading,
+                        isPlaying = isThisPlaying,
+                        onClick = { onPlayAudio(totalWordsInAyah) },
                     )
-                    Text(
-                        text = stringResource(Res.string.tajweed_open_verse),
-                        style = typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colorScheme.primary,
-                    )
+
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable(onClick = onOpenInQuran)
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(Res.drawable.dr_icon_read_quran),
+                            contentDescription = null,
+                            tint = colorScheme.primary,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = stringResource(Res.string.tajweed_open_verse),
+                            style = typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colorScheme.primary,
+                        )
+                    }
                 }
             }
 
-            // Live Guided MSI Arabic Snippet
+            // Live Guided MSI Arabic Snippet (tap to listen)
             Surface(
                 shape = shapes.medium,
                 color = colorScheme.background,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(shapes.medium)
+                    .clickable { onPlayAudio(totalWordsInAyah) },
             ) {
                 Box(
                     modifier = Modifier
@@ -1364,6 +1462,16 @@ private fun TajweedQuizScreen(
     var showHintColor by remember(quizSeed, category, currentIndex) { mutableStateOf(false) }
     var correctCount by remember(quizSeed, category) { mutableIntStateOf(0) }
     var finished by remember(quizSeed, category) { mutableStateOf(false) }
+
+    val quizAudioPlayer = remember { GuidedChunkAudioPlayer() }
+    var quizAudioError by remember(quizSeed, category, currentIndex) { mutableStateOf(false) }
+
+    DisposableEffect(quizAudioPlayer) {
+        onDispose { quizAudioPlayer.release() }
+    }
+    LaunchedEffect(currentIndex, finished, quizSeed) {
+        quizAudioPlayer.stop()
+    }
 
     val title = if (category == null) {
         stringResource(Res.string.tajweed_quiz_random_title)
@@ -1605,12 +1713,66 @@ private fun TajweedQuizScreen(
                     }
 
                     if (isAnswered) {
-                        Text(
-                            text = question.example.transliteration,
-                            style = typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colorScheme.primary,
-                        )
+                        val quizSampleId = "quiz_${quizSeed}_${currentIndex}"
+                        val totalWordsInQuizAyah = analyzedAyah?.chunks?.sumOf { it.words.size } ?: 0
+                        val isQuizPlaying = quizAudioPlayer.activeChunkId == quizSampleId && quizAudioPlayer.isPlaying
+                        val isQuizLoading = quizAudioPlayer.activeChunkId == quizSampleId && quizAudioPlayer.isLoading
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                text = question.example.transliteration,
+                                style = typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.primary,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            TajweedAudioSamplePill(
+                                isLoading = isQuizLoading,
+                                isPlaying = isQuizPlaying,
+                                onClick = {
+                                    quizAudioError = false
+                                    if (isQuizPlaying || isQuizLoading) {
+                                        quizAudioPlayer.stop()
+                                    } else {
+                                        val mainController = Platform.audio.controller
+                                        if (mainController.isPlaying) {
+                                            mainController.pause()
+                                        }
+                                        scope.launch {
+                                            val clampedRange = question.example.wordRange?.takeIf { totalWordsInQuizAyah > 0 }?.let { r ->
+                                                val s = r.first.coerceIn(0, totalWordsInQuizAyah - 1)
+                                                val e = r.last.coerceIn(s, totalWordsInQuizAyah - 1)
+                                                s..e
+                                            }
+                                            val started = quizAudioPlayer.playSample(
+                                                sampleId = quizSampleId,
+                                                surahNo = question.example.surahNo,
+                                                ayahNo = question.example.ayahNo,
+                                                startWordIdx = clampedRange?.first,
+                                                endWordIdx = clampedRange?.last,
+                                                totalWordsInAyah = totalWordsInQuizAyah,
+                                                settings = mainController.state.value.settings,
+                                            )
+                                            if (!started) {
+                                                quizAudioError = true
+                                            }
+                                        }
+                                    }
+                                },
+                            )
+                        }
+
+                        if (quizAudioError) {
+                            Text(
+                                text = stringResource(Res.string.guided_legend_audio_unavailable),
+                                style = typography.labelSmall,
+                                color = colorScheme.error,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                     }
                 }
             }
@@ -1765,6 +1927,57 @@ private fun TajweedQuizScreen(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun TajweedAudioSamplePill(
+    isLoading: Boolean,
+    isPlaying: Boolean,
+    onClick: () -> Unit,
+) {
+    val active = isLoading || isPlaying
+    Surface(
+        shape = CircleShape,
+        color = if (active) colorScheme.primary else colorScheme.surface,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (active) colorScheme.primary else colorScheme.primary.alpha(0.35f),
+        ),
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(12.dp),
+                    strokeWidth = 1.8.dp,
+                    color = colorScheme.onPrimary,
+                )
+            } else {
+                Icon(
+                    painter = painterResource(
+                        if (isPlaying) Res.drawable.ic_pause else Res.drawable.ic_play
+                    ),
+                    contentDescription = null,
+                    tint = if (active) colorScheme.onPrimary else colorScheme.primary,
+                    modifier = Modifier.size(12.dp),
+                )
+            }
+            Text(
+                text = stringResource(
+                    if (isPlaying) Res.string.tajweed_stop_audio else Res.string.tajweed_listen_audio
+                ),
+                style = typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = if (active) colorScheme.onPrimary else colorScheme.primary,
+            )
         }
     }
 }
