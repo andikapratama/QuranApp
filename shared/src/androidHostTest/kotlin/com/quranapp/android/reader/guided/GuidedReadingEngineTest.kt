@@ -14,6 +14,7 @@ import com.quranapp.android.utils.reader.parseTranslationText
 import com.quranapp.android.utils.reader.toQuranMushafId
 import com.quranapp.android.components.reader.guided.LegendAudioSamples
 import com.quranapp.android.components.reader.guided.resolveWordIndicesForSample
+import com.quranapp.android.tajweed.TajweedCurriculum
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -1222,6 +1223,43 @@ class GuidedReadingEngineTest {
         for (sample in fullVerseSamples) {
             val msiText = ayah(sample.surahNo, sample.ayahNo)
             assertTrue("Expected non-blank MSI ayah for ${sample.id} (${sample.refLabel})", msiText.isNotBlank())
+        }
+
+        // Verify every Legend & Tajweed Curriculum example has a pre-bundled offline MP3 clip
+        val samplesDir = File("src/commonMain/composeResources/files/audio_samples")
+        assertTrue("Expected bundled audio_samples directory at ${samplesDir.absolutePath}", samplesDir.isDirectory)
+
+        for (sample in wordSamples) {
+            val resolved = resolveWordIndicesForSample(
+                surahNo = sample.surahNo,
+                ayahNo = sample.ayahNo,
+                msiAyahText = ayah(sample.surahNo, sample.ayahNo),
+                startTokenMatch = requireNotNull(sample.startTokenMatch),
+                endTokenMatch = sample.endTokenMatch,
+            )!!
+            val key = GuidedChunkAudioPlayer.bundledSampleKey(sample.surahNo, sample.ayahNo, resolved.first, resolved.second)
+            val clipFile = File(samplesDir, "$key.mp3")
+            assertTrue("Missing bundled Legend clip: ${clipFile.name}", clipFile.isFile && clipFile.length() > 1000L)
+        }
+        for (sample in fullVerseSamples) {
+            val key = GuidedChunkAudioPlayer.bundledSampleKey(sample.surahNo, sample.ayahNo, null, null)
+            val clipFile = File(samplesDir, "$key.mp3")
+            assertTrue("Missing bundled Legend clip: ${clipFile.name}", clipFile.isFile && clipFile.length() > 1000L)
+        }
+        for (lesson in TajweedCurriculum.lessons) {
+            for (ex in lesson.examples) {
+                val key = GuidedChunkAudioPlayer.bundledSampleKey(
+                    surahNo = ex.surahNo,
+                    ayahNo = ex.ayahNo,
+                    startWordIdx = ex.wordRange?.first,
+                    endWordIdx = ex.wordRange?.last,
+                )
+                val clipFile = File(samplesDir, "$key.mp3")
+                assertTrue(
+                    "Missing bundled Tajweed clip for lesson '${lesson.id}' (${ex.surahNo}:${ex.ayahNo}): ${clipFile.name}",
+                    clipFile.isFile && clipFile.length() > 1000L,
+                )
+            }
         }
     }
 }

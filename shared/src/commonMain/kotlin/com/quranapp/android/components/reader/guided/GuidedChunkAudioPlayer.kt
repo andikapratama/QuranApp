@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import com.quranapp.android.api.models.mediaplayer.RecitationAudioTrack
 import com.quranapp.android.api.models.mediaplayer.ResolvedAudioResult
 import com.quranapp.android.api.models.mediaplayer.VerseSegment
+import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.platform.mediaplayer.AudioClip
 import com.quranapp.android.platform.mediaplayer.AudioPlayer
@@ -13,6 +14,7 @@ import com.quranapp.android.platform.mediaplayer.AudioPlayerConfig
 import com.quranapp.android.platform.mediaplayer.PlaybackState
 import com.quranapp.android.platform.mediaplayer.PlayerListener
 import com.quranapp.android.reader.guided.MsiQuranRepository
+import com.quranapp.android.utils.app.AppFiles
 import com.quranapp.android.utils.mediaplayer.AudioOption
 import com.quranapp.android.utils.mediaplayer.PlayerSettings
 import com.quranapp.android.utils.mediaplayer.RecitationAudioRepository
@@ -20,6 +22,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withContext
+import okio.FileSystem
 
 /**
  * Plays an isolated phonetic chunk using the user's selected reciter's chapter audio and
@@ -159,10 +162,9 @@ internal class GuidedChunkAudioPlayer {
     /**
      * Plays a legend/example audio sample for [surahNo]:[ayahNo].
      *
-     * When [startWordIdx] and [endWordIdx] are provided and word-level timings exist for the
-     * active reciter, plays just that isolated word/phrase range (with slightly generous tail
-     * padding so final vowels/echoes aren't clipped). Otherwise falls back to playing the full
-     * verse bounds [verseTiming.startMs..verseTiming.endMs].
+     * Prefers pre-bundled offline MP3 clips (`files/audio_samples/<key>.mp3`) for instant,
+     * zero-network playback of all Legend and Tajweed examples. Falls back to streaming from
+     * the user's selected reciter if no bundled clip exists for the requested range.
      */
     suspend fun playSample(
         sampleId: String,
@@ -182,6 +184,35 @@ internal class GuidedChunkAudioPlayer {
         activeChunkId = sampleId
         isLoading = true
 
+        // 1. Instant offline path: check pre-bundled MP3 clip first
+        val bundledPath = resolveBundledSamplePath(
+            surahNo = surahNo,
+            ayahNo = ayahNo,
+            startWordIdx = startWordIdx,
+            endWordIdx = endWordIdx,
+        )
+        if (bundledPath != null) {
+            return try {
+                val audioPlayer = ensurePlayer()
+                audioPlayer.setPlaybackSpeed(settings.speed.coerceIn(0.5f, 2.0f))
+                audioPlayer.setSource(
+                    AudioClip(
+                        id = "guided_bundled_${sampleId}",
+                        uri = bundledPath,
+                        startMs = AudioClip.UNSET_TIME_MS,
+                        endMs = AudioClip.UNSET_TIME_MS,
+                    )
+                )
+                audioPlayer.prepare()
+                audioPlayer.play()
+                true
+            } catch (_: Throwable) {
+                stop()
+                false
+            }
+        }
+
+        // 2. Fallback path: resolve & stream from active reciter
         val quranSettings = settings.copy(audioOption = AudioOption.ONLY_QURAN)
         val cacheKey = quranSettings.reciter.orEmpty() to surahNo
 
@@ -266,6 +297,50 @@ internal class GuidedChunkAudioPlayer {
     }
 
     companion object {
+        private const val BUNDLED_DIR_NAME = "bundled_audio_samples_v1"
+
+        internal fun bundledSampleKey(
+            surahNo: Int,
+            ayahNo: Int,
+            startWordIdx: Int?,
+            endWordIdx: Int?,
+        ): String = if (startWordIdx != null && endWordIdx != null) {
+            "s${surahNo}_a${ayahNo}_w${startWordIdx}_${endWordIdx}"
+        } else {
+            "s${surahNo}_a${ayahNo}"
+        }
+
+        private suspend fun resolveBundledSamplePath(
+            surahNo: Int,
+            ayahNo: Int,
+            startWordIdx: Int?,
+            endWordIdx: Int?,
+        ): String? = withContext(Dispatchers.IO) {
+            val key = bundledSampleKey(surahNo, ayahNo, startWordIdx, endWordIdx)
+            val cachedFile = AppFiles.savedFile(BUNDLED_DIR_NAME, "$key.mp3")
+            if (AppFiles.isRegularFile(cachedFile) && AppFiles.size(cachedFile) > 0L) {
+                return@withContext cachedFile.toString()
+            }
+
+            val bytes = try {
+                Res.readBytes("files/audio_samples/$key.mp3")
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Throwable) {
+                return@withContext null
+            }
+            if (bytes.isEmpty()) return@withContext null
+
+            try {
+                val tmp = AppFiles.savedFile(BUNDLED_DIR_NAME, "$key.mp3.tmp")
+                FileSystem.SYSTEM.write(tmp) { write(bytes) }
+                AppFiles.move(tmp, cachedFile)
+                cachedFile.toString()
+            } catch (_: Throwable) {
+                null
+            }
+        }
+
         internal fun resolveSegmentBounds(
             segments: List<VerseSegment>,
             verseStartMs: Long,
