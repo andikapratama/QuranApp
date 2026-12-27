@@ -1141,6 +1141,17 @@ fun ReaderLayoutGuided(
     val isRecitationLoading by recitationVm.isLoading.collectAsStateWithLifecycle()
     val playingVerse = playerState.playingVerseState.value
     val isAnyPlaying = playerState.isAnyPlayingState.value
+    val rawPlayingWordIndex = playerState.playingWordIndexState.value
+    // Hold the last valid word index during brief inter-word silence gaps so per-word spotlight never flickers
+    var heldPlayingWordIndex by remember(playingVerse, isAnyPlaying) { mutableStateOf(-1) }
+    LaunchedEffect(rawPlayingWordIndex, isAnyPlaying, playingVerse) {
+        if (!isAnyPlaying) {
+            heldPlayingWordIndex = -1
+        } else if (rawPlayingWordIndex > 0) {
+            heldPlayingWordIndex = rawPlayingWordIndex
+        }
+    }
+    val effectivePlayingWordIndex = if (rawPlayingWordIndex > 0) rawPlayingWordIndex else heldPlayingWordIndex
     val isVerseAudioActive = isAnyPlaying || isRecitationLoading
     var audioDockVisible by rememberSaveable { mutableStateOf(isVerseAudioActive) }
     LaunchedEffect(isVerseAudioActive) {
@@ -1202,6 +1213,15 @@ fun ReaderLayoutGuided(
                         val isPlayingThisAyah = isAnyPlaying &&
                                 playingVerse.chapterNo == item.ayah.surahNo &&
                                 playingVerse.verseNo == item.ayah.ayahNo
+                        val ayahTotalWords = totalWordsByAyah[item.ayah.surahNo to item.ayah.ayahNo] ?: 0
+                        val activeAudioWordIdx = if (isPlayingThisAyah) {
+                            mapReciterWordIndexToMsiWord(
+                                reciterWordIndex1Based = effectivePlayingWordIndex,
+                                totalMsiWords = ayahTotalWords,
+                            )
+                        } else {
+                            -1
+                        }
                         val isTransientHighlighted = highlightState.verse?.chapterNo == item.ayah.surahNo &&
                                 highlightState.verse.verseNo == item.ayah.ayahNo
 
@@ -1220,6 +1240,7 @@ fun ReaderLayoutGuided(
                             activeChunkId = effectiveActiveChunkId,
                             dimInactiveChunks = dimInactiveChunks,
                             isPlayingAyah = isPlayingThisAyah,
+                            activeAudioWordIndex = activeAudioWordIdx,
                             transientHighlightAlpha = if (isTransientHighlighted) highlightState.alpha.value else 0f,
                             onChunkBoundsChanged = { id, rect -> chunkBounds[id] = rect },
                             onChunkTap = { chunk, chunkTranslit, chunkTransl ->
@@ -1345,6 +1366,7 @@ fun ReaderLayoutGuided(
                             activeChunkId = effectiveActiveChunkId,
                             dimInactiveChunks = dimInactiveChunks,
                             playingVerse = if (isAnyPlaying) playingVerse else null,
+                            playingWordIndex1Based = if (isAnyPlaying) effectivePlayingWordIndex else -1,
                             transientHighlightVerse = highlightState.verse,
                             transientHighlightAlpha = highlightState.alpha.value,
                             onChunkBoundsChanged = { id, rect -> chunkBounds[id] = rect },
@@ -1783,6 +1805,7 @@ private fun GuidedAyahView(
     activeChunkId: String?,
     dimInactiveChunks: Boolean,
     isPlayingAyah: Boolean,
+    activeAudioWordIndex: Int = -1,
     transientHighlightAlpha: Float,
     onChunkBoundsChanged: (String, Rect) -> Unit,
     onChunkTap: (GuidedChunk, String?, String?) -> Unit,
@@ -1790,8 +1813,8 @@ private fun GuidedAyahView(
     onAyahBadgeClick: () -> Unit,
 ) {
     val ayahBgColor = when {
-        isPlayingAyah -> colorScheme.primary.alpha(0.08f)
-        transientHighlightAlpha > 0.01f -> colorScheme.primary.alpha(0.14f * transientHighlightAlpha)
+        isPlayingAyah -> if (isDark) colorScheme.surfaceContainerHigh.alpha(0.32f) else Color(0xFFF3EFE6).alpha(0.65f)
+        transientHighlightAlpha > 0.01f -> if (isDark) Color(0xFF33302C).alpha(0.45f * transientHighlightAlpha) else Color(0xFFEAE4D7).alpha(0.75f * transientHighlightAlpha)
         else -> Color.Transparent
     }
 
@@ -1836,6 +1859,7 @@ private fun GuidedAyahView(
                         isDark = isDark,
                         isActive = isThisActive,
                         isDimmed = isDimmedByPointer,
+                        activeAudioWordIndex = activeAudioWordIndex,
                         onBoundsChanged = { rect -> onChunkBoundsChanged(chunk.id, rect) },
                         onTap = { onChunkTap(chunk, chunkTranslit, chunkTransl) },
                         onLongPress = { onChunkLongPress(chunk, chunkTranslit, chunkTransl) },
@@ -1896,6 +1920,7 @@ private fun GuidedFlowGroupView(
     activeChunkId: String?,
     dimInactiveChunks: Boolean,
     playingVerse: ChapterVersePair?,
+    playingWordIndex1Based: Int = -1,
     transientHighlightVerse: ChapterVersePair?,
     transientHighlightAlpha: Float,
     onChunkBoundsChanged: (String, Rect) -> Unit,
@@ -1928,6 +1953,15 @@ private fun GuidedFlowGroupView(
                             transientHighlightVerse.verseNo == block.ayah.ayahNo &&
                             transientHighlightAlpha > 0.01f
                     val ayahHighlight = isPlayingThisAyah || isTransient
+                    val blockTotalWords = block.ayah.chunks.sumOf { it.words.size }
+                    val activeAudioWordIdx = if (isPlayingThisAyah) {
+                        mapReciterWordIndexToMsiWord(
+                            reciterWordIndex1Based = playingWordIndex1Based,
+                            totalMsiWords = blockTotalWords,
+                        )
+                    } else {
+                        -1
+                    }
 
                     block.ayah.chunks.forEachIndexed { chunkIdx, chunk ->
                         val isThisActive = activeChunkId == chunk.id
@@ -1953,6 +1987,7 @@ private fun GuidedFlowGroupView(
                             isActive = isThisActive,
                             isDimmed = isDimmedByPointer,
                             isVerseHighlighted = ayahHighlight,
+                            activeAudioWordIndex = activeAudioWordIdx,
                             onBoundsChanged = { rect -> onChunkBoundsChanged(chunk.id, rect) },
                             onTap = { onChunkTap(chunk, chunkTranslit, chunkTransl) },
                             onLongPress = { onChunkLongPress(chunk, chunkTranslit, chunkTransl) },
@@ -1979,6 +2014,7 @@ private fun GuidedChunkCell(
     isActive: Boolean,
     isDimmed: Boolean,
     isVerseHighlighted: Boolean = false,
+    activeAudioWordIndex: Int = -1,
     onBoundsChanged: (Rect) -> Unit,
     onTap: () -> Unit,
     onLongPress: () -> Unit,
@@ -1988,9 +2024,11 @@ private fun GuidedChunkCell(
     val chunkAlpha = if (isDimmed) 0.58f else 1f
     // Borderless white pills on warm paper in light theme; neutral warm stone highlight on focus & playback
     // so zero green/amber leaks onto the reading canvas (1 color = 1 meaning).
+    val hasActiveAudioWordInVerse = activeAudioWordIndex >= 0
     val pillBg = when {
         isActive -> if (isDark) Color(0xFF2B2926) else Color(0xFFF3EFE6)
-        isVerseHighlighted -> if (isDark) colorScheme.surfaceContainerHigh.alpha(0.72f) else Color(0xFFECE8DF)
+        isVerseHighlighted && !hasActiveAudioWordInVerse -> if (isDark) colorScheme.surfaceContainerHigh.alpha(0.72f) else Color(0xFFECE8DF)
+        isVerseHighlighted -> if (isDark) colorScheme.surfaceContainerHigh.alpha(0.45f) else Color(0xFFF7F4EC)
         showBox -> if (isDark) colorScheme.surfaceContainerHigh.alpha(0.28f) else Color.White
         else -> Color.Transparent
     }
@@ -2075,6 +2113,7 @@ private fun GuidedChunkCell(
                             isDark = isDark,
                             wordKey = GuidedBeatPacer.wordKey(chunk.id, wordIdx),
                             isInFocusedChunk = isActive,
+                            isAudioWordActive = activeAudioWordIndex >= 0 && word.wordIndexInAyah == activeAudioWordIndex,
                             modifier = Modifier.alignByBaseline(),
                         )
                     }
@@ -2413,6 +2452,7 @@ internal fun GuidedWordCell(
     modifier: Modifier = Modifier,
     wordKey: String? = null,
     isInFocusedChunk: Boolean = false,
+    isAudioWordActive: Boolean = false,
 ) {
     val baseColor = colorScheme.onBackground
     val palette = config.colorVisionMode.palette(isDark)
@@ -2639,38 +2679,49 @@ internal fun GuidedWordCell(
 
             val wordBoxModifier = Modifier
                 .layoutId("word")
+                .drawBehind {
+                    val isFlightGlow = flightController != null && flightController.isWordLandedHighlight(flightKey)
+                    if (isAudioWordActive || isFlightGlow) {
+                        val glowAlpha = if (isAudioWordActive) 1f else flightController!!.landedHighlightAlpha.value.coerceIn(0f, 1f)
+                        val padX = if (isAudioWordActive) 5.dp.toPx() else 4.dp.toPx()
+                        val padY = if (isAudioWordActive) 3.dp.toPx() else 2.dp.toPx()
+                        val radius = if (isAudioWordActive) 9.dp.toPx() else 8.dp.toPx()
+                        val baselineY = latestTextLayout?.firstBaseline ?: (size.height * 0.72f)
+                        val top = (baselineY - fontSizePx * 0.94f - padY).coerceAtLeast(0f)
+                        val h = fontSizePx * 1.32f + padY * 2f
+                        val fill = when {
+                            isAudioWordActive && isDark -> Color(0xFF47423C)
+                            isAudioWordActive -> Color(0xFFDDD4C0)
+                            isDark -> Color(0xFF33302C).alpha(0.85f * glowAlpha)
+                            else -> Color(0xFFEAE4D7).alpha(glowAlpha)
+                        }
+                        val border = when {
+                            isAudioWordActive && isDark -> Color(0xFFA8A29E).alpha(0.90f)
+                            isAudioWordActive -> Color(0xFF78716C).alpha(0.85f)
+                            isDark -> Color(0xFFA8A29E).alpha(0.65f * glowAlpha)
+                            else -> Color(0xFF78716C).alpha(0.55f * glowAlpha)
+                        }
+                        val strokeW = if (isAudioWordActive) 1.4.dp.toPx() else 1.dp.toPx()
+                        drawRoundRect(
+                            color = fill,
+                            topLeft = Offset(-padX, top),
+                            size = androidx.compose.ui.geometry.Size(size.width + padX * 2f, h),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
+                        )
+                        drawRoundRect(
+                            color = border,
+                            topLeft = Offset(-padX, top),
+                            size = androidx.compose.ui.geometry.Size(size.width + padX * 2f, h),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
+                            style = Stroke(width = strokeW),
+                        )
+                    }
+                }
                 .then(
                     if (flightController != null) {
-                        Modifier
-                            .drawBehind {
-                                if (flightController.isWordLandedHighlight(flightKey)) {
-                                    val glowAlpha = flightController.landedHighlightAlpha.value.coerceIn(0f, 1f)
-                                    val padX = 4.dp.toPx()
-                                    val padY = 2.dp.toPx()
-                                    val radius = 8.dp.toPx()
-                                    val baselineY = latestTextLayout?.firstBaseline ?: (size.height * 0.72f)
-                                    val top = (baselineY - fontSizePx * 0.92f - padY).coerceAtLeast(0f)
-                                    val h = fontSizePx * 1.28f + padY * 2f
-                                    val fill = if (isDark) Color(0xFF33302C).alpha(0.85f * glowAlpha) else Color(0xFFEAE4D7).alpha(glowAlpha)
-                                    val border = if (isDark) Color(0xFFA8A29E).alpha(0.65f * glowAlpha) else Color(0xFF78716C).alpha(0.55f * glowAlpha)
-                                    drawRoundRect(
-                                        color = fill,
-                                        topLeft = Offset(-padX, top),
-                                        size = androidx.compose.ui.geometry.Size(size.width + padX * 2f, h),
-                                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
-                                    )
-                                    drawRoundRect(
-                                        color = border,
-                                        topLeft = Offset(-padX, top),
-                                        size = androidx.compose.ui.geometry.Size(size.width + padX * 2f, h),
-                                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
-                                        style = Stroke(width = 1.dp.toPx()),
-                                    )
-                                }
-                            }
-                            .graphicsLayer {
-                                alpha = if (flightController.isTargetWordHidden(ReaderMode.Guided, flightKey)) 0f else 1f
-                            }
+                        Modifier.graphicsLayer {
+                            alpha = if (flightController.isTargetWordHidden(ReaderMode.Guided, flightKey)) 0f else 1f
+                        }
                     } else {
                         Modifier
                     }
@@ -2688,7 +2739,7 @@ internal fun GuidedWordCell(
                         latestWordRootPos = pos
                         syncWordAnchors()
                     } else null,
-                    onAnchorLayout = if (trackPosition || cueAnchorCharIndex != null || showNunWiqayahCue) {
+                    onAnchorLayout = if (trackPosition || cueAnchorCharIndex != null || showNunWiqayahCue || isAudioWordActive) {
                         { layout, offset ->
                             latestTextLayout = layout
                             latestTextOffset = offset

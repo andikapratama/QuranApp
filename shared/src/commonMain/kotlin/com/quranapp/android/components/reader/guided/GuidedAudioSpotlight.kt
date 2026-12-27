@@ -230,6 +230,7 @@ fun GuidedAudioSpotlightOverlay(
     val scope = rememberCoroutineScope()
 
     val playingWordIndex by controller.wordIndexState.collectAsStateWithLifecycle()
+    val currentPlayingVerse by controller.currentVerseState.collectAsStateWithLifecycle()
     val currentReciterName = RecitationModelManager.rememberCurrentReciterNameForAudioOption()
     val speed = RecitationPreferences.observeSpeed()
     val repeatCount = RecitationPreferences.observeRepeatCount()
@@ -481,9 +482,19 @@ fun GuidedAudioSpotlightOverlay(
                         when (val data = verseData) {
                             null -> Loader(true)
                             else -> {
-                                val activeMsiWordIdx = if (isPlaying) {
+                                val isThisVersePlaying = isPlaying && currentPlayingVerse == pair
+                                var heldWordIndex by remember(pair, isThisVersePlaying) { mutableIntStateOf(-1) }
+                                LaunchedEffect(playingWordIndex, isThisVersePlaying, pair) {
+                                    if (!isThisVersePlaying) {
+                                        heldWordIndex = -1
+                                    } else if (playingWordIndex > 0) {
+                                        heldWordIndex = playingWordIndex
+                                    }
+                                }
+                                val effectiveWordIndex = if (playingWordIndex > 0) playingWordIndex else heldWordIndex
+                                val activeMsiWordIdx = if (isThisVersePlaying) {
                                     mapReciterWordIndexToMsiWord(
-                                        reciterWordIndex1Based = playingWordIndex,
+                                        reciterWordIndex1Based = effectiveWordIndex,
                                         totalMsiWords = data.totalWords,
                                     )
                                 } else {
@@ -772,7 +783,6 @@ private fun GuidedSpotlightArabicStage(
     onChunkTap: (chunkIdx: Int, chunk: GuidedChunk) -> Unit,
 ) {
     val hasSpotlightFocus = activeChunkIndex >= 0 || tappedChunkId != null
-    val activeWordHalo = if (isDark) Color(0xFF3A3631) else Color(0xFFEAE4D7)
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         FlowRow(
@@ -788,19 +798,23 @@ private fun GuidedSpotlightArabicStage(
                     else -> false
                 }
                 val chunkAlpha by animateFloatAsState(
-                    targetValue = if (hasSpotlightFocus && !isSpotlighted) 0.52f else 1f,
-                    animationSpec = tween(220),
+                    targetValue = if (hasSpotlightFocus && !isSpotlighted) 0.72f else 1f,
+                    animationSpec = tween(200),
                     label = "spotlight_chunk_alpha",
                 )
+                // Keep the active chunk background clean white (light) / subtle dark card (dark)
+                // so the crisp per-word sandstone spotlight inside GuidedWordCell pops unmistakably.
                 val pillBg = when {
-                    isSpotlighted -> if (isDark) Color(0xFF2B2926) else Color(0xFFF3EFE6)
-                    config.chunkBoxesEnabled -> if (isDark) colorScheme.surfaceContainerHigh.alpha(0.32f) else Color.White
+                    tappedChunkId == chunk.id || playingPhraseChunkId == chunk.id ->
+                        if (isDark) Color(0xFF2B2926) else Color(0xFFF3EFE6)
+                    config.chunkBoxesEnabled ->
+                        if (isDark) colorScheme.surfaceContainerHigh.alpha(0.32f) else Color.White
                     else -> Color.Transparent
                 }
                 val pillBorder = if (isSpotlighted) {
                     BorderStroke(
-                        1.2.dp,
-                        if (isDark) Color(0xFF78716C).alpha(0.78f) else Color(0xFFA8A29E).alpha(0.85f),
+                        1.1.dp,
+                        if (isDark) Color(0xFF78716C).alpha(0.62f) else Color(0xFFA8A29E).alpha(0.68f),
                     )
                 } else {
                     null
@@ -839,17 +853,8 @@ private fun GuidedSpotlightArabicStage(
                                     arabicTextStyle = arabicTextStyle,
                                     isDark = isDark,
                                     isInFocusedChunk = isSpotlighted,
-                                    modifier = Modifier
-                                        .alignByBaseline()
-                                        .drawBehind {
-                                            if (isWordActive) {
-                                                val r = 8.dp.toPx()
-                                                drawRoundRect(
-                                                    color = activeWordHalo,
-                                                    cornerRadius = CornerRadius(r, r),
-                                                )
-                                            }
-                                        },
+                                    isAudioWordActive = isWordActive,
+                                    modifier = Modifier.alignByBaseline(),
                                 )
                             }
                         }
