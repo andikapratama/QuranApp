@@ -937,4 +937,29 @@
     <string name="guided_customize_rules_title">Atur Hukum &amp; Tanda Baca</string>
     <string name="guided_customize_rules_sub">Kontras huruf senyap &amp; 13 panduan baca satu per satu</string>
     <string name="guided_color_vision_link_sub">Sesuaikan palet warna untuk aksesibilitas penglihatan warna</string>
+
+    <!-- Explicit Last Recitation & Smart Bookmarks -->
+    <string name="last_recitation_title">Bacaan Terakhir</string>
+    <string name="last_recitation_set_action">Tandai bacaan terakhir</string>
+    <string name="last_recitation_current_badge">Bacaan terakhir</string>
+    <string name="last_recitation_set_toast">Bacaan terakhir ditandai di %1$s %2$d:%3$d</string>
+    <string name="last_recitation_empty_hint">Ketuk ikon bendera di ayat mana saja saat membaca untuk menyimpan posisi</string>
+    <string name="last_recitation_recent_label">Baru dibuka: %1$s</string>
+    <string name="last_recitation_progress_ayahs">%1$d / 6.236 ayat</string>
+    <string name="recent_visits_title">Baru Dibuka</string>
+
+    <string name="bookmark_sheet_saved_label">Tersimpan di Penanda</string>
+    <string name="bookmark_section_topics">Topik untuk ayat ini</string>
+    <string name="bookmark_section_reasons">Tag cepat</string>
+    <string name="bookmark_section_emojis">Emoji lainnya</string>
+    <string name="bookmark_section_your_tags">Tag Anda</string>
+    <string name="bookmark_add_custom_tag">+ Kustom</string>
+    <string name="bookmark_custom_tag_placeholder">mis. Surah Jumat, Khutbah…</string>
+    <string name="bookmark_custom_tag_add">Tambah</string>
+    <string name="bookmark_note_optional_label">Catatan (opsional)</string>
+    <string name="bookmark_note_placeholder">Tulis alasan Anda menandai ayat ini…</string>
+    <string name="bookmark_filter_all">Semua</string>
+    <string name="bookmark_filter_untagged">Tanpa tag</string>
+    <string name="bookmark_search_hint">Cari surah, tag, atau catatan…</string>
+    <string name="bookmark_no_filter_matches">Tidak ada penanda yang cocok</string>
 </resources>

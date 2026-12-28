@@ -18,8 +18,12 @@ import com.quranapp.android.db.entities.user.CollectionWithCount
 import com.quranapp.android.db.entities.user.ReadHistoryEntity
 import com.quranapp.android.db.newStableId
 import com.quranapp.android.models.BookmarkMessage
+import com.quranapp.android.models.BookmarkTagCatalog
 import com.quranapp.android.models.CollectionExportModel
+import com.quranapp.android.reader.ReaderMode
+import com.quranapp.android.sync.CloudSyncManager
 import com.quranapp.android.utils.miscellenous.DateUtils
+import com.quranapp.android.utils.reader.ReadType
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -45,6 +49,7 @@ class UserRepository(
         chapterNo: Int,
         verseRange: IntRange,
         note: String?,
+        tags: List<String> = emptyList(),
     ): BookmarkMessage {
         if (isBookmarked(chapterNo, verseRange)) {
             return BookmarkMessage.AlreadyAdded
@@ -58,9 +63,13 @@ class UserRepository(
             note = note,
             dateTime = now,
             updatedAt = now,
+            tags = BookmarkTagCatalog.encodeTags(tags),
         )
 
         val rowId = bookmarkDao.insert(entity)
+        if (rowId != -1L) {
+            CloudSyncManager.scheduleAutoSync(debounceMs = 2_000L)
+        }
         return if (rowId != -1L) BookmarkMessage.Added else BookmarkMessage.AddFailed
     }
 
@@ -69,14 +78,18 @@ class UserRepository(
         fromVerse: Int,
         toVerse: Int,
         note: String?,
+        tags: List<String>? = null,
     ) {
         val existing = bookmarkDao.getBookmark(chapterNo, fromVerse, toVerse) ?: return
+        val encodedTags = tags?.let { BookmarkTagCatalog.encodeTags(it) } ?: existing.tags
         bookmarkDao.updateBookmark(
             existing.copy(
                 note = note,
+                tags = encodedTags,
                 updatedAt = DateUtils.now().toEpochMilliseconds()
             )
         )
+        CloudSyncManager.scheduleAutoSync(debounceMs = 2_000L)
     }
 
     suspend fun removeFromBookmark(
@@ -85,6 +98,9 @@ class UserRepository(
         toVerse: Int,
     ): BookmarkMessage {
         val rowsAffected = bookmarkDao.removeBookmark(chapterNo, fromVerse, toVerse)
+        if (rowsAffected >= 1) {
+            CloudSyncManager.scheduleAutoSync(debounceMs = 2_000L)
+        }
         return if (rowsAffected >= 1) BookmarkMessage.Removed else BookmarkMessage.RemoveFailed
     }
 
@@ -92,6 +108,9 @@ class UserRepository(
         ids: LongArray,
     ): BookmarkMessage {
         val rowsAffected = bookmarkDao.removeBookmarksBulk(ids.toList())
+        if (rowsAffected >= 1) {
+            CloudSyncManager.scheduleAutoSync(debounceMs = 2_000L)
+        }
         return if (rowsAffected >= 1) BookmarkMessage.Removed else BookmarkMessage.RemoveFailed
     }
 
@@ -205,6 +224,55 @@ class UserRepository(
             readHistoryDao.clearMain()
             readHistoryDao.setMain(id)
         }
+        CloudSyncManager.scheduleAutoSync(debounceMs = 2_000L)
+    }
+
+    /**
+     * Explicitly pins the user's Last Recitation (Khatam ribbon) to a specific verse.
+     * Never called implicitly on scroll — only on explicit user action.
+     */
+    suspend fun setMainRecitationAtVerse(
+        chapterNo: Int,
+        verseNo: Int,
+        readerMode: ReaderMode = ReaderMode.Guided,
+    ): Long {
+        val now = DateUtils.now().toEpochMilliseconds()
+        val resolvedMode = if (readerMode == ReaderMode.Reading) ReaderMode.Guided else readerMode
+        val mainId = database.withWriteTransaction {
+            val existingMain = readHistoryDao.getMain()
+            if (existingMain != null) {
+                readHistoryDao.updateMainSession(
+                    id = existingMain.id,
+                    readType = ReadType.Chapter.value,
+                    readerMode = resolvedMode.value,
+                    divisionNo = 0,
+                    chapterNo = chapterNo,
+                    fromVerseNo = verseNo,
+                    toVerseNo = verseNo,
+                    mushafCode = null,
+                    mushafVariant = null,
+                    pageNo = null,
+                    datetime = now,
+                )
+                existingMain.id
+            } else {
+                readHistoryDao.clearMain()
+                readHistoryDao.insert(
+                    ReadHistoryEntity(
+                        readType = ReadType.Chapter.value,
+                        readerMode = resolvedMode.value,
+                        divisionNo = 0,
+                        chapterNo = chapterNo,
+                        fromVerseNo = verseNo,
+                        toVerseNo = verseNo,
+                        datetime = now,
+                        isMain = true,
+                    )
+                )
+            }
+        }
+        CloudSyncManager.scheduleAutoSync(debounceMs = 2_000L)
+        return mainId
     }
 
     fun getMainHistoryFlow(): Flow<ReadHistoryEntity?> {
@@ -399,6 +467,7 @@ class UserRepository(
                 continue
             }
             val note = cleanNote(incoming.note)
+            val encodedTags = BookmarkTagCatalog.encodeTags(incoming.tags)
             val byId =
                 incoming.id?.takeIf { it.isNotBlank() }?.let { bookmarkDao.getByStableId(it) }
             val byRange = bookmarkDao.getBookmark(
@@ -419,6 +488,7 @@ class UserRepository(
                         stableId = incoming.id?.takeIf { it.isNotBlank() } ?: newStableId(),
                         updatedAt = incoming.updatedAt?.toEpochMilliseconds(),
                         legacyCreatedAtText = incoming.legacyCreatedAtText,
+                        tags = encodedTags,
                     )
                 )
                 counts = counts.copy(inserted = counts.inserted + 1)
@@ -427,7 +497,8 @@ class UserRepository(
             val same = local.chapterNo == incoming.chapterNumber &&
                     local.fromVerseNo == incoming.startVerseNumber &&
                     local.toVerseNo == incoming.endVerseNumber &&
-                    cleanNote(local.note) == note
+                    cleanNote(local.note) == note &&
+                    BookmarkTagCatalog.encodeTags(local.tagList()) == encodedTags
             val rangeOwner = byRange
             val blocked = rangeOwner != null && rangeOwner.id != local.id
             val change = if (blocked) {
@@ -449,6 +520,7 @@ class UserRepository(
                             fromVerseNo = incoming.startVerseNumber,
                             toVerseNo = incoming.endVerseNumber,
                             note = note,
+                            tags = encodedTags,
                             updatedAt = incoming.updatedAt?.toEpochMilliseconds(),
                             legacyCreatedAtText = incoming.legacyCreatedAtText
                                 ?: local.legacyCreatedAtText,

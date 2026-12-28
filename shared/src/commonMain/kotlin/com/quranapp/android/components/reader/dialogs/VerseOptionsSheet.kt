@@ -209,12 +209,6 @@ private fun VodSheetContent(
             )
 
             VodOptionItem(
-                iconRes = Res.drawable.ic_library,
-                labelRes = Res.string.add_to_collection,
-                onClick = onAddToCollection,
-            )
-
-            VodOptionItem(
                 iconRes = Res.drawable.dr_icon_report_problem,
                 labelRes = Res.string.strLabelReport,
                 onClick = {

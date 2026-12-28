@@ -158,6 +158,8 @@ import com.quranapp.android.generated.resources.guided_saktah_pill
 import com.quranapp.android.generated.resources.guided_stop_chunk
 import com.quranapp.android.generated.resources.ic_pause
 import com.quranapp.android.generated.resources.ic_play
+import com.quranapp.android.generated.resources.ic_recitation_flag_filled
+import com.quranapp.android.generated.resources.last_recitation_current_badge
 import com.quranapp.android.generated.resources.icon_copy
 import com.quranapp.android.generated.resources.lpmq_isep_misbah
 import com.quranapp.android.locale.LocalAppLocale
@@ -273,6 +275,9 @@ private fun buildChunkHintBanner(
         relatedLessonTitle = lesson?.title,
     )
 }
+
+private val LocalGuidedLastRecitationVerse =
+    androidx.compose.runtime.staticCompositionLocalOf<ChapterVersePair?> { null }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -1137,6 +1142,18 @@ fun ReaderLayoutGuided(
         }
 
     val highlightState = LocalTransientVerseHighlight.current
+    val verseActions = com.quranapp.android.utils.reader.LocalVerseActions.current
+    val mainRecitation by readerVm.mainRecitation.collectAsStateWithLifecycle()
+    val lastRecitationVerse = remember(mainRecitation) {
+        mainRecitation?.let { ChapterVersePair(it.chapterNo, it.fromVerseNo) }
+    }
+    val allBookmarks by readerVm.userRepository.getBookmarksFlow()
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val bookmarkedVersePairs = remember(allBookmarks) {
+        allBookmarks.mapNotNull { b ->
+            if (b.fromVerseNo == b.toVerseNo) ChapterVersePair(b.chapterNo, b.fromVerseNo) else null
+        }.toHashSet()
+    }
     val recitationVm = appViewModel<RecitationPlayerViewModel>()
     val isRecitationLoading by recitationVm.isLoading.collectAsStateWithLifecycle()
     val playingVerse = playerState.playingVerseState.value
@@ -1171,6 +1188,7 @@ fun ReaderLayoutGuided(
 
     CompositionLocalProvider(
         LocalPacerAnchorRegistry provides if (isAnyPacerVisible) pacerRegistry else null,
+        LocalGuidedLastRecitationVerse provides lastRecitationVerse,
     ) {
     Box(
         modifier = Modifier
@@ -1565,7 +1583,20 @@ fun ReaderLayoutGuided(
                 isDark = isDark,
                 colorVisionMode = config.colorVisionMode,
                 useLatinDigits = config.useLatinVerseNumbers,
+                isHintVerseBookmarked = activeHint?.verse in bookmarkedVersePairs,
+                isHintVerseLastRecitation = activeHint?.verse != null && activeHint?.verse == lastRecitationVerse,
                 onTopMeasured = { top -> hintBannerRootTop = top },
+                onBookmarkHintVerse = { verse ->
+                    verseActions.onBookmarkRequest?.invoke(
+                        verse.chapterNo,
+                        verse.verseNo..verse.verseNo,
+                    )
+                },
+                onSetLastRecitationVerse = { verse ->
+                    scope.launch {
+                        readerVm.markLastRecitation(verse.chapterNo, verse.verseNo)
+                    }
+                },
                 onTogglePracticeChunk = { chunkId ->
                     if (practicingChunkId == chunkId) {
                         practicingChunkId = null
@@ -4267,18 +4298,36 @@ private fun AyahEndBadge(
         )
     }
 
-    AyahEndMarker(
-        ayahNo = ayahNo,
-        arabicTextStyle = badgeStyle,
-        useLatinDigits = useLatinDigits,
-        flightMode = ReaderMode.Guided,
-        flightSurahNo = surahNo,
+    val lastRecitation = LocalGuidedLastRecitationVerse.current
+    val isLastRecitation = lastRecitation != null &&
+        lastRecitation.chapterNo == surahNo &&
+        lastRecitation.verseNo == ayahNo
+
+    Row(
         modifier = modifier
             .padding(start = 6.dp)
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 2.dp),
-    )
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        AyahEndMarker(
+            ayahNo = ayahNo,
+            arabicTextStyle = badgeStyle,
+            useLatinDigits = useLatinDigits,
+            flightMode = ReaderMode.Guided,
+            flightSurahNo = surahNo,
+        )
+        if (isLastRecitation) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_recitation_flag_filled),
+                contentDescription = stringResource(Res.string.last_recitation_current_badge),
+                tint = colorScheme.onBackground.alpha(0.75f),
+                modifier = Modifier.size(13.dp),
+            )
+        }
+    }
 }
 
 private fun findNearestChunk(

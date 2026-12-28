@@ -5,6 +5,7 @@ import androidx.room3.Entity
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 import com.quranapp.android.db.newStableId
+import com.quranapp.android.models.BookmarkTagCatalog
 import com.quranapp.android.utils.miscellenous.DateUtils
 
 @Entity(
@@ -46,7 +47,12 @@ data class BookmarkEntity(
 
     @ColumnInfo(name = "legacy_created_at_text")
     val legacyCreatedAtText: String? = null,
-)
+
+    @ColumnInfo(name = "tags", defaultValue = "''")
+    val tags: String = "",
+) {
+    fun tagList(): List<String> = BookmarkTagCatalog.decodeTags(tags)
+}
 
 data class BookmarkKey(
     val chapterNo: Int,

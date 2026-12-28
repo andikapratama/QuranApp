@@ -32,7 +32,6 @@ import com.quranapp.android.components.MainDestination
 import com.quranapp.android.components.MainDestinationTopBar
 import com.quranapp.android.components.MainNavigationRail
 import com.quranapp.android.components.library.LibrarySectionBookmarks
-import com.quranapp.android.components.library.LibrarySectionCollections
 import com.quranapp.android.components.library.LibrarySectionFavourites
 import com.quranapp.android.components.library.LibrarySectionReadHistory
 import com.quranapp.android.components.mainBottomNavigationOuterHeight
@@ -179,10 +178,9 @@ private fun LibraryHomeScreen(
                 ),
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
-            LibrarySectionFavourites()
             LibrarySectionReadHistory()
             LibrarySectionBookmarks()
-            LibrarySectionCollections()
+            LibrarySectionFavourites()
         }
     }
 }

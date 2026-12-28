@@ -44,6 +44,10 @@ import com.quranapp.android.generated.resources.ic_bookmark
 import com.quranapp.android.generated.resources.ic_bookmark_added
 import com.quranapp.android.generated.resources.ic_pause
 import com.quranapp.android.generated.resources.ic_play
+import com.quranapp.android.generated.resources.ic_recitation_flag
+import com.quranapp.android.generated.resources.ic_recitation_flag_filled
+import com.quranapp.android.generated.resources.last_recitation_current_badge
+import com.quranapp.android.generated.resources.last_recitation_set_action
 import com.quranapp.android.generated.resources.strDescVerseNoWithChapter
 import com.quranapp.android.generated.resources.strLabelBookmark
 import com.quranapp.android.generated.resources.strLabelVerseSerial
@@ -76,6 +80,7 @@ enum class VerseActionBarMode {
 fun VerseView(
     verseUi: ReaderLayoutItem.VerseUI,
     isBookmarked: Boolean,
+    isLastRecitation: Boolean = false,
     showDivider: Boolean = false,
     onWordClick: ((AyahWordEntity) -> Unit)? = null,
     actionBarMode: VerseActionBarMode = VerseActionBarMode.Full,
@@ -109,7 +114,14 @@ fun VerseView(
                 }
                 .padding(horizontal = 12.dp, vertical = 16.dp)
         ) {
-            VerseActionBar(verse, isVersePlaying, isBookmarked, actionBarMode, onPlayClick)
+            VerseActionBar(
+                verse = verse,
+                isVersePlaying = isVersePlaying,
+                isBookmarked = isBookmarked,
+                isLastRecitation = isLastRecitation,
+                actionBarMode = actionBarMode,
+                onPlayClick = onPlayClick,
+            )
 
             QuranTextWbw(
                 verseUi = verseUi,
@@ -134,6 +146,7 @@ private fun VerseActionBar(
     verse: VerseWithDetails,
     isVersePlaying: Boolean,
     isBookmarked: Boolean,
+    isLastRecitation: Boolean,
     actionBarMode: VerseActionBarMode,
     onPlayClick: (() -> Unit)? = null,
 ) {
@@ -143,6 +156,7 @@ private fun VerseActionBar(
 
     val iconTint = colorScheme.onBackground.alpha(0.7f)
     val bookmarkTint = if (isBookmarked) colorScheme.primary else iconTint
+    val recitationTint = if (isLastRecitation) colorScheme.primary else iconTint
 
     Row(
         modifier = Modifier
@@ -198,6 +212,38 @@ private fun VerseActionBar(
                         verse.verseNo..verse.verseNo
                     )
                 }
+
+                VerseActionIconButton(
+                    painter = painterResource(
+                        if (isLastRecitation) Res.drawable.ic_recitation_flag_filled
+                        else Res.drawable.ic_recitation_flag
+                    ),
+                    contentDescription = stringResource(
+                        if (isLastRecitation) Res.string.last_recitation_current_badge
+                        else Res.string.last_recitation_set_action
+                    ),
+                    tint = recitationTint,
+                ) {
+                    verseActions.onSetLastRecitation?.invoke(
+                        verse.chapterNo,
+                        verse.verseNo,
+                    )
+                }
+            }
+        }
+        if (isLastRecitation && actionBarMode == VerseActionBarMode.Full) {
+            Spacer(modifier = Modifier.width(6.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(colorScheme.primary.alpha(0.12f))
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            ) {
+                Text(
+                    text = stringResource(Res.string.last_recitation_current_badge),
+                    style = typography.labelSmall,
+                    color = colorScheme.primary,
+                )
             }
         }
         Spacer(modifier = Modifier.width(10.dp))

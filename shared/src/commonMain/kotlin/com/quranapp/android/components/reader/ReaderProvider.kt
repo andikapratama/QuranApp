@@ -27,6 +27,7 @@ import com.quranapp.android.db.entities.quran.AyahWordEntity
 import com.quranapp.android.db.relations.VerseWithDetails
 import com.quranapp.android.extensions.appViewModel
 import com.quranapp.android.generated.resources.Res
+import com.quranapp.android.generated.resources.last_recitation_set_toast
 import com.quranapp.android.generated.resources.msgPreparingPrebuiltAtlas
 import com.quranapp.android.generated.resources.strMsgNoInternetLong
 import com.quranapp.android.generated.resources.wbwAudioCouldNotPlay
@@ -199,25 +200,46 @@ fun ReaderProvider(
                 },
                 onBookmarkRequest = { chapterNo, verseRange ->
                     coroutineScope.launch {
-                        if (viewModel.userRepository.isBookmarked(
-                                chapterNo, verseRange
-                            )
-                        ) {
-                            bookmarkViewerData = BookmarkViewerData(
+                        val alreadySaved = viewModel.userRepository.isBookmarked(chapterNo, verseRange)
+                        if (!alreadySaved) {
+                            viewModel.userRepository.addToBookmark(
                                 chapterNo = chapterNo,
-                                fromVerse = verseRange.first,
-                                toVerse = verseRange.last,
-                                showOpenInReaderButton = false,
+                                verseRange = verseRange,
+                                note = null,
                             )
-                        } else {
-                            val message = viewModel.userRepository.addToBookmark(
-                                chapterNo = chapterNo, verseRange, note = null
-                            )
-                            Platform.messages.show(getString(message.messageRes))
                         }
+                        // Always open the compact sheet with suggested verse topics & quick emoji tags ready.
+                        bookmarkViewerData = BookmarkViewerData(
+                            chapterNo = chapterNo,
+                            fromVerse = verseRange.first,
+                            toVerse = verseRange.last,
+                            showOpenInReaderButton = false,
+                        )
                     }
-
-                })
+                },
+                onSetLastRecitation = { chapterNo, verseNo ->
+                    coroutineScope.launch {
+                        val mode = ReaderPreferences.getReaderMode()
+                        viewModel.userRepository.setMainRecitationAtVerse(
+                            chapterNo = chapterNo,
+                            verseNo = verseNo,
+                            readerMode = mode,
+                        )
+                        Platform.system.shortcutManager.pushLastVersesShortcut(
+                            readType = com.quranapp.android.utils.reader.ReadType.Chapter.value,
+                            readerMode = mode.value,
+                            chapterNo = chapterNo,
+                            fromVerseNo = verseNo,
+                            divisionNo = 0,
+                        )
+                        val chapterName = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            viewModel.repository.getChapterName(chapterNo)
+                        }
+                        Platform.messages.show(
+                            getString(Res.string.last_recitation_set_toast, chapterName, chapterNo, verseNo),
+                        )
+                    }
+                },)
         },
         LocalRecitation provides localRecitationState,
         LocalOnVersePlay provides onVersePlay,

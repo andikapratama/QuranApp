@@ -40,6 +40,7 @@ data class SyncedBookmark(
     val note: String? = null,
     val createdAtMillis: Long? = null,
     val updatedAtMillis: Long? = null,
+    val tags: List<String> = emptyList(),
 ) {
     fun key(): String = id?.takeIf { it.isNotBlank() } ?: "$chapterNumber:$startVerseNumber-$endVerseNumber"
 
@@ -52,6 +53,7 @@ data class SyncedBookmark(
         createdAt = createdAtMillis?.let { Instant.fromEpochMilliseconds(it) },
         updatedAt = updatedAtMillis?.let { Instant.fromEpochMilliseconds(it) },
         legacyCreatedAtText = null,
+        tags = tags,
     )
 
     companion object {
@@ -63,6 +65,7 @@ data class SyncedBookmark(
             note = entity.note,
             createdAtMillis = entity.dateTime,
             updatedAtMillis = entity.updatedAt,
+            tags = entity.tagList(),
         )
     }
 }

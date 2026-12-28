@@ -95,7 +95,11 @@ import com.quranapp.android.generated.resources.ic_expand
 import com.quranapp.android.generated.resources.ic_mode_mushaf
 import com.quranapp.android.generated.resources.ic_mode_verse
 import com.quranapp.android.generated.resources.ic_reading_flow
+import com.quranapp.android.generated.resources.ic_recitation_flag
+import com.quranapp.android.generated.resources.ic_recitation_flag_filled
 import com.quranapp.android.generated.resources.labelHizbNo
+import com.quranapp.android.generated.resources.last_recitation_current_badge
+import com.quranapp.android.generated.resources.last_recitation_set_action
 import com.quranapp.android.generated.resources.strDescGoBack
 import com.quranapp.android.generated.resources.strLabelJuzNo
 import com.quranapp.android.generated.resources.strLabelPageNo
@@ -220,6 +224,45 @@ fun ReaderAppBar(
 
                                 else -> {
                                     StickyHeaderModeVbV(readerVm, uiState, true) {}
+                                }
+                            }
+                        }
+
+                        val mainRecitation by readerVm.mainRecitation.collectAsStateWithLifecycle()
+                        val actionScope = rememberCoroutineScope()
+                        val currentTargetVerse = readerVm.lastKnownVerse
+                            ?: (uiState.viewType as? ReaderViewType.Chapter)?.let {
+                                com.quranapp.android.models.ChapterVersePair(it.chapterNo, 1)
+                            }
+                        val isCurrentLastRecitation = mainRecitation != null &&
+                            currentTargetVerse != null &&
+                            mainRecitation?.chapterNo == currentTargetVerse.chapterNo &&
+                            mainRecitation?.fromVerseNo == currentTargetVerse.verseNo
+                        val flagLabel = stringResource(
+                            if (isCurrentLastRecitation) Res.string.last_recitation_current_badge
+                            else Res.string.last_recitation_set_action
+                        )
+                        if (currentTargetVerse != null) {
+                            SimpleTooltip(text = flagLabel) {
+                                IconButton(
+                                    onClick = {
+                                        actionScope.launch {
+                                            readerVm.markLastRecitation(
+                                                chapterNo = currentTargetVerse.chapterNo,
+                                                verseNo = currentTargetVerse.verseNo,
+                                            )
+                                        }
+                                    },
+                                ) {
+                                    Icon(
+                                        painter = painterResource(
+                                            if (isCurrentLastRecitation) Res.drawable.ic_recitation_flag_filled
+                                            else Res.drawable.ic_recitation_flag
+                                        ),
+                                        contentDescription = flagLabel,
+                                        tint = if (isCurrentLastRecitation) colorScheme.primary else colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp),
+                                    )
                                 }
                             }
                         }

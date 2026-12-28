@@ -69,12 +69,12 @@ import com.quranapp.android.generated.resources.dr_icon_history
 import com.quranapp.android.generated.resources.ic_mode_mushaf
 import com.quranapp.android.generated.resources.ic_mode_translation
 import com.quranapp.android.generated.resources.ic_mode_verse
-import com.quranapp.android.generated.resources.icon_star_filled
-import com.quranapp.android.generated.resources.icon_star_outlined
-import com.quranapp.android.generated.resources.labelHizbNo
+import com.quranapp.android.generated.resources.ic_recitation_flag
+import com.quranapp.android.generated.resources.ic_recitation_flag_filled
+import com.quranapp.android.generated.resources.last_recitation_set_action
+import com.quranapp.android.generated.resources.last_recitation_title
 import com.quranapp.android.generated.resources.msgClearReadHistory
-import com.quranapp.android.generated.resources.recent_history
-import com.quranapp.android.generated.resources.set_as_active
+import com.quranapp.android.generated.resources.recent_visits_title
 import com.quranapp.android.generated.resources.strLabelCancel
 import com.quranapp.android.generated.resources.strLabelJuzNo
 import com.quranapp.android.generated.resources.strLabelPageNo
@@ -181,7 +181,7 @@ fun ReadHistoryScreen(vm: ReadHistoryViewModel = appViewModel()) {
                         if (allHistories.itemCount > 0) {
                             item(key = "recent_history_header") {
                                 Text(
-                                    text = stringResource(Res.string.recent_history),
+                                    text = stringResource(Res.string.recent_visits_title),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colorScheme.onSurfaceVariant,
@@ -379,10 +379,10 @@ private fun MainSessionCard(
                     }
 
                     Text(
-                        text = stringResource(Res.string.continue_reading_2),
+                        text = stringResource(Res.string.last_recitation_title),
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = colorScheme.onSurfaceVariant.alpha(0.8f),
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 6.dp),
@@ -401,7 +401,7 @@ private fun MainSessionCard(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                painter = painterResource(Res.drawable.icon_star_filled),
+                painter = painterResource(Res.drawable.ic_recitation_flag_filled),
                 contentDescription = null,
                 tint = colorScheme.onPrimaryContainer,
                 modifier = Modifier
@@ -478,13 +478,13 @@ private fun ReadHistoryCard(
                 }
             }
 
-            SimpleTooltip(text = stringResource(Res.string.set_as_active)) {
+            SimpleTooltip(text = stringResource(Res.string.last_recitation_set_action)) {
                 IconButton(onClick = onSetAsMain) {
                     Icon(
-                        painter = painterResource(Res.drawable.icon_star_outlined),
-                        contentDescription = stringResource(Res.string.set_as_active),
+                        painter = painterResource(Res.drawable.ic_recitation_flag),
+                        contentDescription = stringResource(Res.string.last_recitation_set_action),
                         tint = colorScheme.onSurfaceVariant.alpha(0.75f),
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(21.dp),
                     )
                 }
             }

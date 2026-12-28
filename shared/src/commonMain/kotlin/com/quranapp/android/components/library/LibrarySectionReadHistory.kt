@@ -28,6 +28,8 @@ import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.continue_reading
 import com.quranapp.android.generated.resources.dr_icon_chevron_right
 import com.quranapp.android.generated.resources.dr_icon_history
+import com.quranapp.android.generated.resources.ic_recitation_flag_filled
+import com.quranapp.android.generated.resources.last_recitation_title
 import com.quranapp.android.generated.resources.strMsgReadShowupHere
 import com.quranapp.android.navigation.AppRoute
 import com.quranapp.android.navigation.AppRoutes
@@ -51,7 +53,7 @@ fun LibrarySectionReadHistory() {
     ) {
         SectionTitle(
             iconRes = Res.drawable.dr_icon_history,
-            title = stringResource(Res.string.continue_reading),
+            title = stringResource(Res.string.last_recitation_title),
             headerRightContent = if (recentHistories.isNotEmpty()) {
                 {
                     SectionHeaderViewAll {
@@ -137,7 +139,7 @@ private fun ActiveItemCard(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        painter = painterResource(readerMode.iconRes()),
+                        painter = painterResource(Res.drawable.ic_recitation_flag_filled),
                         contentDescription = null,
                         tint = colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(20.dp),
@@ -150,6 +152,12 @@ private fun ActiveItemCard(
                     .weight(1f),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
+                Text(
+                    text = stringResource(Res.string.last_recitation_title),
+                    style = typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.primary,
+                )
                 Text(
                     text = title,
                     style = typography.labelLarge.merge(tightTextStyle),

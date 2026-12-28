@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -263,6 +264,63 @@ fun BeatPacerIcon(
 }
 
 /**
+ * True parabolic gravity arc: constant downward acceleration (`y = 4t(1 - t)`).
+ * Launches crisply off each beat, lingers briefly at the apex, and accelerates into
+ * a sharp, rhythmically predictable landing on the next beat.
+ */
+internal fun gravityBounceArc(t: Float): Float {
+    val clamped = t.coerceIn(0f, 1f)
+    return 4f * clamped * (1f - clamped)
+}
+
+/**
+ * Subtle impact squash right after beat contact (t in 0..0.14) so the bouncing dot
+ * feels physical and tactile without distracting from the Arabic text.
+ */
+internal fun impactSquashScale(t: Float): Pair<Float, Float> {
+    val clamped = t.coerceIn(0f, 1f)
+    val squashWindow = 0.14f
+    if (clamped >= squashWindow) return 1f to 1f
+    val decay = 1f - (clamped / squashWindow)
+    val intensity = decay * decay * 0.13f
+    return (1f + intensity) to (1f - intensity)
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBouncingDot(
+    center: Offset,
+    radius: Float,
+    scaleX: Float,
+    scaleY: Float,
+    color: Color,
+    strokeWidthPx: Float,
+) {
+    val rx = radius * scaleX
+    val ry = radius * scaleY
+    val haloRx = rx * 1.50f
+    val haloRy = ry * 1.50f
+    // Anchor bottom slightly on squash so it looks compressed against the beat rail
+    val squashShiftY = radius - ry
+    val c = Offset(center.x, center.y + squashShiftY)
+
+    drawOval(
+        color = color.copy(alpha = 0.24f),
+        topLeft = Offset(c.x - haloRx, c.y - haloRy),
+        size = Size(haloRx * 2f, haloRy * 2f),
+    )
+    drawOval(
+        color = color,
+        topLeft = Offset(c.x - rx, c.y - ry),
+        size = Size(rx * 2f, ry * 2f),
+    )
+    drawOval(
+        color = Color.White.copy(alpha = 0.9f),
+        topLeft = Offset(c.x - rx, c.y - ry),
+        size = Size(rx * 2f, ry * 2f),
+        style = Stroke(width = strokeWidthPx),
+    )
+}
+
+/**
  * Full-screen root overlay canvas that draws the 60fps bouncing dot, beat ripple rings,
  * and numeric beat counter (1..6) for Madd & Ghunnah holds without recomposing the LazyColumn.
  */
@@ -347,12 +405,13 @@ internal fun GuidedBeatPacerOverlayCanvas(
                 val cycle = stepProgress * bounces
                 val currentBeatNum = (floor(cycle).toInt().coerceIn(0, bounces - 1)) + 1
                 val subT = (cycle - floor(cycle)).coerceIn(0f, 1f)
-                val arc = sin(PI * subT).toFloat()
+                val arc = gravityBounceArc(subT)
+                val (sx, sy) = if (isPlaying) impactSquashScale(subT) else (1f to 1f)
 
                 val bounceHeightPx = when (step.kind) {
-                    PacerBeatKind.MADD_6 -> 11.dp.toPx()
-                    PacerBeatKind.MADD_4 -> 9.5.dp.toPx()
-                    else -> 8.dp.toPx()
+                    PacerBeatKind.MADD_6 -> 12.dp.toPx()
+                    PacerBeatKind.MADD_4 -> 10.5.dp.toPx()
+                    else -> 9.dp.toPx()
                 }
                 val basePos = Offset(
                     x = startLocal.x + (endLocal.x - startLocal.x) * stepProgress,
@@ -372,41 +431,32 @@ internal fun GuidedBeatPacerOverlayCanvas(
                     )
                 }
 
-                // Soft outer halo
-                drawCircle(
-                    color = dotColor.copy(alpha = 0.24f),
-                    radius = dotRadius * 1.48f,
+                drawBouncingDot(
                     center = dotCenter,
-                )
-                // Main crisp colored dot
-                drawCircle(
+                    radius = dotRadius,
+                    scaleX = sx,
+                    scaleY = sy,
                     color = dotColor,
-                    radius = dotRadius,
-                    center = dotCenter,
-                )
-                // White ring for high contrast on both light paper and dark theme
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.9f),
-                    radius = dotRadius,
-                    center = dotCenter,
-                    style = Stroke(width = 1.3.dp.toPx()),
+                    strokeWidthPx = 1.3.dp.toPx(),
                 )
 
                 // Live beat counter (1..6) inside the dot!
+                val squashShiftY = dotRadius * (1f - sy)
                 counterLayouts[currentBeatNum]?.let { layout ->
                     drawText(
                         textLayoutResult = layout,
                         topLeft = Offset(
                             x = dotCenter.x - layout.size.width * 0.5f,
-                            y = dotCenter.y - layout.size.height * 0.5f,
+                            y = dotCenter.y + squashShiftY - layout.size.height * 0.5f,
                         ),
                     )
                 }
             }
 
             PacerBeatKind.QALQALAH -> {
-                val arc = sin(PI * stepProgress).toFloat()
-                val bouncePx = 8.5.dp.toPx()
+                val arc = gravityBounceArc(stepProgress)
+                val (sx, sy) = if (isPlaying) impactSquashScale(stepProgress) else (1f to 1f)
+                val bouncePx = 10.dp.toPx()
                 val dotCenter = Offset(startLocal.x, startLocal.y - arc * bouncePx)
                 val dotRadius = 6.5.dp.toPx()
 
@@ -418,21 +468,13 @@ internal fun GuidedBeatPacerOverlayCanvas(
                         style = Stroke(width = 1.8.dp.toPx()),
                     )
                 }
-                drawCircle(
-                    color = dotColor.copy(alpha = 0.26f),
-                    radius = dotRadius * 1.55f,
+                drawBouncingDot(
                     center = dotCenter,
-                )
-                drawCircle(
+                    radius = dotRadius,
+                    scaleX = sx,
+                    scaleY = sy,
                     color = dotColor,
-                    radius = dotRadius,
-                    center = dotCenter,
-                )
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.9f),
-                    radius = dotRadius,
-                    center = dotCenter,
-                    style = Stroke(width = 1.2.dp.toPx()),
+                    strokeWidthPx = 1.2.dp.toPx(),
                 )
             }
 
@@ -447,42 +489,37 @@ internal fun GuidedBeatPacerOverlayCanvas(
                 val nextLocal = nextRoot?.minus(containerOffset)
 
                 val sameLine = nextLocal != null && abs(nextLocal.y - startLocal.y) < lineBreakThresholdPx
+                val (sx, sy) = if (isPlaying) impactSquashScale(stepProgress) else (1f to 1f)
                 val dotCenter = if (nextLocal != null && sameLine && isPlaying) {
-                    // Smooth horizontal glide with a gentle 5.5dp karaoke hop
-                    val hopPx = 5.5.dp.toPx() * sin(PI * stepProgress).toFloat()
+                    // Projectile gravity hop: slightly higher arc on longer horizontal jumps
+                    val dxPx = abs(nextLocal.x - startLocal.x)
+                    val baseHopPx = (6.dp.toPx() + (dxPx * 0.06f).coerceIn(0f, 4.5.dp.toPx()))
+                    val hopPx = baseHopPx * gravityBounceArc(stepProgress)
                     Offset(
                         x = startLocal.x + (nextLocal.x - startLocal.x) * stepProgress,
                         y = startLocal.y + (nextLocal.y - startLocal.y) * stepProgress - hopPx,
                     )
                 } else if (nextLocal != null && !sameLine && isPlaying && stepProgress > 0.72f) {
-                    // Graceful line-wrap glide to the right side of the next RTL line
+                    // Graceful parabolic line-wrap arc to the right side of the next RTL line
                     val wrapT = ((stepProgress - 0.72f) / 0.28f).coerceIn(0f, 1f)
-                    val arcPx = 8.dp.toPx() * sin(PI * wrapT).toFloat()
+                    val arcPx = 9.dp.toPx() * gravityBounceArc(wrapT)
                     Offset(
                         x = startLocal.x + (nextLocal.x - startLocal.x) * wrapT,
                         y = startLocal.y + (nextLocal.y - startLocal.y) * wrapT - arcPx,
                     )
                 } else {
-                    val hopPx = if (isPlaying) 5.5.dp.toPx() * sin(PI * stepProgress).toFloat() else 0f
+                    val hopPx = if (isPlaying) 6.5.dp.toPx() * gravityBounceArc(stepProgress) else 0f
                     Offset(startLocal.x, startLocal.y - hopPx)
                 }
 
                 val dotRadius = 5.5.dp.toPx()
-                drawCircle(
-                    color = dotColor.copy(alpha = 0.24f),
-                    radius = dotRadius * 1.6f,
+                drawBouncingDot(
                     center = dotCenter,
-                )
-                drawCircle(
+                    radius = dotRadius,
+                    scaleX = sx,
+                    scaleY = sy,
                     color = dotColor,
-                    radius = dotRadius,
-                    center = dotCenter,
-                )
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.9f),
-                    radius = dotRadius,
-                    center = dotCenter,
-                    style = Stroke(width = 1.2.dp.toPx()),
+                    strokeWidthPx = 1.2.dp.toPx(),
                 )
             }
         }

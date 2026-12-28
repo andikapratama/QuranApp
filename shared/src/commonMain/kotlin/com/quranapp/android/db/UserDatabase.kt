@@ -27,7 +27,7 @@ import kotlin.uuid.Uuid
         CollectionEntity::class,
         CollectionItemEntity::class,
     ],
-    version = 5,
+    version = 6,
 )
 @DaoReturnTypeConverters(PagingSourceDaoReturnTypeConverter::class)
 @ConstructedBy(UserDatabaseConstructor::class)
@@ -175,6 +175,36 @@ abstract class UserDatabase : RoomDatabase() {
         val MIGRATION_4_5 = object : Migration(4, 5) {
             override suspend fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE read_history ADD COLUMN is_main INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE user_bookmarks ADD COLUMN tags TEXT NOT NULL DEFAULT ''")
+                // Preserve any existing collection verses by migrating them into tagged bookmarks.
+                connection.execSQL(
+                    """
+                    INSERT OR IGNORE INTO user_bookmarks (
+                        chapter_no, from_verse_no, to_verse_no, note, date, stable_id, updated_at, tags
+                    )
+                    SELECT
+                        ci.chapter_no,
+                        ci.verse_no,
+                        ci.verse_no,
+                        ci.note,
+                        ci.added_at,
+                        lower(hex(randomblob(4))) || '-' ||
+                            lower(hex(randomblob(2))) || '-4' ||
+                            substr(lower(hex(randomblob(2))), 2) || '-' ||
+                            substr('89ab', 1 + (abs(random()) % 4), 1) ||
+                            substr(lower(hex(randomblob(2))), 2) || '-' ||
+                            lower(hex(randomblob(6))),
+                        ci.added_at,
+                        replace(trim(c.name), '|', ' ')
+                    FROM user_collection_items ci
+                    JOIN user_collections c ON c.id = ci.collection_id
+                    """.trimIndent()
+                )
             }
         }
     }

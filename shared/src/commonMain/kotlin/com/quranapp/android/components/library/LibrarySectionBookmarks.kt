@@ -1,14 +1,18 @@
 package com.quranapp.android.components.library
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
@@ -106,12 +110,14 @@ fun LibrarySectionBookmarks() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BookmarkCard(
     bookmark: BookmarkEntity,
     chapterName: String,
     onClick: () -> Unit,
 ) {
+    val tags = remember(bookmark.tags) { bookmark.tagList() }
     val verseLabel = if (bookmark.fromVerseNo == bookmark.toVerseNo) {
         stringResource(Res.string.strLabelVerseNo, bookmark.fromVerseNo)
     } else {
@@ -169,6 +175,30 @@ private fun BookmarkCard(
                 modifier = Modifier.size(18.dp),
                 tint = colorScheme.onSurfaceVariant.alpha(0.65f)
             )
+        }
+
+        if (tags.isNotEmpty()) {
+            FlowRow(
+                modifier = Modifier.padding(start = 58.dp, top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                tags.take(4).forEach { tag ->
+                    Surface(
+                        shape = CircleShape,
+                        color = colorScheme.primaryContainer.alpha(0.55f),
+                        border = BorderStroke(0.8.dp, colorScheme.primary.alpha(0.25f)),
+                    ) {
+                        Text(
+                            text = tag,
+                            style = typography.labelSmall,
+                            fontWeight = FontWeight.Medium,
+                            color = colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
+                }
+            }
         }
 
         bookmark.note?.takeIf { it.isNotBlank() }?.let { note ->

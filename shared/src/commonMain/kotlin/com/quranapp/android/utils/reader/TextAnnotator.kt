@@ -24,6 +24,7 @@ typealias OnFootnoteClickRaw = (slug: String, footnoteNo: Int) -> Unit
 typealias OnFootnoteClick = (verse: VerseWithDetails, footnote: Footnote?) -> Unit
 typealias OnVerseOption = (verse: VerseWithDetails) -> Unit
 typealias OnBookmarkRequest = (chapterNo: Int, verseRange: IntRange) -> Unit
+typealias OnSetLastRecitation = (chapterNo: Int, verseNo: Int) -> Unit
 
 data class VerseActions(
     val onReferenceClick: OnReferenceClick,
@@ -31,6 +32,7 @@ data class VerseActions(
     val onFootnoteClick: OnFootnoteClick? = null,
     val onVerseOption: OnVerseOption? = null,
     val onBookmarkRequest: OnBookmarkRequest? = null,
+    val onSetLastRecitation: OnSetLastRecitation? = null,
 )
 
 val LocalVerseActions = staticCompositionLocalOf<VerseActions> {

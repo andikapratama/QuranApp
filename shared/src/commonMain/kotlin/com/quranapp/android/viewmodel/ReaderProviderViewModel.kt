@@ -2,6 +2,7 @@ package com.quranapp.android.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.quranapp.android.db.DatabaseProvider
+import com.quranapp.android.db.entities.user.ReadHistoryEntity
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.utils.reader.atlas.QuranAtlasBundle
@@ -19,6 +20,14 @@ open class ReaderProviderViewModel() : AppViewModel() {
     val userRepository get() = DatabaseProvider.getUserRepository()
     val repository get() = DatabaseProvider.getQuranRepository()
     val externalQuranDb get() = DatabaseProvider.getExternalQuranDatabase()
+
+    /** The user's explicitly pinned Last Recitation position (never moves implicitly on scroll). */
+    val mainRecitation: StateFlow<ReadHistoryEntity?> = userRepository.getMainHistoryFlow()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null,
+        )
 
     val atlasBundle: StateFlow<QuranAtlasBundle?> = ReaderPreferences.quranScriptFlow()
         .mapLatest { script ->

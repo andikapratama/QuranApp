@@ -63,6 +63,7 @@ object DatabaseProvider {
                             UserDatabase.MIGRATION_2_3,
                             UserDatabase.MIGRATION_3_4,
                             UserDatabase.MIGRATION_4_5,
+                            UserDatabase.MIGRATION_5_6,
                         )
                         .fallbackToDestructiveMigration(false)
                         .build()

@@ -253,6 +253,9 @@ private fun parseBookmark(node: JsonObject): BackupBookmark? {
         createdAt = node.optionalString("createdAt")?.let(::parseInstantOrNull),
         updatedAt = node.optionalString("updatedAt")?.let(::parseInstantOrNull),
         legacyCreatedAtText = node.optionalString("legacyCreatedAtText"),
+        tags = (node["tags"] as? JsonArray)
+            ?.mapNotNull { it.contentOrNull()?.trim()?.takeIf(String::isNotEmpty) }
+            .orEmpty(),
     )
 }
 
@@ -332,6 +335,12 @@ private fun List<BackupBookmark>.toBookmarkArray() = buildJsonArray {
             put("endVerseNumber", bookmark.endVerseNumber)
 
             bookmark.note?.let { put("note", it) }
+
+            if (bookmark.tags.isNotEmpty()) {
+                put("tags", buildJsonArray {
+                    bookmark.tags.forEach { tag -> add(kotlinx.serialization.json.JsonPrimitive(tag)) }
+                })
+            }
 
             if (bookmark.legacyCreatedAtText.isNullOrBlank()) {
                 bookmark.createdAt?.let { put("createdAt", formatInstant(it)) }

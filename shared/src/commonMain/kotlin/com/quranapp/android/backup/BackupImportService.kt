@@ -330,5 +330,6 @@ private fun BookmarkEntity.toBackupBookmark(): BackupBookmark {
         createdAt = if (legacyCreatedAtText.isNullOrBlank()) Instant.fromEpochMilliseconds(dateTime) else null,
         updatedAt = updatedAt?.let { Instant.fromEpochMilliseconds(it) },
         legacyCreatedAtText = legacyCreatedAtText,
+        tags = tagList(),
     )
 }

@@ -941,4 +941,29 @@
     <string name="guided_customize_rules_title">Customize Rules &amp; Cues</string>
     <string name="guided_customize_rules_sub">Silent letter contrast &amp; 13 individual reading aids</string>
     <string name="guided_color_vision_link_sub">Adjust palette for color vision accessibility</string>
+
+    <!-- Explicit Last Recitation & Smart Bookmarks -->
+    <string name="last_recitation_title">Last Recitation</string>
+    <string name="last_recitation_set_action">Set as last recitation</string>
+    <string name="last_recitation_current_badge">Last recitation</string>
+    <string name="last_recitation_set_toast">Last recitation set to %1$s %2$d:%3$d</string>
+    <string name="last_recitation_empty_hint">Tap the flag on any verse while reading to pin your progress</string>
+    <string name="last_recitation_recent_label">Recent: %1$s</string>
+    <string name="last_recitation_progress_ayahs">%1$d / 6,236 ayahs</string>
+    <string name="recent_visits_title">Recent Visits</string>
+
+    <string name="bookmark_sheet_saved_label">Saved to Bookmarks</string>
+    <string name="bookmark_section_topics">Suggested topics for this verse</string>
+    <string name="bookmark_section_reasons">Quick tags</string>
+    <string name="bookmark_section_emojis">More emojis</string>
+    <string name="bookmark_section_your_tags">Your tags</string>
+    <string name="bookmark_add_custom_tag">+ Custom</string>
+    <string name="bookmark_custom_tag_placeholder">e.g. Friday Surah, Khutbah…</string>
+    <string name="bookmark_custom_tag_add">Add</string>
+    <string name="bookmark_note_optional_label">Note (optional)</string>
+    <string name="bookmark_note_placeholder">Write why you saved this verse…</string>
+    <string name="bookmark_filter_all">All</string>
+    <string name="bookmark_filter_untagged">Untagged</string>
+    <string name="bookmark_search_hint">Search surah, tag, or note…</string>
+    <string name="bookmark_no_filter_matches">No bookmarks match this filter</string>
 </resources>

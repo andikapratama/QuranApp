@@ -83,6 +83,15 @@
           "type": "string",
           "maxLength": 20000
         },
+        "tags": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
         "createdAt": {
           "$ref": "#/$defs/dateTime"
         },

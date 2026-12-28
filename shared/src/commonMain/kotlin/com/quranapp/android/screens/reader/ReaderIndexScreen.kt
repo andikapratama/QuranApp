@@ -40,6 +40,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.OutlinedButton
@@ -100,6 +101,12 @@ import com.quranapp.android.generated.resources.dr_icon_sort
 import com.quranapp.android.generated.resources.filterSectionLength
 import com.quranapp.android.generated.resources.home_history
 import com.quranapp.android.generated.resources.home_start_reading_fatihah
+import com.quranapp.android.generated.resources.ic_recitation_flag
+import com.quranapp.android.generated.resources.ic_recitation_flag_filled
+import com.quranapp.android.generated.resources.last_recitation_empty_hint
+import com.quranapp.android.generated.resources.last_recitation_progress_ayahs
+import com.quranapp.android.generated.resources.last_recitation_recent_label
+import com.quranapp.android.generated.resources.last_recitation_title
 import com.quranapp.android.generated.resources.reader_mode_guided
 import com.quranapp.android.generated.resources.reader_mode_mushaf
 import com.quranapp.android.generated.resources.reader_mode_vbv
@@ -124,6 +131,7 @@ import com.quranapp.android.platform.Platform
 import com.quranapp.android.reader.ReaderMode
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.tightTextStyle
+import com.quranapp.android.utils.quran.QuranMeta
 import com.quranapp.android.utils.reader.ReaderChapterIndexFilters
 import com.quranapp.android.utils.reader.ReaderChapterLengthFilter
 import com.quranapp.android.utils.reader.ReaderChapterRevelationFilter
@@ -444,10 +452,11 @@ private fun HomeLastReadShortcutCard(
 ) {
     val historyViewModel = appViewModel<ReadHistoryViewModel>()
     val chapterNames by historyViewModel.chapterNames.collectAsStateWithLifecycle()
+    val mainHistory by historyViewModel.mainHistory.collectAsStateWithLifecycle()
     val recentHistories by historyViewModel.recentHistories.collectAsStateWithLifecycle()
-    val lastRead = recentHistories.firstOrNull()
+    val latestRecent = recentHistories.firstOrNull { !it.isMain }
 
-    if (lastRead == null) {
+    if (mainHistory == null) {
         Surface(
             modifier = modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
@@ -463,59 +472,134 @@ private fun HomeLastReadShortcutCard(
                 )
             },
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Surface(
-                    modifier = Modifier.size(42.dp),
-                    shape = MaterialTheme.shapes.medium,
-                    color = colorScheme.primary,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(Res.drawable.dr_icon_read_quran),
-                            contentDescription = null,
-                            tint = colorScheme.onPrimary,
-                            modifier = Modifier.size(20.dp),
+                    Surface(
+                        modifier = Modifier.size(42.dp),
+                        shape = MaterialTheme.shapes.medium,
+                        color = colorScheme.primary,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(Res.drawable.ic_recitation_flag),
+                                contentDescription = null,
+                                tint = colorScheme.onPrimary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.last_recitation_title),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colorScheme.primary,
+                        )
+                        Text(
+                            text = stringResource(Res.string.home_start_reading_fatihah),
+                            style = MaterialTheme.typography.titleSmall.merge(tightTextStyle),
+                            fontWeight = FontWeight.Bold,
+                            color = colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = stringResource(Res.string.last_recitation_empty_hint),
+                            style = MaterialTheme.typography.bodySmall.merge(tightTextStyle),
+                            color = colorScheme.onSurface.alpha(0.75f),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-                }
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = stringResource(Res.string.continue_reading),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colorScheme.primary,
-                    )
-                    Text(
-                        text = stringResource(Res.string.home_start_reading_fatihah),
-                        style = MaterialTheme.typography.titleSmall.merge(tightTextStyle),
-                        fontWeight = FontWeight.Bold,
-                        color = colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    Icon(
+                        painter = painterResource(Res.drawable.dr_icon_chevron_right),
+                        contentDescription = null,
+                        tint = colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
 
-                Icon(
-                    painter = painterResource(Res.drawable.dr_icon_chevron_right),
-                    contentDescription = null,
-                    tint = colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
-                )
+                if (latestRecent != null) {
+                    val recentChapterName = chapterNames[latestRecent.chapterNo].orEmpty()
+                    val recentTitle = latestRecent.titleLabel(recentChapterName)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = colorScheme.surface.alpha(0.75f),
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .clip(CircleShape)
+                                .clickable {
+                                    ReaderFactory.fromHistory(latestRecent)?.let {
+                                        Platform.navigator.navigate(AppRoute.Reader(it))
+                                    }
+                                },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(Res.drawable.dr_icon_history),
+                                    contentDescription = null,
+                                    tint = colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(13.dp),
+                                )
+                                Text(
+                                    text = stringResource(Res.string.last_recitation_recent_label, recentTitle),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = CircleShape,
+                            color = colorScheme.surface.alpha(0.75f),
+                            modifier = Modifier
+                                .padding(start = 8.dp)
+                                .clip(CircleShape)
+                                .clickable {
+                                    Platform.navigator.navigate(AppRoute.Screen(AppRoutes.READ_HISTORY))
+                                },
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.home_history),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
             }
         }
         return
     }
 
+    val lastRead = mainHistory!!
     val chapterName = chapterNames[lastRead.chapterNo].orEmpty()
     val readerMode = ReaderMode.fromValue(lastRead.readerMode)
     val title = lastRead.titleLabel(chapterName)
@@ -523,8 +607,11 @@ private fun HomeLastReadShortcutCard(
     val modeLabel = when (readerMode) {
         ReaderMode.Guided -> stringResource(Res.string.reader_mode_guided)
         ReaderMode.VerseByVerse -> stringResource(Res.string.reader_mode_vbv)
-        ReaderMode.Reading -> stringResource(Res.string.reader_mode_mushaf)
+        ReaderMode.Reading -> stringResource(Res.string.reader_mode_guided)
     }
+    val globalAyahIndex = QuranMeta.getGlobalAyahIndex(lastRead.chapterNo, lastRead.fromVerseNo)
+    val progressFraction = QuranMeta.getQuranProgressFraction(lastRead.chapterNo, lastRead.fromVerseNo)
+    val progressPct = ((progressFraction * 1000f).toInt() / 10.0)
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -537,79 +624,73 @@ private fun HomeLastReadShortcutCard(
             }
         },
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Surface(
-                modifier = Modifier.size(44.dp),
-                shape = MaterialTheme.shapes.medium,
-                color = colorScheme.primary,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(readerMode.iconRes()),
-                        contentDescription = null,
-                        tint = colorScheme.onPrimary,
-                        modifier = Modifier.size(21.dp),
-                    )
-                }
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Surface(
+                    modifier = Modifier.size(44.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    color = colorScheme.primary,
                 ) {
-                    Icon(
-                        painter = painterResource(Res.drawable.dr_icon_history),
-                        contentDescription = null,
-                        tint = colorScheme.primary,
-                        modifier = Modifier.size(13.dp),
-                    )
-                    Text(
-                        text = stringResource(Res.string.continue_reading),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colorScheme.primary,
-                    )
-                    Text(
-                        text = "· $modeLabel",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colorScheme.onSurfaceVariant,
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_recitation_flag_filled),
+                            contentDescription = null,
+                            tint = colorScheme.onPrimary,
+                            modifier = Modifier.size(21.dp),
+                        )
+                    }
                 }
 
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall.merge(tightTextStyle),
-                    fontWeight = FontWeight.Bold,
-                    color = colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.last_recitation_title),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colorScheme.primary,
+                        )
+                        Text(
+                            text = "· $modeLabel",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colorScheme.onSurfaceVariant,
+                        )
+                    }
 
-                if (!subtitle.isNullOrBlank()) {
                     Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall.merge(tightTextStyle),
-                        color = colorScheme.onSurface.alpha(0.78f),
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall.merge(tightTextStyle),
+                        fontWeight = FontWeight.Bold,
+                        color = colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                }
-            }
 
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall.merge(tightTextStyle),
+                            color = colorScheme.onSurface.alpha(0.78f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+
                 Surface(
                     shape = CircleShape,
                     color = colorScheme.surface.alpha(0.75f),
@@ -626,6 +707,36 @@ private fun HomeLastReadShortcutCard(
                         color = colorScheme.primary,
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                     )
+                }
+            }
+
+            if (globalAyahIndex > 0) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    LinearProgressIndicator(
+                        progress = { progressFraction },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .clip(CircleShape),
+                        color = colorScheme.primary,
+                        trackColor = colorScheme.primary.alpha(0.16f),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.last_recitation_progress_ayahs, globalAyahIndex),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colorScheme.onSurface.alpha(0.70f),
+                        )
+                        Text(
+                            text = "$progressPct%",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colorScheme.primary,
+                        )
+                    }
                 }
             }
         }

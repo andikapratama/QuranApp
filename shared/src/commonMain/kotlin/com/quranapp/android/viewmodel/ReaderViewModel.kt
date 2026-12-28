@@ -10,6 +10,7 @@ import com.quranapp.android.components.reader.ReaderLayoutItem
 import com.quranapp.android.components.reader.ReaderPreparedData
 import com.quranapp.android.db.entities.user.ReadHistoryEntity
 import com.quranapp.android.generated.resources.Res
+import com.quranapp.android.generated.resources.last_recitation_set_toast
 import com.quranapp.android.generated.resources.strMsgInvalidChapterNo
 import com.quranapp.android.generated.resources.strMsgInvalidJuzNo
 import com.quranapp.android.models.ChapterVersePair
@@ -563,6 +564,33 @@ class ReaderViewModel() : ReaderProviderViewModel() {
         if (verse.isValid && lastKnownVerse != verse) lastKnownVerse = verse
     }
 
+    /**
+     * Explicitly pins the user's Last Recitation (Khatam flag) to [chapterNo]:[verseNo].
+     * This is the only way Last Recitation moves inside the reader — scrolling never moves it.
+     */
+    suspend fun markLastRecitation(chapterNo: Int, verseNo: Int) {
+        if (!QuranMeta.isChapterValid(chapterNo) || verseNo < 1) return
+        val mode = readerMode.value ?: ReaderPreferences.getReaderMode()
+        userRepository.setMainRecitationAtVerse(
+            chapterNo = chapterNo,
+            verseNo = verseNo,
+            readerMode = mode,
+        )
+        Platform.system.shortcutManager.pushLastVersesShortcut(
+            readType = ReadType.Chapter.value,
+            readerMode = mode.value,
+            chapterNo = chapterNo,
+            fromVerseNo = verseNo,
+            divisionNo = 0,
+        )
+        val chapterName = withContext(Dispatchers.IO) {
+            repository.getChapterName(chapterNo)
+        }
+        Platform.messages.show(
+            getString(Res.string.last_recitation_set_toast, chapterName, chapterNo, verseNo),
+        )
+    }
+
     fun saveReadHistory() {
         val state = _uiState.value
         val mushafSession = _mushafSession.value
@@ -614,27 +642,10 @@ class ReaderViewModel() : ReaderProviderViewModel() {
                 )
             }
 
+            // Always save automatic scroll tracking strictly to Recent History (isMain = false).
+            // The user's Last Recitation (isMain = true) only moves on explicit action.
             val didSave = readHistorySessionMutex.withLock {
-                val mainId = activeMainHistoryId
-                if (mainId != null) {
-                    val mainEntity = entity.copy(id = mainId, isMain = true)
-                    if (lastPersistedReadHistory.hasSameSessionState(mainEntity)) {
-                        false
-                    } else if (userRepository.updateMainHistory(mainEntity)) {
-                        lastPersistedReadHistory = mainEntity
-
-                        true
-                    } else {
-                        activeMainHistoryId = null
-
-                        lastPersistedReadHistory?.let { userRepository.deleteHistory(it.id) }
-
-                        val id = userRepository.saveReadHistory(entity)
-                        lastPersistedReadHistory = entity.copy(id = id)
-
-                        true
-                    }
-                } else if (lastPersistedReadHistory.hasSameSessionState(entity)) {
+                if (lastPersistedReadHistory.hasSameSessionState(entity)) {
                     false
                 } else {
                     lastPersistedReadHistory?.let { userRepository.deleteHistory(it.id) }
@@ -646,13 +657,6 @@ class ReaderViewModel() : ReaderProviderViewModel() {
             }
 
             if (didSave) {
-                Platform.system.shortcutManager.pushLastVersesShortcut(
-                    readType = entity.readType,
-                    readerMode = entity.readerMode,
-                    chapterNo = entity.chapterNo,
-                    fromVerseNo = entity.fromVerseNo,
-                    divisionNo = entity.divisionNo,
-                )
                 CloudSyncManager.scheduleAutoSync(debounceMs = 3_000L)
             }
         }

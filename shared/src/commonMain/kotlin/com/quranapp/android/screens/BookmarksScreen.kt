@@ -2,10 +2,14 @@ package com.quranapp.android.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +17,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
@@ -29,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,9 +53,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import androidx.paging.compose.collectAsLazyPagingItems
 import com.quranapp.android.components.common.AppBar
 import com.quranapp.android.components.common.MessageCard
+import com.quranapp.android.components.common.SearchTextField
 import com.quranapp.android.components.common.dialogs.AlertDialog
 import com.quranapp.android.components.common.dialogs.AlertDialogAction
 import com.quranapp.android.components.common.dialogs.AlertDialogActionStyle
@@ -57,6 +65,10 @@ import com.quranapp.android.components.reader.dialogs.BookmarkViewerSheet
 import com.quranapp.android.db.entities.user.BookmarkEntity
 import com.quranapp.android.extensions.appViewModel
 import com.quranapp.android.generated.resources.Res
+import com.quranapp.android.generated.resources.bookmark_filter_all
+import com.quranapp.android.generated.resources.bookmark_filter_untagged
+import com.quranapp.android.generated.resources.bookmark_no_filter_matches
+import com.quranapp.android.generated.resources.bookmark_search_hint
 import com.quranapp.android.generated.resources.dr_icon_check
 import com.quranapp.android.generated.resources.dr_icon_delete
 import com.quranapp.android.generated.resources.dr_icon_edit
@@ -76,7 +88,6 @@ import com.quranapp.android.generated.resources.strTitleBookmarkDeleteAll
 import com.quranapp.android.generated.resources.strTitleBookmarkDeleteCount
 import com.quranapp.android.generated.resources.strTitleBookmarkDeleteThis
 import com.quranapp.android.generated.resources.strTitleBookmarks
-
 import com.quranapp.android.locale.LocalAppLocale
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.theme.alpha
@@ -96,18 +107,69 @@ private sealed interface BookmarkDeleteTarget {
     data class Selected(val ids: Set<Long>) : BookmarkDeleteTarget
 }
 
+private const val FILTER_ALL = "__ALL__"
+private const val FILTER_UNTAGGED = "__UNTAGGED__"
+
 @Composable
 fun BookmarksScreen(vm: BookmarksViewModel = appViewModel()) {
     val scope = rememberCoroutineScope()
-    val allBookmarks = vm.allBookmarks.collectAsLazyPagingItems()
-
+    val bookmarks by vm.allBookmarksList.collectAsStateWithLifecycle()
     val chapterNames by vm.chapterNames.collectAsStateWithLifecycle()
 
     var selectedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var viewerData by remember { mutableStateOf<BookmarkViewerData?>(null) }
     var deleteTarget by remember { mutableStateOf<BookmarkDeleteTarget?>(null) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var activeFilter by rememberSaveable { mutableStateOf(FILTER_ALL) }
 
     val selecting = selectedIds.isNotEmpty()
+
+    // Tag frequencies across all saved bookmarks
+    val tagCounts = remember(bookmarks) {
+        val counts = LinkedHashMap<String, Pair<String, Int>>()
+        for (b in bookmarks) {
+            for (tag in b.tagList()) {
+                val key = tag.lowercase()
+                val prev = counts[key]
+                counts[key] = (prev?.first ?: tag) to ((prev?.second ?: 0) + 1)
+            }
+        }
+        counts.values.sortedByDescending { it.second }
+    }
+
+    val untaggedCount = remember(bookmarks) {
+        bookmarks.count { it.tagList().isEmpty() }
+    }
+
+    // Reset stale tag filter if that tag was removed from all bookmarks
+    val effectiveFilter = remember(activeFilter, tagCounts, untaggedCount) {
+        when (activeFilter) {
+            FILTER_ALL -> FILTER_ALL
+            FILTER_UNTAGGED -> if (untaggedCount > 0) FILTER_UNTAGGED else FILTER_ALL
+            else -> if (tagCounts.any { it.first.equals(activeFilter, ignoreCase = true) }) activeFilter else FILTER_ALL
+        }
+    }
+
+    val filteredBookmarks = remember(bookmarks, effectiveFilter, searchQuery, chapterNames) {
+        val q = searchQuery.trim().lowercase()
+        bookmarks.filter { b ->
+            val tags = b.tagList()
+            val matchesTag = when (effectiveFilter) {
+                FILTER_ALL -> true
+                FILTER_UNTAGGED -> tags.isEmpty()
+                else -> tags.any { it.equals(effectiveFilter, ignoreCase = true) }
+            }
+            if (!matchesTag) return@filter false
+            if (q.isEmpty()) return@filter true
+
+            val chapter = chapterNames[b.chapterNo].orEmpty().lowercase()
+            val ref = "${b.chapterNo}:${b.fromVerseNo}"
+            chapter.contains(q) ||
+                ref.contains(q) ||
+                b.note.orEmpty().lowercase().contains(q) ||
+                tags.any { it.lowercase().contains(q) }
+        }
+    }
 
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -138,7 +200,8 @@ fun BookmarksScreen(vm: BookmarksViewModel = appViewModel()) {
                     Platform.messages.show(getString(message.messageRes))
                 }
             }
-        })
+        },
+    )
 
     BookmarkViewerSheet(
         data = viewerData,
@@ -152,8 +215,9 @@ fun BookmarksScreen(vm: BookmarksViewModel = appViewModel()) {
                     stringResource(Res.string.strLabelSelectedCount, selectedIds.size)
                 } else {
                     stringResource(Res.string.strTitleBookmarks)
-                }, actions = {
-                    if (allBookmarks.itemCount > 0) {
+                },
+                actions = {
+                    if (bookmarks.isNotEmpty()) {
                         val tooltip = if (selecting) {
                             stringResource(Res.string.strLabelRemove)
                         } else {
@@ -168,7 +232,8 @@ fun BookmarksScreen(vm: BookmarksViewModel = appViewModel()) {
                                     } else {
                                         BookmarkDeleteTarget.All
                                     }
-                                }) {
+                                }
+                            ) {
                                 Icon(
                                     painter = painterResource(Res.drawable.dr_icon_delete),
                                     contentDescription = tooltip,
@@ -176,57 +241,137 @@ fun BookmarksScreen(vm: BookmarksViewModel = appViewModel()) {
                             }
                         }
                     }
-                })
-        }) { paddingValues ->
-        when {
-            allBookmarks.itemCount == 0 -> {
-                MessageCard(
-                    icon = Res.drawable.ic_bookmark,
-                    message = stringResource(Res.string.strMsgBookmarkNoItems),
-                    modifier = Modifier.padding(paddingValues),
-                )
-            }
-
-            else -> {
-                LazyColumn(
+                },
+            )
+        }
+    ) { paddingValues ->
+        if (bookmarks.isEmpty()) {
+            MessageCard(
+                icon = Res.drawable.ic_bookmark,
+                message = stringResource(Res.string.strMsgBookmarkNoItems),
+                modifier = Modifier.padding(paddingValues),
+            )
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues),
+            ) {
+                // Search field
+                SearchTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
-                    contentPadding = PaddingValues(
-                        start = 12.dp,
-                        end = 12.dp,
-                        top = 12.dp,
-                        bottom = 64.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(
-                        allBookmarks.itemCount,
-                        key = { index ->
-                            allBookmarks[index]?.id ?: index
-                        },
-                    ) { index ->
-                        val bookmark = allBookmarks[index] ?: return@items
-                        BookmarkItemCard(
-                            bookmark = bookmark,
-                            chapterName = chapterNames[bookmark.chapterNo].orEmpty(),
-                            selected = selectedIds.contains(bookmark.id),
-                            selecting = selecting,
-                            onClick = {
-                                if (selecting) {
-                                    selectedIds = selectedIds.toggle(bookmark.id)
-                                } else {
-                                    viewerData = bookmark.toViewerData()
-                                }
-                            },
-                            onLongClick = {
-                                selectedIds = selectedIds.toggle(bookmark.id)
-                            },
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    singleLine = true,
+                    placeholder = stringResource(Res.string.bookmark_search_hint),
+                )
+
+                // Horizontal category / emoji filter chips
+                if (tagCounts.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        BookmarkFilterChip(
+                            label = "${stringResource(Res.string.bookmark_filter_all)} (${bookmarks.size})",
+                            selected = effectiveFilter == FILTER_ALL,
+                            onClick = { activeFilter = FILTER_ALL },
                         )
+
+                        tagCounts.forEach { (tag, count) ->
+                            BookmarkFilterChip(
+                                label = "$tag ($count)",
+                                selected = effectiveFilter.equals(tag, ignoreCase = true),
+                                onClick = { activeFilter = tag },
+                            )
+                        }
+
+                        if (untaggedCount > 0) {
+                            BookmarkFilterChip(
+                                label = "${stringResource(Res.string.bookmark_filter_untagged)} ($untaggedCount)",
+                                selected = effectiveFilter == FILTER_UNTAGGED,
+                                onClick = { activeFilter = FILTER_UNTAGGED },
+                            )
+                        }
+                    }
+                }
+
+                if (filteredBookmarks.isEmpty()) {
+                    MessageCard(
+                        icon = Res.drawable.ic_bookmark,
+                        message = stringResource(Res.string.bookmark_no_filter_matches),
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentPadding = PaddingValues(
+                            start = 12.dp,
+                            end = 12.dp,
+                            top = 8.dp,
+                            bottom = 64.dp,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        items(
+                            items = filteredBookmarks,
+                            key = { it.id },
+                        ) { bookmark ->
+                            BookmarkItemCard(
+                                bookmark = bookmark,
+                                chapterName = chapterNames[bookmark.chapterNo].orEmpty(),
+                                selected = selectedIds.contains(bookmark.id),
+                                selecting = selecting,
+                                onClick = {
+                                    if (selecting) {
+                                        selectedIds = selectedIds.toggle(bookmark.id)
+                                    } else {
+                                        viewerData = bookmark.toViewerData()
+                                    }
+                                },
+                                onLongClick = {
+                                    selectedIds = selectedIds.toggle(bookmark.id)
+                                },
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BookmarkFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        shape = CircleShape,
+        color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainerLow,
+        border = BorderStroke(
+            width = if (selected) 1.2.dp else 1.dp,
+            color = if (selected) colorScheme.primary else colorScheme.outlineVariant.alpha(0.6f),
+        ),
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+        )
     }
 }
 
@@ -237,7 +382,9 @@ private fun BookmarkDeleteDialog(
     onConfirm: (BookmarkDeleteTarget) -> Unit,
 ) {
     AlertDialog(
-        isOpen = target != null, onClose = onDismiss, title = when (target) {
+        isOpen = target != null,
+        onClose = onDismiss,
+        title = when (target) {
             BookmarkDeleteTarget.All -> stringResource(Res.string.strTitleBookmarkDeleteAll)
             is BookmarkDeleteTarget.Selected -> stringResource(
                 Res.string.strTitleBookmarkDeleteCount,
@@ -246,11 +393,13 @@ private fun BookmarkDeleteDialog(
 
             is BookmarkDeleteTarget.Single -> stringResource(Res.string.strTitleBookmarkDeleteThis)
             null -> ""
-        }, actions = listOf(
+        },
+        actions = listOf(
             AlertDialogAction(
                 text = stringResource(Res.string.strLabelCancel),
                 onClick = onDismiss,
-            ), AlertDialogAction(
+            ),
+            AlertDialogAction(
                 text = when (target) {
                     BookmarkDeleteTarget.All -> stringResource(Res.string.strLabelRemoveAll)
                     is BookmarkDeleteTarget.Selected, is BookmarkDeleteTarget.Single -> stringResource(
@@ -263,8 +412,8 @@ private fun BookmarkDeleteDialog(
                 onClick = {
                     target?.let { onConfirm(it) }
                 },
-            )
-        )
+            ),
+        ),
     ) {
         val message = when (target) {
             BookmarkDeleteTarget.All -> stringResource(Res.string.strMsgBookmarkDeleteAll)
@@ -282,6 +431,7 @@ private fun BookmarkDeleteDialog(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BookmarkItemCard(
     bookmark: BookmarkEntity,
@@ -291,39 +441,41 @@ private fun BookmarkItemCard(
     selecting: Boolean,
     onLongClick: () -> Unit,
 ) {
+    val tags = remember(bookmark.tags) { bookmark.tagList() }
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .combinedClickable(
                 onClick = onClick,
-                onLongClick = onLongClick
+                onLongClick = onLongClick,
             ),
         border = BorderStroke(
-            width = 1.dp,
-            color = if (selected) colorScheme.primary else colorScheme.outline.alpha(0.3f)
+            width = if (selected) 1.5.dp else 1.dp,
+            color = if (selected) colorScheme.primary else colorScheme.outline.alpha(0.3f),
         ),
-        shape = MaterialTheme.shapes.medium
+        shape = MaterialTheme.shapes.medium,
     ) {
         Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(44.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(
-                            if (selecting) colorScheme.primary
-                            else colorScheme.background
+                            if (selected) colorScheme.primary
+                            else colorScheme.surfaceVariant.alpha(0.55f)
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (selecting) {
+                    if (selected) {
                         Icon(
                             painter = painterResource(Res.drawable.dr_icon_check),
                             contentDescription = null,
@@ -334,14 +486,15 @@ private fun BookmarkItemCard(
                         Text(
                             bookmark.chapterNo.toString(),
                             style = MaterialTheme.typography.bodyLarge.copy(
-                                fontWeight = FontWeight.Light
+                                fontWeight = FontWeight.Medium
                             ),
                         )
                     }
                 }
 
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
                         if (bookmark.fromVerseNo == bookmark.toVerseNo) chapterName + ": " + stringResource(
@@ -351,19 +504,45 @@ private fun BookmarkItemCard(
                             Res.string.strLabelVerses, bookmark.fromVerseNo, bookmark.toVerseNo
                         ),
                         style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
                     )
 
                     Text(
                         formatBookmarkDate(bookmark.dateTime),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Light
-                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colorScheme.onSurfaceVariant,
                     )
                 }
             }
 
+            if (tags.isNotEmpty()) {
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    tags.forEach { tag ->
+                        Surface(
+                            shape = CircleShape,
+                            color = colorScheme.primaryContainer.alpha(0.55f),
+                            border = BorderStroke(0.8.dp, colorScheme.primary.alpha(0.25f)),
+                        ) {
+                            Text(
+                                text = tag,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
             if (!bookmark.note.isNullOrBlank()) {
-                HorizontalDivider()
+                HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.45f))
 
                 val annotatedNote = remember(bookmark.note) {
                     buildAnnotatedString {
@@ -385,7 +564,7 @@ private fun BookmarkItemCard(
                                 painter = painterResource(Res.drawable.dr_icon_edit),
                                 contentDescription = null,
                                 tint = Color.Gray,
-                                modifier = Modifier.fillMaxSize()
+                                modifier = Modifier.fillMaxSize(),
                             )
                         },
                     )
@@ -397,7 +576,7 @@ private fun BookmarkItemCard(
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 4,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                 )
             }
         }

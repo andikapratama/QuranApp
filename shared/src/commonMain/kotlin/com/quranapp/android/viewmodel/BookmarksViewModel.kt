@@ -27,6 +27,13 @@ class BookmarksViewModel() : AppViewModel() {
     val allBookmarks = userRepository.getBookmarksPagingFlow()
         .cachedIn(viewModelScope)
 
+    val allBookmarksList = userRepository.getBookmarksFlow()
+        .stateIn(
+            viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
     val recentBookmarks = userRepository.getBookmarksFlow(4)
         .stateIn(
             viewModelScope,

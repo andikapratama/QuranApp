@@ -27,6 +27,7 @@ data class BackupBookmark(
     val createdAt: Instant?,
     val updatedAt: Instant?,
     val legacyCreatedAtText: String?,
+    val tags: List<String> = emptyList(),
 )
 
 data class BackupCollectionItem(

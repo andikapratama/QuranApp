@@ -63,12 +63,19 @@ import com.quranapp.android.generated.resources.guided_play_verse
 import com.quranapp.android.generated.resources.guided_play_verse_short
 import com.quranapp.android.generated.resources.guided_spotlight_open
 import com.quranapp.android.generated.resources.guided_stop_chunk
+import com.quranapp.android.generated.resources.ic_bookmark
+import com.quranapp.android.generated.resources.ic_bookmark_added
 import com.quranapp.android.generated.resources.ic_expand
 import com.quranapp.android.generated.resources.ic_lock_keyhole_closed
 import com.quranapp.android.generated.resources.ic_lock_open
 import com.quranapp.android.generated.resources.ic_pause
 import com.quranapp.android.generated.resources.ic_play
+import com.quranapp.android.generated.resources.ic_recitation_flag
+import com.quranapp.android.generated.resources.ic_recitation_flag_filled
 import com.quranapp.android.generated.resources.icon_copy
+import com.quranapp.android.generated.resources.last_recitation_current_badge
+import com.quranapp.android.generated.resources.last_recitation_set_action
+import com.quranapp.android.generated.resources.strLabelBookmark
 import com.quranapp.android.generated.resources.strLabelPause
 import com.quranapp.android.generated.resources.strLabelPlay
 import com.quranapp.android.generated.resources.verseSyncOff
@@ -116,7 +123,11 @@ internal fun GuidedUnifiedBottomDock(
     isDark: Boolean,
     colorVisionMode: GuidedColorVisionMode,
     useLatinDigits: Boolean,
+    isHintVerseBookmarked: Boolean = false,
+    isHintVerseLastRecitation: Boolean = false,
     onTopMeasured: (Float) -> Unit,
+    onBookmarkHintVerse: (ChapterVersePair) -> Unit = {},
+    onSetLastRecitationVerse: (ChapterVersePair) -> Unit = {},
     onTogglePracticeChunk: (String) -> Unit,
     onSetPacerSpeed: (Float) -> Unit,
     onTogglePacerTick: () -> Unit,
@@ -163,6 +174,10 @@ internal fun GuidedUnifiedBottomDock(
                     isDark = isDark,
                     colorVisionMode = colorVisionMode,
                     useLatinDigits = useLatinDigits,
+                    isVerseBookmarked = isHintVerseBookmarked,
+                    isVerseLastRecitation = isHintVerseLastRecitation,
+                    onBookmarkVerse = { onBookmarkHintVerse(hint.verse) },
+                    onSetLastRecitation = { onSetLastRecitationVerse(hint.verse) },
                     onTogglePractice = { onTogglePracticeChunk(hint.chunkId) },
                     onSetPacerSpeed = onSetPacerSpeed,
                     onTogglePacerTick = onTogglePacerTick,
@@ -224,6 +239,10 @@ private fun GuidedDockFocusInfoSection(
     isDark: Boolean,
     colorVisionMode: GuidedColorVisionMode,
     useLatinDigits: Boolean,
+    isVerseBookmarked: Boolean,
+    isVerseLastRecitation: Boolean,
+    onBookmarkVerse: () -> Unit,
+    onSetLastRecitation: () -> Unit,
     onTogglePractice: () -> Unit,
     onSetPacerSpeed: (Float) -> Unit,
     onTogglePacerTick: () -> Unit,
@@ -323,11 +342,60 @@ private fun GuidedDockFocusInfoSection(
             }
         }
 
-        // Compact utility actions (Copy · Beat Pacer · Close Focus)
+        // Compact utility actions (Last Recitation · Bookmark · Copy · Beat Pacer · Close Focus)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
+            val flagDesc = stringResource(
+                if (isVerseLastRecitation) Res.string.last_recitation_current_badge
+                else Res.string.last_recitation_set_action,
+            )
+            IconButton(
+                onClick = onSetLastRecitation,
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (isVerseLastRecitation) colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
+                        else Color.Transparent
+                    )
+                    .semantics { contentDescription = flagDesc },
+            ) {
+                Icon(
+                    painter = painterResource(
+                        if (isVerseLastRecitation) Res.drawable.ic_recitation_flag_filled
+                        else Res.drawable.ic_recitation_flag,
+                    ),
+                    contentDescription = flagDesc,
+                    tint = if (isVerseLastRecitation) colorScheme.primary else colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+
+            val bookmarkDesc = stringResource(Res.string.strLabelBookmark)
+            IconButton(
+                onClick = onBookmarkVerse,
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (isVerseBookmarked) colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
+                        else Color.Transparent
+                    )
+                    .semantics { contentDescription = bookmarkDesc },
+            ) {
+                Icon(
+                    painter = painterResource(
+                        if (isVerseBookmarked) Res.drawable.ic_bookmark_added
+                        else Res.drawable.ic_bookmark,
+                    ),
+                    contentDescription = bookmarkDesc,
+                    tint = if (isVerseBookmarked) colorScheme.primary else colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+
             val copyChunkDesc = stringResource(Res.string.guided_copy_chunk)
             val copiedMsg = stringResource(Res.string.copiedToClipboard)
             IconButton(

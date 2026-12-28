@@ -244,6 +244,7 @@ private fun ReaderLayoutVerseMode(
 
     val allBookmarks by readerVm.userRepository.getBookmarksFlow()
         .collectAsStateWithLifecycle(initialValue = emptyList())
+    val mainRecitation by readerVm.mainRecitation.collectAsStateWithLifecycle()
 
     val bookmarkedVerseKeys = remember(allBookmarks) {
         allBookmarks.map {
@@ -372,7 +373,14 @@ private fun ReaderLayoutVerseMode(
                 key = { item -> item.key },
                 contentType = { item -> item::class },
             ) { item ->
-                TranslationRow(readerVm, item, bookmarkedVerseKeys)
+                TranslationRow(
+                    readerVm = readerVm,
+                    item = item,
+                    bookmarkedVerseKeys = bookmarkedVerseKeys,
+                    mainRecitationVerse = mainRecitation?.let {
+                        ChapterVersePair(it.chapterNo, it.fromVerseNo)
+                    },
+                )
             }
 
             if (uiState.viewType != null && items.isNotEmpty()) {
@@ -394,6 +402,7 @@ private fun TranslationRow(
     readerVm: ReaderViewModel,
     item: ReaderLayoutItem,
     bookmarkedVerseKeys: Set<BookmarkKey>,
+    mainRecitationVerse: ChapterVersePair?,
 ) {
     when (item) {
         is ReaderLayoutItem.Bismillah -> Bismillah()
@@ -406,10 +415,14 @@ private fun TranslationRow(
                 fromVerse = item.verse.verseNo,
                 toVerse = item.verse.verseNo
             ) in bookmarkedVerseKeys
+            val isLastRecitation = mainRecitationVerse != null &&
+                    mainRecitationVerse.chapterNo == item.verse.chapterNo &&
+                    mainRecitationVerse.verseNo == item.verse.verseNo
 
             VerseView(
                 verseUi = item,
                 isBookmarked = isBookmarked,
+                isLastRecitation = isLastRecitation,
                 showDivider = item.showDivider,
             )
         }
