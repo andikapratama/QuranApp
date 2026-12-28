@@ -2695,12 +2695,14 @@ internal fun GuidedWordCell(
         syncWordAnchors()
     }
 
-    // Authentic MSI Arabic Word — extra 2dp horizontal breathing room prevents leftward Arabic tail
-    // overhang (final ن, ي, س, ق, ل) from crowding or clipping at chunk edges.
+    // Authentic MSI Arabic Word — font-size-proportional horizontal padding (~0.24em total gap
+    // between adjacent words inside a chunk) prevents leftward LPMQ tail overhangs (final م, و, ر, ي)
+    // from touching the next word's leading kasrah/letters at any zoom level.
     // Custom Layout explicitly exports ONLY the main Arabic word's FirstBaseline so overhead cues
     // (هْ / Madd badges) can NEVER hijack FlowRow's alignByBaseline() via FirstBaseline's min merger.
+    val wordHorizontalPadding = (arabicFontSp * 0.11f).dp.coerceAtLeast(3.dp)
     Layout(
-        modifier = modifier.padding(horizontal = 2.dp),
+        modifier = modifier.padding(horizontal = wordHorizontalPadding),
         content = {
             val hasIsolatedMarks = renderLayers.isolatedMarkOverlays.isNotEmpty() &&
                     renderLayers.baseWithoutIsolatedMarks != null

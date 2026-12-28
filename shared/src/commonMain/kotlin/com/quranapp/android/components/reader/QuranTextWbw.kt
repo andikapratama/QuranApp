@@ -87,7 +87,8 @@ fun QuranTextWbw(
             modifier = modifier
                 .fillMaxWidth()
                 .padding(8.dp),
-            horizontalArrangement = horizontalArrangement
+            horizontalArrangement = horizontalArrangement,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             for (word in verseUi.verse.words) {
                 val wbwForWord = wbwMap[word.wordIndex]
@@ -225,6 +226,11 @@ private fun QuranTextWbwWordCell(
         word.wordIndex
     )
 
+    // Scale horizontal word padding proportionally with Arabic font size (~0.28em total gap
+    // between adjacent word cells) so LPMQ left-overhanging final tails (م, و, ر, ي) never
+    // collide with the next word's leading kasrah or initial letter at any zoom level.
+    val wordHorizontalPadding = (resolvedArabicStyle.fontSize.value * 0.14f).dp.coerceAtLeast(4.dp)
+
     Box(
         Modifier
             .wrapContentWidth(Alignment.CenterHorizontally)
@@ -250,7 +256,7 @@ private fun QuranTextWbwWordCell(
                 }
             }
             .clickable { handleWordClick(word) }
-            .padding(3.dp)
+            .padding(horizontal = wordHorizontalPadding, vertical = 3.dp)
     ) {
         Column(
             modifier = Modifier
