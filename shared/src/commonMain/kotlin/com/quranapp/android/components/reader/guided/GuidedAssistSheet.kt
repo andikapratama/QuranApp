@@ -84,6 +84,9 @@ import com.quranapp.android.generated.resources.guided_translation_title
 import com.quranapp.android.generated.resources.guided_translit_on_focus_desc
 import com.quranapp.android.generated.resources.guided_translit_per_ayah_desc
 import com.quranapp.android.generated.resources.guided_translit_per_chunk_desc
+import com.quranapp.android.generated.resources.guided_translit_style_indonesian
+import com.quranapp.android.generated.resources.guided_translit_style_international
+import com.quranapp.android.generated.resources.guided_translit_style_label
 import com.quranapp.android.generated.resources.guided_transliteration_title
 import com.quranapp.android.generated.resources.guided_waqaf_easy_desc
 import com.quranapp.android.generated.resources.guided_waqaf_easy_label
@@ -102,11 +105,13 @@ import com.quranapp.android.reader.guided.GuidedReadingConfig
 import com.quranapp.android.reader.guided.GuidedReadingPreferences
 import com.quranapp.android.reader.guided.GuidedTranslationMode
 import com.quranapp.android.reader.guided.GuidedTransliterationMode
+import com.quranapp.android.reader.guided.GuidedTransliterationStyle
 import com.quranapp.android.reader.guided.WaqafLevel
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.utils.reader.ReaderTextSizeUtils
 import com.quranapp.android.utils.reader.arabicFontFeatureSettings
+import com.quranapp.android.utils.reader.buildTranslationAnnotatedString
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.stringResource
@@ -232,6 +237,8 @@ fun GuidedAssistSheet(
             GuidedTransliterationModeCard(
                 mode = config.transliterationMode,
                 onSelect = { scope.launch { GuidedReadingPreferences.setTransliterationMode(it) } },
+                style = config.transliterationStyle,
+                onSelectStyle = { scope.launch { GuidedReadingPreferences.setTransliterationStyle(it) } },
             )
 
             GuidedTranslationModeCard(
@@ -429,11 +436,16 @@ internal fun GuidedWaqafSection(
 internal fun GuidedTransliterationModeCard(
     mode: GuidedTransliterationMode,
     onSelect: (GuidedTransliterationMode) -> Unit,
+    style: GuidedTransliterationStyle,
+    onSelectStyle: (GuidedTransliterationStyle) -> Unit,
 ) {
     val modeOff = stringResource(Res.string.guided_mode_off)
     val modeOnFocus = stringResource(Res.string.guided_mode_on_focus)
     val modePerChunk = stringResource(Res.string.guided_mode_per_chunk)
     val modePerAyah = stringResource(Res.string.guided_mode_per_ayah)
+    val styleLabel = stringResource(Res.string.guided_translit_style_label)
+    val styleIndonesian = stringResource(Res.string.guided_translit_style_indonesian)
+    val styleInternational = stringResource(Res.string.guided_translit_style_international)
 
     Column(
         modifier = Modifier
@@ -504,6 +516,81 @@ internal fun GuidedTransliterationModeCard(
                         }
                     }
                 }
+            }
+        }
+
+        if (mode != GuidedTransliterationMode.OFF) {
+            HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = styleLabel,
+                    style = typography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf(
+                        GuidedTransliterationStyle.INDONESIAN to styleIndonesian,
+                        GuidedTransliterationStyle.INTERNATIONAL to styleInternational,
+                    ).forEach { (option, label) ->
+                        val selected = style == option
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(shapes.medium)
+                                .clickable { onSelectStyle(option) },
+                            shape = shapes.medium,
+                            color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainer,
+                            border = BorderStroke(
+                                1.dp,
+                                if (selected) colorScheme.primary else colorScheme.outlineVariant,
+                            ),
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = typography.labelSmall,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                val sampleRaw = when (style) {
+                    GuidedTransliterationStyle.INDONESIAN ->
+                        "gairil-magḍūbi ‘alaihim wa laḍ-ḍ<b>ā</b>llīn"
+                    GuidedTransliterationStyle.INTERNATIONAL ->
+                        "ghayril-maghḍūbi ‘alayhim wa laḍ-ḍ<b>ā</b>llīn"
+                }
+                val colors = colorScheme
+                val sampleFormatted = remember(sampleRaw, style, colors) {
+                    buildTranslationAnnotatedString(
+                        text = sampleRaw,
+                        slug = style.translationSlug,
+                        colorScheme = colors,
+                        actions = null,
+                    )
+                }
+                Text(
+                    text = sampleFormatted,
+                    style = typography.bodySmall,
+                    color = colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(colorScheme.surface)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }

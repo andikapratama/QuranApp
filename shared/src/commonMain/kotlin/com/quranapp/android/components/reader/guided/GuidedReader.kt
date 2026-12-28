@@ -403,6 +403,7 @@ fun ReaderLayoutGuided(
         config.ghunnahAccentEnabled,
         config.qalqalahDotEnabled,
         config.transliterationMode,
+        config.transliterationStyle,
         config.translationMode,
         pacerShowTranslit,
         pacerShowTranslation,
@@ -425,6 +426,7 @@ fun ReaderLayoutGuided(
             config.ghunnahAccentEnabled,
             config.qalqalahDotEnabled,
             config.transliterationMode,
+            config.transliterationStyle,
             config.translationMode,
             pacerShowTranslit,
             pacerShowTranslation,
@@ -469,7 +471,7 @@ fun ReaderLayoutGuided(
                 withContext(Dispatchers.IO) {
                     DatabaseProvider.getTranslationRepository()
                         .getTranslationsByAyahId(
-                            slugs = listOf(TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION),
+                            slugs = listOf(config.transliterationStyle.translationSlug),
                             ayahIds = ayahIds,
                         )
                         .mapValues { (_, list) -> list.firstOrNull()?.text.orEmpty() }
@@ -2014,10 +2016,10 @@ private fun GuidedAyahView(
 
         if (!transliterationRaw.isNullOrBlank()) {
             val colors = colorScheme
-            val formattedTranslit = remember(transliterationRaw, colors) {
+            val formattedTranslit = remember(transliterationRaw, config.transliterationStyle, colors) {
                 buildTranslationAnnotatedString(
                     text = transliterationRaw,
-                    slug = TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION,
+                    slug = config.transliterationStyle.translationSlug,
                     colorScheme = colors,
                     actions = null,
                 )
@@ -2309,10 +2311,10 @@ private fun GuidedChunkCell(
                     ) {
                         if (chunkTransliteration != null) {
                             val colors = colorScheme
-                            val formattedChunkTranslit = remember(chunkTransliteration, colors) {
+                            val formattedChunkTranslit = remember(chunkTransliteration, config.transliterationStyle, colors) {
                                 buildTranslationAnnotatedString(
                                     text = chunkTransliteration,
-                                    slug = TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION,
+                                    slug = config.transliterationStyle.translationSlug,
                                     colorScheme = colors,
                                     actions = null,
                                 )

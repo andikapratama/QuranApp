@@ -654,7 +654,10 @@
     <string name="guided_reading_aids">Reading Aids</string>
     <string name="guided_pointer_focus_title">Pointer Focus (Tunjuk Ngaji)</string>
     <string name="guided_pointer_focus_sub">Focus one chunk at a time while dimming surrounding verses</string>
-    <string name="guided_transliteration_title">Indonesian Transliteration</string>
+    <string name="guided_transliteration_title">Transliteration</string>
+    <string name="guided_translit_style_label">Style</string>
+    <string name="guided_translit_style_indonesian">Indonesian</string>
+    <string name="guided_translit_style_international">International</string>
     <string name="guided_translation_title">Indonesian Translation</string>
     <string name="guided_mode_off">Off</string>
     <string name="guided_preview_on">On</string>

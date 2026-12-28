@@ -10,6 +10,7 @@ import com.quranapp.android.reader.guided.GuidedAssistPreset
 import com.quranapp.android.reader.guided.GuidedReadingConfig
 import com.quranapp.android.reader.guided.GuidedTranslationMode
 import com.quranapp.android.reader.guided.GuidedTransliterationMode
+import com.quranapp.android.reader.guided.GuidedTransliterationStyle
 import com.quranapp.android.reader.guided.WaqafLevel
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
@@ -233,6 +234,7 @@ data class SyncedReaderSettings(
     val guidedColorVisionMode: String = GuidedColorVisionMode.DEFAULT.key,
     val guidedPointerFocus: Boolean = false,
     val guidedTransliterationMode: String = GuidedTransliterationMode.ON_FOCUS.key,
+    val guidedTransliterationStyle: String? = null,
     val guidedTranslationMode: String = GuidedTranslationMode.ON_FOCUS.key,
     val guidedCustomPresetJson: String? = null,
 ) {
@@ -261,6 +263,7 @@ data class SyncedReaderSettings(
         colorVisionMode = GuidedColorVisionMode.fromKey(guidedColorVisionMode),
         pointerFocusEnabled = guidedPointerFocus,
         transliterationMode = GuidedTransliterationMode.fromKey(guidedTransliterationMode),
+        transliterationStyle = GuidedTransliterationStyle.fromKey(guidedTransliterationStyle),
         translationMode = GuidedTranslationMode.fromKey(guidedTranslationMode),
     )
 }

@@ -1,5 +1,8 @@
 package com.quranapp.android.reader.guided
 
+import com.quranapp.android.platform.Platform
+import com.quranapp.android.utils.reader.TranslUtils
+
 enum class GuidedAssistPreset(val level: Int) {
     EASY(1),
     INTERMEDIATE(2),
@@ -156,6 +159,30 @@ enum class GuidedTransliterationMode(val key: String) {
     }
 }
 
+enum class GuidedTransliterationStyle(val key: String) {
+    INDONESIAN("id"),
+    INTERNATIONAL("en");
+
+    val translationSlug: String
+        get() = when (this) {
+            INDONESIAN -> TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION
+            INTERNATIONAL -> TranslUtils.TRANSL_SLUG_EN_TRANSLITERATION
+        }
+
+    companion object {
+        fun defaultForRegion(): GuidedTransliterationStyle {
+            return if (runCatching { Platform.environment.isIndonesianRegion }.getOrDefault(false)) {
+                INDONESIAN
+            } else {
+                INTERNATIONAL
+            }
+        }
+
+        fun fromKey(key: String?): GuidedTransliterationStyle =
+            entries.firstOrNull { it.key == key } ?: defaultForRegion()
+    }
+}
+
 enum class GuidedTranslationMode(val key: String) {
     OFF("off"),
     ON_FOCUS("on_focus"),
@@ -193,6 +220,7 @@ data class GuidedReadingConfig(
     val colorVisionMode: GuidedColorVisionMode = GuidedColorVisionMode.DEFAULT,
     val pointerFocusEnabled: Boolean = false,
     val transliterationMode: GuidedTransliterationMode = GuidedTransliterationMode.ON_FOCUS,
+    val transliterationStyle: GuidedTransliterationStyle = GuidedTransliterationStyle.defaultForRegion(),
     val translationMode: GuidedTranslationMode = GuidedTranslationMode.ON_FOCUS,
 ) {
     companion object {

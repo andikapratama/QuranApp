@@ -259,6 +259,7 @@ object CloudSyncManager {
             guidedColorVisionMode = guided.colorVisionMode.key,
             guidedPointerFocus = guided.pointerFocusEnabled,
             guidedTransliterationMode = guided.transliterationMode.key,
+            guidedTransliterationStyle = guided.transliterationStyle.key,
             guidedTranslationMode = guided.translationMode.key,
             guidedCustomPresetJson = customPresetJson,
         )

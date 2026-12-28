@@ -449,7 +449,7 @@ fun GuidedAudioSpotlightOverlay(
                                 val ayahId = QuranMeta.getAyahId(pair.chapterNo, pair.verseNo)
                                 val rawTranslit = translRepo
                                     .getTranslationsByAyahId(
-                                        slugs = listOf(TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION),
+                                        slugs = listOf(config.transliterationStyle.translationSlug),
                                         ayahIds = listOf(ayahId),
                                     )[ayahId]
                                     ?.firstOrNull()
@@ -586,10 +586,10 @@ fun GuidedAudioSpotlightOverlay(
                                                         ) {
                                                             tappedChunkTranslit?.let { tr ->
                                                                 val colors = colorScheme
-                                                                val formatted = remember(tr, colors) {
+                                                                val formatted = remember(tr, config.transliterationStyle, colors) {
                                                                     buildTranslationAnnotatedString(
                                                                         text = tr,
-                                                                        slug = TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION,
+                                                                        slug = config.transliterationStyle.translationSlug,
                                                                         colorScheme = colors,
                                                                         actions = null,
                                                                     )
@@ -632,10 +632,10 @@ fun GuidedAudioSpotlightOverlay(
                                             !data.transliterationRaw.isNullOrBlank()
                                         ) {
                                             val colors = colorScheme
-                                            val formattedTranslit = remember(data.transliterationRaw, colors) {
+                                            val formattedTranslit = remember(data.transliterationRaw, config.transliterationStyle, colors) {
                                                 buildTranslationAnnotatedString(
                                                     text = data.transliterationRaw,
-                                                    slug = TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION,
+                                                    slug = config.transliterationStyle.translationSlug,
                                                     colorScheme = colors,
                                                     actions = null,
                                                 )

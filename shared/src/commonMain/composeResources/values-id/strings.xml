@@ -650,7 +650,10 @@
     <string name="guided_reading_aids">Alat Bantu Baca</string>
     <string name="guided_pointer_focus_title">Fokus Tunjuk Ngaji</string>
     <string name="guided_pointer_focus_sub">Sorot satu potongan bacaan sambil meredupkan ayat di sekitarnya</string>
-    <string name="guided_transliteration_title">Transliterasi Indonesia</string>
+    <string name="guided_transliteration_title">Transliterasi</string>
+    <string name="guided_translit_style_label">Gaya</string>
+    <string name="guided_translit_style_indonesian">Indonesia</string>
+    <string name="guided_translit_style_international">Internasional</string>
     <string name="guided_translation_title">Terjemahan Indonesia</string>
     <string name="guided_mode_off">Mati</string>
     <string name="guided_preview_on">Aktif</string>

@@ -286,6 +286,8 @@ fun SettingsGuidedAssistScreen() {
             GuidedTransliterationModeCard(
                 mode = config.transliterationMode,
                 onSelect = { scope.launch { GuidedReadingPreferences.setTransliterationMode(it) } },
+                style = config.transliterationStyle,
+                onSelectStyle = { scope.launch { GuidedReadingPreferences.setTransliterationStyle(it) } },
             )
 
             GuidedTranslationModeCard(

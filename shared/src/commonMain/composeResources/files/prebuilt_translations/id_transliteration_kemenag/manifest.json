@@ -4,6 +4,6 @@
   "displayName": "Transliterasi Indonesia",
   "langCode": "id",
   "langName": "Indonesian",
-  "version": 1,
+  "version": 2,
   "downloadPath": "prebuilt_translations/id_transliteration_kemenag/id_transliteration_kemenag.json"
 }

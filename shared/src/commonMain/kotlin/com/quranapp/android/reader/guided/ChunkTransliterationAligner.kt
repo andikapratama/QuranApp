@@ -159,8 +159,8 @@ object ChunkTransliterationAligner {
     }
 
     /**
-     * Maps Indonesian transliteration (stripping `<b>`, vowels, punctuation) to the same
-     * simplified consonant skeleton.
+     * Maps Indonesian or International transliteration (stripping `<b>`, vowels, punctuation)
+     * to the same simplified consonant skeleton as [arabicSkeleton].
      */
     internal fun latinSkeleton(translit: String): String {
         val cleaned = translit
@@ -172,11 +172,21 @@ object ChunkTransliterationAligner {
         var i = 0
         while (i < cleaned.length) {
             val ch = cleaned[i]
+            val next = if (i + 1 < cleaned.length) cleaned[i + 1] else '\u0000'
             when (ch) {
                 'b' -> sb.append('b')
-                't', 'ṭ' -> sb.append('t')
+                't', 'ṭ' -> {
+                    // International "th" corresponds to Arabic tha (mapped to 's' in arabicSkeleton)
+                    if (ch == 't' && next == 'h') {
+                        sb.append('s')
+                        i++
+                    } else {
+                        sb.append('t')
+                    }
+                }
                 's', 'ṣ', 'ṡ' -> {
-                    if (i + 1 < cleaned.length && cleaned[i + 1] == 'y') {
+                    // Indonesian "sy" and International "sh" correspond to Arabic shin
+                    if (ch == 's' && (next == 'y' || next == 'h')) {
                         sb.append("sy")
                         i++
                     } else {
@@ -186,24 +196,38 @@ object ChunkTransliterationAligner {
                 'j' -> sb.append('j')
                 'h', 'ḥ' -> sb.append('h')
                 'k' -> {
-                    if (i + 1 < cleaned.length && cleaned[i + 1] == 'h') {
+                    if (next == 'h') {
                         sb.append("kh")
                         i++
                     } else {
                         sb.append('k')
                     }
                 }
-                'd', 'ḍ' -> sb.append('d')
+                'd', 'ḍ' -> {
+                    // International "dh" corresponds to Arabic dhal (mapped to 'z' in arabicSkeleton)
+                    if (ch == 'd' && next == 'h') {
+                        sb.append('z')
+                        i++
+                    } else {
+                        sb.append('d')
+                    }
+                }
                 'z', 'ż', 'ẓ' -> sb.append('z')
                 'r' -> sb.append('r')
-                'g' -> sb.append('g')
+                'g' -> {
+                    // Indonesian "g" and International "gh" correspond to Arabic ghain
+                    sb.append('g')
+                    if (next == 'h') {
+                        i++
+                    }
+                }
                 'f' -> sb.append('f')
                 'q' -> sb.append('q')
                 'l' -> sb.append('l')
                 'm' -> sb.append('m')
                 'n' -> {
                     // Indonesian ikhfa "ng" corresponds to Arabic nun
-                    if (i + 1 < cleaned.length && cleaned[i + 1] == 'g') {
+                    if (next == 'g') {
                         sb.append('n')
                         i++
                     } else {
@@ -212,7 +236,7 @@ object ChunkTransliterationAligner {
                 }
                 'w' -> sb.append('w')
                 'y' -> sb.append('y')
-                '\'' -> sb.append('\'')
+                '\'', '\u2018' -> sb.append('\'')
             }
             i++
         }
