@@ -9,7 +9,7 @@ import javax.sound.sampled.DataLine
 
 actual object PacerBeatSound {
     private val format = AudioFormat(
-        PacerTickWaveform.SAMPLE_RATE.toFloat(),
+        PacerTickWaveform.DEFAULT_SAMPLE_RATE.toFloat(),
         16,
         1,
         true,
@@ -17,10 +17,14 @@ actual object PacerBeatSound {
     )
 
     private val normalBytes by lazy {
-        PacerTickWaveform.toLittleEndianBytes(PacerTickWaveform.generateMonoPcm16(accent = false))
+        PacerTickWaveform.toLittleEndianBytes(
+            PacerTickWaveform.generateMonoPcm16(accent = false, sampleRate = PacerTickWaveform.DEFAULT_SAMPLE_RATE),
+        )
     }
     private val accentBytes by lazy {
-        PacerTickWaveform.toLittleEndianBytes(PacerTickWaveform.generateMonoPcm16(accent = true))
+        PacerTickWaveform.toLittleEndianBytes(
+            PacerTickWaveform.generateMonoPcm16(accent = true, sampleRate = PacerTickWaveform.DEFAULT_SAMPLE_RATE),
+        )
     }
 
     private const val POOL_SIZE = 3
@@ -43,6 +47,17 @@ actual object PacerBeatSound {
             }.getOrNull()
         }
     }
+
+    actual fun warmUp() {
+        executor.execute {
+            runCatching {
+                normalPool
+                accentPool
+            }
+        }
+    }
+
+    actual fun estimatedOutputLatencyMs(): Int = 20
 
     actual fun playTick(accent: Boolean) {
         executor.execute {

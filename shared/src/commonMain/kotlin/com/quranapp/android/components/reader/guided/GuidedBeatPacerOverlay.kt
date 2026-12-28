@@ -110,6 +110,93 @@ internal data class PacerWordAnchor(
 )
 
 /**
+ * Estimates the exact visual top (in ems above the baseline) of the Arabic letter cluster at
+ * [baseCharIndex] in LPMQ Isep Misbah, accounting for tall ascenders (`ا`, `ل`, `ط`, `ظ`, `ك`)
+ * and any overhead combining marks actually attached to that cluster (ignoring kasrah/below-marks).
+ *
+ * This lets the bouncing Beat Pacer dot kiss right above each glyph's real contour instead of
+ * hovering at a fixed high ceiling above short letters like `بِ` or `مِ`.
+ */
+internal fun estimateClusterTopEm(text: CharSequence, baseCharIndex: Int): Float {
+    if (text.isEmpty()) return 0.65f
+    var idx = baseCharIndex.coerceIn(0, text.length - 1)
+    // Walk back to base character if pointing at a combining mark
+    while (idx > 0 && isArabicCombiningMark(text[idx])) {
+        idx--
+    }
+    val base = text[idx]
+
+    val isTallAscender = base == '\u0627' || // ا
+        base == '\u0623' || // أ
+        base == '\u0625' || // إ
+        base == '\u0622' || // آ
+        base == '\u0671' || // ٱ
+        base == '\u0644' || // ل
+        base == '\u0637' || // ط
+        base == '\u0638' || // ظ
+        base == '\u0643' || // ك
+        base == '\u06A9'    // ک
+
+    val isShortLetter = base == '\u0628' || // ب
+        base == '\u0645' || // م
+        base == '\u062D' || // ح
+        base == '\u0649' || // ى
+        base == '\u0626'    // ئ
+
+    // Scan combining marks attached to this base character
+    var hasShaddah = false
+    var hasDaggerAlif = false
+    var hasMaddah = false
+    var hasDammah = false
+    var hasUpperMark = false
+    var scan = idx + 1
+    while (scan < text.length && isArabicCombiningMark(text[scan])) {
+        when (text[scan]) {
+            '\u0651' -> hasShaddah = true
+            '\u0670' -> hasDaggerAlif = true
+            '\u0653', '\u06E4' -> hasMaddah = true
+            '\u064F', '\u064C', '\u0657' -> hasDammah = true
+            '\u064E', '\u064B', '\u0652', '\u0654', '\u06E1', '\u06E2', '\u06DF', '\u06E0', '\u0656' -> {
+                if (text[scan] != '\u0656') hasUpperMark = true
+            }
+        }
+        scan++
+    }
+
+    // Check for bare Alif + Maddah or Lam-Alif / Allah ligature height
+    val isAllahLam = base == '\u0644' && hasShaddah && hasDaggerAlif
+
+    return when {
+        isAllahLam -> 1.34f
+        isTallAscender -> when {
+            hasShaddah && (hasUpperMark || hasDammah || hasDaggerAlif) -> 1.24f
+            hasDaggerAlif -> 1.24f
+            hasMaddah || base == '\u0622' -> 1.14f
+            hasShaddah || hasDammah -> 1.15f
+            hasUpperMark || base == '\u0623' -> 1.12f
+            base == '\u0643' || base == '\u06A9' -> 0.89f
+            else -> 0.84f
+        }
+        else -> when {
+            hasMaddah -> 0.90f
+            hasDaggerAlif -> 0.84f
+            hasShaddah && (hasUpperMark || hasDammah) -> 0.78f
+            hasDammah || hasShaddah -> 0.73f
+            hasUpperMark -> 0.64f
+            isShortLetter -> 0.36f
+            else -> 0.44f
+        }
+    }
+}
+
+private fun isArabicCombiningMark(ch: Char): Boolean {
+    val code = ch.code
+    return (code in 0x064B..0x065F) ||
+        code == 0x0670 ||
+        (code in 0x06D6..0x06ED)
+}
+
+/**
  * Lightweight, non-snapshot coordinate registry populated by visible [GuidedWordCell]s
  * ONLY while the Beat Pacer is active. Read directly inside the root overlay [Canvas]
  * so 60fps animation causes zero LazyColumn recompositions.
@@ -129,13 +216,20 @@ internal class PacerAnchorRegistry {
         anchors.clear()
     }
 
+    fun resolveBaselineY(wordKey: String): Float? {
+        val anchor = anchors[wordKey] ?: return null
+        return anchor.rootTopLeft.y + anchor.textOffset.y + anchor.textLayoutResult.firstBaseline
+    }
+
     fun resolvePoint(
         wordKey: String,
         displayCharIndex: Int,
-        clearanceAboveTextPx: Float = 0f,
+        dotRadiusPx: Float = 0f,
+        clearanceAboveGlyphPx: Float = 0f,
     ): Offset? {
         val anchor = anchors[wordKey] ?: return null
-        val textLen = anchor.textLayoutResult.layoutInput.text.length
+        val text = anchor.textLayoutResult.layoutInput.text
+        val textLen = text.length
         if (textLen <= 0) return null
         val mapped = if (anchor.ghostInsertPos in 0..displayCharIndex) {
             displayCharIndex + 1
@@ -146,13 +240,13 @@ internal class PacerAnchorRegistry {
         val box = runCatching { anchor.textLayoutResult.getBoundingBox(clamped) }.getOrNull()
             ?: return null
         val centerX = (box.left + box.right) * 0.5f
-        // Always anchor strictly above both the Text box top (0f) and tall LPMQ ascenders/diacritics
-        // (baseline - 1.32 * fontSize) so the bouncing dot never collides with Arabic glyphs or Madd waves.
-        val safeTopY = minOf(0f, anchor.textLayoutResult.firstBaseline - anchor.fontSizePx * 1.32f)
-        val railY = safeTopY - clearanceAboveTextPx
+        val clusterTopEm = estimateClusterTopEm(text, clamped)
+        val glyphTopY = anchor.textLayoutResult.firstBaseline - anchor.fontSizePx * clusterTopEm
+        // Position the dot center so its bottom edge rests right at (glyphTopY - clearanceAboveGlyphPx)
+        val restCenterY = glyphTopY - clearanceAboveGlyphPx - dotRadiusPx
         return Offset(
             x = anchor.rootTopLeft.x + anchor.textOffset.x + centerX,
-            y = anchor.rootTopLeft.y + anchor.textOffset.y + railY,
+            y = anchor.rootTopLeft.y + anchor.textOffset.y + restCenterY,
         )
     }
 }
@@ -361,9 +455,15 @@ internal fun GuidedBeatPacerOverlayCanvas(
         if (stepIdx < 0) return@Canvas
         val step = timeline.steps[stepIdx]
 
-        val clearancePx = 7.dp.toPx()
-        val startRoot = registry.resolvePoint(step.wordKey, step.startCharIndex, clearancePx) ?: return@Canvas
-        val endRoot = registry.resolvePoint(step.wordKey, step.anchorCharIndex, clearancePx) ?: startRoot
+        val dotRadiusPx = when (step.kind) {
+            PacerBeatKind.MADD_2, PacerBeatKind.MADD_4, PacerBeatKind.MADD_6, PacerBeatKind.GHUNNAH -> 8.5.dp.toPx()
+            PacerBeatKind.QALQALAH -> 6.5.dp.toPx()
+            PacerBeatKind.STOP_PAUSE, PacerBeatKind.SAKTAH_PAUSE -> 5.dp.toPx()
+            PacerBeatKind.SYLLABLE -> 5.5.dp.toPx()
+        }
+        val clearancePx = 2.dp.toPx()
+        val startRoot = registry.resolvePoint(step.wordKey, step.startCharIndex, dotRadiusPx, clearancePx) ?: return@Canvas
+        val endRoot = registry.resolvePoint(step.wordKey, step.anchorCharIndex, dotRadiusPx, clearancePx) ?: startRoot
         val containerOffset = containerRootOffsetProvider()
 
         val startLocal = startRoot - containerOffset
@@ -480,15 +580,26 @@ internal fun GuidedBeatPacerOverlayCanvas(
 
             PacerBeatKind.SYLLABLE -> {
                 val nextStep = timeline.steps.getOrNull(stepIdx + 1)
+                val nextDotRadiusPx = when (nextStep?.kind) {
+                    PacerBeatKind.MADD_2, PacerBeatKind.MADD_4, PacerBeatKind.MADD_6, PacerBeatKind.GHUNNAH -> 8.5.dp.toPx()
+                    PacerBeatKind.QALQALAH -> 6.5.dp.toPx()
+                    else -> 5.5.dp.toPx()
+                }
                 val nextRoot = if (nextStep != null &&
                     nextStep.kind != PacerBeatKind.STOP_PAUSE &&
                     nextStep.kind != PacerBeatKind.SAKTAH_PAUSE
                 ) {
-                    registry.resolvePoint(nextStep.wordKey, nextStep.startCharIndex, clearancePx)
+                    registry.resolvePoint(nextStep.wordKey, nextStep.startCharIndex, nextDotRadiusPx, clearancePx)
                 } else null
                 val nextLocal = nextRoot?.minus(containerOffset)
 
-                val sameLine = nextLocal != null && abs(nextLocal.y - startLocal.y) < lineBreakThresholdPx
+                val startBaseY = registry.resolveBaselineY(step.wordKey)
+                val nextBaseY = nextStep?.let { registry.resolveBaselineY(it.wordKey) }
+                val sameLine = nextLocal != null && if (startBaseY != null && nextBaseY != null) {
+                    abs(nextBaseY - startBaseY) < lineBreakThresholdPx
+                } else {
+                    abs(nextLocal.y - startLocal.y) < lineBreakThresholdPx * 2f
+                }
                 val (sx, sy) = if (isPlaying) impactSquashScale(stepProgress) else (1f to 1f)
                 val dotCenter = if (nextLocal != null && sameLine && isPlaying) {
                     // Projectile gravity hop: slightly higher arc on longer horizontal jumps

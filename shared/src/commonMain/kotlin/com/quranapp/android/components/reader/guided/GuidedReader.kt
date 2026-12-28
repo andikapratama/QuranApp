@@ -184,6 +184,7 @@ import com.quranapp.android.reader.guided.GuidedWord
 import com.quranapp.android.reader.guided.MsiQuranRepository
 import com.quranapp.android.reader.guided.PacerBeatKind
 import com.quranapp.android.reader.guided.PacerBeatSound
+import com.quranapp.android.reader.guided.computePacerAudioBeat
 import com.quranapp.android.reader.guided.PacerTempoPreset
 import com.quranapp.android.reader.guided.PacerTimeline
 import com.quranapp.android.reader.guided.PartialTanwinDim
@@ -599,9 +600,17 @@ fun ReaderLayoutGuided(
         }
     }
 
-    // 60fps monotonic clock driving the Beat Pacer + optional wooden beat tick sound
+    // Pre-warm audio buffers & output latency probe as soon as the pacer opens so beat 1 is crisp.
+    LaunchedEffect(isAnyPacerVisible) {
+        if (isAnyPacerVisible) {
+            PacerBeatSound.warmUp()
+        }
+    }
+
+    // 60fps monotonic clock driving the Beat Pacer + latency-compensated wooden beat tick sound
     LaunchedEffect(isAnyPacerPlaying, activePacerTimeline, practicingChunkId) {
         if (!isAnyPacerPlaying || activePacerTimeline.isEmpty) return@LaunchedEffect
+        PacerBeatSound.warmUp()
         val isLoopingChunk = practicingChunkId != null
         val total = activePacerTimeline.totalBeats.coerceAtLeast(0.1f)
         var lastFrameNanos = 0L
@@ -626,14 +635,22 @@ fun ReaderLayoutGuided(
                     }
                 }
                 if (latestPacerTickSound && (isLoopingChunk || isSurahPacerPlaying)) {
-                    val stepIdx = activePacerTimeline.stepIndexAtBeat(pacerCurrentBeat)
+                    val audioBeat = computePacerAudioBeat(
+                        visualBeat = pacerCurrentBeat,
+                        totalBeats = total,
+                        beatMs = latestPacerBeatMs,
+                        latencyMs = PacerBeatSound.estimatedOutputLatencyMs(),
+                        isLooping = isLoopingChunk,
+                    )
+                    val stepIdx = if (audioBeat != null) activePacerTimeline.stepIndexAtBeat(audioBeat) else -1
                     val step = activePacerTimeline.steps.getOrNull(stepIdx)
-                    if (step != null &&
+                    if (audioBeat != null &&
+                        step != null &&
                         step.kind != PacerBeatKind.STOP_PAUSE &&
                         step.kind != PacerBeatKind.SAKTAH_PAUSE
                     ) {
                         val subBeat = if (step.bounceCount > 1) {
-                            val frac = ((pacerCurrentBeat - step.startBeat) / step.beats.coerceAtLeast(0.01f))
+                            val frac = ((audioBeat - step.startBeat) / step.beats.coerceAtLeast(0.01f))
                                 .coerceIn(0f, 0.9999f)
                             kotlin.math.floor(frac * step.bounceCount).toInt()
                         } else {

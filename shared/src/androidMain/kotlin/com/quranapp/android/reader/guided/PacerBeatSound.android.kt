@@ -1,14 +1,31 @@
 package com.quranapp.android.reader.guided
 
+import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioTrack
+import android.os.Build
+import android.os.SystemClock
+import com.quranapp.android.AndroidAppContext
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 actual object PacerBeatSound {
-    private val normalPcm by lazy { PacerTickWaveform.generateMonoPcm16(accent = false) }
-    private val accentPcm by lazy { PacerTickWaveform.generateMonoPcm16(accent = true) }
+    private val nativeSampleRate: Int by lazy {
+        runCatching {
+            AudioTrack.getNativeOutputSampleRate(AudioManager.STREAM_MUSIC)
+                .takeIf { it in 22_050..96_000 }
+        }.getOrNull() ?: PacerTickWaveform.DEFAULT_SAMPLE_RATE
+    }
+
+    private val normalPcm by lazy {
+        PacerTickWaveform.generateMonoPcm16(accent = false, sampleRate = nativeSampleRate)
+    }
+    private val accentPcm by lazy {
+        PacerTickWaveform.generateMonoPcm16(accent = true, sampleRate = nativeSampleRate)
+    }
 
     private const val POOL_SIZE = 3
     private val normalPool: Array<AudioTrack?> by lazy { createPool(normalPcm) }
@@ -16,35 +33,118 @@ actual object PacerBeatSound {
     private val normalIdx = AtomicInteger(0)
     private val accentIdx = AtomicInteger(0)
 
+    @Volatile
+    private var cachedLatencyMs: Int = 40
+
+    @Volatile
+    private var lastLatencyProbeElapsedMs: Long = 0L
+    private const val LATENCY_CACHE_TTL_MS = 1_500L
+
     private val executor = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "GuidedPacerTick").apply { isDaemon = true }
+        Thread(r, "GuidedPacerTick").apply {
+            isDaemon = true
+            priority = Thread.MAX_PRIORITY - 1
+        }
+    }
+
+    private fun buildTrack(pcm: ShortArray, lowLatency: Boolean): AudioTrack {
+        val byteLen = pcm.size * 2
+        val builder = AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(nativeSampleRate)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .build()
+            )
+            .setTransferMode(AudioTrack.MODE_STATIC)
+            .setBufferSizeInBytes(byteLen)
+
+        if (lowLatency && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            builder.setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+        }
+
+        val track = builder.build()
+        track.write(pcm, 0, pcm.size)
+        return track
     }
 
     private fun createPool(pcm: ShortArray): Array<AudioTrack?> {
-        val byteLen = pcm.size * 2
         return Array(POOL_SIZE) {
-            runCatching {
-                val track = AudioTrack.Builder()
-                    .setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                            .build()
-                    )
-                    .setAudioFormat(
-                        AudioFormat.Builder()
-                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                            .setSampleRate(PacerTickWaveform.SAMPLE_RATE)
-                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                            .build()
-                    )
-                    .setTransferMode(AudioTrack.MODE_STATIC)
-                    .setBufferSizeInBytes(byteLen)
-                    .build()
-                track.write(pcm, 0, pcm.size)
-                track
-            }.getOrNull()
+            // Try fast-path low-latency first; gracefully fall back if an OEM rejects LOW_LATENCY + MODE_STATIC.
+            runCatching { buildTrack(pcm, lowLatency = true) }
+                .recoverCatching { buildTrack(pcm, lowLatency = false) }
+                .getOrNull()
         }
+    }
+
+    actual fun warmUp() {
+        executor.execute {
+            runCatching {
+                normalPool
+                accentPool
+                refreshOutputLatencyLocked()
+            }
+        }
+    }
+
+    actual fun estimatedOutputLatencyMs(): Int {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastLatencyProbeElapsedMs > LATENCY_CACHE_TTL_MS) {
+            lastLatencyProbeElapsedMs = now
+            executor.execute {
+                runCatching { refreshOutputLatencyLocked() }
+            }
+        }
+        return cachedLatencyMs
+    }
+
+    private fun refreshOutputLatencyLocked() {
+        val audioManager = runCatching {
+            AndroidAppContext.get().getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        }.getOrNull() ?: return
+
+        val sampleRate = audioManager.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)
+            ?.toIntOrNull()
+            ?.takeIf { it > 0 }
+            ?: nativeSampleRate
+        val framesPerBuffer = audioManager.getProperty(AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER)
+            ?.toIntOrNull()
+            ?.takeIf { it > 0 }
+            ?: 256
+
+        // Base hardware pipeline estimate: ~3 hardware buffers + mixer/HAL overhead (~22ms)
+        val basePipelineMs = ((framesPerBuffer.toDouble() * 3.0 * 1000.0) / sampleRate).toInt() + 22
+
+        val outputs = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        val hasWiredOrUsb = outputs.any { dev ->
+            dev.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                dev.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                dev.type == AudioDeviceInfo.TYPE_USB_HEADSET ||
+                dev.type == AudioDeviceInfo.TYPE_USB_DEVICE
+        }
+        val hasBleAudio = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && outputs.any { dev ->
+            dev.type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
+                dev.type == AudioDeviceInfo.TYPE_BLE_SPEAKER
+        }
+        val hasBluetoothA2dp = outputs.any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }
+        val hasBluetoothSco = outputs.any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
+
+        val routeEstimateMs = when {
+            hasWiredOrUsb -> basePipelineMs.coerceIn(22, 55)
+            hasBleAudio -> (basePipelineMs + 35).coerceIn(55, 95)
+            hasBluetoothA2dp -> 165
+            hasBluetoothSco -> 105
+            else -> basePipelineMs.coerceIn(28, 65)
+        }
+
+        cachedLatencyMs = routeEstimateMs
     }
 
     actual fun playTick(accent: Boolean) {

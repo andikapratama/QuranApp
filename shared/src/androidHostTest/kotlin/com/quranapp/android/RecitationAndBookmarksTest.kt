@@ -2,9 +2,12 @@ package com.quranapp.android
 
 import com.quranapp.android.backup.BackupBookmark
 import com.quranapp.android.backup.BackupCodec
+import com.quranapp.android.components.reader.guided.estimateClusterTopEm
 import com.quranapp.android.components.reader.guided.gravityBounceArc
 import com.quranapp.android.components.reader.guided.impactSquashScale
 import com.quranapp.android.models.BookmarkTagCatalog
+import com.quranapp.android.reader.guided.PacerTickWaveform
+import com.quranapp.android.reader.guided.computePacerAudioBeat
 import com.quranapp.android.repository.VerseTopicsRepository
 import com.quranapp.android.utils.quran.QuranMeta
 import java.io.File
@@ -109,5 +112,55 @@ class RecitationAndBookmarksTest {
         val (sxMid, syMid) = impactSquashScale(0.5f)
         assertEquals(1f, sxMid, 0.0001f)
         assertEquals(1f, syMid, 0.0001f)
+    }
+
+    @Test
+    fun pacerClusterTopFollowsRealGlyphHeights() {
+        val shortKasrah = estimateClusterTopEm("بِسْمِ", 0) // بِ
+        val shortSukun = estimateClusterTopEm("بِسْمِ", 2)  // سْ
+        val tallFathah = estimateClusterTopEm("لَ", 0)      // لَ
+        val allahLam = estimateClusterTopEm("اللّٰهِ", 2)    // second لّٰ
+
+        assertTrue("Short kasrah should sit low (<0.45em), got $shortKasrah", shortKasrah < 0.45f)
+        assertTrue("Short sukun ($shortSukun) should sit above short kasrah ($shortKasrah)", shortSukun > shortKasrah)
+        assertTrue("Tall lam+fathah ($tallFathah) should sit above short sukun ($shortSukun)", tallFathah > shortSukun + 0.35f)
+        assertTrue("Allah lam+shaddah+dagger ($allahLam) should be highest", allahLam >= 1.30f)
+    }
+
+    @Test
+    fun pacerAudioLookAheadCompensatesLatencyAndWrapsWhenLooping() {
+        // 160ms Bluetooth latency on a 400ms beat = 0.4 beats lead
+        val lead = computePacerAudioBeat(
+            visualBeat = 1.0f,
+            totalBeats = 4.0f,
+            beatMs = 400,
+            latencyMs = 160,
+            isLooping = false,
+        )
+        assertEquals(1.4f, requireNotNull(lead), 0.0001f)
+
+        // Looping chunk wraps cleanly around totalBeats so beat 0 fires early before wrap
+        val wrapped = computePacerAudioBeat(
+            visualBeat = 3.8f,
+            totalBeats = 4.0f,
+            beatMs = 400,
+            latencyMs = 160,
+            isLooping = true,
+        )
+        assertEquals(0.2f, requireNotNull(wrapped), 0.001f)
+
+        // Non-looping surah pacer stops firing past totalBeats
+        val pastEnd = computePacerAudioBeat(
+            visualBeat = 3.8f,
+            totalBeats = 4.0f,
+            beatMs = 400,
+            latencyMs = 160,
+            isLooping = false,
+        )
+        assertEquals(null, pastEnd)
+
+        // Native 48kHz waveform generates non-empty PCM
+        val pcm48k = PacerTickWaveform.generateMonoPcm16(accent = true, sampleRate = 48_000)
+        assertEquals((48_000 * 24) / 1000, pcm48k.size)
     }
 }
