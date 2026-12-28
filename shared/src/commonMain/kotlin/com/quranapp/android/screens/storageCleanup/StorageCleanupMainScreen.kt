@@ -55,7 +55,6 @@ private data class HubMetrics(
     val translationCount: Int = 0,
     val recitationFileCount: Int = 0,
     val recitationReciterCount: Int = 0,
-    val scriptDirCount: Int = 0,
     val tafsirDownloadedCount: Int = 0,
 )
 
@@ -75,8 +74,6 @@ fun StorageCleanupMainScreen(
                 it.getDownloadedBooks().size
             }
             val (recFiles, recReciters) = RecitationModelManager.getDownloadedAudioStats()
-            val scripts = FileSystem.SYSTEM.listOrNull(QuranScriptUtils.fontDir())
-                ?.count { AppFiles.metadata(it)?.isDirectory == true } ?: 0
             val tafsirCount = run {
                 val helper = QuranTafsirDBHelper()
                 try {
@@ -89,7 +86,6 @@ fun StorageCleanupMainScreen(
                 translationCount = translations,
                 recitationFileCount = recFiles,
                 recitationReciterCount = recReciters,
-                scriptDirCount = scripts,
                 tafsirDownloadedCount = tafsirCount,
             )
         }
@@ -98,7 +94,6 @@ fun StorageCleanupMainScreen(
 
     val hasAnything = metrics.translationCount > 0 ||
             metrics.recitationFileCount > 0 ||
-            metrics.scriptDirCount > 0 ||
             metrics.tafsirDownloadedCount > 0
 
     Column(
@@ -143,17 +138,6 @@ fun StorageCleanupMainScreen(
                     metrics.recitationReciterCount,
                 ),
                 onAction = { onOpenSection(StorageCleanupPane.Recitations) },
-            )
-        }
-
-        if (!loading && metrics.scriptDirCount > 0) {
-            CleanupHubCard(
-                title = stringResource(Res.string.strTitleScripts),
-                description = stringResource(
-                    Res.string.scriptCanBeFreedUp,
-                    metrics.scriptDirCount,
-                ),
-                onAction = { onOpenSection(StorageCleanupPane.Scripts) },
             )
         }
 

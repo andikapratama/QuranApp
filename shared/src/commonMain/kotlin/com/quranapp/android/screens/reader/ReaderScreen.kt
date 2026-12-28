@@ -144,7 +144,6 @@ fun ReaderScreen(
     val usesFlowingPages = readerMode == ReaderMode.Guided
 
     var isFullscreen by rememberSaveable { mutableStateOf(false) }
-    var tajweedBarVisible by rememberSaveable { mutableStateOf(false) }
 
     val recitationVm = appViewModel<RecitationPlayerViewModel>()
     val recitationState by recitationVm.state.collectAsStateWithLifecycle()
@@ -158,7 +157,7 @@ fun ReaderScreen(
     val playerVisibilityState = rememberMiniPlayerVisibilityState(
         visibility = when {
             isGuidedMode -> MiniPlayerVisibility.HIDDEN
-            (isFullscreen || tajweedBarVisible) && !isAudioActive -> MiniPlayerVisibility.HIDDEN
+            isFullscreen && !isAudioActive -> MiniPlayerVisibility.HIDDEN
             else -> MiniPlayerVisibility.HIDDEN_BY_DEFAULT
         }
     )
@@ -310,14 +309,11 @@ fun ReaderScreen(
             }
 
             ReaderCollapsedChrome(
-                readerVm = readerVm,
                 scrollBehavior = scrollBehavior,
                 miniPlayerHeight = miniPlayerHeight,
                 isAudioActive = isAudioActive,
                 isFullscreen = isFullscreen,
                 onChangeFullscreen = { isFullscreen = it },
-                tajweedBarVisible = tajweedBarVisible,
-                onChangeTajweedBarVisible = { tajweedBarVisible = it },
                 playerVisibilityState = playerVisibilityState,
                 isSyncing = syncIndicatorLocked,
                 onSyncRequest = onSyncRequestHandler,
@@ -429,14 +425,11 @@ private fun readerBottomInset(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BoxScope.ReaderCollapsedChrome(
-    readerVm: ReaderViewModel,
     scrollBehavior: TopAppBarScrollBehavior,
     miniPlayerHeight: Dp,
     isAudioActive: Boolean,
     isFullscreen: Boolean,
     onChangeFullscreen: (Boolean) -> Unit,
-    tajweedBarVisible: Boolean,
-    onChangeTajweedBarVisible: (Boolean) -> Unit,
     playerVisibilityState: RecitationPlayerVisibilityState,
     isSyncing: Boolean,
     onSyncRequest: (Boolean) -> Unit,
@@ -447,17 +440,8 @@ private fun BoxScope.ReaderCollapsedChrome(
     val playerCollapsedFraction = if (isAudioActive) 0f else chromeCollapsedFraction
 
     FloatingBar(
-        readerVm = readerVm,
         isFullscreen = isFullscreen,
         onChangeFullscreen = onChangeFullscreen,
-        tajweedBarVisible = tajweedBarVisible,
-        onChangeTajweedBarVisible = onChangeTajweedBarVisible,
-        chromeCollapsedFraction = chromeCollapsedFraction,
-        totalBottomOffset = readerBottomInset(
-            navBarBottomInset,
-            miniPlayerHeight,
-            playerCollapsedFraction,
-        ),
     )
 
     RecitationPlayerSheet(
@@ -471,47 +455,9 @@ private fun BoxScope.ReaderCollapsedChrome(
 
 @Composable
 private fun BoxScope.FloatingBar(
-    readerVm: ReaderViewModel,
     isFullscreen: Boolean,
     onChangeFullscreen: (Boolean) -> Unit,
-    tajweedBarVisible: Boolean,
-    onChangeTajweedBarVisible: (Boolean) -> Unit,
-    chromeCollapsedFraction: Float,
-    totalBottomOffset: Dp
 ) {
-    val readerMode by readerVm.readerMode.collectAsStateWithLifecycle()
-    val floatingButtonsAlpha = if (isFullscreen) {
-        if (tajweedBarVisible) 1f else 0.72f
-    } else {
-        (1f - chromeCollapsedFraction).coerceIn(0f, 1f)
-    }
-
-    LaunchedEffect(Unit) {
-        readerVm.autoScrollSpeed.value = null
-    }
-
-    val tajweedSupported = readerMode != ReaderMode.Guided &&
-            ReaderPreferences.observeQuranScript() == QuranScriptUtils.SCRIPT_KFQPC_V4
-
-    LaunchedEffect(tajweedSupported) {
-        if (!tajweedSupported) {
-            onChangeTajweedBarVisible(false)
-        }
-    }
-
-    val rulesMap = remember {
-        mapOf(
-            Color(0xFF999999) to Res.string.tajweed_silent_letter,
-            Color(0xFFffc1e0) to Res.string.tajweed_normal_madd,
-            Color(0xFFff8e3b) to Res.string.tajweed_separated_madd,
-            Color(0xFFff5e8e) to Res.string.tajweed_connected_madd,
-            Color(0xFFe30000) to Res.string.tajweed_necessary_madd,
-            Color(0xFF26b55d) to Res.string.tajweed_ghunna,
-            Color(0xFF00deff) to Res.string.tajweed_qalqala,
-            Color(0xFF3c84d5) to Res.string.tajweed_tafkhim,
-        )
-    }
-
     // In fullscreen mode, keep Exit Fullscreen cleanly in the top-end corner so it never overlaps
     // bottom controls (Beat Pacer, Focus Info Box, or Recitation Mini-Player).
     if (isFullscreen) {
@@ -529,82 +475,6 @@ private fun BoxScope.FloatingBar(
                 contentDescription = stringResource(Res.string.exitFullscreen),
                 modifier = Modifier.size(16.dp),
             )
-        }
-    }
-
-    if (tajweedSupported) {
-        Column(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = totalBottomOffset)
-                .padding(
-                    horizontal = 12.dp,
-                    vertical = 6.dp
-                ),
-        ) {
-            if (isFullscreen || floatingButtonsAlpha > 0.01f) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .alpha(floatingButtonsAlpha),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FloatingPillButton(
-                        tooltip = stringResource(Res.string.tajweedColors),
-                        onClick = {
-                            onChangeTajweedBarVisible(!tajweedBarVisible)
-                        },
-                    ) {
-                        Text(stringResource(Res.string.tajweedColors))
-                        Icon(
-                            painterResource(Res.drawable.dr_icon_chevron_down),
-                            contentDescription = null,
-                            modifier = Modifier
-                                .rotate(if (tajweedBarVisible) 0f else 180f)
-                                .size(16.dp),
-                        )
-                    }
-                }
-            }
-
-            AnimatedVisibility(tajweedBarVisible) {
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp)
-                        .shadow(4.dp, shape = shapes.large)
-                        .background(
-                            colorScheme.surfaceContainer,
-                            shape = shapes.large
-                        )
-                        .border(
-                            BorderStroke(1.dp, colorScheme.outlineVariant),
-                            shape = shapes.large
-                        )
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    rulesMap.forEach { [color, label] ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Box(
-                                Modifier
-                                    .size(12.dp)
-                                    .background(color, shape = shapes.small)
-                            )
-                            Text(
-                                stringResource(label),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
         }
     }
 }

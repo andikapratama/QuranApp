@@ -27,7 +27,6 @@ enum class StorageCleanupPane(val titleRes: StringResource) {
     Hub(Res.string.titleStorageCleanup),
     Translations(Res.string.strTitleTranslations),
     Recitations(Res.string.strTitleRecitations),
-    Scripts(Res.string.strTitleScripts),
     Tafsir(Res.string.strTitleTafsir),
 }
 
@@ -73,13 +72,6 @@ fun StorageCleanupScreen() {
 
                 StorageCleanupPane.Recitations -> {
                     StorageCleanupRecitationScreen(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = padding,
-                    )
-                }
-
-                StorageCleanupPane.Scripts -> {
-                    StorageCleanupScriptsScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = padding,
                     )

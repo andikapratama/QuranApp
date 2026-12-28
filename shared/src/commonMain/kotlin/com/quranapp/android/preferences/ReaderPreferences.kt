@@ -124,12 +124,10 @@ object ReaderPreferences {
 
     var onTafsirSelected: ((String) -> Unit)? = null
 
-    suspend fun getArabicTextEnabled(): Boolean {
-        return DataStoreManager.readFirst(KEY_ARABIC_TEXT_ENABLED)
-    }
+    suspend fun getArabicTextEnabled(): Boolean = true
 
     suspend fun setArabicTextEnabled(enabled: Boolean) {
-        DataStoreManager.write(KEY_ARABIC_TEXT_ENABLED, enabled)
+        DataStoreManager.write(KEY_ARABIC_TEXT_ENABLED, true)
     }
 
     suspend fun getKeepScreenOn(): Boolean {
@@ -224,16 +222,19 @@ object ReaderPreferences {
         return DataStoreManager.flow(KEY_SCRIPT_VARIANT).map { QuranScriptVariant.fromValue(it) }
     }
 
+    private fun coerceActiveReaderMode(mode: ReaderMode): ReaderMode =
+        if (mode == ReaderMode.Reading) ReaderMode.Guided else mode
+
     suspend fun getReaderMode(): ReaderMode {
-        return ReaderMode.fromValue(DataStoreManager.readFirst(KEY_READER_MODE))
+        return coerceActiveReaderMode(ReaderMode.fromValue(DataStoreManager.readFirst(KEY_READER_MODE)))
     }
 
     suspend fun setReaderMode(mode: ReaderMode) {
-        DataStoreManager.write(KEY_READER_MODE, mode.value)
+        DataStoreManager.write(KEY_READER_MODE, coerceActiveReaderMode(mode).value)
     }
 
     fun readerModeFlow(): Flow<ReaderMode> {
-        return DataStoreManager.flow(KEY_READER_MODE).map { ReaderMode.fromValue(it) }
+        return DataStoreManager.flow(KEY_READER_MODE).map { coerceActiveReaderMode(ReaderMode.fromValue(it)) }
     }
 
     suspend fun getShowMushafPageMode(): Boolean {
@@ -389,9 +390,7 @@ object ReaderPreferences {
     }
 
     @Composable
-    fun observeArabicTextEnabled(): Boolean {
-        return DataStoreManager.observe(KEY_ARABIC_TEXT_ENABLED)
-    }
+    fun observeArabicTextEnabled(): Boolean = true
 
     @Composable
     fun observeKeepScreenOn(): Boolean {
@@ -443,7 +442,7 @@ object ReaderPreferences {
 
     @Composable
     fun observeReaderMode(): ReaderMode {
-        return DataStoreManager.observe(KEY_READER_MODE).let { ReaderMode.fromValue(it) }
+        return coerceActiveReaderMode(DataStoreManager.observe(KEY_READER_MODE).let { ReaderMode.fromValue(it) })
     }
 
     @Composable

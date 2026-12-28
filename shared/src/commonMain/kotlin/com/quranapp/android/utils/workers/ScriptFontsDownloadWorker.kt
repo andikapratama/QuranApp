@@ -158,7 +158,7 @@ class ScriptFontsDownloadWorker() : TaskWorker {
         )
     }
 
-    private val contentRoute = SettingRoutes.screen(SettingRoutes.SCRIPT)
+    private val contentRoute = SettingRoutes.screen(null)
 
     private suspend fun createForegroundInfo(
         scriptKey: String,

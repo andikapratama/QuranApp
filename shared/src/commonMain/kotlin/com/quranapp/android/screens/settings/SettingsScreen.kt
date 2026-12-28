@@ -10,15 +10,12 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import com.quranapp.android.extensions.predictivePopEnterTransition
 import com.quranapp.android.extensions.predictivePopExitTransition
 import com.quranapp.android.extensions.route
 import com.quranapp.android.navigation.SettingRoutes
-import com.quranapp.android.utils.miscellenous.Keys
 
 
 val LocalSettingsNavController = compositionLocalOf<NavHostController> {
@@ -41,7 +38,7 @@ fun SettingsScreen(
         }
     }
 
-    val startDestination = remember { initialDestination ?: SettingRoutes.MAIN.arg(false) }
+    val startDestination = remember { initialDestination ?: SettingRoutes.MAIN }
 
     CompositionLocalProvider(LocalSettingsNavController provides navController) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -52,21 +49,13 @@ fun SettingsScreen(
                 predictivePopEnterTransition = predictivePopEnterTransition,
                 predictivePopExitTransition = predictivePopExitTransition,
             ) {
-                route(
-                    SettingRoutes.MAIN(), arguments = listOf(
-                        navArgument(Keys.SHOW_READER_SETTINGS_ONLY) { type = NavType.BoolType },
-                    )
-                ) { rsEntry ->
-                    SettingsMainScreen(
-                        rsEntry.savedStateHandle.get<Boolean>(Keys.SHOW_READER_SETTINGS_ONLY) ?: false
-                    )
-                }
+                route(SettingRoutes.MAIN) { SettingsMainScreen() }
+                route(SettingRoutes.GUIDED_ASSIST) { SettingsGuidedAssistScreen() }
                 route(SettingRoutes.LANGUAGE) { LanguageSelectionScreen() }
                 route(SettingRoutes.APPEARANCE) { SettingsAppearanceScreen() }
                 route(SettingRoutes.TRANSLATIONS) { TranslationSelectionScreen() }
                 route(SettingRoutes.TRANSLATIONS_DOWNLOAD) { TranslationDownloadScreen() }
                 route(SettingRoutes.TAFSIR) { TafsirSelectionScreen() }
-                route(SettingRoutes.SCRIPT) { ScriptsScreen() }
                 route(SettingRoutes.WWB) { SettingsWbwScreen() }
                 route(SettingRoutes.RECITATION_DOWNLOAD) { RecitationDownloadScreen() }
                 route(SettingRoutes.ADVANCED_SETTINGS) { AdvancedSettingsScreen() }

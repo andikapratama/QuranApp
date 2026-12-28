@@ -39,8 +39,8 @@ import com.quranapp.android.generated.resources.icon_font_size
 import com.quranapp.android.generated.resources.strPreviewTextTransl
 import com.quranapp.android.generated.resources.strTitleReaderTextSizeArabic
 import com.quranapp.android.generated.resources.strTitleReaderTextSizeTransl
-import com.quranapp.android.generated.resources.textSizeVerseByVerseOnly
 import com.quranapp.android.generated.resources.textSizes
+import com.quranapp.android.generated.resources.wbwTextSize
 import com.quranapp.android.locale.LocalAppLocale
 import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.theme.ThemeUtils
@@ -79,24 +79,16 @@ fun TextSizeSheet(isOpen: Boolean, onDismiss: () -> Unit) {
         icon = Res.drawable.icon_font_size,
         title = stringResource(Res.string.textSizes),
     ) {
-        AlertCard(
-            modifier = Modifier.padding(horizontal = 12.dp),
-        ) {
-            Text(
-                stringResource(Res.string.textSizeVerseByVerseOnly),
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-            )
-        }
-
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ArabicTextSizeSlider()
             TranslationTextSizeSlider()
+            WbwTextSizeSlider()
         }
     }
 }
@@ -313,4 +305,41 @@ private fun TranslationTextPreview(textSizeMult: Float) {
         fontSize = fontSize,
         lineHeight = fontSize * 1.5,
     )
+}
+
+@Composable
+private fun WbwTextSizeSlider() {
+    val coroutineScope = rememberCoroutineScope()
+    val appLocale = LocalAppLocale.current
+    val wbwTextMult = ReaderPreferences.observeWbwTextSizeMultiplier()
+
+    val min = 100
+    val max = 160
+    val steps = max - min
+    val progress = (wbwTextMult * 100f).coerceIn(min.toFloat(), max.toFloat())
+
+    ListItemCategoryLabel(stringResource(Res.string.wbwTextSize))
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Slider(
+            modifier = Modifier.weight(1f),
+            value = progress,
+            onValueChange = { value ->
+                coroutineScope.launch {
+                    ReaderPreferences.setWbwTextSizeMultiplier(
+                        ReaderTextSizeUtils.calculateMultiplier(value.toInt(), min, max),
+                    )
+                }
+            },
+            valueRange = min.toFloat()..max.toFloat(),
+            steps = steps,
+        )
+        Text(
+            text = appLocale.format("%d%%", progress.toInt()),
+            modifier = Modifier.padding(start = 10.dp),
+            style = MaterialTheme.typography.labelSmall,
+        )
+    }
 }

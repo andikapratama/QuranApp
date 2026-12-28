@@ -383,17 +383,13 @@ private fun ModeTabs(
     readerMode: ReaderMode?
 ) {
     val scope = rememberCoroutineScope()
-    val showMushafPageMode = ReaderPreferences.observeShowMushafPageMode()
-    val visibleModes = remember(showMushafPageMode, readerMode) {
-        buildList {
-            add(ReaderMode.Guided)
-            add(ReaderMode.VerseByVerse)
-            if (showMushafPageMode || readerMode == ReaderMode.Reading) {
-                add(ReaderMode.Reading)
-            }
-        }
+    val visibleModes = remember {
+        listOf(
+            ReaderMode.Guided,
+            ReaderMode.VerseByVerse,
+        )
     }
-    val showLabels = visibleModes.size <= 2
+    val showLabels = true
 
     Row(
         modifier = Modifier
@@ -970,11 +966,6 @@ fun FullscreenReaderHeader(
 
 fun openReaderSetting(destination: String?) {
     Platform.navigator.navigate(
-        SettingRoutes.screen(
-            destination,
-            extras = mapOf(
-                Keys.SHOW_READER_SETTINGS_ONLY to true
-            )
-        )
+        SettingRoutes.screen(destination)
     )
 }

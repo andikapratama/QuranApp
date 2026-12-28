@@ -22,12 +22,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,12 +48,14 @@ import com.quranapp.android.generated.resources.col_graduation
 import com.quranapp.android.generated.resources.col_moon_star
 import com.quranapp.android.generated.resources.col_sun
 import com.quranapp.android.generated.resources.dr_icon_search
+import com.quranapp.android.generated.resources.dr_icon_settings
 import com.quranapp.android.generated.resources.ic_library
 import com.quranapp.android.generated.resources.library
 import com.quranapp.android.generated.resources.nav_learn
 import com.quranapp.android.generated.resources.quran_kareem
 import com.quranapp.android.generated.resources.strHintSearch
 import com.quranapp.android.generated.resources.strTitleQuran
+import com.quranapp.android.generated.resources.strTitleSettings
 import com.quranapp.android.generated.resources.theme_dark
 import com.quranapp.android.generated.resources.theme_light
 import com.quranapp.android.generated.resources.theme_switch_to_dark
@@ -61,6 +67,8 @@ import com.quranapp.android.platform.Platform
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.observeDarkTheme
+import com.quranapp.android.utils.app.FeatureBadgeManager
+import com.quranapp.android.utils.app.FeatureNode
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -148,7 +156,29 @@ fun MainDestinationTopBar(
             }
         }
 
-        IndexMenuButton()
+        val badgeState by FeatureBadgeManager.state.collectAsState()
+        SimpleTooltip(text = stringResource(Res.string.strTitleSettings)) {
+            IconButton(
+                onClick = {
+                    Platform.navigator.navigate(AppRoute.Screen(AppRoutes.SETTINGS))
+                },
+            ) {
+                BadgedBox(
+                    badge = {
+                        if (badgeState.shouldShow(FeatureNode.SETTINGS)) {
+                            Badge(containerColor = colorScheme.primary)
+                        }
+                    },
+                ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.dr_icon_settings),
+                        contentDescription = stringResource(Res.string.strTitleSettings),
+                        tint = colorScheme.onSurface,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+        }
     }
 }
 

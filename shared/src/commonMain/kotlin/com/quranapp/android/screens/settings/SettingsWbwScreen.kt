@@ -397,7 +397,6 @@ private fun Configurations(onOpenWbwAudioDownloadSheet: () -> Unit) {
         ReaderPreferences.KEY_WBW_TOOLTIP_SHOW_TRANSLATION,
         ReaderPreferences.KEY_WBW_TOOLTIP_SHOW_TRANSLITERATION,
         ReaderPreferences.KEY_WBW_RECITATION,
-        ReaderPreferences.KEY_TEXT_SIZE_MULT_WBW,
     ).collectAsStateWithLifecycle(null)
 
     val preferences = prefs ?: return
@@ -407,12 +406,6 @@ private fun Configurations(onOpenWbwAudioDownloadSheet: () -> Unit) {
     val showTooltipTr = preferences.get(ReaderPreferences.KEY_WBW_TOOLTIP_SHOW_TRANSLATION)
     val showTooltipTrlt = preferences.get(ReaderPreferences.KEY_WBW_TOOLTIP_SHOW_TRANSLITERATION)
     val recitation = preferences.get(ReaderPreferences.KEY_WBW_RECITATION)
-    val wbwTextMult = preferences.get(ReaderPreferences.KEY_TEXT_SIZE_MULT_WBW)
-
-    val min = 100
-    val max = 160
-    val steps = max - min
-    val wbwProgress = wbwTextMult * 100
 
     Column(
         modifier = Modifier
@@ -500,39 +493,6 @@ private fun Configurations(onOpenWbwAudioDownloadSheet: () -> Unit) {
                 }
             },
         )
-
-        HorizontalDivider(Modifier.padding(top = 24.dp, bottom = 12.dp))
-
-        ListItemCategoryLabel(stringResource(Res.string.wbwTextSize))
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Slider(
-                modifier = Modifier.weight(1f),
-                value = wbwProgress,
-                onValueChange = { v ->
-                    coroutineScope.launch {
-                        ReaderPreferences.setWbwTextSizeMultiplier(
-                            ReaderTextSizeUtils.calculateMultiplier(v.toInt(), min, max),
-                        )
-                    }
-                },
-                valueRange = min.toFloat()..max.toFloat(),
-                steps = steps,
-            )
-            Text(
-                text = appLocale.format(
-                    "%d%%",
-                    wbwProgress.toInt(),
-                ),
-                modifier = Modifier.padding(start = 10.dp),
-                style = MaterialTheme.typography.labelSmall,
-            )
-        }
 
         HorizontalDivider(Modifier.padding(top = 24.dp, bottom = 12.dp))
 

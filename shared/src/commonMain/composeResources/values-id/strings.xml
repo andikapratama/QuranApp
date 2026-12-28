@@ -917,4 +917,24 @@
     <string name="guided_highlight_gharib_marks_sub">Beri warna aksen pada tanda mushaf asli Imalah, Isymam, dan Tashil</string>
     <string name="guided_gharib_cues_title">Label Bacaan Gharib</string>
     <string name="guided_gharib_cues_sub">Tampilkan catatan singkat di 7 bacaan khusus riwayat Hafs (Imalah, Isymam, Tashil, Naql, ص/س)</string>
+
+    <!-- Consolidated Settings -->
+    <string name="settings_section_reading">Membaca</string>
+    <string name="settings_section_study">Belajar &amp; Referensi</string>
+    <string name="settings_section_audio">Audio &amp; Murottal</string>
+    <string name="settings_section_appearance">Tampilan &amp; Bahasa</string>
+    <string name="settings_section_data">Data, Penyimpanan &amp; Sistem</string>
+    <string name="settings_verse_numbers_title">Angka Ayat</string>
+    <string name="settings_verse_numbers_desc">Gaya angka di dalam ornamen nomor ayat pada mode Terpandu &amp; Per Ayat</string>
+    <string name="settings_wbw_study_desc">Terjemahan per kata, tooltip &amp; audio di mode Per Ayat</string>
+    <string name="settings_audio_playback_title">Opsi Pemutaran</string>
+    <string name="settings_audio_playback_desc">Kecepatan, pengulangan, akhir surah &amp; mode audio</string>
+    <string name="settings_offline_recitations">Murottal Offline</string>
+    <string name="settings_guided_section_focus">Fokus &amp; Tata Letak</string>
+    <string name="settings_guided_section_silent">Huruf &amp; Tanda Senyap</string>
+    <string name="settings_guided_section_tajweed">Tajwid &amp; Tanda Khusus</string>
+    <string name="settings_guided_section_related">Terkait</string>
+    <string name="guided_customize_rules_title">Atur Hukum &amp; Tanda Baca</string>
+    <string name="guided_customize_rules_sub">Kontras huruf senyap &amp; 13 panduan baca satu per satu</string>
+    <string name="guided_color_vision_link_sub">Sesuaikan palet warna untuk aksesibilitas penglihatan warna</string>
 </resources>

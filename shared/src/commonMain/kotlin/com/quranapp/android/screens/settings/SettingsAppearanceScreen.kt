@@ -1,5 +1,7 @@
 package com.quranapp.android.screens.settings
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,28 +13,37 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.material3.MaterialTheme.shapes
+import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.quranapp.android.components.common.AppBar
 import com.quranapp.android.components.common.SwitchItem
+import com.quranapp.android.components.reader.guided.ColorVisionModeSelector
+import com.quranapp.android.components.reader.guided.colorVisionModeTitle
 import com.quranapp.android.components.settings.ListItemCategoryLabel
-import com.quranapp.android.components.settings.SettingsItem
 import com.quranapp.android.components.settings.SettingsThemeItem
 import com.quranapp.android.components.settings.ThemeItem
-import com.quranapp.android.components.settings.ThemeSelectorSheet
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.appearance
 import com.quranapp.android.generated.resources.dynamic_color
 import com.quranapp.android.generated.resources.dynamic_color_description
+import com.quranapp.android.generated.resources.guided_color_vision_sub
+import com.quranapp.android.generated.resources.guided_color_vision_title
+import com.quranapp.android.generated.resources.strLabelSystemDefault
+import com.quranapp.android.generated.resources.strLabelThemeDark
+import com.quranapp.android.generated.resources.strLabelThemeLight
 import com.quranapp.android.generated.resources.theme_amoled
 import com.quranapp.android.generated.resources.theme_blue
 import com.quranapp.android.generated.resources.theme_colors
@@ -43,6 +54,8 @@ import com.quranapp.android.generated.resources.theme_purple
 import com.quranapp.android.generated.resources.theme_red
 import com.quranapp.android.generated.resources.theme_violet
 import com.quranapp.android.generated.resources.theme_yellow
+import com.quranapp.android.platform.AppThemeMode
+import com.quranapp.android.reader.guided.GuidedReadingPreferences
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.colors.ThemeAmoledColors
 import com.quranapp.android.theme.colors.ThemeBlueColors
@@ -85,24 +98,67 @@ fun SettingsAppearanceScreen() {
     val themeMode = ThemeUtils.observeThemeMode()
     val themeColor = ThemeUtils.observeThemeColor()
     val isDynamicColor = ThemeUtils.observeIsDynamicColor()
+    val colorVisionMode = GuidedReadingPreferences.observeColorVisionMode()
 
-    var showThemeBottomSheet by rememberSaveable { mutableStateOf(false) }
+    val themeModeOptions = remember {
+        listOf(
+            AppThemeMode.System to Res.string.strLabelSystemDefault,
+            AppThemeMode.Light to Res.string.strLabelThemeLight,
+            AppThemeMode.Dark to Res.string.strLabelThemeDark,
+        )
+    }
 
     Scaffold(
         topBar = { AppBar(title = stringResource(Res.string.appearance)) },
     ) { paddingValues ->
         Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxHeight()
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
-                .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 150.dp),
+                .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 120.dp),
         ) {
-            SettingsItem(
-                title = Res.string.theme_mode,
-                subtitle = ThemeUtils.resolveThemeModeLabel(themeMode),
-            ) { showThemeBottomSheet = true }
+            // 1. Inline 3-way Theme Mode Selector (1 tap, no extra modal sheet)
+            ListItemCategoryLabel(title = stringResource(Res.string.theme_mode))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                themeModeOptions.forEach { (mode, labelRes) ->
+                    val selected = themeMode == mode
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(shapes.medium)
+                            .clickable {
+                                coroutineScope.launch {
+                                    ThemeUtils.setThemeMode(mode)
+                                    ThemeUtils.applyNightMode(mode)
+                                }
+                            },
+                        shape = shapes.medium,
+                        color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainer,
+                        border = BorderStroke(
+                            1.dp,
+                            if (selected) colorScheme.primary else colorScheme.outlineVariant,
+                        ),
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(labelRes),
+                                style = typography.labelMedium,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
 
             if (ThemeUtils.isDynamicColorSupported()) {
                 SwitchItem(
@@ -148,8 +204,50 @@ fun SettingsAppearanceScreen() {
                     }
                 }
             }
-        }
 
-        ThemeSelectorSheet(showThemeBottomSheet) { showThemeBottomSheet = false }
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                color = colorScheme.outlineVariant.copy(alpha = 0.5f),
+            )
+
+            // 2. Color Vision Accessibility Palette (canonical home)
+            Column(
+                modifier = Modifier.padding(horizontal = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.guided_color_vision_title),
+                        style = typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.onSurface,
+                    )
+                    Text(
+                        text = colorVisionModeTitle(colorVisionMode),
+                        style = typography.labelMedium,
+                        color = colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+
+                Text(
+                    text = stringResource(Res.string.guided_color_vision_sub),
+                    style = typography.bodySmall,
+                    color = colorScheme.onSurfaceVariant,
+                )
+
+                ColorVisionModeSelector(
+                    selected = colorVisionMode,
+                    isDark = isDarkTheme,
+                    onSelect = { mode ->
+                        coroutineScope.launch { GuidedReadingPreferences.setColorVisionMode(mode) }
+                    },
+                )
+            }
+        }
     }
 }
