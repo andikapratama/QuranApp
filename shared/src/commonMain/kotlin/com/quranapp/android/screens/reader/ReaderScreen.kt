@@ -256,20 +256,28 @@ fun ReaderScreen(
                     WindowInsetsSides.Horizontal + WindowInsetsSides.Top
                 ),
             ) { padding ->
-                val chromeCollapsedFraction = scrollBehavior.state.collapsedFraction
-                val playerCollapsedFraction = if (isAudioActive) 0f else chromeCollapsedFraction
                 val navBarBottomInset = WindowInsets.navigationBars.asPaddingValues()
                     .calculateBottomPadding()
+                // Only read scrollBehavior.state.collapsedFraction when the bottom inset actually
+                // depends on it; otherwise reading it here recomposes the entire reader on every
+                // scroll pixel while the top app bar collapses or expands.
+                val bottomInset = if (miniPlayerHeight > 0.dp && !isAudioActive) {
+                    readerBottomInset(
+                        navBarBottomInset,
+                        miniPlayerHeight,
+                        scrollBehavior.state.collapsedFraction,
+                    )
+                } else {
+                    readerBottomInset(
+                        navBarBottomInset,
+                        miniPlayerHeight,
+                        0f,
+                    )
+                }
 
                 val contentModifier = Modifier
                     .padding(padding)
-                    .padding(
-                        bottom = readerBottomInset(
-                            navBarBottomInset,
-                            miniPlayerHeight,
-                            playerCollapsedFraction,
-                        )
-                    )
+                    .padding(bottom = bottomInset)
 
                 if (showTwoPane && !isFullscreen) {
                     Row(
@@ -436,8 +444,11 @@ private fun BoxScope.ReaderCollapsedChrome(
 ) {
     val navBarBottomInset = WindowInsets.navigationBars.asPaddingValues()
         .calculateBottomPadding()
-    val chromeCollapsedFraction = scrollBehavior.state.collapsedFraction
-    val playerCollapsedFraction = if (isAudioActive) 0f else chromeCollapsedFraction
+    val playerCollapsedFraction = if (isAudioActive || miniPlayerHeight <= 0.dp) {
+        0f
+    } else {
+        scrollBehavior.state.collapsedFraction
+    }
 
     FloatingBar(
         isFullscreen = isFullscreen,

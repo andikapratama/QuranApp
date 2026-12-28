@@ -144,6 +144,9 @@ class ReaderViewModel() : ReaderProviderViewModel() {
     val verseByVersePrepared: StateFlow<ReaderPreparedData> =
         _verseByVersePrepared.asStateFlow()
 
+    @Volatile
+    private var lastVerseByVerseBuildKey: Any? = null
+
     private val _mushafSession = MutableStateFlow(
         MushafSession(
             layout = QuranScript(QuranScriptUtils.SCRIPT_DEFAULT, null),
@@ -852,7 +855,22 @@ class ReaderViewModel() : ReaderProviderViewModel() {
         state: ReaderUiState,
         readerMode: ReaderMode,
     ) {
-        _verseByVersePrepared.value = withContext(Dispatchers.IO) {
+        val buildKey = listOf(
+            state.viewType,
+            params.arabicEnabled,
+            params.arabicSizeMultiplier,
+            params.translationSizeMultiplier,
+            params.script,
+            params.slugs,
+            params.ligatureConfig,
+            params.uiConfig.colors,
+            params.uiConfig.density,
+        )
+        if (lastVerseByVerseBuildKey == buildKey && _verseByVersePrepared.value.items.isNotEmpty()) {
+            return
+        }
+
+        val built = withContext(Dispatchers.IO) {
             when (val vt = state.viewType) {
                 is ReaderViewType.Juz -> ReaderItemsBuilder.buildJuzVersesForTranslationMode(
                     params, repository, vt.juzNo
@@ -869,6 +887,9 @@ class ReaderViewModel() : ReaderProviderViewModel() {
                 null -> ReaderPreparedData(emptyList(), emptyMap())
             }
         } ?: ReaderPreparedData(emptyList(), emptyMap())
+
+        lastVerseByVerseBuildKey = buildKey
+        _verseByVersePrepared.value = built
     }
 
     suspend fun resolvePageNo(chapterNo: Int, verseNo: Int = 1, mushafId: Int? = null): Int? {

@@ -8,13 +8,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -111,6 +110,21 @@ private val KFGQPC_MEDALLION_FILL_COMMANDS: Array<MedallionFillCmd> = arrayOf(
 private const val KFGQPC_MEDALLION_SCALE = 1.06f
 
 /**
+ * Optional hoisted KFGQPC Uthmanic Hafs [FontFamily] so lists of [AyahEndMarker]s share one
+ * font lookup instead of calling `Font(Res.font.uthmanic_hafs)` on every verse medallion.
+ */
+val LocalKfgqpcFontFamily = staticCompositionLocalOf<FontFamily?> { null }
+
+private class MedallionAnchorRef {
+    var rootPos: Offset? = null
+    var layout: TextLayoutResult? = null
+    val fillPath: Path = Path()
+    var cachedFillWidth: Float = -1f
+    var cachedFillBaseline: Float = -1f
+    var cachedFillFontPx: Float = -1f
+}
+
+/**
  * Shared KFGQPC Uthmanic Hafs end-of-ayah medallion used consistently by both Guided Mode
  * and Study Mode, with built-in FLIP word-flight anchor registration when [flightMode] and
  * [flightSurahNo] are provided.
@@ -132,8 +146,13 @@ fun AyahEndMarker(
     flightMode: ReaderMode? = null,
     flightSurahNo: Int = 0,
 ) {
-    val kfgqpcFont = Font(Res.font.uthmanic_hafs)
-    val kfgqpcFontFamily = remember(kfgqpcFont) { FontFamily(kfgqpcFont) }
+    val providedKfgqpc = LocalKfgqpcFontFamily.current
+    val kfgqpcFontFamily = if (providedKfgqpc != null) {
+        providedKfgqpc
+    } else {
+        val kfgqpcFont = Font(Res.font.uthmanic_hafs)
+        remember(kfgqpcFont) { FontFamily(kfgqpcFont) }
+    }
     val isDark = ThemeUtils.observeDarkTheme()
     val resolvedFillColor = when {
         fillColor != Color.Unspecified -> fillColor
@@ -195,13 +214,12 @@ fun AyahEndMarker(
         }
     }
 
-    var latestRootPos by remember(flightKey, ornamentText) { mutableStateOf<Offset?>(null) }
-    var latestLayout by remember(flightKey, ornamentText) { mutableStateOf<TextLayoutResult?>(null) }
+    val anchorRef = remember(flightKey, ornamentText) { MedallionAnchorRef() }
 
     fun syncFlightAnchor() {
         if (!trackFlight || flightController == null || flightMode == null) return
-        val pos = latestRootPos ?: return
-        val layout = latestLayout ?: return
+        val pos = anchorRef.rootPos ?: return
+        val layout = anchorRef.layout ?: return
         flightController.registerWord(
             mode = flightMode,
             entry = WordFlightEntry(
@@ -219,30 +237,22 @@ fun AyahEndMarker(
                 overlayText = if (useLatinDigits) latinLabel else null,
                 overlayTextStyle = if (useLatinDigits) digitStyle else null,
                 overlayFontSizePx = if (useLatinDigits) digitFontSizePx else 0f,
+                cachedLayout = layout,
             ),
         )
     }
 
-    LaunchedEffect(
-        flightController,
-        flightMode,
-        trackFlight,
-        flightKey,
-        ornamentText,
-        useLatinDigits,
-        resolvedOrnamentStyle,
-        baseFontSizePx,
-        digitStyle,
-        digitFontSizePx,
-        latestRootPos,
-        latestLayout,
-    ) {
-        syncFlightAnchor()
+    if (trackFlight) {
+        SideEffect {
+            syncFlightAnchor()
+        }
     }
 
     val flightVisibilityModifier = if (trackFlight && flightController != null && flightMode != null) {
-        Modifier.graphicsLayer {
-            alpha = if (flightController.isTargetWordHidden(flightMode, flightKey)) 0f else 1f
+        Modifier.drawWithContent {
+            if (!flightController.isTargetWordHidden(flightMode, flightKey)) {
+                drawContent()
+            }
         }
     } else {
         Modifier
@@ -250,38 +260,46 @@ fun AyahEndMarker(
 
     val ornamentTrackingModifier = if (trackFlight) {
         Modifier.onGloballyPositioned { coords ->
-            latestRootPos = coords.positionInRoot()
+            anchorRef.rootPos = coords.positionInRoot()
             syncFlightAnchor()
         }
     } else {
         Modifier
     }
 
-    val medallionFillPath = remember { Path() }
     val medallionFillModifier = Modifier.drawBehind {
         if (resolvedFillColor.alpha <= 0f) return@drawBehind
-        val layout = latestLayout ?: return@drawBehind
+        val layout = anchorRef.layout ?: return@drawBehind
         val baseline = layout.firstBaseline
         if (!baseline.isFinite() || size.width <= 0f || baseFontSizePx <= 0f) return@drawBehind
-        val centerX = size.width * KFGQPC_MEDALLION_FILL_CENTER_X_FRACTION
-        val centerY = baseline - KFGQPC_MEDALLION_FILL_CENTER_ABOVE_BASELINE_EM * baseFontSizePx
-        medallionFillPath.reset()
-        for (cmd in KFGQPC_MEDALLION_FILL_COMMANDS) {
-            when (cmd) {
-                is MedallionFillCmd.Move -> medallionFillPath.moveTo(
-                    centerX + cmd.xEm * baseFontSizePx,
-                    centerY - cmd.yEm * baseFontSizePx,
-                )
-                is MedallionFillCmd.Quad -> medallionFillPath.quadraticTo(
-                    centerX + cmd.cxEm * baseFontSizePx,
-                    centerY - cmd.cyEm * baseFontSizePx,
-                    centerX + cmd.xEm * baseFontSizePx,
-                    centerY - cmd.yEm * baseFontSizePx,
-                )
+        if (anchorRef.cachedFillWidth != size.width ||
+            anchorRef.cachedFillBaseline != baseline ||
+            anchorRef.cachedFillFontPx != baseFontSizePx
+        ) {
+            val centerX = size.width * KFGQPC_MEDALLION_FILL_CENTER_X_FRACTION
+            val centerY = baseline - KFGQPC_MEDALLION_FILL_CENTER_ABOVE_BASELINE_EM * baseFontSizePx
+            val path = anchorRef.fillPath
+            path.reset()
+            for (cmd in KFGQPC_MEDALLION_FILL_COMMANDS) {
+                when (cmd) {
+                    is MedallionFillCmd.Move -> path.moveTo(
+                        centerX + cmd.xEm * baseFontSizePx,
+                        centerY - cmd.yEm * baseFontSizePx,
+                    )
+                    is MedallionFillCmd.Quad -> path.quadraticTo(
+                        centerX + cmd.cxEm * baseFontSizePx,
+                        centerY - cmd.cyEm * baseFontSizePx,
+                        centerX + cmd.xEm * baseFontSizePx,
+                        centerY - cmd.yEm * baseFontSizePx,
+                    )
+                }
             }
+            path.close()
+            anchorRef.cachedFillWidth = size.width
+            anchorRef.cachedFillBaseline = baseline
+            anchorRef.cachedFillFontPx = baseFontSizePx
         }
-        medallionFillPath.close()
-        drawPath(path = medallionFillPath, color = resolvedFillColor)
+        drawPath(path = anchorRef.fillPath, color = resolvedFillColor)
     }
 
     if (!useLatinDigits) {
@@ -291,7 +309,7 @@ fun AyahEndMarker(
             maxLines = 1,
             softWrap = false,
             onTextLayout = { layout ->
-                latestLayout = layout
+                anchorRef.layout = layout
                 if (trackFlight) syncFlightAnchor()
             },
             modifier = modifier
@@ -311,7 +329,7 @@ fun AyahEndMarker(
                 maxLines = 1,
                 softWrap = false,
                 onTextLayout = { layout ->
-                    latestLayout = layout
+                    anchorRef.layout = layout
                     if (trackFlight) syncFlightAnchor()
                 },
                 modifier = ornamentTrackingModifier.then(medallionFillModifier),

@@ -20,15 +20,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -173,13 +172,12 @@ private fun QuranTextWbwWordCell(
         }
     }
 
-    var latestWordRootPos by remember(flightKey, word.text) { mutableStateOf<Offset?>(null) }
-    var latestWordLayout by remember(flightKey, word.text) { mutableStateOf<TextLayoutResult?>(null) }
+    val anchorRef = remember(flightKey, word.text) { WbwWordAnchorRef() }
 
     fun syncFlightAnchor() {
         if (!trackFlight || flightController == null) return
-        val pos = latestWordRootPos ?: return
-        val layout = latestWordLayout ?: return
+        val pos = anchorRef.rootPos ?: return
+        val layout = anchorRef.layout ?: return
         flightController.registerWord(
             mode = ReaderMode.VerseByVerse,
             entry = WordFlightEntry(
@@ -194,22 +192,15 @@ private fun QuranTextWbwWordCell(
                 fontSizePx = fontSizePx,
                 textStyle = resolvedArabicStyle,
                 isFocused = isFocusedWord,
+                cachedLayout = layout,
             ),
         )
     }
 
-    LaunchedEffect(
-        flightController,
-        trackFlight,
-        flightKey,
-        word.text,
-        resolvedArabicStyle,
-        fontSizePx,
-        isFocusedWord,
-        latestWordRootPos,
-        latestWordLayout,
-    ) {
-        syncFlightAnchor()
+    if (trackFlight) {
+        SideEffect {
+            syncFlightAnchor()
+        }
     }
 
     fun handleWordClick(word: AyahWordEntity) {
@@ -298,11 +289,13 @@ private fun QuranTextWbwWordCell(
                         .then(
                             if (trackFlight && flightController != null) {
                                 Modifier
-                                    .graphicsLayer {
-                                        alpha = if (flightController.isTargetWordHidden(ReaderMode.VerseByVerse, flightKey)) 0f else 1f
+                                    .drawWithContent {
+                                        if (!flightController.isTargetWordHidden(ReaderMode.VerseByVerse, flightKey)) {
+                                            drawContent()
+                                        }
                                     }
                                     .onGloballyPositioned { coords ->
-                                        latestWordRootPos = coords.positionInRoot()
+                                        anchorRef.rootPos = coords.positionInRoot()
                                         syncFlightAnchor()
                                     }
                             } else {
@@ -313,7 +306,7 @@ private fun QuranTextWbwWordCell(
                     atlasPlacements = atlasPlacements,
                     style = arabicStyle,
                     onTextLayout = if (trackFlight) { layout ->
-                        latestWordLayout = layout
+                        anchorRef.layout = layout
                         syncFlightAnchor()
                     } else null,
                 )
@@ -352,4 +345,9 @@ private fun QuranTextWbwWordCell(
             }
         }
     }
+}
+
+private class WbwWordAnchorRef {
+    var rootPos: Offset? = null
+    var layout: TextLayoutResult? = null
 }

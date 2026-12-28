@@ -42,6 +42,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
@@ -52,6 +53,7 @@ import com.quranapp.android.components.reader.guided.ReaderLayoutGuided
 import com.quranapp.android.components.reader.navigator.ReaderFooterNavigator
 import com.quranapp.android.db.entities.user.BookmarkKey
 import com.quranapp.android.generated.resources.Res
+import com.quranapp.android.generated.resources.uthmanic_hafs
 import com.quranapp.android.generated.resources.vector_1
 import com.quranapp.android.models.ChapterVersePair
 import com.quranapp.android.reader.ReaderMode
@@ -65,6 +67,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
+import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -158,10 +161,13 @@ fun ReaderLayout(
 
     val isDark = ThemeUtils.observeDarkTheme()
     val primaryColor = MaterialTheme.colorScheme.primary
+    val kfgqpcFont = Font(Res.font.uthmanic_hafs)
+    val kfgqpcFontFamily = remember(kfgqpcFont) { FontFamily(kfgqpcFont) }
 
     CompositionLocalProvider(
         LocalTransientVerseHighlight provides transientHighlight,
         LocalReaderWordFlight provides flightController,
+        LocalKfgqpcFontFamily provides kfgqpcFontFamily,
     ) {
         Box(
             modifier = Modifier
@@ -499,11 +505,22 @@ internal fun Modifier.readerAutoScroll(
     var autoScrollSpeed by readerVm.autoScrollSpeed
 
     LaunchedEffect(listState, autoScrollSpeed) {
-        val speed = autoScrollSpeed
-
-        while (speed != null) {
-            listState.scrollBy(speed / 2f)
-            delay(16.milliseconds)
+        val speed = autoScrollSpeed ?: return@LaunchedEffect
+        // Scale scroll delta by actual frame time so auto-scroll is smooth at 60Hz, 120Hz, and 144Hz.
+        val pxPerMs = (speed / 2f) / 16f
+        var lastFrameNanos = 0L
+        while (true) {
+            var deltaPx = 0f
+            withFrameNanos { frameNanos ->
+                if (lastFrameNanos != 0L) {
+                    val deltaMs = ((frameNanos - lastFrameNanos) / 1_000_000f).coerceIn(0f, 64f)
+                    deltaPx = pxPerMs * deltaMs
+                }
+                lastFrameNanos = frameNanos
+            }
+            if (deltaPx > 0f) {
+                listState.scrollBy(deltaPx)
+            }
         }
     }
 

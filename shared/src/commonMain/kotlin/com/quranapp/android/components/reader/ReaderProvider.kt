@@ -183,6 +183,40 @@ fun ReaderProvider(
         }
     }
 
+    val localWbwState = remember(isWbwRtl, wbwWordLoadingKey, activeTooltipWord, wbwSheetData) {
+        LocalWbwStateData(
+            isWbwRtl = isWbwRtl,
+            isWbwAudioLoading = { chapterNo, verseNo, wordIndex ->
+                wbwWordLoadingKey == "$chapterNo:$verseNo:$wordIndex"
+            },
+            activeTooltipWord = activeTooltipWord,
+            onDismissTooltip = { activeTooltipWord = null },
+            onForcePlay = ::playWord,
+            onWordClick = { word ->
+                coroutineScope.launch {
+                    val shouldPlay = ReaderPreferences.getWbwRecitationEnabled()
+
+                    if (shouldPlay) {
+                        playWord(word)
+                    }
+
+                    val tooltipEnabled =
+                        ReaderPreferences.getWbwTooltipShowTranslation() || ReaderPreferences.getWbwTooltipShowTransliteration()
+
+                    activeTooltipWord = if (tooltipEnabled) {
+                        word
+                    } else {
+                        null
+                    }
+                }
+            },
+            toggleWbwSheet = { data ->
+                wbwSheetData = data
+            },
+            isWbwSheetOpen = wbwSheetData != null,
+        )
+    }
+
     CompositionLocalProvider(
         LocalReaderViewModel provides viewModel,
         LocalQuranAtlasBundle provides bundle,
@@ -243,37 +277,7 @@ fun ReaderProvider(
         },
         LocalRecitation provides localRecitationState,
         LocalOnVersePlay provides onVersePlay,
-        LocalWbwState provides LocalWbwStateData(
-            isWbwRtl = isWbwRtl,
-            isWbwAudioLoading = { chapterNo, verseNo, wordIndex ->
-                wbwWordLoadingKey == "$chapterNo:$verseNo:$wordIndex"
-            },
-            activeTooltipWord = activeTooltipWord,
-            onDismissTooltip = { activeTooltipWord = null },
-            onForcePlay = ::playWord,
-            onWordClick = { word ->
-                coroutineScope.launch {
-                    val shouldPlay = ReaderPreferences.getWbwRecitationEnabled()
-
-                    if (shouldPlay) {
-                        playWord(word)
-                    }
-
-                    val tooltipEnabled =
-                        ReaderPreferences.getWbwTooltipShowTranslation() || ReaderPreferences.getWbwTooltipShowTransliteration()
-
-                    activeTooltipWord = if (tooltipEnabled) {
-                        word
-                    } else {
-                        null
-                    }
-                }
-            },
-            toggleWbwSheet = { data ->
-                wbwSheetData = data
-            },
-            isWbwSheetOpen = wbwSheetData != null,
-        )
+        LocalWbwState provides localWbwState,
     ) {
         content()
 

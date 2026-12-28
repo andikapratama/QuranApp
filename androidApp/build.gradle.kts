@@ -98,6 +98,17 @@ android {
             /* ---------------------------------------------------------------- */
             resValue("string", "cleartextTrafficPermitted", "false")
         }
+
+        create("profile") {
+            initWith(getByName("release"))
+            isDebuggable = false
+            isProfileable = true
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-profile"
+            matchingFallbacks += listOf("release")
+            resValue("string", "cleartextTrafficPermitted", "true")
+        }
     }
 
     bundle {

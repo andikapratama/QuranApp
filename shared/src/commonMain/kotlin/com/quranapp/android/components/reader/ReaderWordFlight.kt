@@ -60,6 +60,8 @@ data class WordFlightEntry(
     val overlayText: String? = null,
     val overlayTextStyle: TextStyle? = null,
     val overlayFontSizePx: Float = 0f,
+    val cachedLayout: TextLayoutResult? = null,
+    val cachedCrispLayout: TextLayoutResult? = null,
 )
 
 enum class WordFlightPhase {
@@ -668,9 +670,7 @@ fun ReaderWordFlightOverlay(
                     x = cx - flight.sourceLayout.size.width * 0.5f,
                     y = by - flight.sourceLayout.firstBaseline,
                 )
-                withTransform({
-                    scale(scaleX = sourceScale, scaleY = sourceScale, pivot = pivot)
-                }) {
+                if (kotlin.math.abs(sourceScale - 1f) < 0.004f) {
                     drawFlightTextWithOverlay(
                         layout = flight.sourceLayout,
                         crispLayout = flight.sourceCrispLayout,
@@ -680,6 +680,20 @@ fun ReaderWordFlightOverlay(
                         topLeft = srcTopLeft,
                         alpha = srcAlpha,
                     )
+                } else {
+                    withTransform({
+                        scale(scaleX = sourceScale, scaleY = sourceScale, pivot = pivot)
+                    }) {
+                        drawFlightTextWithOverlay(
+                            layout = flight.sourceLayout,
+                            crispLayout = flight.sourceCrispLayout,
+                            overlayLayout = flight.sourceOverlayLayout,
+                            fontSizePx = flight.fromFontSizePx,
+                            overlayFontSizePx = flight.sourceOverlayFontSizePx,
+                            topLeft = srcTopLeft,
+                            alpha = srcAlpha,
+                        )
+                    }
                 }
             }
 
@@ -688,9 +702,7 @@ fun ReaderWordFlightOverlay(
                     x = cx - flight.targetLayout.size.width * 0.5f,
                     y = by - flight.targetLayout.firstBaseline,
                 )
-                withTransform({
-                    scale(scaleX = targetScale, scaleY = targetScale, pivot = pivot)
-                }) {
+                if (kotlin.math.abs(targetScale - 1f) < 0.004f) {
                     drawFlightTextWithOverlay(
                         layout = flight.targetLayout,
                         crispLayout = flight.targetCrispLayout,
@@ -700,6 +712,20 @@ fun ReaderWordFlightOverlay(
                         topLeft = dstTopLeft,
                         alpha = dstAlpha,
                     )
+                } else {
+                    withTransform({
+                        scale(scaleX = targetScale, scaleY = targetScale, pivot = pivot)
+                    }) {
+                        drawFlightTextWithOverlay(
+                            layout = flight.targetLayout,
+                            crispLayout = flight.targetCrispLayout,
+                            overlayLayout = flight.targetOverlayLayout,
+                            fontSizePx = flight.toFontSizePx,
+                            overlayFontSizePx = flight.targetOverlayFontSizePx,
+                            topLeft = dstTopLeft,
+                            alpha = dstAlpha,
+                        )
+                    }
                 }
             }
         }
@@ -750,6 +776,7 @@ private fun measureFlightCrispOverlay(
     textMeasurer: androidx.compose.ui.text.TextMeasurer,
     entry: WordFlightEntry,
 ): TextLayoutResult? {
+    entry.cachedCrispLayout?.let { return it }
     val crisp = entry.crispOverlayText ?: return null
     return textMeasurer.measure(
         text = crisp,
@@ -779,6 +806,7 @@ private fun measureFlightWord(
     textMeasurer: androidx.compose.ui.text.TextMeasurer,
     entry: WordFlightEntry,
 ): TextLayoutResult {
+    entry.cachedLayout?.let { return it }
     return if (entry.annotatedText != null) {
         textMeasurer.measure(
             text = entry.annotatedText,

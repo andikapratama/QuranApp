@@ -49,10 +49,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -61,14 +62,18 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -103,6 +108,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.drawText
@@ -215,6 +222,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.concurrent.Volatile
 import kotlin.math.abs
 
 private sealed class GuidedListItem {
@@ -278,7 +286,51 @@ private fun buildChunkHintBanner(
 }
 
 private val LocalGuidedLastRecitationVerse =
-    androidx.compose.runtime.staticCompositionLocalOf<ChapterVersePair?> { null }
+    staticCompositionLocalOf<ChapterVersePair?> { null }
+
+private val LocalGuidedTextMeasurer =
+    staticCompositionLocalOf<TextMeasurer?> { null }
+
+private val LocalGuidedPillTopPadding =
+    compositionLocalOf<Dp> { 4.dp }
+
+private class ContainerRootRef {
+    var left: Float = 0f
+    var top: Float = 0f
+}
+
+private class ChunkPillLayoutData {
+    var rowPillHeightPx: Int = 0
+}
+
+private class GuidedWordAnchorRef {
+    var rootPos: Offset? = null
+    var layout: TextLayoutResult? = null
+    var crispLayout: TextLayoutResult? = null
+    var offset: Offset = Offset.Zero
+}
+
+/**
+ * Lock-free in-memory cache of the most recent analyzed Guided Mode lists (up to 3 entries)
+ * so switching Study <-> Guided renders on frame 0 with zero loading spinner or re-analysis.
+ */
+private object GuidedListCache {
+    @Volatile
+    private var entries: List<Pair<Any, List<GuidedListItem>>> = emptyList()
+
+    fun get(key: Any): List<GuidedListItem>? = entries.firstOrNull { it.first == key }?.second
+
+    fun put(key: Any, items: List<GuidedListItem>) {
+        val updated = ArrayList<Pair<Any, List<GuidedListItem>>>(3)
+        updated.add(key to items)
+        for (entry in entries) {
+            if (entry.first != key && updated.size < 3) {
+                updated.add(entry)
+            }
+        }
+        entries = updated
+    }
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -314,7 +366,9 @@ fun ReaderLayoutGuided(
     val effectiveArabicSizeMult = pinchZoomMult ?: arabicSizeMult
     val latestArabicSizeMult by rememberUpdatedState(arabicSizeMult)
 
-    val lpmqFontFamily = FontFamily(Font(Res.font.lpmq_isep_misbah))
+    val lpmqFont = Font(Res.font.lpmq_isep_misbah)
+    val lpmqFontFamily = remember(lpmqFont) { FontFamily(lpmqFont) }
+    val sharedTextMeasurer = rememberTextMeasurer(cacheSize = 256)
     val baseFontSizeSp = (28f * effectiveArabicSizeMult).coerceIn(16f, 58f)
     val arabicTextStyle = remember(lpmqFontFamily, baseFontSizeSp, ligatureConfig) {
         TextStyle(
@@ -332,8 +386,7 @@ fun ReaderLayoutGuided(
         )
     }
 
-    val listItems by produceState<List<GuidedListItem>?>(
-        initialValue = null,
+    val guidedCacheKey = remember(
         viewType,
         config.waqafLevel,
         config.silentDimAlpha,
@@ -355,12 +408,47 @@ fun ReaderLayoutGuided(
         pacerShowTranslation,
         appLocale.language,
     ) {
+        listOf(
+            viewType,
+            config.waqafLevel,
+            config.silentDimAlpha,
+            config.dimLafdzulJalalahAlif,
+            config.stopHarakahDimEnabled,
+            config.dimTaMarbutahDots,
+            config.dimIqlabSilentNun,
+            config.dimIdghamKamilNun,
+            config.highlightSadSinCue,
+            config.highlightGharibMarks,
+            config.ghostVowelsEnabled,
+            config.showGharibCues,
+            config.boldMadd6WaveEnabled,
+            config.ghunnahAccentEnabled,
+            config.qalqalahDotEnabled,
+            config.transliterationMode,
+            config.translationMode,
+            pacerShowTranslit,
+            pacerShowTranslation,
+            appLocale.language,
+        )
+    }
+    val initialCachedItems = remember(guidedCacheKey) {
+        if (viewType == null) null else GuidedListCache.get(guidedCacheKey)
+    }
+
+    val listItems by produceState<List<GuidedListItem>?>(
+        initialValue = initialCachedItems,
+        guidedCacheKey,
+    ) {
         if (viewType == null) {
             value = null
             return@produceState
         }
+        GuidedListCache.get(guidedCacheKey)?.let { cached ->
+            value = cached
+            return@produceState
+        }
 
-        value = withContext(Dispatchers.Default) {
+        val built = withContext(Dispatchers.Default) {
             val ranges: List<Pair<Int, IntRange>> = when (viewType) {
                 is ReaderViewType.Chapter -> {
                     val ayahs = MsiQuranRepository.getSurahAyahs(viewType.chapterNo)
@@ -457,7 +545,9 @@ fun ReaderLayoutGuided(
                     if (useContinuousFlow) {
                         flowBuffer.add(block)
                         flowWordCount += analyzed.chunks.sumOf { it.words.size }
-                        if (flowWordCount >= 90) {
+                        // Keep each LazyColumn item around 2-3 visual lines (~32 words) so item
+                        // creation & prefetch fit comfortably inside an 8.3ms (120Hz) frame budget.
+                        if (flowWordCount >= 32) {
                             flushFlowBuffer()
                         }
                     } else {
@@ -468,6 +558,8 @@ fun ReaderLayoutGuided(
             }
             items
         }
+        GuidedListCache.put(guidedCacheKey, built)
+        value = built
     }
 
     val listState = rememberLazyListState()
@@ -475,13 +567,12 @@ fun ReaderLayoutGuided(
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
 
-    // Pointer focus (Digital Tunjuk Ngaji) state
-    val chunkBounds = remember { mutableStateMapOf<String, Rect>() }
+    // Pointer focus (Digital Tunjuk Ngaji) state — plain maps/refs avoid snapshot invalidations on scroll.
+    val chunkBounds = remember { HashMap<String, Rect>() }
     var activeChunkId by remember { mutableStateOf<String?>(null) }
     var activeHint by remember { mutableStateOf<ChunkHintBanner?>(null) }
     var hintBannerRootTop by remember { mutableStateOf<Float?>(null) }
-    var containerRootTop by remember { mutableStateOf(0f) }
-    var containerRootLeft by remember { mutableStateOf(0f) }
+    val containerRootRef = remember { ContainerRootRef() }
 
     // Clear stale chunk bounds when content changes
     LaunchedEffect(viewType) {
@@ -588,7 +679,7 @@ fun ReaderLayoutGuided(
             val startChunkId = activeChunkId
                 ?: allChunksById.keys.firstOrNull { id ->
                     val rect = chunkBounds[id]
-                    rect != null && rect.bottom > containerRootTop + 16f
+                    rect != null && rect.bottom > containerRootRef.top + 16f
                 }
                 ?: allChunksById.keys.firstOrNull()
             val fullTimeline = GuidedBeatPacer.buildTimelineForChunks(allChunksById.values.toList(), isSingleChunkLoop = false)
@@ -684,7 +775,7 @@ fun ReaderLayoutGuided(
         val targetChunkId = currentPacedChunkId ?: return@LaunchedEffect
         val loaded = listItems ?: return@LaunchedEffect
         val chunkRect = chunkBounds[targetChunkId]
-        val bottomGuard = pacerBarRootTop ?: (containerRootTop + with(density) { 420.dp.toPx() })
+        val bottomGuard = pacerBarRootTop ?: (containerRootRef.top + with(density) { 420.dp.toPx() })
         val clearanceBottom = with(density) { 44.dp.toPx() }
         val clearanceTop = with(density) { 18.dp.toPx() }
 
@@ -701,13 +792,13 @@ fun ReaderLayoutGuided(
                 listState.animateScrollToItem(idx + headerOffset)
             }
         } else if (chunkRect.bottom + clearanceBottom > bottomGuard) {
-            val scrollDelta = (chunkRect.top - (containerRootTop + with(density) { 120.dp.toPx() }))
+            val scrollDelta = (chunkRect.top - (containerRootRef.top + with(density) { 120.dp.toPx() }))
                 .coerceAtLeast(chunkRect.bottom + clearanceBottom - bottomGuard)
             if (scrollDelta > 4f) {
                 listState.animateScrollBy(scrollDelta)
             }
-        } else if (chunkRect.top < containerRootTop + clearanceTop) {
-            listState.animateScrollBy(chunkRect.top - (containerRootTop + with(density) { 80.dp.toPx() }))
+        } else if (chunkRect.top < containerRootRef.top + clearanceTop) {
+            listState.animateScrollBy(chunkRect.top - (containerRootRef.top + with(density) { 80.dp.toPx() }))
         }
     }
 
@@ -792,7 +883,7 @@ fun ReaderLayoutGuided(
                         val visibleBlock = item.ayahs.firstOrNull { block ->
                             block.ayah.chunks.any { c ->
                                 val rect = chunkBounds[c.id]
-                                rect != null && rect.bottom > containerRootTop + 8f
+                                rect != null && rect.bottom > containerRootRef.top + 8f
                             }
                         } ?: item.ayahs.firstOrNull()
                         if (visibleBlock != null) {
@@ -860,7 +951,7 @@ fun ReaderLayoutGuided(
                     ?.ayah?.chunks?.firstOrNull()?.id
                 val chunkRect = firstChunkId?.let { chunkBounds[it] }
                 if (chunkRect != null) {
-                    val desiredTop = containerRootTop + with(density) { 16.dp.toPx() }
+                    val desiredTop = containerRootRef.top + with(density) { 16.dp.toPx() }
                     val delta = chunkRect.top - desiredTop
                     if (abs(delta) > 6f) {
                         listState.scrollBy(delta)
@@ -916,7 +1007,7 @@ fun ReaderLayoutGuided(
         }
 
         val firstRect = firstChunkId?.let { chunkBounds[it] } ?: return
-        val desiredTop = containerRootTop + with(density) { 16.dp.toPx() }
+        val desiredTop = containerRootRef.top + with(density) { 16.dp.toPx() }
         var delta = firstRect.top - desiredTop
 
         // If a focused chunk inside this same (possibly long) verse would end up covered by the
@@ -1006,8 +1097,8 @@ fun ReaderLayoutGuided(
     val pointerTrackingModifier = Modifier
         .onGloballyPositioned { coords ->
             val pos = coords.positionInRoot()
-            containerRootLeft = pos.x
-            containerRootTop = pos.y
+            containerRootRef.left = pos.x
+            containerRootRef.top = pos.y
         }
         .pointerInput(config.pointerFocusEnabled, fingerAntiOcclusionOffsetPx) {
             val touchSlop = viewConfiguration.touchSlop
@@ -1024,8 +1115,8 @@ fun ReaderLayoutGuided(
                         it.type == PointerType.Stylus && !it.pressed
                     }
                     if (stylusHover != null && (event.type == PointerEventType.Move || event.type == PointerEventType.Enter)) {
-                        val rootX = containerRootLeft + stylusHover.position.x
-                        val rootY = containerRootTop + stylusHover.position.y
+                        val rootX = containerRootRef.left + stylusHover.position.x
+                        val rootY = containerRootRef.top + stylusHover.position.y
                         val hit = findNearestChunk(chunkBounds, rootX, rootY)
                         if (hit != activeChunkId) {
                             activeChunkId = hit
@@ -1067,8 +1158,8 @@ fun ReaderLayoutGuided(
                         if (gestureMode == 1) {
                             // Consume horizontal line-tracking moves so LazyColumn stays steady
                             p.consume()
-                            val rootX = containerRootLeft + p.position.x
-                            val rootY = containerRootTop + p.position.y - fingerAntiOcclusionOffsetPx
+                            val rootX = containerRootRef.left + p.position.x
+                            val rootY = containerRootRef.top + p.position.y - fingerAntiOcclusionOffsetPx
                             val hit = findNearestChunk(chunkBounds, rootX, rootY)
                             if (hit != null && hit != activeChunkId) {
                                 activeChunkId = hit
@@ -1141,8 +1232,8 @@ fun ReaderLayoutGuided(
                     } else if (tapDownPos != null) {
                         if (!tapMoved && !c.isConsumed) {
                             val rootPoint = Offset(
-                                containerRootLeft + c.position.x,
-                                containerRootTop + c.position.y,
+                                containerRootRef.left + c.position.x,
+                                containerRootRef.top + c.position.y,
                             )
                             val hitChunk = chunkBounds.values.any { it.contains(rootPoint) }
                             if (!hitChunk && (activeChunkId != null || activeHint != null || practicingChunkId != null)) {
@@ -1203,9 +1294,13 @@ fun ReaderLayoutGuided(
     // Keep surrounding text readable during Full-Surah Pacer so the reader can scan ahead smoothly
     val dimInactiveChunks = !surahPacerOpen && effectiveActiveChunkId != null
 
+    val pacerPillTopPadding by animateDpAsState(if (isAnyPacerVisible) 22.dp else 4.dp)
+
     CompositionLocalProvider(
         LocalPacerAnchorRegistry provides if (isAnyPacerVisible) pacerRegistry else null,
         LocalGuidedLastRecitationVerse provides lastRecitationVerse,
+        LocalGuidedTextMeasurer provides sharedTextMeasurer,
+        LocalGuidedPillTopPadding provides pacerPillTopPadding,
     ) {
     Box(
         modifier = Modifier
@@ -1536,7 +1631,7 @@ fun ReaderLayoutGuided(
                 currentBeatProvider = { pacerCurrentBeat },
                 isPlaying = isAnyPacerPlaying,
                 registry = pacerRegistry,
-                containerRootOffsetProvider = { Offset(containerRootLeft, containerRootTop) },
+                containerRootOffsetProvider = { Offset(containerRootRef.left, containerRootRef.top) },
                 isDark = isDark,
                 colorVisionMode = config.colorVisionMode,
                 useLatinDigits = config.useLatinVerseNumbers,
@@ -2089,8 +2184,9 @@ private fun GuidedChunkCell(
     }
 
     val isPacerActive = LocalPacerAnchorRegistry.current != null
-    val pillTopPadding by animateDpAsState(if (isPacerActive) 22.dp else 4.dp)
+    val pillTopPadding = LocalGuidedPillTopPadding.current
     val descentTier = remember(chunk.id, chunk.words) { computeChunkDescentTier(chunk) }
+    val pillLayoutData = remember(chunk.id) { ChunkPillLayoutData() }
     val arabicFontSp = arabicTextStyle.fontSize.value
     val hasPerChunkTranslit = config.transliterationMode == GuidedTransliterationMode.PER_CHUNK
     val hasPerChunkTransl = config.translationMode == GuidedTranslationMode.PER_CHUNK
@@ -2108,11 +2204,15 @@ private fun GuidedChunkCell(
 
     Layout(
         modifier = Modifier
-            .layoutId(descentTier)
-            .alpha(chunkAlpha),
+            .layoutId(pillLayoutData)
+            .then(if (isDimmed) Modifier.alpha(chunkAlpha) else Modifier),
         content = {
-            // Child 0: Atomic Phonetic Chunk pill — receives row-uniform minHeight from GuidedChunkFlowLayout
-            // so every pill on the same visual line shares an identical bottom edge!
+            // Child 0: Atomic Phonetic Chunk pill — draws its background/border at the row's
+            // uniform height (`pillLayoutData.rowPillHeightPx`) written during GuidedChunkFlowLayout
+            // placement so every pill on the same visual line shares an identical bottom edge
+            // without requiring an expensive intrinsic pre-measure pass.
+            val pillBorderStrokeWidth = pillBorder?.width
+            val pillBorderBrush = pillBorder?.brush
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
@@ -2121,21 +2221,42 @@ private fun GuidedChunkCell(
                         // because `boundsInRoot()` clips to the LazyColumn viewport and returns Rect.Zero
                         // for offscreen chunks inside a multi-verse FlowGroup (breaking jump-to-verse & pacer).
                         val pos = coords.positionInRoot()
+                        val effectiveH = maxOf(coords.size.height, pillLayoutData.rowPillHeightPx).toFloat()
                         onBoundsChanged(
                             Rect(
                                 left = pos.x,
                                 top = pos.y,
                                 right = pos.x + coords.size.width.toFloat(),
-                                bottom = pos.y + coords.size.height.toFloat(),
+                                bottom = pos.y + effectiveH,
                             )
                         )
                     }
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(pillBg)
-                    .then(
-                        if (pillBorder != null) Modifier.border(pillBorder, RoundedCornerShape(12.dp))
-                        else Modifier
-                    )
+                    .drawBehind {
+                        val drawH = maxOf(size.height, pillLayoutData.rowPillHeightPx.toFloat())
+                        val radius = 12.dp.toPx()
+                        val pillSize = Size(size.width, drawH)
+                        if (pillBg.alpha > 0f) {
+                            drawRoundRect(
+                                color = pillBg,
+                                size = pillSize,
+                                cornerRadius = CornerRadius(radius, radius),
+                            )
+                        }
+                        if (pillBorderStrokeWidth != null && pillBorderBrush != null) {
+                            val strokePx = pillBorderStrokeWidth.toPx()
+                            val half = strokePx * 0.5f
+                            drawRoundRect(
+                                brush = pillBorderBrush,
+                                topLeft = Offset(half, half),
+                                size = Size(
+                                    (size.width - strokePx).coerceAtLeast(0f),
+                                    (drawH - strokePx).coerceAtLeast(0f),
+                                ),
+                                cornerRadius = CornerRadius(radius, radius),
+                                style = Stroke(width = strokePx),
+                            )
+                        }
+                    }
                     .combinedClickable(
                         onClick = onTap,
                         onLongClick = onLongPress,
@@ -2297,14 +2418,14 @@ private fun GuidedChunkCell(
         layout(totalWidth, totalHeight) {
             if (layoutDirection == LayoutDirection.Rtl) {
                 var x = totalWidth - pillPlaceable.width
-                pillPlaceable.place(x, (totalHeight - pillPlaceable.height) / 2)
+                pillPlaceable.place(x, 0)
                 for (p in trailingPlaceables) {
                     x -= p.width
                     p.place(x, (totalHeight - p.height) / 2)
                 }
             } else {
                 var x = 0
-                pillPlaceable.place(x, (totalHeight - pillPlaceable.height) / 2)
+                pillPlaceable.place(x, 0)
                 x += pillPlaceable.width
                 for (p in trailingPlaceables) {
                     p.place(x, (totalHeight - p.height) / 2)
@@ -2378,8 +2499,10 @@ private fun computeChunkDescentTier(chunk: GuidedChunk): ChunkDescentTier {
 }
 
 /**
- * RTL-aware flow layout for [GuidedChunkCell]s that enforces uniform pill height & bottom padding
- * within each visual line while allowing shallower lines (without deep descenders) to stay compact.
+ * Single-pass RTL-aware flow layout for [GuidedChunkCell]s.
+ * Measures every chunk exactly ONCE (zero intrinsic pre-measure passes), packs visual rows,
+ * and propagates each row's uniform pill height via [ChunkPillLayoutData] before the draw phase
+ * so every pill on a line shares an identical bottom edge while shallow lines stay compact.
  */
 @Composable
 private fun GuidedChunkFlowLayout(
@@ -2399,19 +2522,21 @@ private fun GuidedChunkFlowLayout(
         val hGap = horizontalGap.roundToPx()
         val vGap = verticalGap.roundToPx()
 
-        val tiers = Array(measurables.size) { idx ->
-            measurables[idx].layoutId as? ChunkDescentTier ?: ChunkDescentTier.NORMAL
-        }
-        val intrinsicWidths = IntArray(measurables.size) { idx ->
-            measurables[idx].maxIntrinsicWidth(Constraints.Infinity).coerceAtMost(maxWidth)
+        val childConstraints = Constraints(
+            minWidth = 0,
+            maxWidth = maxWidth,
+            minHeight = 0,
+            maxHeight = Constraints.Infinity,
+        )
+        val placeables = Array(measurables.size) { idx ->
+            measurables[idx].measure(childConstraints)
         }
 
-        // Pack chunks into visual lines first so each line can share its exact required descent tier.
         val rows = ArrayList<MutableList<Int>>()
         var currentRow = ArrayList<Int>()
         var currentRowWidth = 0
-        for (i in measurables.indices) {
-            val w = intrinsicWidths[i]
+        for (i in placeables.indices) {
+            val w = placeables[i].width
             val needed = if (currentRow.isEmpty()) w else currentRowWidth + hGap + w
             if (currentRow.isNotEmpty() && needed > maxWidth) {
                 rows.add(currentRow)
@@ -2425,32 +2550,16 @@ private fun GuidedChunkFlowLayout(
             rows.add(currentRow)
         }
 
-        val placeables = arrayOfNulls<Placeable>(measurables.size)
         val rowHeights = IntArray(rows.size)
         var totalHeight = 0
-
         for ((rowIdx, row) in rows.withIndex()) {
-            val rowTier = row.maxOf { tiers[it] }
-            val leadIdx = row.first { tiers[it] == rowTier }
-            val leadPlaceable = measurables[leadIdx].measure(
-                Constraints(minWidth = 0, maxWidth = maxWidth, minHeight = 0, maxHeight = Constraints.Infinity)
-            )
-            placeables[leadIdx] = leadPlaceable
-            val targetMinHeight = if (row.size > 1) leadPlaceable.height else 0
-
-            var rowMaxH = leadPlaceable.height
+            var rowMaxH = 0
             for (idx in row) {
-                if (idx == leadIdx) continue
-                val p = measurables[idx].measure(
-                    Constraints(
-                        minWidth = 0,
-                        maxWidth = maxWidth,
-                        minHeight = targetMinHeight,
-                        maxHeight = Constraints.Infinity,
-                    )
-                )
-                placeables[idx] = p
-                if (p.height > rowMaxH) rowMaxH = p.height
+                val h = placeables[idx].height
+                if (h > rowMaxH) rowMaxH = h
+            }
+            for (idx in row) {
+                (measurables[idx].layoutId as? ChunkPillLayoutData)?.rowPillHeightPx = rowMaxH
             }
             rowHeights[rowIdx] = rowMaxH
             totalHeight += rowMaxH
@@ -2461,7 +2570,7 @@ private fun GuidedChunkFlowLayout(
             constraints.maxWidth
         } else {
             rows.maxOf { row ->
-                row.sumOf { placeables[it]!!.width } + hGap * (row.size - 1).coerceAtLeast(0)
+                row.sumOf { placeables[it].width } + hGap * (row.size - 1).coerceAtLeast(0)
             }.coerceAtLeast(constraints.minWidth)
         }
 
@@ -2472,7 +2581,7 @@ private fun GuidedChunkFlowLayout(
                 if (layoutDirection == LayoutDirection.Rtl) {
                     var x = layoutWidth
                     for (idx in row) {
-                        val p = placeables[idx]!!
+                        val p = placeables[idx]
                         x -= p.width
                         p.place(x, y)
                         x -= hGap
@@ -2480,7 +2589,7 @@ private fun GuidedChunkFlowLayout(
                 } else {
                     var x = 0
                     for (idx in row) {
-                        val p = placeables[idx]!!
+                        val p = placeables[idx]
                         p.place(x, y)
                         x += p.width + hGap
                     }
@@ -2653,19 +2762,21 @@ internal fun GuidedWordCell(
             onDispose { flightController.unregisterWord(ReaderMode.Guided, flightKey) }
         }
     }
-    var latestWordRootPos by remember(wordKey, flightKey, word.displayText) { mutableStateOf<Offset?>(null) }
-    var latestTextLayout by remember(wordKey, flightKey, word.displayText) { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
-    var latestTextOffset by remember(wordKey, flightKey, word.displayText) { mutableStateOf(Offset.Zero) }
+    val anchorRef = remember(wordKey, flightKey, word.displayText) { GuidedWordAnchorRef() }
+    val needsCueLayout = cueAnchorCharIndex != null || showNunWiqayahCue
+    var cueLayoutState by remember(word.displayText) {
+        mutableStateOf<TextLayoutResult?>(null)
+    }
 
     fun syncWordAnchors() {
-        val pos = latestWordRootPos ?: return
-        val layout = latestTextLayout ?: return
+        val pos = anchorRef.rootPos ?: return
+        val layout = anchorRef.layout ?: return
         if (pacerRegistry != null && wordKey != null) {
             pacerRegistry.register(
                 PacerWordAnchor(
                     wordKey = wordKey,
                     rootTopLeft = pos,
-                    textOffset = latestTextOffset,
+                    textOffset = anchorRef.offset,
                     textLayoutResult = layout,
                     ghostInsertPos = renderLayers.ghostInsertPos,
                     fontSizePx = fontSizePx,
@@ -2673,7 +2784,7 @@ internal fun GuidedWordCell(
             )
         }
         if (flightController != null) {
-            val topLeft = pos + latestTextOffset
+            val topLeft = pos + anchorRef.offset
             flightController.registerWord(
                 mode = ReaderMode.Guided,
                 entry = WordFlightEntry(
@@ -2689,27 +2800,17 @@ internal fun GuidedWordCell(
                     fontSizePx = fontSizePx,
                     textStyle = resolvedArabicStyle,
                     isFocused = isInFocusedChunk,
+                    cachedLayout = if (renderLayers.isolatedMarkOverlays.isEmpty()) layout else null,
+                    cachedCrispLayout = anchorRef.crispLayout,
                 ),
             )
         }
     }
 
-    LaunchedEffect(
-        pacerRegistry,
-        flightController,
-        wordKey,
-        flightKey,
-        latestWordRootPos,
-        latestTextLayout,
-        latestTextOffset,
-        renderLayers.ghostInsertPos,
-        renderLayers.base,
-        renderLayers.crispOverlay,
-        resolvedArabicStyle,
-        fontSizePx,
-        isInFocusedChunk,
-    ) {
-        syncWordAnchors()
+    if (trackPosition) {
+        SideEffect {
+            syncWordAnchors()
+        }
     }
 
     // Authentic MSI Arabic Word — font-size-proportional horizontal padding (~0.24em total gap
@@ -2736,7 +2837,7 @@ internal fun GuidedWordCell(
                         val padX = if (isAudioWordActive) 5.dp.toPx() else 4.dp.toPx()
                         val padY = if (isAudioWordActive) 3.dp.toPx() else 2.dp.toPx()
                         val radius = if (isAudioWordActive) 9.dp.toPx() else 8.dp.toPx()
-                        val baselineY = latestTextLayout?.firstBaseline ?: (size.height * 0.72f)
+                        val baselineY = anchorRef.layout?.firstBaseline ?: (size.height * 0.72f)
                         val top = (baselineY - fontSizePx * 0.94f - padY).coerceAtLeast(0f)
                         val h = fontSizePx * 1.32f + padY * 2f
                         val fill = when {
@@ -2769,8 +2870,10 @@ internal fun GuidedWordCell(
                 }
                 .then(
                     if (flightController != null) {
-                        Modifier.graphicsLayer {
-                            alpha = if (flightController.isTargetWordHidden(ReaderMode.Guided, flightKey)) 0f else 1f
+                        Modifier.drawWithContent {
+                            if (!flightController.isTargetWordHidden(ReaderMode.Guided, flightKey)) {
+                                drawContent()
+                            }
                         }
                     } else {
                         Modifier
@@ -2786,13 +2889,17 @@ internal fun GuidedWordCell(
                     arabicTextStyle = resolvedArabicStyle,
                     modifier = wordBoxModifier,
                     onAnchorPositioned = if (trackPosition) { pos ->
-                        latestWordRootPos = pos
+                        anchorRef.rootPos = pos
                         syncWordAnchors()
                     } else null,
-                    onAnchorLayout = if (trackPosition || cueAnchorCharIndex != null || showNunWiqayahCue || isAudioWordActive) {
-                        { layout, offset ->
-                            latestTextLayout = layout
-                            latestTextOffset = offset
+                    onAnchorLayout = if (trackPosition || needsCueLayout || isAudioWordActive) {
+                        { layout, crispLayout, offset ->
+                            anchorRef.layout = layout
+                            anchorRef.crispLayout = crispLayout
+                            anchorRef.offset = offset
+                            if (needsCueLayout && cueLayoutState !== layout) {
+                                cueLayoutState = layout
+                            }
                             if (trackPosition) {
                                 syncWordAnchors()
                             }
@@ -2806,8 +2913,12 @@ internal fun GuidedWordCell(
                     softWrap = false,
                     maxLines = 1,
                     onTextLayout = { layout ->
-                        latestTextLayout = layout
-                        latestTextOffset = Offset.Zero
+                        anchorRef.layout = layout
+                        anchorRef.crispLayout = null
+                        anchorRef.offset = Offset.Zero
+                        if (needsCueLayout && cueLayoutState !== layout) {
+                            cueLayoutState = layout
+                        }
                         if (trackPosition) {
                             syncWordAnchors()
                         }
@@ -2815,7 +2926,7 @@ internal fun GuidedWordCell(
                     modifier = wordBoxModifier.then(
                         if (trackPosition) {
                             Modifier.onGloballyPositioned { coords ->
-                                latestWordRootPos = coords.positionInRoot()
+                                anchorRef.rootPos = coords.positionInRoot()
                                 syncWordAnchors()
                             }
                         } else {
@@ -2914,11 +3025,11 @@ internal fun GuidedWordCell(
             wordPlaceable.place(wordX, 0)
             if (badgePlaceable != null) {
                 val anchoredX = cueAnchorCharIndex?.let { idx ->
-                    val tl = latestTextLayout
+                    val tl = cueLayoutState ?: anchorRef.layout
                     if (tl != null && idx in 0 until tl.layoutInput.text.length) {
                         val box = tl.getBoundingBox(idx)
                         if (box.width > 0f) {
-                            val targetCenterX = wordX + latestTextOffset.x + (box.left + box.right) / 2f
+                            val targetCenterX = wordX + anchorRef.offset.x + (box.left + box.right) / 2f
                             (targetCenterX - badgePlaceable.width / 2f)
                                 .roundToInt()
                                 .coerceIn(0, (width - badgePlaceable.width).coerceAtLeast(0))
@@ -2946,11 +3057,11 @@ internal fun GuidedWordCell(
                 badgePlaceable.place(badgeX, 0)
             }
             if (nunPlaceable != null) {
-                val anchoredNunX = latestTextLayout?.let { tl ->
+                val anchoredNunX = (cueLayoutState ?: anchorRef.layout)?.let { tl ->
                     if (tl.layoutInput.text.isNotEmpty()) {
                         val box = tl.getBoundingBox(0)
                         if (box.width > 0f) {
-                            val targetCenterX = wordX + latestTextOffset.x + (box.left + box.right) / 2f
+                            val targetCenterX = wordX + anchorRef.offset.x + (box.left + box.right) / 2f
                             (targetCenterX - nunPlaceable.width / 2f)
                                 .roundToInt()
                                 .coerceIn(0, (width - nunPlaceable.width).coerceAtLeast(0))
@@ -3008,9 +3119,9 @@ private fun GuidedWordOverlayCanvas(
     arabicTextStyle: TextStyle,
     modifier: Modifier = Modifier,
     onAnchorPositioned: ((Offset) -> Unit)? = null,
-    onAnchorLayout: ((androidx.compose.ui.text.TextLayoutResult, Offset) -> Unit)? = null,
+    onAnchorLayout: ((TextLayoutResult, TextLayoutResult?, Offset) -> Unit)? = null,
 ) {
-    val textMeasurer = rememberTextMeasurer()
+    val textMeasurer = LocalGuidedTextMeasurer.current ?: rememberTextMeasurer()
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val maskFringePx = with(density) { 1.0.dp.toPx() }
@@ -3101,8 +3212,8 @@ private fun GuidedWordOverlayCanvas(
     val anchorLayoutResult = isolatedLayouts.firstOrNull()?.first ?: baseLayout
     if (onAnchorLayout != null) {
         val anchorOffset = offsetFor(anchorLayoutResult)
-        LaunchedEffect(anchorLayoutResult, anchorOffset, onAnchorLayout) {
-            onAnchorLayout(anchorLayoutResult, anchorOffset)
+        SideEffect {
+            onAnchorLayout(anchorLayoutResult, crispLayout, anchorOffset)
         }
     }
 

@@ -8,9 +8,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.DisplayMetrics;
+import android.view.Display;
 import android.view.View;
+import android.view.Window;
 import android.view.WindowManager;
 
 import androidx.activity.EdgeToEdge;
@@ -50,8 +53,53 @@ public abstract class BaseActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         EdgeToEdge.enable(this);
+        enableHighRefreshRate();
 
         initCreate(savedInstanceState);
+    }
+
+    /**
+     * Requests up to 120Hz refresh rate for smooth scrolling, mode transitions, and Beat Pacer
+     * animations while letting the OS throttle down when the screen is idle.
+     */
+    private void enableHighRefreshRate() {
+        Window window = getWindow();
+        if (window == null) return;
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            window.setFrameRateBoostOnTouchEnabled(true);
+        }
+
+        Display display = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                ? getDisplay()
+                : getWindowManager().getDefaultDisplay();
+        if (display == null) return;
+
+        Display.Mode currentMode = display.getMode();
+        float bestRate = currentMode != null ? currentMode.getRefreshRate() : 60f;
+        for (Display.Mode mode : display.getSupportedModes()) {
+            if (currentMode != null &&
+                    (mode.getPhysicalWidth() != currentMode.getPhysicalWidth() ||
+                            mode.getPhysicalHeight() != currentMode.getPhysicalHeight())) {
+                continue;
+            }
+            float rate = mode.getRefreshRate();
+            // Prefer 120Hz (smooth high refresh without fighting 120Hz system peak caps)
+            if (rate <= 120.5f && rate > bestRate) {
+                bestRate = rate;
+            }
+        }
+
+        if (bestRate > 60.5f) {
+            WindowManager.LayoutParams lp = window.getAttributes();
+            if (Math.abs(lp.preferredRefreshRate - bestRate) > 0.5f) {
+                lp.preferredRefreshRate = bestRate;
+                window.setAttributes(lp);
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                window.getDecorView().setRequestedFrameRate(bestRate);
+            }
+        }
     }
 
     protected void initCreate(@Nullable Bundle savedInstanceState) {
