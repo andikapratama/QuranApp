@@ -68,6 +68,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -296,7 +297,11 @@ fun GuidedAudioSpotlightOverlay(
         }
     }
 
-    val pageBackgroundColor = if (isDark) colorScheme.background else Color(0xFFFAF9F6)
+    val pageBackgroundColor = when {
+        isDark -> colorScheme.background
+        config.chunkBoxesEnabled -> Color(0xFFFAF9F6)
+        else -> Color.White
+    }
     val lpmqFontFamily = FontFamily(Font(Res.font.lpmq_isep_misbah))
     val spotlightFontSp = (34f * arabicSizeMult).coerceIn(22f, 58f)
     val arabicTextStyle = remember(lpmqFontFamily, spotlightFontSp, ligatureConfig) {
@@ -852,10 +857,19 @@ private fun GuidedSpotlightArabicStage(
                                 vertical = 6.dp,
                             ),
                     ) {
+                        val arabicFontSizePx = with(LocalDensity.current) { arabicTextStyle.fontSize.toPx() }
+                        val isVerseEndFlowCue = chunk.endsVerse && chunk.trailingWaqafDisplay == WaqafDisplayStyle.NO_STOP_FLOW
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
+                            val waqafInlineModifier = if (chunk.trailingWaqafDisplay == WaqafDisplayStyle.NATIVE_GLYPH) {
+                                Modifier.alignByBaseline()
+                            } else {
+                                Modifier.alignBy { measured ->
+                                    measured.measuredHeight / 2 + (arabicFontSizePx * 0.24f).roundToInt()
+                                }
+                            }
                             chunk.words.forEach { word ->
                                 val isWordActive = playingPhraseChunkId == null &&
                                     activeWordIndexInAyah >= 0 &&
@@ -868,6 +882,18 @@ private fun GuidedSpotlightArabicStage(
                                     isInFocusedChunk = isSpotlighted,
                                     isAudioWordActive = isWordActive,
                                     modifier = Modifier.alignByBaseline(),
+                                )
+                            }
+                            if (chunk.trailingWaqafDisplay != WaqafDisplayStyle.NONE && !isVerseEndFlowCue) {
+                                WaqafDividerCue(
+                                    displayStyle = chunk.trailingWaqafDisplay,
+                                    nativeWaqaf = chunk.trailingWaqafNative,
+                                    muanaqahIndex = chunk.trailingMuanaqahIndex,
+                                    arabicTextStyle = arabicTextStyle,
+                                    isDark = isDark,
+                                    colorVisionMode = config.colorVisionMode,
+                                    modifier = waqafInlineModifier,
+                                    onClick = { onChunkTap(chunkIdx, chunk) },
                                 )
                             }
                             if (chunk.endsVerse) {
@@ -892,40 +918,31 @@ private fun GuidedSpotlightArabicStage(
                                         .padding(start = 6.dp),
                                 )
                             }
+                            if (chunk.hasSajdah && config.waqafLevel != WaqafLevel.STANDARD) {
+                                SajdahProstrationBadge(
+                                    isDark = isDark,
+                                    colorVisionMode = config.colorVisionMode,
+                                    modifier = Modifier
+                                        .alignBy { measured ->
+                                            measured.measuredHeight / 2 + (arabicFontSizePx * 0.24f).roundToInt()
+                                        }
+                                        .padding(start = 6.dp),
+                                    onClick = { onChunkTap(chunkIdx, chunk) },
+                                )
+                            }
+                            if (isVerseEndFlowCue) {
+                                WaqafDividerCue(
+                                    displayStyle = chunk.trailingWaqafDisplay,
+                                    nativeWaqaf = chunk.trailingWaqafNative,
+                                    muanaqahIndex = chunk.trailingMuanaqahIndex,
+                                    arabicTextStyle = arabicTextStyle,
+                                    isDark = isDark,
+                                    colorVisionMode = config.colorVisionMode,
+                                    modifier = waqafInlineModifier,
+                                    onClick = { onChunkTap(chunkIdx, chunk) },
+                                )
+                            }
                         }
-                    }
-
-                    val isVerseEndFlowCue = chunk.endsVerse && chunk.trailingWaqafDisplay == WaqafDisplayStyle.NO_STOP_FLOW
-                    if (chunk.trailingWaqafDisplay != WaqafDisplayStyle.NONE && !isVerseEndFlowCue) {
-                        WaqafDividerCue(
-                            displayStyle = chunk.trailingWaqafDisplay,
-                            nativeWaqaf = chunk.trailingWaqafNative,
-                            muanaqahIndex = chunk.trailingMuanaqahIndex,
-                            arabicTextStyle = arabicTextStyle,
-                            isDark = isDark,
-                            colorVisionMode = config.colorVisionMode,
-                            onClick = { onChunkTap(chunkIdx, chunk) },
-                        )
-                    }
-
-                    if (chunk.hasSajdah && config.waqafLevel != WaqafLevel.STANDARD) {
-                        SajdahProstrationBadge(
-                            isDark = isDark,
-                            colorVisionMode = config.colorVisionMode,
-                            onClick = { onChunkTap(chunkIdx, chunk) },
-                        )
-                    }
-
-                    if (isVerseEndFlowCue) {
-                        WaqafDividerCue(
-                            displayStyle = chunk.trailingWaqafDisplay,
-                            nativeWaqaf = chunk.trailingWaqafNative,
-                            muanaqahIndex = chunk.trailingMuanaqahIndex,
-                            arabicTextStyle = arabicTextStyle,
-                            isDark = isDark,
-                            colorVisionMode = config.colorVisionMode,
-                            onClick = { onChunkTap(chunkIdx, chunk) },
-                        )
                     }
                 }
             }

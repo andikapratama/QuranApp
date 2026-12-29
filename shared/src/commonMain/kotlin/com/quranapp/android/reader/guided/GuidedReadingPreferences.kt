@@ -477,6 +477,11 @@ object GuidedReadingPreferences {
     }
 
     @Composable
+    fun observeChunkBoxesEnabled(): Boolean {
+        return DataStoreManager.observe(KEY_CHUNK_BOXES)
+    }
+
+    @Composable
     fun observeConfig(): GuidedReadingConfig {
         return GuidedReadingConfig(
             preset = GuidedAssistPreset.fromLevel(DataStoreManager.observe(KEY_PRESET)),

@@ -103,6 +103,7 @@ import com.quranapp.android.generated.resources.tajweed_tafkhim
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.reader.ReaderMode
+import com.quranapp.android.reader.guided.GuidedReadingPreferences
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.observeDarkTheme
@@ -142,6 +143,7 @@ fun ReaderScreen(
 
     val readerMode by readerVm.readerMode.collectAsStateWithLifecycle()
     val usesFlowingPages = readerMode == ReaderMode.Guided
+    val guidedChunkBoxesEnabled = GuidedReadingPreferences.observeChunkBoxesEnabled()
 
     var isFullscreen by rememberSaveable { mutableStateOf(false) }
 
@@ -250,8 +252,12 @@ fun ReaderScreen(
                         )
                     }
                 },
-                containerColor = if (isDark || usesFlowingPages) colorScheme.background
-                else colorScheme.surface,
+                containerColor = when {
+                    isDark -> colorScheme.background
+                    usesFlowingPages && !guidedChunkBoxesEnabled -> Color.White
+                    usesFlowingPages -> Color(0xFFFAF9F6)
+                    else -> colorScheme.surface
+                },
                 contentWindowInsets = WindowInsets.systemBars.only(
                     WindowInsetsSides.Horizontal + WindowInsetsSides.Top
                 ),
