@@ -305,6 +305,11 @@ private val LocalGuidedPillTopPadding =
 private class ContainerRootRef {
     var left: Float = 0f
     var top: Float = 0f
+    var height: Float = 0f
+}
+
+private class PacerBarTopRef {
+    var top: Float? = null
 }
 
 private class ChunkPillLayoutData {
@@ -624,7 +629,7 @@ fun ReaderLayoutGuided(
     var isSurahPacerPlaying by remember { mutableStateOf(false) }
     var practicingChunkId by remember { mutableStateOf<String?>(null) }
     var pacerCurrentBeat by remember { mutableFloatStateOf(0f) }
-    var pacerBarRootTop by remember { mutableStateOf<Float?>(null) }
+    val pacerBarRootTopRef = remember { PacerBarTopRef() }
     val pacerRegistry = remember { PacerAnchorRegistry() }
 
     val isAnyPacerVisible = surahPacerOpen || practicingChunkId != null
@@ -702,24 +707,30 @@ fun ReaderLayoutGuided(
         }
     }
 
-    // When Full-Surah Pacer opens, start from focused chunk (or first visible chunk) and begin playing
+    // When Full-Surah Pacer opens, start from focused chunk (if visible) or first visible chunk and begin playing
     LaunchedEffect(surahPacerOpen) {
         if (surahPacerOpen) {
             practicingChunkId = null
             activeHint = null
             hintBannerRootTop = null
-            val startChunkId = activeChunkId
-                ?: allChunksById.keys.firstOrNull { id ->
-                    val rect = chunkBounds[id]
-                    rect != null && rect.bottom > containerRootRef.top + 16f
-                }
+            val viewportTop = containerRootRef.top + 16f
+            val viewportBottom = pacerBarRootTopRef.top
+                ?: if (containerRootRef.height > 0f) containerRootRef.top + containerRootRef.height
+                else containerRootRef.top + with(density) { 480.dp.toPx() }
+            fun isChunkOnScreen(id: String): Boolean {
+                val rect = chunkBounds[id] ?: return false
+                return rect.bottom > viewportTop && rect.top < viewportBottom
+            }
+            val startChunkId = activeChunkId?.takeIf(::isChunkOnScreen)
+                ?: allChunksById.keys.firstOrNull(::isChunkOnScreen)
+                ?: activeChunkId
                 ?: allChunksById.keys.firstOrNull()
             val fullTimeline = GuidedBeatPacer.buildTimelineForChunks(allChunksById.values.toList(), isSingleChunkLoop = false)
             pacerCurrentBeat = startChunkId?.let { fullTimeline.chunkStartBeats[it] } ?: 0f
             isSurahPacerPlaying = true
         } else {
             isSurahPacerPlaying = false
-            pacerBarRootTop = null
+            pacerBarRootTopRef.top = null
         }
     }
 
@@ -802,15 +813,14 @@ fun ReaderLayoutGuided(
     }
 
     // Smoothly auto-scroll LazyColumn in Full-Surah Pacer mode so the active phrase stays comfortably in view
-    LaunchedEffect(currentPacedChunkId, surahPacerOpen, isSurahPacerPlaying, pacerBarRootTop) {
+    LaunchedEffect(currentPacedChunkId, surahPacerOpen, isSurahPacerPlaying) {
         if (!surahPacerOpen || !isSurahPacerPlaying) return@LaunchedEffect
         val targetChunkId = currentPacedChunkId ?: return@LaunchedEffect
         val loaded = listItems ?: return@LaunchedEffect
-        val chunkRect = chunkBounds[targetChunkId]
-        val bottomGuard = pacerBarRootTop ?: (containerRootRef.top + with(density) { 420.dp.toPx() })
         val clearanceBottom = with(density) { 44.dp.toPx() }
         val clearanceTop = with(density) { 18.dp.toPx() }
 
+        var chunkRect = chunkBounds[targetChunkId]
         if (chunkRect == null) {
             val idx = loaded.indexOfFirst { item ->
                 when (item) {
@@ -822,15 +832,24 @@ fun ReaderLayoutGuided(
             if (idx >= 0) {
                 val headerOffset = if (config.pointerFocusEnabled) 1 else 0
                 listState.animateScrollToItem(idx + headerOffset)
+                withFrameNanos {}
+                withFrameNanos {}
+                chunkRect = chunkBounds[targetChunkId]
             }
-        } else if (chunkRect.bottom + clearanceBottom > bottomGuard) {
-            val scrollDelta = (chunkRect.top - (containerRootRef.top + with(density) { 120.dp.toPx() }))
-                .coerceAtLeast(chunkRect.bottom + clearanceBottom - bottomGuard)
+        }
+        val resolvedRect = chunkRect ?: return@LaunchedEffect
+        val bottomGuard = pacerBarRootTopRef.top
+            ?: if (containerRootRef.height > 0f) containerRootRef.top + containerRootRef.height - with(density) { 160.dp.toPx() }
+            else containerRootRef.top + with(density) { 420.dp.toPx() }
+
+        if (resolvedRect.bottom + clearanceBottom > bottomGuard) {
+            val scrollDelta = (resolvedRect.top - (containerRootRef.top + with(density) { 120.dp.toPx() }))
+                .coerceAtLeast(resolvedRect.bottom + clearanceBottom - bottomGuard)
             if (scrollDelta > 4f) {
                 listState.animateScrollBy(scrollDelta)
             }
-        } else if (chunkRect.top < containerRootRef.top + clearanceTop) {
-            listState.animateScrollBy(chunkRect.top - (containerRootRef.top + with(density) { 80.dp.toPx() }))
+        } else if (resolvedRect.top < containerRootRef.top + clearanceTop) {
+            listState.animateScrollBy(resolvedRect.top - (containerRootRef.top + with(density) { 80.dp.toPx() }))
         }
     }
 
@@ -1139,9 +1158,11 @@ fun ReaderLayoutGuided(
     val fingerAntiOcclusionOffsetPx = with(density) { 22.dp.toPx() }
     val pointerTrackingModifier = Modifier
         .onGloballyPositioned { coords ->
+            if (!coords.isAttached) return@onGloballyPositioned
             val pos = coords.positionInRoot()
             containerRootRef.left = pos.x
             containerRootRef.top = pos.y
+            containerRootRef.height = coords.size.height.toFloat()
         }
         .pointerInput(config.pointerFocusEnabled, fingerAntiOcclusionOffsetPx) {
             val touchSlop = viewConfiguration.touchSlop
@@ -1424,6 +1445,7 @@ fun ReaderLayoutGuided(
                             activeAudioWordIndex = activeAudioWordIdx,
                             transientHighlightAlpha = if (isTransientHighlighted) highlightState.alpha.value else 0f,
                             onChunkBoundsChanged = { id, rect -> chunkBounds[id] = rect },
+                            onChunkBoundsDisposed = { id -> chunkBounds.remove(id) },
                             onChunkTap = { chunk, chunkTranslit, chunkTransl ->
                                 if (surahPacerOpen) {
                                     activePacerTimeline.chunkStartBeats[chunk.id]?.let { startBeat ->
@@ -1538,6 +1560,7 @@ fun ReaderLayoutGuided(
                             transientHighlightVerse = highlightState.verse,
                             transientHighlightAlpha = highlightState.alpha.value,
                             onChunkBoundsChanged = { id, rect -> chunkBounds[id] = rect },
+                            onChunkBoundsDisposed = { id -> chunkBounds.remove(id) },
                             onChunkTap = { chunk, chunkTranslit, chunkTransl ->
                                 if (surahPacerOpen) {
                                     activePacerTimeline.chunkStartBeats[chunk.id]?.let { startBeat ->
@@ -1655,6 +1678,7 @@ fun ReaderLayoutGuided(
                 timeline = activePacerTimeline,
                 currentBeatProvider = { pacerCurrentBeat },
                 isPlaying = isAnyPacerPlaying,
+                isLooping = practicingChunkId != null,
                 registry = pacerRegistry,
                 containerRootOffsetProvider = { Offset(containerRootRef.left, containerRootRef.top) },
                 isDark = isDark,
@@ -1916,7 +1940,9 @@ fun ReaderLayoutGuided(
                     isSurahPacerPlaying = false
                 },
                 modifier = Modifier.onGloballyPositioned { coords ->
-                    pacerBarRootTop = coords.boundsInRoot().top
+                    if (coords.isAttached) {
+                        pacerBarRootTopRef.top = coords.boundsInRoot().top
+                    }
                 },
             )
         }
@@ -1976,6 +2002,7 @@ private fun GuidedAyahView(
     activeAudioWordIndex: Int = -1,
     transientHighlightAlpha: Float,
     onChunkBoundsChanged: (String, Rect) -> Unit,
+    onChunkBoundsDisposed: (String) -> Unit,
     onChunkTap: (GuidedChunk, String?, String?) -> Unit,
     onChunkLongPress: (GuidedChunk, String?, String?) -> Unit,
     onAyahBadgeClick: () -> Unit,
@@ -2036,6 +2063,7 @@ private fun GuidedAyahView(
                         isDimmed = isDimmedByPointer,
                         activeAudioWordIndex = activeAudioWordIndex,
                         onBoundsChanged = { rect -> onChunkBoundsChanged(chunk.id, rect) },
+                        onBoundsDisposed = { onChunkBoundsDisposed(chunk.id) },
                         onTap = { onChunkTap(chunk, chunkTranslit, chunkTransl) },
                         onLongPress = { onChunkLongPress(chunk, chunkTranslit, chunkTransl) },
                         onAyahBadgeClick = onAyahBadgeClick,
@@ -2105,6 +2133,7 @@ private fun GuidedFlowGroupView(
     transientHighlightVerse: ChapterVersePair?,
     transientHighlightAlpha: Float,
     onChunkBoundsChanged: (String, Rect) -> Unit,
+    onChunkBoundsDisposed: (String) -> Unit,
     onChunkTap: (GuidedChunk, String?, String?) -> Unit,
     onChunkLongPress: (GuidedChunk, String?, String?) -> Unit,
     onAyahBadgeClick: (surahNo: Int, ayahNo: Int) -> Unit,
@@ -2177,6 +2206,7 @@ private fun GuidedFlowGroupView(
                             isVerseHighlighted = ayahHighlight,
                             activeAudioWordIndex = activeAudioWordIdx,
                             onBoundsChanged = { rect -> onChunkBoundsChanged(chunk.id, rect) },
+                            onBoundsDisposed = { onChunkBoundsDisposed(chunk.id) },
                             onTap = { onChunkTap(chunk, chunkTranslit, chunkTransl) },
                             onLongPress = { onChunkLongPress(chunk, chunkTranslit, chunkTransl) },
                             onAyahBadgeClick = {
@@ -2204,6 +2234,7 @@ private fun GuidedChunkCell(
     isVerseHighlighted: Boolean = false,
     activeAudioWordIndex: Int = -1,
     onBoundsChanged: (Rect) -> Unit,
+    onBoundsDisposed: () -> Unit = {},
     onTap: () -> Unit,
     onLongPress: () -> Unit,
     onAyahBadgeClick: () -> Unit,
@@ -2255,12 +2286,16 @@ private fun GuidedChunkCell(
     // chunks keep each sign anchored naturally beside the final word.
     val pillBorderStrokeWidth = pillBorder?.width
     val pillBorderBrush = pillBorder?.brush
+    DisposableEffect(chunk.id) {
+        onDispose { onBoundsDisposed() }
+    }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .layoutId(pillLayoutData)
             .then(if (isDimmed) Modifier.alpha(chunkAlpha) else Modifier)
             .onGloballyPositioned { coords ->
+                if (!coords.isAttached) return@onGloballyPositioned
                 // Use unclipped root bounds (`positionInRoot` + `size`) instead of `boundsInRoot()`
                 // because `boundsInRoot()` clips to the LazyColumn viewport and returns Rect.Zero
                 // for offscreen chunks inside a multi-verse FlowGroup (breaking jump-to-verse & pacer).
@@ -2974,6 +3009,7 @@ internal fun GuidedWordCell(
                     modifier = wordBoxModifier.then(
                         if (trackPosition) {
                             Modifier.onGloballyPositioned { coords ->
+                                if (!coords.isAttached) return@onGloballyPositioned
                                 anchorRef.rootPos = coords.positionInRoot()
                                 syncWordAnchors()
                             }
@@ -3355,6 +3391,7 @@ private fun GuidedWordOverlayCanvas(
             .then(
                 if (onAnchorPositioned != null) {
                     Modifier.onGloballyPositioned { coords ->
+                        if (!coords.isAttached) return@onGloballyPositioned
                         onAnchorPositioned(coords.positionInRoot())
                     }
                 } else {

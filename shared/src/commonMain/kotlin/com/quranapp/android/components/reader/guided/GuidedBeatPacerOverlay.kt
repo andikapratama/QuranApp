@@ -368,6 +368,64 @@ internal fun gravityBounceArc(t: Float): Float {
 }
 
 /**
+ * Smooth cubic Hermite ease-in-out (`3t² - 2t³`) for graceful line-wrap and loop-return glides.
+ */
+internal fun smoothStep01(t: Float): Float {
+    val c = t.coerceIn(0f, 1f)
+    return c * c * (3f - 2f * c)
+}
+
+/**
+ * Continuous parabolic gravity hop from [from] to [to] over normalized [t] in `0..1`.
+ * Guaranteed C⁰ continuous (`from` at `t = 0`, `to` at `t = 1`) with zero abrupt drops or teleports,
+ * both across same-line words and across RTL line wraps / single-chunk loop returns.
+ */
+internal fun computeParabolicHopOffset(
+    from: Offset,
+    to: Offset,
+    t: Float,
+    sameLine: Boolean,
+    baseHopPx: Float,
+    extraHorizontalHopCapPx: Float,
+    wrapArcPx: Float,
+): Offset {
+    val clamped = t.coerceIn(0f, 1f)
+    val arc = gravityBounceArc(clamped)
+    return if (sameLine) {
+        val dx = abs(to.x - from.x)
+        val hopHeight = baseHopPx + (dx * 0.06f).coerceIn(0f, extraHorizontalHopCapPx)
+        Offset(
+            x = from.x + (to.x - from.x) * clamped,
+            y = from.y + (to.y - from.y) * clamped - hopHeight * arc,
+        )
+    } else {
+        val ease = smoothStep01(clamped)
+        Offset(
+            x = from.x + (to.x - from.x) * ease,
+            y = from.y + (to.y - from.y) * ease - wrapArcPx * arc,
+        )
+    }
+}
+
+/**
+ * Computes the anchor point for beat index [beatIdx] (0..[bounces]-1) inside a multi-beat Madd or
+ * Ghunnah step. Beat 0 starts at [start] and the final beat launches from [end].
+ */
+internal fun computeHoldBeatAnchor(
+    start: Offset,
+    end: Offset,
+    beatIdx: Int,
+    bounces: Int,
+): Offset {
+    val denom = (bounces - 1).coerceAtLeast(1).toFloat()
+    val frac = (beatIdx.coerceIn(0, bounces - 1)).toFloat() / denom
+    return Offset(
+        x = start.x + (end.x - start.x) * frac,
+        y = start.y + (end.y - start.y) * frac,
+    )
+}
+
+/**
  * Subtle impact squash right after beat contact (t in 0..0.14) so the bouncing dot
  * feels physical and tactile without distracting from the Arabic text.
  */
@@ -423,6 +481,7 @@ internal fun GuidedBeatPacerOverlayCanvas(
     timeline: PacerTimeline,
     currentBeatProvider: () -> Float,
     isPlaying: Boolean,
+    isLooping: Boolean = false,
     registry: PacerAnchorRegistry,
     containerRootOffsetProvider: () -> Offset,
     isDark: Boolean,
@@ -455,12 +514,14 @@ internal fun GuidedBeatPacerOverlayCanvas(
         if (stepIdx < 0) return@Canvas
         val step = timeline.steps[stepIdx]
 
-        val dotRadiusPx = when (step.kind) {
+        fun dotRadiusFor(kind: PacerBeatKind): Float = when (kind) {
             PacerBeatKind.MADD_2, PacerBeatKind.MADD_4, PacerBeatKind.MADD_6, PacerBeatKind.GHUNNAH -> 8.5.dp.toPx()
             PacerBeatKind.QALQALAH -> 6.5.dp.toPx()
             PacerBeatKind.STOP_PAUSE, PacerBeatKind.SAKTAH_PAUSE -> 5.dp.toPx()
             PacerBeatKind.SYLLABLE -> 5.5.dp.toPx()
         }
+
+        val dotRadiusPx = dotRadiusFor(step.kind)
         val clearancePx = 2.dp.toPx()
         val startRoot = registry.resolvePoint(step.wordKey, step.startCharIndex, dotRadiusPx, clearancePx) ?: return@Canvas
         val endRoot = registry.resolvePoint(step.wordKey, step.anchorCharIndex, dotRadiusPx, clearancePx) ?: startRoot
@@ -471,40 +532,89 @@ internal fun GuidedBeatPacerOverlayCanvas(
 
         val stepProgress = ((beat - step.startBeat) / step.beats.coerceAtLeast(0.01f)).coerceIn(0f, 1f)
         val dotColor = pacerBeatColor(step.kind, isDark, colorVisionMode)
-
         val lineBreakThresholdPx = 28.dp.toPx()
+
+        // Resolve the exact arrival anchor of the next step (including single-chunk loop wraparound)
+        // so EVERY step kind (Syllable, Madd, Ghunnah, Qalqalah, Stop Pause) transitions smoothly
+        // with 0px discontinuity instead of teleporting across words, chunks, or line breaks.
+        val nextStep = timeline.steps.getOrNull(stepIdx + 1)
+            ?: if (isLooping && timeline.steps.size > 1) timeline.steps.first() else null
+        val nextRoot = nextStep?.let { next ->
+            val nextCharIndex = if (next.kind == PacerBeatKind.STOP_PAUSE || next.kind == PacerBeatKind.SAKTAH_PAUSE) {
+                next.anchorCharIndex
+            } else {
+                next.startCharIndex
+            }
+            registry.resolvePoint(next.wordKey, nextCharIndex, dotRadiusFor(next.kind), clearancePx)
+        }
+        val nextLocal = nextRoot?.minus(containerOffset)
+        val startBaseY = registry.resolveBaselineY(step.wordKey)
+        val nextBaseY = nextStep?.let { registry.resolveBaselineY(it.wordKey) }
+        val sameLine = nextLocal != null && if (startBaseY != null && nextBaseY != null) {
+            abs(nextBaseY - startBaseY) < lineBreakThresholdPx
+        } else {
+            abs(nextLocal.y - endLocal.y) < lineBreakThresholdPx * 2f
+        }
 
         when (step.kind) {
             PacerBeatKind.STOP_PAUSE, PacerBeatKind.SAKTAH_PAUSE -> {
-                // Soft breathing ring at the end of a phrase / stop
-                val pulse = sin(PI * stepProgress).toFloat()
+                // Soft breathing ring at the end of a phrase / stop, followed by a graceful glide
+                // to the start of the next chunk (or back to chunk start when looping) so the dot
+                // never teleports across chunk gaps or line breaks.
+                val glideStart = 0.68f
+                val isGliding = isPlaying && nextLocal != null && stepProgress > glideStart
+                val glideT = if (isGliding) {
+                    ((stepProgress - glideStart) / (1f - glideStart)).coerceIn(0f, 1f)
+                } else {
+                    0f
+                }
+                val dotCenter = if (isGliding && nextLocal != null) {
+                    computeParabolicHopOffset(
+                        from = endLocal,
+                        to = nextLocal,
+                        t = glideT,
+                        sameLine = sameLine,
+                        baseHopPx = 8.dp.toPx(),
+                        extraHorizontalHopCapPx = 5.dp.toPx(),
+                        wrapArcPx = 12.dp.toPx(),
+                    )
+                } else {
+                    endLocal
+                }
+                val pulsePhase = (stepProgress / glideStart).coerceIn(0f, 1f)
+                val pulse = sin(PI * pulsePhase).toFloat()
                 val ringRadius = (7.dp + (6.dp * pulse)).toPx()
                 val coreRadius = 5.dp.toPx()
-                val fadeAlpha = if (isPlaying) (1f - stepProgress * 0.45f) else 0.9f
+                val ringFade = if (isPlaying) (1f - pulsePhase * 0.35f) * (1f - glideT) else 0.9f
+                val coreFade = if (isPlaying) (0.76f + 0.18f * glideT) else 0.9f
 
+                if (ringFade > 0.02f) {
+                    drawCircle(
+                        color = dotColor.copy(alpha = 0.24f * ringFade),
+                        radius = ringRadius * 1.35f,
+                        center = endLocal,
+                    )
+                    drawCircle(
+                        color = dotColor.copy(alpha = 0.85f * ringFade),
+                        radius = ringRadius,
+                        center = endLocal,
+                        style = Stroke(width = 2.dp.toPx()),
+                    )
+                }
                 drawCircle(
-                    color = dotColor.copy(alpha = 0.24f * fadeAlpha),
-                    radius = ringRadius * 1.35f,
-                    center = endLocal,
-                )
-                drawCircle(
-                    color = dotColor.copy(alpha = 0.85f * fadeAlpha),
-                    radius = ringRadius,
-                    center = endLocal,
-                    style = Stroke(width = 2.dp.toPx()),
-                )
-                drawCircle(
-                    color = dotColor.copy(alpha = 0.72f * fadeAlpha),
+                    color = dotColor.copy(alpha = coreFade),
                     radius = coreRadius,
-                    center = endLocal,
+                    center = dotCenter,
                 )
             }
 
             PacerBeatKind.MADD_2, PacerBeatKind.MADD_4, PacerBeatKind.MADD_6, PacerBeatKind.GHUNNAH -> {
                 val bounces = step.bounceCount.coerceAtLeast(2)
-                val cycle = stepProgress * bounces
-                val currentBeatNum = (floor(cycle).toInt().coerceIn(0, bounces - 1)) + 1
-                val subT = (cycle - floor(cycle)).coerceIn(0f, 1f)
+                val cycle = (stepProgress * bounces).coerceIn(0f, bounces.toFloat())
+                val isAtEnd = cycle >= bounces.toFloat()
+                val beatIdx = if (isAtEnd) bounces - 1 else floor(cycle).toInt().coerceIn(0, bounces - 1)
+                val currentBeatNum = beatIdx + 1
+                val subT = if (isAtEnd) 1f else (cycle - beatIdx.toFloat()).coerceIn(0f, 1f)
                 val arc = gravityBounceArc(subT)
                 val (sx, sy) = if (isPlaying) impactSquashScale(subT) else (1f to 1f)
 
@@ -513,11 +623,28 @@ internal fun GuidedBeatPacerOverlayCanvas(
                     PacerBeatKind.MADD_4 -> 10.5.dp.toPx()
                     else -> 9.dp.toPx()
                 }
-                val basePos = Offset(
-                    x = startLocal.x + (endLocal.x - startLocal.x) * stepProgress,
-                    y = startLocal.y + (endLocal.y - startLocal.y) * stepProgress,
-                )
-                val dotCenter = Offset(basePos.x, basePos.y - arc * bounceHeightPx)
+                val launchPos = computeHoldBeatAnchor(startLocal, endLocal, beatIdx, bounces)
+                val isFinalBounce = beatIdx == bounces - 1
+                val dotCenter = if (!isPlaying) {
+                    launchPos
+                } else if (isFinalBounce && nextLocal != null) {
+                    // Launch off the final hold beat and arc smoothly into the next step's start point
+                    computeParabolicHopOffset(
+                        from = launchPos,
+                        to = nextLocal,
+                        t = subT,
+                        sameLine = sameLine,
+                        baseHopPx = bounceHeightPx,
+                        extraHorizontalHopCapPx = 5.dp.toPx(),
+                        wrapArcPx = maxOf(bounceHeightPx, 12.dp.toPx()),
+                    )
+                } else {
+                    val landPos = if (isFinalBounce) endLocal else computeHoldBeatAnchor(startLocal, endLocal, beatIdx + 1, bounces)
+                    Offset(
+                        x = launchPos.x + (landPos.x - launchPos.x) * subT,
+                        y = launchPos.y + (landPos.y - launchPos.y) * subT - arc * bounceHeightPx,
+                    )
+                }
                 val dotRadius = 8.5.dp.toPx()
 
                 // Expanding beat ripple on each harakat count
@@ -526,7 +653,7 @@ internal fun GuidedBeatPacerOverlayCanvas(
                     drawCircle(
                         color = dotColor.copy(alpha = (1f - subT) * 0.42f),
                         radius = rippleRadius,
-                        center = basePos,
+                        center = launchPos,
                         style = Stroke(width = 1.8.dp.toPx()),
                     )
                 }
@@ -554,10 +681,22 @@ internal fun GuidedBeatPacerOverlayCanvas(
             }
 
             PacerBeatKind.QALQALAH -> {
-                val arc = gravityBounceArc(stepProgress)
                 val (sx, sy) = if (isPlaying) impactSquashScale(stepProgress) else (1f to 1f)
                 val bouncePx = 10.dp.toPx()
-                val dotCenter = Offset(startLocal.x, startLocal.y - arc * bouncePx)
+                val dotCenter = if (isPlaying && nextLocal != null) {
+                    computeParabolicHopOffset(
+                        from = startLocal,
+                        to = nextLocal,
+                        t = stepProgress,
+                        sameLine = sameLine,
+                        baseHopPx = bouncePx,
+                        extraHorizontalHopCapPx = 4.5.dp.toPx(),
+                        wrapArcPx = 12.dp.toPx(),
+                    )
+                } else {
+                    val arc = if (isPlaying) gravityBounceArc(stepProgress) else 0f
+                    Offset(startLocal.x, startLocal.y - arc * bouncePx)
+                }
                 val dotRadius = 6.5.dp.toPx()
 
                 if (isPlaying) {
@@ -579,44 +718,16 @@ internal fun GuidedBeatPacerOverlayCanvas(
             }
 
             PacerBeatKind.SYLLABLE -> {
-                val nextStep = timeline.steps.getOrNull(stepIdx + 1)
-                val nextDotRadiusPx = when (nextStep?.kind) {
-                    PacerBeatKind.MADD_2, PacerBeatKind.MADD_4, PacerBeatKind.MADD_6, PacerBeatKind.GHUNNAH -> 8.5.dp.toPx()
-                    PacerBeatKind.QALQALAH -> 6.5.dp.toPx()
-                    else -> 5.5.dp.toPx()
-                }
-                val nextRoot = if (nextStep != null &&
-                    nextStep.kind != PacerBeatKind.STOP_PAUSE &&
-                    nextStep.kind != PacerBeatKind.SAKTAH_PAUSE
-                ) {
-                    registry.resolvePoint(nextStep.wordKey, nextStep.startCharIndex, nextDotRadiusPx, clearancePx)
-                } else null
-                val nextLocal = nextRoot?.minus(containerOffset)
-
-                val startBaseY = registry.resolveBaselineY(step.wordKey)
-                val nextBaseY = nextStep?.let { registry.resolveBaselineY(it.wordKey) }
-                val sameLine = nextLocal != null && if (startBaseY != null && nextBaseY != null) {
-                    abs(nextBaseY - startBaseY) < lineBreakThresholdPx
-                } else {
-                    abs(nextLocal.y - startLocal.y) < lineBreakThresholdPx * 2f
-                }
                 val (sx, sy) = if (isPlaying) impactSquashScale(stepProgress) else (1f to 1f)
-                val dotCenter = if (nextLocal != null && sameLine && isPlaying) {
-                    // Projectile gravity hop: slightly higher arc on longer horizontal jumps
-                    val dxPx = abs(nextLocal.x - startLocal.x)
-                    val baseHopPx = (6.dp.toPx() + (dxPx * 0.06f).coerceIn(0f, 4.5.dp.toPx()))
-                    val hopPx = baseHopPx * gravityBounceArc(stepProgress)
-                    Offset(
-                        x = startLocal.x + (nextLocal.x - startLocal.x) * stepProgress,
-                        y = startLocal.y + (nextLocal.y - startLocal.y) * stepProgress - hopPx,
-                    )
-                } else if (nextLocal != null && !sameLine && isPlaying && stepProgress > 0.72f) {
-                    // Graceful parabolic line-wrap arc to the right side of the next RTL line
-                    val wrapT = ((stepProgress - 0.72f) / 0.28f).coerceIn(0f, 1f)
-                    val arcPx = 9.dp.toPx() * gravityBounceArc(wrapT)
-                    Offset(
-                        x = startLocal.x + (nextLocal.x - startLocal.x) * wrapT,
-                        y = startLocal.y + (nextLocal.y - startLocal.y) * wrapT - arcPx,
+                val dotCenter = if (nextLocal != null && isPlaying) {
+                    computeParabolicHopOffset(
+                        from = startLocal,
+                        to = nextLocal,
+                        t = stepProgress,
+                        sameLine = sameLine,
+                        baseHopPx = 6.dp.toPx(),
+                        extraHorizontalHopCapPx = 4.5.dp.toPx(),
+                        wrapArcPx = 11.dp.toPx(),
                     )
                 } else {
                     val hopPx = if (isPlaying) 6.5.dp.toPx() * gravityBounceArc(stepProgress) else 0f

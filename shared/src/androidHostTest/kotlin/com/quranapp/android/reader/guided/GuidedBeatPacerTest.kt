@@ -1,9 +1,14 @@
 package com.quranapp.android.reader.guided
 
+import androidx.compose.ui.geometry.Offset
+import com.quranapp.android.components.reader.guided.computeHoldBeatAnchor
+import com.quranapp.android.components.reader.guided.computeParabolicHopOffset
+import com.quranapp.android.components.reader.guided.smoothStep01
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.hypot
 
 class GuidedBeatPacerTest {
     private val easyConfig = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
@@ -200,5 +205,46 @@ class GuidedBeatPacerTest {
         val timeline = GuidedBeatPacer.buildTimelineForAyahs(listOf(ayah))
         assertTrue(timeline.steps.isNotEmpty())
         assertTrue(timeline.totalBeats > 5f)
+    }
+
+    @Test
+    fun parabolicHopIsContinuousForSameLineAndLineWrapTransitions() {
+        val from = Offset(120f, 200f)
+        val sameLineTo = Offset(40f, 198f)
+        val wrapTo = Offset(620f, 340f)
+
+        // Same-line hop: exact endpoints and no sudden mid-hop jump
+        assertEquals(from, computeParabolicHopOffset(from, sameLineTo, 0f, true, 12f, 8f, 20f))
+        assertEquals(sameLineTo, computeParabolicHopOffset(from, sameLineTo, 1f, true, 12f, 8f, 20f))
+        var prev = from
+        for (i in 1..40) {
+            val pos = computeParabolicHopOffset(from, sameLineTo, i / 40f, true, 12f, 8f, 20f)
+            val dist = hypot(pos.x - prev.x, pos.y - prev.y)
+            assertTrue("Expected smooth same-line hop step, got jump=$dist at i=$i", dist < 6f)
+            prev = pos
+        }
+
+        // Line-wrap hop: exact endpoints and smooth arc with zero piecewise vertical drop
+        assertEquals(from, computeParabolicHopOffset(from, wrapTo, 0f, false, 12f, 8f, 20f))
+        assertEquals(wrapTo, computeParabolicHopOffset(from, wrapTo, 1f, false, 12f, 8f, 20f))
+        assertEquals(0f, smoothStep01(0f), 0.0001f)
+        assertEquals(1f, smoothStep01(1f), 0.0001f)
+        prev = from
+        for (i in 1..40) {
+            val pos = computeParabolicHopOffset(from, wrapTo, i / 40f, false, 12f, 8f, 20f)
+            val dist = hypot(pos.x - prev.x, pos.y - prev.y)
+            assertTrue("Expected smooth line-wrap arc without snap, got jump=$dist at i=$i", dist < 25f)
+            prev = pos
+        }
+    }
+
+    @Test
+    fun holdBeatAnchorsProgressFromStartToEndWithoutSnapping() {
+        val start = Offset(300f, 150f)
+        val end = Offset(240f, 150f)
+        assertEquals(start, computeHoldBeatAnchor(start, end, beatIdx = 0, bounces = 4))
+        assertEquals(Offset(280f, 150f), computeHoldBeatAnchor(start, end, beatIdx = 1, bounces = 4))
+        assertEquals(Offset(260f, 150f), computeHoldBeatAnchor(start, end, beatIdx = 2, bounces = 4))
+        assertEquals(end, computeHoldBeatAnchor(start, end, beatIdx = 3, bounces = 4))
     }
 }
