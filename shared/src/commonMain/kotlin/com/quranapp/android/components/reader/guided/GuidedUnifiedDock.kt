@@ -248,15 +248,146 @@ private fun GuidedDockFocusInfoSection(
     onTogglePacerTick: () -> Unit,
     onDismissHint: () -> Unit,
 ) {
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 14.dp, end = 8.dp, top = 11.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        // Top utility bar: verse reference on the left + compact action icons on the right so
+        // the transliteration, translation, and tajweed notes below get the full card width.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = colorScheme.surfaceVariant.alpha(if (isDark) 0.55f else 0.70f),
+            ) {
+                Text(
+                    text = "${hint.verse.chapterNo}:${hint.verse.verseNo}",
+                    style = typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
+
+            // Compact utility actions (Last Recitation · Bookmark · Copy · Beat Pacer · Close Focus)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                val flagDesc = stringResource(
+                    if (isVerseLastRecitation) Res.string.last_recitation_current_badge
+                    else Res.string.last_recitation_set_action,
+                )
+                IconButton(
+                    onClick = onSetLastRecitation,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isVerseLastRecitation) colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
+                            else Color.Transparent
+                        )
+                        .semantics { contentDescription = flagDesc },
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (isVerseLastRecitation) Res.drawable.ic_recitation_flag_filled
+                            else Res.drawable.ic_recitation_flag,
+                        ),
+                        contentDescription = flagDesc,
+                        tint = if (isVerseLastRecitation) colorScheme.primary else colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+
+                val bookmarkDesc = stringResource(Res.string.strLabelBookmark)
+                IconButton(
+                    onClick = onBookmarkVerse,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isVerseBookmarked) colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
+                            else Color.Transparent
+                        )
+                        .semantics { contentDescription = bookmarkDesc },
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (isVerseBookmarked) Res.drawable.ic_bookmark_added
+                            else Res.drawable.ic_bookmark,
+                        ),
+                        contentDescription = bookmarkDesc,
+                        tint = if (isVerseBookmarked) colorScheme.primary else colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+
+                val copyChunkDesc = stringResource(Res.string.guided_copy_chunk)
+                val copiedMsg = stringResource(Res.string.copiedToClipboard)
+                IconButton(
+                    onClick = {
+                        val textToCopy = "${hint.verse.chapterNo}:${hint.verse.verseNo} ${hint.chunkArabic}"
+                        Platform.system.clipboardManager.copy(textToCopy, label = copyChunkDesc)
+                        Platform.messages.showClipboard(copiedMsg)
+                    },
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .semantics { contentDescription = copyChunkDesc },
+                ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.icon_copy),
+                        contentDescription = copyChunkDesc,
+                        tint = colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+
+                val practicePacerDesc = stringResource(
+                    if (isPracticingThisHint) Res.string.guided_pacer_stop_practice
+                    else Res.string.guided_pacer_practice_chunk,
+                )
+                IconButton(
+                    onClick = onTogglePractice,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isPracticingThisHint) colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
+                            else Color.Transparent
+                        )
+                        .semantics { contentDescription = practicePacerDesc },
+                ) {
+                    BeatPacerIcon(
+                        tint = if (isPracticingThisHint) colorScheme.primary else colorScheme.onSurfaceVariant,
+                        size = 17.dp,
+                    )
+                }
+
+                IconButton(
+                    onClick = onDismissHint,
+                    modifier = Modifier.size(32.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.dr_icon_close),
+                        contentDescription = stringResource(Res.string.guided_dismiss_hint),
+                        tint = colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        }
+
         Column(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(end = 4.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             val hintTranslit = hint.transliterationRaw?.takeIf { it.isNotBlank() }
@@ -294,8 +425,6 @@ private fun GuidedDockFocusInfoSection(
                 text = hint.hintText,
                 style = typography.bodySmall,
                 color = colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
 
             val lessonId = hint.relatedLessonId
@@ -340,115 +469,6 @@ private fun GuidedDockFocusInfoSection(
                     useLatinDigits = useLatinDigits,
                     onSetSpeed = onSetPacerSpeed,
                     onToggleTickSound = onTogglePacerTick,
-                )
-            }
-        }
-
-        // Compact utility actions (Last Recitation · Bookmark · Copy · Beat Pacer · Close Focus)
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            val flagDesc = stringResource(
-                if (isVerseLastRecitation) Res.string.last_recitation_current_badge
-                else Res.string.last_recitation_set_action,
-            )
-            IconButton(
-                onClick = onSetLastRecitation,
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (isVerseLastRecitation) colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
-                        else Color.Transparent
-                    )
-                    .semantics { contentDescription = flagDesc },
-            ) {
-                Icon(
-                    painter = painterResource(
-                        if (isVerseLastRecitation) Res.drawable.ic_recitation_flag_filled
-                        else Res.drawable.ic_recitation_flag,
-                    ),
-                    contentDescription = flagDesc,
-                    tint = if (isVerseLastRecitation) colorScheme.primary else colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-
-            val bookmarkDesc = stringResource(Res.string.strLabelBookmark)
-            IconButton(
-                onClick = onBookmarkVerse,
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (isVerseBookmarked) colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
-                        else Color.Transparent
-                    )
-                    .semantics { contentDescription = bookmarkDesc },
-            ) {
-                Icon(
-                    painter = painterResource(
-                        if (isVerseBookmarked) Res.drawable.ic_bookmark_added
-                        else Res.drawable.ic_bookmark,
-                    ),
-                    contentDescription = bookmarkDesc,
-                    tint = if (isVerseBookmarked) colorScheme.primary else colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-
-            val copyChunkDesc = stringResource(Res.string.guided_copy_chunk)
-            val copiedMsg = stringResource(Res.string.copiedToClipboard)
-            IconButton(
-                onClick = {
-                    val textToCopy = "${hint.verse.chapterNo}:${hint.verse.verseNo} ${hint.chunkArabic}"
-                    Platform.system.clipboardManager.copy(textToCopy, label = copyChunkDesc)
-                    Platform.messages.showClipboard(copiedMsg)
-                },
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .semantics { contentDescription = copyChunkDesc },
-            ) {
-                Icon(
-                    painter = painterResource(Res.drawable.icon_copy),
-                    contentDescription = copyChunkDesc,
-                    tint = colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-
-            val practicePacerDesc = stringResource(
-                if (isPracticingThisHint) Res.string.guided_pacer_stop_practice
-                else Res.string.guided_pacer_practice_chunk,
-            )
-            IconButton(
-                onClick = onTogglePractice,
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (isPracticingThisHint) colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
-                        else Color.Transparent
-                    )
-                    .semantics { contentDescription = practicePacerDesc },
-            ) {
-                BeatPacerIcon(
-                    tint = if (isPracticingThisHint) colorScheme.primary else colorScheme.onSurfaceVariant,
-                    size = 17.dp,
-                )
-            }
-
-            IconButton(
-                onClick = onDismissHint,
-                modifier = Modifier.size(32.dp),
-            ) {
-                Icon(
-                    painter = painterResource(Res.drawable.dr_icon_close),
-                    contentDescription = stringResource(Res.string.guided_dismiss_hint),
-                    tint = colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp),
                 )
             }
         }

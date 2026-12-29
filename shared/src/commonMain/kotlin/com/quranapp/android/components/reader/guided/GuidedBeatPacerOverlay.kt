@@ -778,8 +778,6 @@ internal fun GuidedSurahPacerBar(
                             text = formattedTranslit,
                             style = typography.bodyMedium,
                             color = colorScheme.onSurface,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     if (hasLiveTranslation && activeTranslationText != null) {
@@ -788,8 +786,6 @@ internal fun GuidedSurahPacerBar(
                             style = typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             color = colorScheme.secondary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
