@@ -66,22 +66,27 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_arrow_left
-import com.quranapp.android.generated.resources.dr_icon_language
+import com.quranapp.android.generated.resources.dr_icon_check_circle
+import com.quranapp.android.generated.resources.dr_icon_quran_script
+import com.quranapp.android.generated.resources.dr_icon_read_quran
 import com.quranapp.android.generated.resources.dr_icon_theme
-import com.quranapp.android.generated.resources.dr_icon_translations
-import com.quranapp.android.generated.resources.ic_book_open_text
-import com.quranapp.android.generated.resources.onboardDescLanguage
-import com.quranapp.android.generated.resources.onboardDescTafsir
-import com.quranapp.android.generated.resources.onboardDescTheme
-import com.quranapp.android.generated.resources.onboardDescTranslations
+import com.quranapp.android.generated.resources.icon_playback_speed
+import com.quranapp.android.generated.resources.onboard_step_chunks_desc
+import com.quranapp.android.generated.resources.onboard_step_chunks_title
+import com.quranapp.android.generated.resources.onboard_step_cues_desc
+import com.quranapp.android.generated.resources.onboard_step_cues_title
+import com.quranapp.android.generated.resources.onboard_step_setup_desc
+import com.quranapp.android.generated.resources.onboard_step_setup_title
+import com.quranapp.android.generated.resources.onboard_step_tools_desc
+import com.quranapp.android.generated.resources.onboard_step_tools_title
+import com.quranapp.android.generated.resources.onboard_step_welcome_desc
+import com.quranapp.android.generated.resources.onboard_step_welcome_title
 import com.quranapp.android.generated.resources.strLabelBack
+import com.quranapp.android.generated.resources.strLabelClose
+import com.quranapp.android.generated.resources.strLabelDone
 import com.quranapp.android.generated.resources.strLabelNext
-import com.quranapp.android.generated.resources.strLabelSelectTranslations
 import com.quranapp.android.generated.resources.strLabelSkip
 import com.quranapp.android.generated.resources.strLabelStart
-import com.quranapp.android.generated.resources.strTitleAppLanguage
-import com.quranapp.android.generated.resources.strTitleSelectTafsir
-import com.quranapp.android.generated.resources.strTitleTheme
 import com.quranapp.android.locale.LocalAppLocale
 import com.quranapp.android.preferences.AppActionsPreferences
 import com.quranapp.android.theme.alpha
@@ -94,28 +99,33 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private val onboardingIcons = listOf(
-    Res.drawable.dr_icon_language,
+    Res.drawable.dr_icon_read_quran,
+    Res.drawable.dr_icon_quran_script,
     Res.drawable.dr_icon_theme,
-    Res.drawable.dr_icon_translations,
-    Res.drawable.ic_book_open_text,
+    Res.drawable.icon_playback_speed,
+    Res.drawable.dr_icon_check_circle,
 )
 
 private val onboardingItems = listOf(
-    Res.string.strTitleAppLanguage to Res.string.onboardDescLanguage,
-    Res.string.strTitleTheme to Res.string.onboardDescTheme,
-    Res.string.strLabelSelectTranslations to Res.string.onboardDescTranslations,
-    Res.string.strTitleSelectTafsir to Res.string.onboardDescTafsir,
+    Res.string.onboard_step_welcome_title to Res.string.onboard_step_welcome_desc,
+    Res.string.onboard_step_chunks_title to Res.string.onboard_step_chunks_desc,
+    Res.string.onboard_step_cues_title to Res.string.onboard_step_cues_desc,
+    Res.string.onboard_step_tools_title to Res.string.onboard_step_tools_desc,
+    Res.string.onboard_step_setup_title to Res.string.onboard_step_setup_desc,
 )
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun OnboardingScreen(onComplete: () -> Unit) {
+fun OnboardingScreen(
+    onComplete: () -> Unit,
+    isReplay: Boolean = false,
+) {
     val scope = rememberCoroutineScope()
     val pageCount = onboardingItems.size
 
     var savedPage by rememberSaveable { mutableIntStateOf(0) }
     val pagerState = rememberPagerState(
-        initialPage = savedPage,
+        initialPage = savedPage.coerceIn(0, pageCount - 1),
         pageCount = { pageCount },
     )
 
@@ -155,18 +165,23 @@ fun OnboardingScreen(onComplete: () -> Unit) {
         color = colorScheme.background,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            // Two-pane only in landscape (width > height).
-            // Tablets in portrait use the same single-column layout as phones.
-            val useTwoPane = maxWidth > maxHeight
+            val useTwoPane = maxWidth > maxHeight && maxWidth >= 720.dp
             if (useTwoPane) {
-                OnboardingTwoPaneLayout(pagerState, handleComplete, onNext, onBack)
+                OnboardingTwoPaneLayout(
+                    pagerState = pagerState,
+                    isReplay = isReplay,
+                    onComplete = handleComplete,
+                    onNext = onNext,
+                    onBack = onBack,
+                )
             } else {
                 OnboardingPortraitLayout(
-                    pagerState,
-                    maxHeight < 700.dp,
-                    handleComplete,
-                    onNext,
-                    onBack
+                    pagerState = pagerState,
+                    isCompact = maxHeight < 700.dp,
+                    isReplay = isReplay,
+                    onComplete = handleComplete,
+                    onNext = onNext,
+                    onBack = onBack,
                 )
             }
         }
@@ -178,6 +193,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
 private fun OnboardingPortraitLayout(
     pagerState: PagerState,
     isCompact: Boolean,
+    isReplay: Boolean,
     onComplete: () -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit,
@@ -191,32 +207,34 @@ private fun OnboardingPortraitLayout(
                 .background(colorScheme.surfaceContainer)
                 .statusBarsPadding()
                 .padding(
-                    start = 24.dp, end = 24.dp,
-                    top = 12.dp,
-                    bottom = if (isCompact) 20.dp else 28.dp,
+                    start = 24.dp,
+                    end = 24.dp,
+                    top = 10.dp,
+                    bottom = if (isCompact) 14.dp else 18.dp,
                 ),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             StepHeaderRow(
                 page = page,
                 total = onboardingItems.size,
+                isReplay = isReplay,
                 onSkip = onComplete,
             )
 
-            Spacer(Modifier.height(if (isCompact) 16.dp else 24.dp))
+            Spacer(Modifier.height(if (isCompact) 10.dp else 14.dp))
 
             OnboardingHero(
                 page = page,
-                iconBoxSize = if (isCompact) 60.dp else 80.dp,
-                iconSize = if (isCompact) 30.dp else 40.dp,
-                iconCorner = if (isCompact) 18.dp else 24.dp,
+                iconBoxSize = if (isCompact) 48.dp else 58.dp,
+                iconSize = if (isCompact) 24.dp else 28.dp,
+                iconCorner = if (isCompact) 14.dp else 18.dp,
                 titleStyle = if (isCompact) MaterialTheme.typography.titleMedium
                 else MaterialTheme.typography.titleLarge,
                 descStyle = if (isCompact) MaterialTheme.typography.bodySmall
                 else MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
-                spacerAfterIcon = if (isCompact) 12.dp else 20.dp,
-                spacerAfterTitle = if (isCompact) 4.dp else 8.dp,
+                spacerAfterIcon = if (isCompact) 8.dp else 12.dp,
+                spacerAfterTitle = 4.dp,
             )
         }
 
@@ -225,7 +243,7 @@ private fun OnboardingPortraitLayout(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            userScrollEnabled = false,
+            userScrollEnabled = true,
             verticalAlignment = Alignment.Top,
         ) { OnboardingPage(it) }
 
@@ -241,6 +259,7 @@ private fun OnboardingPortraitLayout(
                 pageCount = onboardingItems.size,
                 currentPage = page,
                 isLastPage = isLast,
+                isReplay = isReplay,
                 onBack = onBack,
                 onNext = onNext,
                 onComplete = onComplete,
@@ -253,6 +272,7 @@ private fun OnboardingPortraitLayout(
 @Composable
 private fun OnboardingTwoPaneLayout(
     pagerState: PagerState,
+    isReplay: Boolean,
     onComplete: () -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit,
@@ -277,18 +297,19 @@ private fun OnboardingTwoPaneLayout(
             StepHeaderRow(
                 page = page,
                 total = onboardingItems.size,
+                isReplay = isReplay,
                 onSkip = onComplete,
             )
 
             OnboardingHero(
                 page = page,
-                iconBoxSize = 68.dp,
-                iconSize = 34.dp,
-                iconCorner = 20.dp,
+                iconBoxSize = 64.dp,
+                iconSize = 32.dp,
+                iconCorner = 18.dp,
                 titleStyle = MaterialTheme.typography.headlineSmall,
                 descStyle = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Start,
-                spacerAfterIcon = 20.dp,
+                spacerAfterIcon = 18.dp,
                 spacerAfterTitle = 8.dp,
             )
 
@@ -297,6 +318,7 @@ private fun OnboardingTwoPaneLayout(
                 pageCount = onboardingItems.size,
                 currentPage = page,
                 isLastPage = isLast,
+                isReplay = isReplay,
                 onBack = onBack,
                 onNext = onNext,
                 onComplete = onComplete,
@@ -313,7 +335,7 @@ private fun OnboardingTwoPaneLayout(
             Surface(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .widthIn(max = 640.dp),
+                    .widthIn(max = 680.dp),
                 shape = RoundedCornerShape(20.dp),
                 color = colorScheme.surfaceContainerLow,
                 shadowElevation = 2.dp,
@@ -321,7 +343,7 @@ private fun OnboardingTwoPaneLayout(
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize(),
-                    userScrollEnabled = false,
+                    userScrollEnabled = true,
                     verticalAlignment = Alignment.Top,
                 ) { OnboardingPage(it) }
             }
@@ -333,6 +355,7 @@ private fun OnboardingTwoPaneLayout(
 private fun StepHeaderRow(
     page: Int,
     total: Int,
+    isReplay: Boolean,
     onSkip: () -> Unit,
 ) {
     val appLocale = LocalAppLocale.current
@@ -361,7 +384,7 @@ private fun StepHeaderRow(
 
         TextButton(onClick = onSkip, shape = RoundedCornerShape(50)) {
             Text(
-                text = stringResource(Res.string.strLabelSkip),
+                text = stringResource(if (isReplay) Res.string.strLabelClose else Res.string.strLabelSkip),
                 style = MaterialTheme.typography.labelMedium,
                 color = colorScheme.onSurfaceVariant,
             )
@@ -433,10 +456,11 @@ private fun OnboardingHero(
 @Composable
 private fun OnboardingPage(pageIndex: Int) {
     when (pageIndex) {
-        0 -> OnboardingLanguagePage()
-        1 -> OnboardingThemePage()
-        2 -> OnboardingTranslationsPage()
-        3 -> OnboardingTafsirPage()
+        0 -> OnboardingWelcomePage()
+        1 -> OnboardingChunksPage()
+        2 -> OnboardingVisualCuesPage()
+        3 -> OnboardingToolsPage()
+        4 -> OnboardingSetupPage()
     }
 }
 
@@ -446,6 +470,7 @@ private fun OnboardingNavBar(
     pageCount: Int,
     currentPage: Int,
     isLastPage: Boolean,
+    isReplay: Boolean,
     onBack: () -> Unit,
     onNext: () -> Unit,
     onComplete: () -> Unit,
@@ -455,7 +480,6 @@ private fun OnboardingNavBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        // Fixed-size slot keeps the row width stable; button is hidden on page 0.
         Box(
             modifier = Modifier
                 .size(44.dp)
@@ -522,8 +546,11 @@ private fun OnboardingNavBar(
             ),
         ) {
             Text(
-                text = if (isLastPage) stringResource(Res.string.strLabelStart)
-                else stringResource(Res.string.strLabelNext),
+                text = when {
+                    isLastPage && isReplay -> stringResource(Res.string.strLabelDone)
+                    isLastPage -> stringResource(Res.string.strLabelStart)
+                    else -> stringResource(Res.string.strLabelNext)
+                },
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
             )

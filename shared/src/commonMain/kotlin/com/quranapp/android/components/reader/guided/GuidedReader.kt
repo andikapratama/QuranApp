@@ -1971,9 +1971,16 @@ private fun GuidedAyahView(
     ) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             val isPacerActive = LocalPacerAnchorRegistry.current != null
+            val hasPerChunkSubtext = config.transliterationMode == GuidedTransliterationMode.PER_CHUNK ||
+                config.translationMode == GuidedTranslationMode.PER_CHUNK
+            val effectiveHorizontalGap = when {
+                config.chunkBoxesEnabled -> config.chunkGapDp.dp
+                hasPerChunkSubtext -> (config.chunkGapDp * 0.45f).coerceIn(5f, 8f).dp
+                else -> (config.chunkGapDp * 0.22f).coerceIn(1.5f, 4f).dp
+            }
             GuidedChunkFlowLayout(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalGap = config.chunkGapDp.dp,
+                horizontalGap = effectiveHorizontalGap,
                 // Vertical spacing reserves anti-occlusion pointer lane & overhead pacer lane
                 verticalGap = when {
                     config.pointerFocusEnabled -> 18.dp
@@ -2086,9 +2093,16 @@ private fun GuidedFlowGroupView(
     ) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             val isPacerActive = LocalPacerAnchorRegistry.current != null
+            val hasPerChunkSubtext = config.transliterationMode == GuidedTransliterationMode.PER_CHUNK ||
+                config.translationMode == GuidedTranslationMode.PER_CHUNK
+            val effectiveHorizontalGap = when {
+                config.chunkBoxesEnabled -> config.chunkGapDp.dp
+                hasPerChunkSubtext -> (config.chunkGapDp * 0.45f).coerceIn(5f, 8f).dp
+                else -> (config.chunkGapDp * 0.22f).coerceIn(1.5f, 4f).dp
+            }
             GuidedChunkFlowLayout(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalGap = config.chunkGapDp.dp,
+                horizontalGap = effectiveHorizontalGap,
                 verticalGap = when {
                     config.pointerFocusEnabled -> 18.dp
                     isPacerActive -> 14.dp
@@ -2270,8 +2284,8 @@ private fun GuidedChunkCell(
                         onLongClick = onLongPress,
                     )
                     .padding(
-                        start = if (showBox || isActive) 14.dp else 6.dp,
-                        end = if (showBox || isActive) 14.dp else 6.dp,
+                        start = if (showBox) 14.dp else 2.dp,
+                        end = if (showBox) 14.dp else 2.dp,
                         top = pillTopPadding,
                         bottom = pillBottomPadding,
                     ),

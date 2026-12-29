@@ -51,6 +51,7 @@ import com.quranapp.android.generated.resources.advanced_settings
 import com.quranapp.android.generated.resources.appearance
 import com.quranapp.android.generated.resources.cloudSyncGoogleDrive
 import com.quranapp.android.generated.resources.dr_icon_download
+import com.quranapp.android.generated.resources.dr_icon_help
 import com.quranapp.android.generated.resources.dr_icon_info
 import com.quranapp.android.generated.resources.dr_icon_language
 import com.quranapp.android.generated.resources.dr_icon_quran_script
@@ -70,6 +71,8 @@ import com.quranapp.android.generated.resources.icon_playback_speed
 import com.quranapp.android.generated.resources.labelArabic
 import com.quranapp.android.generated.resources.labelTranslation
 import com.quranapp.android.generated.resources.msgKeepScreenOnWhileReading
+import com.quranapp.android.generated.resources.settings_app_guide_sub
+import com.quranapp.android.generated.resources.settings_app_guide_title
 import com.quranapp.android.generated.resources.settings_audio_playback_title
 import com.quranapp.android.generated.resources.settings_cloud_sync_connected
 import com.quranapp.android.generated.resources.settings_cloud_sync_connected_email
@@ -341,6 +344,12 @@ fun SettingsMainScreen() {
                 title = Res.string.advanced_settings,
                 icon = Res.drawable.ic_wrench,
             ) { navController.navigate(SettingRoutes.ADVANCED_SETTINGS) }
+
+            SettingsItem(
+                title = Res.string.settings_app_guide_title,
+                subtitle = Res.string.settings_app_guide_sub,
+                icon = Res.drawable.dr_icon_help,
+            ) { navController.navigate(SettingRoutes.ONBOARDING) }
 
             SettingsItem(
                 title = Res.string.strTitleAboutUs,

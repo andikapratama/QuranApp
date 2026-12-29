@@ -16,6 +16,7 @@ import com.quranapp.android.extensions.predictivePopEnterTransition
 import com.quranapp.android.extensions.predictivePopExitTransition
 import com.quranapp.android.extensions.route
 import com.quranapp.android.navigation.SettingRoutes
+import com.quranapp.android.screens.onboarding.OnboardingScreen
 
 
 val LocalSettingsNavController = compositionLocalOf<NavHostController> {
@@ -61,6 +62,12 @@ fun SettingsScreen(
                 route(SettingRoutes.ADVANCED_SETTINGS) { AdvancedSettingsScreen() }
                 route(SettingRoutes.APP_LOGS) { AppLogsScreen() }
                 route(SettingRoutes.CLOUD_SYNC) { CloudSyncScreen() }
+                route(SettingRoutes.ONBOARDING) {
+                    OnboardingScreen(
+                        onComplete = { navController.popBackStack() },
+                        isReplay = true,
+                    )
+                }
             }
         }
     }

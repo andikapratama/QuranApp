@@ -965,4 +965,66 @@
     <string name="bookmark_filter_untagged">Tanpa tag</string>
     <string name="bookmark_search_hint">Cari surah, tag, atau catatan…</string>
     <string name="bookmark_no_filter_matches">Tidak ada penanda yang cocok</string>
+
+    <!-- Smooth Quran Interactive Onboarding -->
+    <string name="settings_app_guide_title">Panduan Baca Interaktif</string>
+    <string name="settings_app_guide_sub">Pelajari cara kerja potongan bacaan, petunjuk visual, dan Ketukan</string>
+    <string name="guided_legend_open_tour_title">Cara Kerja Mode Terpandu</string>
+    <string name="guided_legend_open_tour_sub">Lihat tur interaktif potongan bacaan &amp; petunjuk tajwid</string>
+
+    <string name="onboard_step_welcome_title">Selamat Datang di Quran Lancar</string>
+    <string name="onboard_step_welcome_desc">Dirancang agar tilawah lebih mengalir, satu tarikan napas demi satu.</string>
+    <string name="onboard_step_chunks_title">Baca per Potongan Fonetik</string>
+    <string name="onboard_step_chunks_desc">Kata yang tersambung dikelompokkan agar tajwid mengalir alami.</string>
+    <string name="onboard_step_cues_title">Petunjuk Visual Sekilas Pandang</string>
+    <string name="onboard_step_cues_desc">Tanda redup tidak dibaca. Setiap warna memiliki tepat satu arti.</string>
+    <string name="onboard_step_tools_title">Alat Bantu yang Tumbuh Bersamamu</string>
+    <string name="onboard_step_tools_desc">Latih tempo bacaan, pelajari makna, dan jaga posisi khatamanmu.</string>
+    <string name="onboard_step_setup_title">Pilih Tingkat Bantuan Awal</string>
+    <string name="onboard_step_setup_desc">Mulai dengan bantuan senyamanmu, bisa diubah kapan saja.</string>
+
+    <string name="onboard_welcome_hafs_title">Hafs ‘an ‘Asim · Mushaf Standar Indonesia</string>
+    <string name="onboard_welcome_hafs_body">Seluruh petunjuk mengikuti qira’at Hafs ‘an ‘Asim (Thariq Asy-Syathibiyyah — yang umum dibaca di Indonesia) dengan rasm mushaf tetap utuh.</string>
+    <string name="onboard_welcome_lang_title">Bahasa Aplikasi</string>
+    <string name="onboard_welcome_theme_title">Tampilan</string>
+
+    <string name="onboard_chunks_why_title">Kenapa dibagi per potongan?</string>
+    <string name="onboard_chunks_why_body">Pada mushaf biasa, jarak antar kata seragam sehingga pembaca mudah berhenti di tengah frasa yang seharusnya disambung (seperti Idgham atau Hamzah Washal). Potongan fonetik menunjukkan kata mana yang dibaca dalam satu tarikan.</string>
+    <string name="onboard_chunks_mode_standard">Mushaf Biasa</string>
+    <string name="onboard_chunks_mode_guided">Potongan Fonetik</string>
+    <string name="onboard_chunks_demo_caption">Perhatikan bahwa spasi seragam tidak memberi petunjuk di mana kata tersambung atau jeda. Pindah ke Potongan Fonetik untuk melihat dan mengetuk tiap frasa.</string>
+    <string name="onboard_chunks_tap_prompt">Ketuk potongan mana saja</string>
+    <string name="onboard_chunks_how_title">Cara memakai potongan bacaan</string>
+    <string name="onboard_chunks_how_tap">Ketuk potongan untuk melihat transliterasi, arti, dan catatan tajwidnya.</string>
+    <string name="onboard_chunks_how_longpress">Tekan lama potongan untuk memutar audio atau melatih frasa tersebut.</string>
+    <string name="onboard_chunks_how_boxes">Kotak potongan bisa disembunyikan kapan saja di Pengaturan Bantu untuk jarak mushaf yang lebih rapat.</string>
+
+    <string name="onboard_cues_toggle_plain">Teks Polos</string>
+    <string name="onboard_cues_toggle_guided">Dengan Petunjuk</string>
+    <string name="onboard_cues_dim_title">Baca yang jelas — abaikan tanda yang redup</string>
+    <string name="onboard_cues_dim_allah_desc">Alif tidak dibaca diredupkan</string>
+    <string name="onboard_cues_dim_ta_desc">2 titik redup → dibaca “h” saat waqaf</string>
+    <string name="onboard_cues_colors_title">1 Warna = 1 Arti yang Konsisten</string>
+    <string name="onboard_cues_ghunnah_label">Ghunnah &amp; Iqlab</string>
+    <string name="onboard_cues_ghunnah_desc">Tahan dengung 2 harakat</string>
+    <string name="onboard_cues_qalqalah_label">Qalqalah</string>
+    <string name="onboard_cues_qalqalah_desc">Pantulan mantap (terlihat juga di transliterasi)</string>
+    <string name="onboard_cues_madd6_label">Mad 6 Harakat</string>
+    <string name="onboard_cues_madd6_desc">Panjangkan penuh 6 ketukan</string>
+    <string name="onboard_cues_pause_label">Berhenti</string>
+    <string name="onboard_cues_pause_desc">Waqaf di sini</string>
+    <string name="onboard_cues_flow_label">Lanjut</string>
+    <string name="onboard_cues_flow_desc">Jangan berhenti di sini</string>
+    <string name="onboard_cues_colorblind_note">Palet ramah buta warna (Deuteranopia, Protanopia, Tritanopia) tersedia di Pengaturan.</string>
+
+    <string name="onboard_tools_pacer_title">Ketukan (Pemadu Tempo)</string>
+    <string name="onboard_tools_pacer_desc">Titik memantul mengikuti panjang harakat &amp; mad (2, 4, atau 6 ketukan) untuk melatih irama tilawah, dengan pilihan tempo dan suara ketukan lembut.</string>
+    <string name="onboard_tools_modes_title">Mode Terpandu ↔ Per Ayat</string>
+    <string name="onboard_tools_modes_desc">Beralih instan di bilah atas antara bacaan Terpandu dan mode Per Ayat lengkap dengan terjemahan, arti per kata, serta Tafsir geser seperti tab.</string>
+    <string name="onboard_tools_bookmarks_title">Bacaan Terakhir &amp; Penanda Pintar</string>
+    <string name="onboard_tools_bookmarks_desc">Penanda Bacaan Terakhir hanya berpindah saat Anda menandainya sendiri — mencari ayat lain tidak akan menggeser khataman Anda. Kelompokkan penanda dengan topik Al-Qur’an, emoji, dan catatan opsional.</string>
+
+    <string name="onboard_setup_preset_title">Pilih tingkat bantuan awal</string>
+    <string name="onboard_setup_recommended">Disarankan</string>
+    <string name="onboard_setup_footer_note">Semua aturan — termasuk Huruf Sederhana (pisahkan huruf bertumpuk) dan mode Penglihatan Warna — bisa diatur kapan saja lewat Bantu atau Pengaturan.</string>
 </resources>

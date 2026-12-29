@@ -15,6 +15,7 @@ object SettingRoutes {
     const val ADVANCED_SETTINGS = "settings.advanced"
     const val APP_LOGS = "settings.app_logs"
     const val CLOUD_SYNC = "settings.cloud_sync"
+    const val ONBOARDING = "settings.onboarding"
 
     fun screen(destination: String?, extras: Map<String, Any?> = emptyMap()): AppRoute.Screen =
         AppRoute.Screen(

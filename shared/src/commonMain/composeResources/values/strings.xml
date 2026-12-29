@@ -969,4 +969,66 @@
     <string name="bookmark_filter_untagged">Untagged</string>
     <string name="bookmark_search_hint">Search surah, tag, or note…</string>
     <string name="bookmark_no_filter_matches">No bookmarks match this filter</string>
+
+    <!-- Smooth Quran Interactive Onboarding -->
+    <string name="settings_app_guide_title">Interactive Reading Guide</string>
+    <string name="settings_app_guide_sub">Learn how phonetic chunks, visual cues, and Beat Pacer work</string>
+    <string name="guided_legend_open_tour_title">How Guided Mode Works</string>
+    <string name="guided_legend_open_tour_sub">Take the interactive tour of phonetic chunks &amp; cues</string>
+
+    <string name="onboard_step_welcome_title">Welcome to Smooth Quran</string>
+    <string name="onboard_step_welcome_desc">Designed to help you recite smoothly, one natural breath at a time.</string>
+    <string name="onboard_step_chunks_title">Read in Phonetic Chunks</string>
+    <string name="onboard_step_chunks_desc">Connected words are grouped into breath-units so Tajweed flows naturally.</string>
+    <string name="onboard_step_cues_title">Visual Cues at a Glance</string>
+    <string name="onboard_step_cues_desc">Dimmed marks stay silent. Every color has strictly one meaning.</string>
+    <string name="onboard_step_tools_title">Tools That Grow With You</string>
+    <string name="onboard_step_tools_desc">Practice rhythm, study meanings, and keep your recitation spot safe.</string>
+    <string name="onboard_step_setup_title">Pick Your Starting Level</string>
+    <string name="onboard_step_setup_desc">Start with as much help as you want, and adjust anytime.</string>
+
+    <string name="onboard_welcome_hafs_title">Hafs ‘an ‘Asim · Mushaf Standar Indonesia</string>
+    <string name="onboard_welcome_hafs_body">Every visual cue follows authentic Hafs ‘an ‘Asim (Tariq Ash-Shatibiyyah) recitation while keeping the original script completely intact.</string>
+    <string name="onboard_welcome_lang_title">App Language</string>
+    <string name="onboard_welcome_theme_title">Appearance</string>
+
+    <string name="onboard_chunks_why_title">Why phonetic chunks?</string>
+    <string name="onboard_chunks_why_body">Standard mushafs space every word evenly, making it easy to pause in the wrong spot and break Tajweed rules like Idgham or Hamzatul Wasl. Grouping connected words shows you what belongs in one smooth breath.</string>
+    <string name="onboard_chunks_mode_standard">Standard Mushaf</string>
+    <string name="onboard_chunks_mode_guided">Phonetic Chunks</string>
+    <string name="onboard_chunks_demo_caption">Notice how evenly spaced words give no hint where words connect or where to pause. Switch to Phonetic Chunks to see and tap each phrase.</string>
+    <string name="onboard_chunks_tap_prompt">Tap any chunk</string>
+    <string name="onboard_chunks_how_title">How to use chunks</string>
+    <string name="onboard_chunks_how_tap">Tap a chunk to inspect its transliteration, meaning, and Tajweed tip.</string>
+    <string name="onboard_chunks_how_longpress">Long-press a chunk to play audio or practice that exact phrase.</string>
+    <string name="onboard_chunks_how_boxes">Hide chunk boxes anytime in Assist settings for clean, mushaf-style spacing.</string>
+
+    <string name="onboard_cues_toggle_plain">Plain Script</string>
+    <string name="onboard_cues_toggle_guided">With Guided Cues</string>
+    <string name="onboard_cues_dim_title">Read what’s crisp — let dimmed marks fade</string>
+    <string name="onboard_cues_dim_allah_desc">Silent Alif dimmed</string>
+    <string name="onboard_cues_dim_ta_desc">2 dots dimmed → read as “h” on stop</string>
+    <string name="onboard_cues_colors_title">Strict 1-Color = 1-Meaning</string>
+    <string name="onboard_cues_ghunnah_label">Ghunnah &amp; Iqlab</string>
+    <string name="onboard_cues_ghunnah_desc">2-beat nasal hold</string>
+    <string name="onboard_cues_qalqalah_label">Qalqalah</string>
+    <string name="onboard_cues_qalqalah_desc">Crisp consonant bounce (shown in transliteration too)</string>
+    <string name="onboard_cues_madd6_label">6-Beat Madd</string>
+    <string name="onboard_cues_madd6_desc">Long 6-beat stretch wave</string>
+    <string name="onboard_cues_pause_label">Pause</string>
+    <string name="onboard_cues_pause_desc">Stop here</string>
+    <string name="onboard_cues_flow_label">Keep flowing</string>
+    <string name="onboard_cues_flow_desc">Do not stop here</string>
+    <string name="onboard_cues_colorblind_note">Colorblind-friendly palettes (Deuteranopia, Protanopia, Tritanopia) are built into Settings.</string>
+
+    <string name="onboard_tools_pacer_title">Beat Pacer (Rhythm Guide)</string>
+    <string name="onboard_tools_pacer_desc">A bouncing dot glides over each word in time with harakat and Madd lengths (2, 4, or 6 beats), with adjustable tempo and an optional subtle tick sound.</string>
+    <string name="onboard_tools_modes_title">Guided Mode ↔ Study Mode</string>
+    <string name="onboard_tools_modes_desc">Switch seamlessly at the top bar between Guided recitation and Per-Ayah study with translations, word-by-word meanings, and swipeable Tafsir.</string>
+    <string name="onboard_tools_bookmarks_title">Last Recitation &amp; Smart Bookmarks</string>
+    <string name="onboard_tools_bookmarks_desc">Your Last Recitation marker moves only when you explicitly mark it — looking up other surahs will never overwrite your progress. Tag bookmarks with Quran topics, emojis, and optional notes.</string>
+
+    <string name="onboard_setup_preset_title">Choose your assist level</string>
+    <string name="onboard_setup_recommended">Recommended</string>
+    <string name="onboard_setup_footer_note">Every rule — including Simple Letters (unstacked ligatures) and Color Vision palettes — can be customized anytime from Assist or Settings.</string>
 </resources>

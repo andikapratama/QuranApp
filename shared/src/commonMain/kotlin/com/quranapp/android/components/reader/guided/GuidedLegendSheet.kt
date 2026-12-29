@@ -63,6 +63,8 @@ import com.quranapp.android.components.reader.LocalRecitation
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_help
 import com.quranapp.android.generated.resources.guided_legend_audio_unavailable
+import com.quranapp.android.generated.resources.guided_legend_open_tour_sub
+import com.quranapp.android.generated.resources.guided_legend_open_tour_title
 import com.quranapp.android.generated.resources.guided_legend_change_assist
 import com.quranapp.android.generated.resources.guided_legend_color_key_title
 import com.quranapp.android.generated.resources.guided_legend_faded_letter_desc
@@ -371,6 +373,55 @@ fun GuidedLegendSheet(
                     style = typography.bodySmall,
                     color = colorScheme.onSurfaceVariant,
                 )
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = colorScheme.primaryContainer.alpha(0.55f),
+                    border = BorderStroke(1.dp, colorScheme.primary.alpha(0.35f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            sampleAudioPlayer.stop()
+                            onDismiss()
+                            com.quranapp.android.platform.Platform.navigator.navigate(
+                                com.quranapp.android.navigation.SettingRoutes.screen(
+                                    com.quranapp.android.navigation.SettingRoutes.ONBOARDING
+                                )
+                            )
+                        },
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            painter = org.jetbrains.compose.resources.painterResource(Res.drawable.dr_icon_help),
+                            contentDescription = null,
+                            tint = colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.guided_legend_open_tour_title),
+                                style = typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.onPrimaryContainer,
+                            )
+                            Text(
+                                text = stringResource(Res.string.guided_legend_open_tour_sub),
+                                style = typography.labelSmall,
+                                color = colorScheme.onPrimaryContainer.alpha(0.85f),
+                            )
+                        }
+                    }
+                }
 
                 if (audioErrorVisible) {
                     Surface(
