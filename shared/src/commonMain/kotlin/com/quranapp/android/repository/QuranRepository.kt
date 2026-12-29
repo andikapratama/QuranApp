@@ -1,5 +1,7 @@
 package com.quranapp.android.repository
 
+import com.quranapp.android.models.ChapterVersePair
+
 import com.quranapp.android.db.ChapterVerseBatch
 import com.quranapp.android.db.ExternalQuranDatabase
 import com.quranapp.android.db.QuranDatabase
@@ -480,6 +482,57 @@ class QuranRepository(
         }
 
         return out
+    }
+
+    suspend fun getFirstAyahOfJuz(juzNo: Int): ChapterVersePair? {
+        if (juzNo <= 0) return null
+        val ayah = ayahDao.getFirstAyahOfJuz(juzNo) ?: return null
+        return ChapterVersePair(ayah.surahNo, ayah.ayahNo)
+    }
+
+    suspend fun getFirstAyahOfHizb(hizbNo: Int): ChapterVersePair? {
+        if (hizbNo <= 0) return null
+        val ayah = ayahDao.getFirstAyahOfHizb(hizbNo) ?: return null
+        return ChapterVersePair(ayah.surahNo, ayah.ayahNo)
+    }
+
+    suspend fun getLastAyahOfSurah(surahNo: Int) =
+        if (surahNo <= 0) null else ayahDao.getLastAyahOfSurah(surahNo)
+
+    /**
+     * Returns a map of `ayahNo -> Pair(juzNo?, hizbNo?)` for every ayah in `fromAyah..toAyah`
+     * where a new Juz (`1..30`) and/or a new Hizb (`1..60`) begins compared to the immediately
+     * preceding ayah in the Quran.
+     */
+    suspend fun getAyahDivisionStartsInRange(
+        surahNo: Int,
+        fromAyah: Int,
+        toAyah: Int,
+    ): Map<Int, Pair<Int?, Int?>> {
+        if (surahNo <= 0 || fromAyah > toAyah) return emptyMap()
+        val ayahs = ayahDao.getAyahsInSurahRange(surahNo, fromAyah, toAyah)
+        if (ayahs.isEmpty()) return emptyMap()
+
+        var prev = when {
+            fromAyah > 1 -> ayahDao.getAyah(surahNo, fromAyah - 1)
+            surahNo > 1 -> ayahDao.getLastAyahOfSurah(surahNo - 1)
+            else -> null
+        }
+
+        val result = LinkedHashMap<Int, Pair<Int?, Int?>>()
+        for (ayah in ayahs) {
+            val newJuz = if (prev == null || ayah.juzNo != prev.juzNo) {
+                ayah.juzNo.takeIf { it > 0 }
+            } else null
+            val newHizb = if (prev == null || ayah.hizbNo != prev.hizbNo) {
+                ayah.hizbNo.takeIf { it > 0 }
+            } else null
+            if (newJuz != null || newHizb != null) {
+                result[ayah.ayahNo] = newJuz to newHizb
+            }
+            prev = ayah
+        }
+        return result
     }
 
     suspend fun getChapterVerseRangesInJuz(juzNo: Int): List<Pair<Int, IntRange>> {

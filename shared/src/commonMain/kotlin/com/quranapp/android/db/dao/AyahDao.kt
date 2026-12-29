@@ -28,6 +28,45 @@ interface AyahDao {
     @Query(
         """
         SELECT * FROM ayahs
+        WHERE surah_no = :surahNo AND ayah_no BETWEEN :fromAyah AND :toAyah
+        ORDER BY ayah_no ASC
+    """
+    )
+    suspend fun getAyahsInSurahRange(surahNo: Int, fromAyah: Int, toAyah: Int): List<AyahEntity>
+
+    @Query(
+        """
+        SELECT * FROM ayahs
+        WHERE surah_no = :surahNo
+        ORDER BY ayah_no DESC
+        LIMIT 1
+    """
+    )
+    suspend fun getLastAyahOfSurah(surahNo: Int): AyahEntity?
+
+    @Query(
+        """
+        SELECT * FROM ayahs
+        WHERE juz_no = :juzNo
+        ORDER BY surah_no, ayah_no
+        LIMIT 1
+    """
+    )
+    suspend fun getFirstAyahOfJuz(juzNo: Int): AyahEntity?
+
+    @Query(
+        """
+        SELECT * FROM ayahs
+        WHERE hizb_no = :hizbNo
+        ORDER BY surah_no, ayah_no
+        LIMIT 1
+    """
+    )
+    suspend fun getFirstAyahOfHizb(hizbNo: Int): AyahEntity?
+
+    @Query(
+        """
+        SELECT * FROM ayahs
         WHERE juz_no = :juzNo
         ORDER BY surah_no, ayah_no
     """

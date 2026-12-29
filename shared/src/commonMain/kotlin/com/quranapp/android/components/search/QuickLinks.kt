@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quranapp.android.components.reader.dialogs.QuickReference
 import com.quranapp.android.components.reader.dialogs.QuickReferenceData
+import com.quranapp.android.db.DatabaseProvider
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.labelHizbNo
 import com.quranapp.android.generated.resources.strLabelJuzNo
@@ -40,6 +42,9 @@ import com.quranapp.android.theme.alpha
 import com.quranapp.android.utils.miscellenous.Keys
 import com.quranapp.android.utils.reader.factory.ReaderFactory
 import com.quranapp.android.viewmodel.QuranSearchViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -48,6 +53,7 @@ fun QuickLinks(viewModel: QuranSearchViewModel) {
     if (quickLinks.isEmpty()) return
 
     var quickRefData by remember { mutableStateOf<QuickReferenceData?>(null) }
+    val scope = rememberCoroutineScope()
 
     Surface(
         color = colorScheme.surfaceContainer,
@@ -98,23 +104,31 @@ fun QuickLinks(viewModel: QuranSearchViewModel) {
                                 }
 
                                 is QuickLinkItem.Juz -> {
-                                    Platform.navigator.navigate(
-                                        AppRoute.Reader(
-                                            ReaderFactory.juz(
-                                                item.juzNo
-                                            )
-                                        )
-                                    )
+                                    scope.launch {
+                                        val start = withContext(Dispatchers.IO) {
+                                            DatabaseProvider.getQuranRepository().getFirstAyahOfJuz(item.juzNo)
+                                        }
+                                        val intent = if (start != null) {
+                                            ReaderFactory.chapter(start.chapterNo, start)
+                                        } else {
+                                            ReaderFactory.juz(item.juzNo)
+                                        }
+                                        Platform.navigator.navigate(AppRoute.Reader(intent))
+                                    }
                                 }
 
                                 is QuickLinkItem.Hizb -> {
-                                    Platform.navigator.navigate(
-                                        AppRoute.Reader(
-                                            ReaderFactory.hizb(
-                                                item.hizbNo
-                                            )
-                                        )
-                                    )
+                                    scope.launch {
+                                        val start = withContext(Dispatchers.IO) {
+                                            DatabaseProvider.getQuranRepository().getFirstAyahOfHizb(item.hizbNo)
+                                        }
+                                        val intent = if (start != null) {
+                                            ReaderFactory.chapter(start.chapterNo, start)
+                                        } else {
+                                            ReaderFactory.hizb(item.hizbNo)
+                                        }
+                                        Platform.navigator.navigate(AppRoute.Reader(intent))
+                                    }
                                 }
                             }
                         },

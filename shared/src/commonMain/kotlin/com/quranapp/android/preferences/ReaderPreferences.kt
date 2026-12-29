@@ -43,6 +43,9 @@ object ReaderPreferences {
     val KEY_KEEP_SCREEN_ON =
         PrefKey(booleanPreferencesKey(Keys.READER_KEY_KEEP_SCREEN_ON), true)
 
+    val KEY_SHOW_JUZ_HIZB_DIVIDERS =
+        PrefKey(booleanPreferencesKey("reader.show_juz_hizb_dividers"), true)
+
     val KEY_AUTO_SCROLL_SPEED =
         PrefKey(floatPreferencesKey(Keys.READER_KEY_AUTO_SCROLL_SPEED), 7f)
 
@@ -136,6 +139,14 @@ object ReaderPreferences {
 
     suspend fun setKeepScreenOn(enabled: Boolean) {
         DataStoreManager.write(KEY_KEEP_SCREEN_ON, enabled)
+    }
+
+    suspend fun getShowJuzHizbDividers(): Boolean {
+        return DataStoreManager.readFirst(KEY_SHOW_JUZ_HIZB_DIVIDERS)
+    }
+
+    suspend fun setShowJuzHizbDividers(enabled: Boolean) {
+        DataStoreManager.write(KEY_SHOW_JUZ_HIZB_DIVIDERS, enabled)
     }
 
     suspend fun getAutoScrollSpeed(): Float {
@@ -395,6 +406,11 @@ object ReaderPreferences {
     @Composable
     fun observeKeepScreenOn(): Boolean {
         return DataStoreManager.observe(KEY_KEEP_SCREEN_ON)
+    }
+
+    @Composable
+    fun observeShowJuzHizbDividers(): Boolean {
+        return DataStoreManager.observe(KEY_SHOW_JUZ_HIZB_DIVIDERS)
     }
 
     @Composable

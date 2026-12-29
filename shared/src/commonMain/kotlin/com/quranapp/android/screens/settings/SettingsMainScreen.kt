@@ -78,6 +78,8 @@ import com.quranapp.android.generated.resources.settings_audio_playback_title
 import com.quranapp.android.generated.resources.settings_cloud_sync_connected
 import com.quranapp.android.generated.resources.settings_cloud_sync_connected_email
 import com.quranapp.android.generated.resources.settings_cloud_sync_desc
+import com.quranapp.android.generated.resources.reader_show_juz_hizb_dividers_sub
+import com.quranapp.android.generated.resources.reader_show_juz_hizb_dividers_title
 import com.quranapp.android.generated.resources.settings_disable_ligatures_title
 import com.quranapp.android.generated.resources.settings_guided_assist_title
 import com.quranapp.android.generated.resources.settings_offline_recitations
@@ -224,6 +226,16 @@ fun SettingsMainScreen() {
                     }
                 },
             )
+
+            SwitchItem(
+                title = Res.string.reader_show_juz_hizb_dividers_title,
+                subtitle = Res.string.reader_show_juz_hizb_dividers_sub,
+                checked = ReaderPreferences.observeShowJuzHizbDividers(),
+            ) {
+                coroutineScope.launch {
+                    ReaderPreferences.setShowJuzHizbDividers(it)
+                }
+            }
 
             SwitchItem(
                 title = Res.string.titleKeepScreenOnWhileReading,

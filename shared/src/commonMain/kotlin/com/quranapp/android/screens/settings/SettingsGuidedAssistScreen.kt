@@ -1,6 +1,7 @@
 package com.quranapp.android.screens.settings
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -105,6 +107,8 @@ import com.quranapp.android.generated.resources.guided_tanwin_madiwad_title
 import com.quranapp.android.generated.resources.guided_tanwin_nunwiqayah_sub
 import com.quranapp.android.generated.resources.guided_tanwin_nunwiqayah_title
 import com.quranapp.android.generated.resources.lpmq_isep_misbah
+import com.quranapp.android.generated.resources.reader_show_juz_hizb_dividers_sub
+import com.quranapp.android.generated.resources.reader_show_juz_hizb_dividers_title
 import com.quranapp.android.generated.resources.settings_disable_ligatures_title
 import com.quranapp.android.generated.resources.settings_guided_assist_title
 import com.quranapp.android.generated.resources.settings_guided_section_focus
@@ -135,6 +139,7 @@ fun SettingsGuidedAssistScreen() {
     val config = GuidedReadingPreferences.observeConfig()
     val arabicSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
     val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
+    val showJuzHizbDividers = ReaderPreferences.observeShowJuzHizbDividers()
     val isDark = ThemeUtils.observeDarkTheme()
     val lpmqFont = rememberLpmqFontFamily()
     val sharedTextMeasurer = rememberTextMeasurer(cacheSize = 128)
@@ -303,6 +308,44 @@ fun SettingsGuidedAssistScreen() {
                         offPreview = { ChunkBoxesMiniPreview(boxed = false, arabicTextStyle = previewArabicStyle, isDark = isDark) },
                         onPreview = { ChunkBoxesMiniPreview(boxed = true, arabicTextStyle = previewArabicStyle, isDark = isDark) },
                     )
+                }
+
+                item(key = "juz_hizb_dividers") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(colorScheme.surfaceContainerLow)
+                            .clickable {
+                                scope.launch { ReaderPreferences.setShowJuzHizbDividers(!showJuzHizbDividers) }
+                            }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.reader_show_juz_hizb_dividers_title),
+                                style = typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.onSurface,
+                            )
+                            Text(
+                                text = stringResource(Res.string.reader_show_juz_hizb_dividers_sub),
+                                style = typography.bodySmall,
+                                color = colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = showJuzHizbDividers,
+                            onCheckedChange = {
+                                scope.launch { ReaderPreferences.setShowJuzHizbDividers(it) }
+                            },
+                        )
+                    }
                 }
 
                 item(key = "translit_mode") {

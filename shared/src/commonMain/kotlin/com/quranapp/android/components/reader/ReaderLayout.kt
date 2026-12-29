@@ -56,6 +56,7 @@ import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.uthmanic_hafs
 import com.quranapp.android.generated.resources.vector_1
 import com.quranapp.android.models.ChapterVersePair
+import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.reader.ReaderMode
 import com.quranapp.android.reader.guided.GuidedReadingPreferences
 import com.quranapp.android.theme.ThemeUtils
@@ -254,6 +255,7 @@ private fun ReaderLayoutVerseMode(
     val mainRecitation by readerVm.mainRecitation.collectAsStateWithLifecycle()
     val isDark = ThemeUtils.observeDarkTheme()
     val useLatinVerseNumbers = GuidedReadingPreferences.observeUseLatinVerseNumbers()
+    val showJuzHizbDividers = ReaderPreferences.observeShowJuzHizbDividers()
 
     val bookmarkedVerseKeys = remember(allBookmarks) {
         allBookmarks.map {
@@ -391,6 +393,7 @@ private fun ReaderLayoutVerseMode(
                     },
                     isDark = isDark,
                     useLatinVerseNumbers = useLatinVerseNumbers,
+                    showJuzHizbDividers = showJuzHizbDividers,
                 )
             }
 
@@ -416,12 +419,18 @@ private fun TranslationRow(
     mainRecitationVerse: ChapterVersePair?,
     isDark: Boolean,
     useLatinVerseNumbers: Boolean,
+    showJuzHizbDividers: Boolean,
 ) {
     when (item) {
         is ReaderLayoutItem.Bismillah -> Bismillah()
         is ReaderLayoutItem.ChapterInfo -> ChapterInfoCard(item.chapterNo)
         is ReaderLayoutItem.ChapterTitle -> ChapterTitle(item.chapterNo)
         is ReaderLayoutItem.SectionMarker -> SectionMarkerRow(item)
+        is ReaderLayoutItem.DivisionMarker -> {
+            if (showJuzHizbDividers) {
+                JuzHizbDivider(juzNo = item.juzNo, hizbNo = item.hizbNo)
+            }
+        }
         is ReaderLayoutItem.VerseUI -> {
             val isBookmarked = BookmarkKey(
                 chapterNo = item.verse.chapterNo,
@@ -494,7 +503,8 @@ private fun List<ReaderLayoutItem>.findOptimalScrollIndex(targetIndex: Int): Int
         when (this[i]) {
             is ReaderLayoutItem.ChapterInfo,
             is ReaderLayoutItem.Bismillah,
-            is ReaderLayoutItem.ChapterTitle -> {
+            is ReaderLayoutItem.ChapterTitle,
+            is ReaderLayoutItem.DivisionMarker -> {
                 optimalIndex = i
                 i--
             }

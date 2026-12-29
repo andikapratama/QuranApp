@@ -24,8 +24,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -39,17 +37,14 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -75,10 +70,9 @@ import com.quranapp.android.components.player.MINI_PLAYER_HEIGHT
 import com.quranapp.android.components.player.rememberMiniPlayerVisibilityState
 import com.quranapp.android.components.reader.navigator.ChapterCard
 import com.quranapp.android.components.reader.navigator.FilterField
-import com.quranapp.android.components.reader.navigator.HizbCard
-import com.quranapp.android.components.reader.navigator.JuzCard
 import com.quranapp.android.db.relations.NavigationUnit
 import com.quranapp.android.db.relations.SurahWithLocalizations
+import com.quranapp.android.models.ChapterVersePair
 import com.quranapp.android.extensions.appViewModel
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.any
@@ -95,9 +89,12 @@ import com.quranapp.android.generated.resources.dr_icon_read_quran
 import com.quranapp.android.generated.resources.dr_icon_sort
 import com.quranapp.android.generated.resources.filterSectionLength
 import com.quranapp.android.generated.resources.home_history
+import com.quranapp.android.generated.resources.home_jump_to_division
+import com.quranapp.android.generated.resources.home_search_surah_or_juz
 import com.quranapp.android.generated.resources.home_start_reading_fatihah
 import com.quranapp.android.generated.resources.ic_recitation_flag
 import com.quranapp.android.generated.resources.ic_recitation_flag_filled
+import com.quranapp.android.generated.resources.labelHizbNo
 import com.quranapp.android.generated.resources.last_recitation_empty_hint
 import com.quranapp.android.generated.resources.last_recitation_progress_ayahs
 import com.quranapp.android.generated.resources.last_recitation_recent_label
@@ -106,18 +103,13 @@ import com.quranapp.android.generated.resources.reader_mode_guided
 import com.quranapp.android.generated.resources.reader_mode_mushaf
 import com.quranapp.android.generated.resources.reader_mode_vbv
 import com.quranapp.android.generated.resources.sajda
-import com.quranapp.android.generated.resources.strHintSearchBy
-import com.quranapp.android.generated.resources.strHintSearchChapter
-import com.quranapp.android.generated.resources.strHintSearchHizb
 import com.quranapp.android.generated.resources.strLabelDone
+import com.quranapp.android.generated.resources.strLabelJuzNo
 import com.quranapp.android.generated.resources.strTitleChapInfoRevType
 import com.quranapp.android.generated.resources.strTitleFilters
 import com.quranapp.android.generated.resources.strTitleHolyQuran
 import com.quranapp.android.generated.resources.strTitleMadani
 import com.quranapp.android.generated.resources.strTitleMakki
-import com.quranapp.android.generated.resources.strTitleReaderChapters
-import com.quranapp.android.generated.resources.strTitleReaderHizb
-import com.quranapp.android.generated.resources.strTitleReaderJuz
 import com.quranapp.android.generated.resources.withSajda
 import com.quranapp.android.generated.resources.withoutSajda
 import com.quranapp.android.navigation.AppRoute
@@ -139,12 +131,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private enum class ReaderIndexTab {
-    chapters,
-    juz,
-    hizb,
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReaderIndexScreen(
@@ -156,21 +142,8 @@ fun ReaderIndexScreen(
     val juzs by viewModel.juzs.collectAsState()
     val hizbs by viewModel.hizbs.collectAsState()
 
-    val tabs = remember {
-        listOf(
-            ReaderIndexTab.chapters,
-            ReaderIndexTab.juz,
-            ReaderIndexTab.hizb,
-        )
-    }
-
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { tabs.size })
-    val listReversed = remember { mutableStateMapOf<ReaderIndexTab, Boolean>() }
-
+    var reversed by rememberSaveable { mutableStateOf(false) }
     val chaptersListState = rememberLazyGridState()
-    val juzListState = rememberLazyGridState()
-    val hizbListState = rememberLazyGridState()
-
     val scope = rememberCoroutineScope()
 
     val playerVisibilityState = rememberMiniPlayerVisibilityState()
@@ -178,117 +151,33 @@ fun ReaderIndexScreen(
         (if (playerVisibilityState.isVisible) MINI_PLAYER_HEIGHT else 0.dp) +
         20.dp
 
-    fun toggleSort(tab: ReaderIndexTab, state: LazyGridState) {
-        listReversed[tab] = !listReversed.getOrDefault(tab, false)
-        scope.launch { state.scrollToItem(0) }
-    }
-
     Scaffold(
         containerColor = colorScheme.background,
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(
             WindowInsetsSides.Horizontal,
         ),
         topBar = {
-            Column {
-                MainDestinationTopBar(
-                    title = stringResource(Res.string.strTitleHolyQuran),
-                )
-                ReaderIndexTabs(
-                    selectedTabIndex = pagerState.currentPage,
-                    onTabSelected = { index ->
-                        if (index == pagerState.currentPage) {
-                            scope.launch {
-                                when (index) {
-                                    0 -> chaptersListState.animateScrollToItem(0)
-                                    1 -> juzListState.animateScrollToItem(0)
-                                    2 -> hizbListState.animateScrollToItem(0)
-                                }
-                            }
-                        } else {
-                            scope.launch {
-                                pagerState.animateScrollToPage(index)
-                            }
-                        }
-                    },
-                )
-            }
+            MainDestinationTopBar(
+                title = stringResource(Res.string.strTitleHolyQuran),
+            )
         },
     ) { paddingValues ->
-        HorizontalPager(
-            state = pagerState,
+        ReaderIndexChaptersList(
+            viewModel = viewModel,
+            surahs = surahs,
+            juzs = juzs,
+            hizbs = hizbs,
+            reversed = reversed,
+            onToggleSort = {
+                reversed = !reversed
+                scope.launch { chaptersListState.scrollToItem(0) }
+            },
+            listState = chaptersListState,
+            bottomPadding = listBottomPadding,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-        ) { page ->
-            when (page) {
-                0 -> ReaderIndexChaptersList(
-                    viewModel = viewModel,
-                    surahs = surahs,
-                    reversed = listReversed.getOrDefault(ReaderIndexTab.chapters, false),
-                    onToggleSort = { toggleSort(ReaderIndexTab.chapters, chaptersListState) },
-                    listState = chaptersListState,
-                    bottomPadding = listBottomPadding,
-                )
-
-                1 -> ReaderIndexJuzList(
-                    viewModel = viewModel,
-                    juzs = juzs,
-                    reversed = listReversed.getOrDefault(ReaderIndexTab.juz, false),
-                    onToggleSort = { toggleSort(ReaderIndexTab.juz, juzListState) },
-                    listState = juzListState,
-                    bottomPadding = listBottomPadding,
-                )
-
-                2 -> ReaderIndexHizbList(
-                    viewModel = viewModel,
-                    hizbs = hizbs,
-                    reversed = listReversed.getOrDefault(ReaderIndexTab.hizb, false),
-                    onToggleSort = { toggleSort(ReaderIndexTab.hizb, hizbListState) },
-                    listState = hizbListState,
-                    bottomPadding = listBottomPadding,
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ReaderIndexTabs(
-    selectedTabIndex: Int,
-    onTabSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val tabLabels = listOf(
-        stringResource(Res.string.strTitleReaderChapters),
-        stringResource(Res.string.strTitleReaderJuz),
-        stringResource(Res.string.strTitleReaderHizb),
-    )
-
-    PrimaryTabRow(
-        selectedTabIndex = selectedTabIndex,
-        modifier = modifier.fillMaxWidth(),
-        containerColor = colorScheme.surfaceContainer,
-        contentColor = colorScheme.primary,
-    ) {
-        tabLabels.forEachIndexed { index, titleText ->
-            val isSelected = selectedTabIndex == index
-            Tab(
-                selected = isSelected,
-                selectedContentColor = colorScheme.primary,
-                unselectedContentColor = colorScheme.onSurfaceVariant,
-                onClick = { onTabSelected(index) },
-                text = {
-                    Text(
-                        text = titleText,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-            )
-        }
+        )
     }
 }
 
@@ -297,6 +186,8 @@ private fun ReaderIndexTabs(
 private fun ReaderIndexChaptersList(
     viewModel: ReaderIndexViewModel,
     surahs: List<SurahWithLocalizations>,
+    juzs: List<NavigationUnit>,
+    hizbs: List<NavigationUnit>,
     reversed: Boolean,
     onToggleSort: () -> Unit,
     listState: LazyGridState,
@@ -331,18 +222,22 @@ private fun ReaderIndexChaptersList(
         filteredSurahs = if (reversed) filtered.reversed() else filtered
     }
 
+    val matchedDivision = remember(searchQuery, juzs, hizbs) {
+        matchDivisionQuickJump(searchQuery, juzs, hizbs)
+    }
+
     if (surahs.isEmpty()) return Loader(true)
 
     val isFilterApplied = !chapterFilters.isDefault()
 
-    BoxWithConstraints {
+    BoxWithConstraints(modifier = modifier) {
         val cellCount = if (maxWidth < 600.dp) 1 else 2
 
         Box(modifier = Modifier.fillMaxSize()) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(cellCount),
                 state = listState,
-                modifier = modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
@@ -358,7 +253,7 @@ private fun ReaderIndexChaptersList(
                     )
                 }
 
-                item(span = { GridItemSpan(maxLineSpan) }) {
+                item(key = "home_search_row", span = { GridItemSpan(maxLineSpan) }) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -370,7 +265,7 @@ private fun ReaderIndexChaptersList(
                             modifier = Modifier.weight(1f),
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            hint = stringResource(Res.string.strHintSearchChapter),
+                            hint = stringResource(Res.string.home_search_surah_or_juz),
                             keyboardType = KeyboardType.Text,
                         )
 
@@ -396,6 +291,27 @@ private fun ReaderIndexChaptersList(
                         InlineSortButton(
                             reversed = reversed,
                             onClick = onToggleSort,
+                        )
+                    }
+                }
+
+                if (matchedDivision != null) {
+                    item(key = "home_division_jump", span = { GridItemSpan(maxLineSpan) }) {
+                        DivisionQuickJumpCard(
+                            match = matchedDivision,
+                            onClick = {
+                                Platform.navigator.navigate(
+                                    AppRoute.Reader(
+                                        ReaderFactory.chapter(
+                                            matchedDivision.startSurahNo,
+                                            ChapterVersePair(
+                                                matchedDivision.startSurahNo,
+                                                matchedDivision.startAyahNo,
+                                            ),
+                                        )
+                                    )
+                                )
+                            },
                         )
                     }
                 }
@@ -883,156 +799,107 @@ private fun ReaderIndexChapterFiltersSheet(
     }
 }
 
-@Composable
-private fun ReaderIndexJuzList(
-    viewModel: ReaderIndexViewModel,
+private data class DivisionQuickJumpMatch(
+    val isJuz: Boolean,
+    val unitNo: Int,
+    val startSurahNo: Int,
+    val startSurahName: String,
+    val startAyahNo: Int,
+)
+
+private val JUZ_QUERY_REGEX = Regex("^(?:juz|j)\\s*(\\d{1,2})$", RegexOption.IGNORE_CASE)
+private val HIZB_QUERY_REGEX = Regex("^(?:hizb|h)\\s*(\\d{1,2})$", RegexOption.IGNORE_CASE)
+
+private fun matchDivisionQuickJump(
+    rawQuery: String,
     juzs: List<NavigationUnit>,
-    reversed: Boolean,
-    onToggleSort: () -> Unit,
-    listState: LazyGridState,
-    bottomPadding: Dp,
-    modifier: Modifier = Modifier
-) {
-    var searchQuery by rememberSaveable { mutableStateOf("") }
-    var filteredJuzs by remember { mutableStateOf(juzs) }
+    hizbs: List<NavigationUnit>,
+): DivisionQuickJumpMatch? {
+    val q = rawQuery.trim()
+    if (q.isEmpty()) return null
 
-    LaunchedEffect(searchQuery, juzs, reversed) {
-        val query = searchQuery.lowercase().trim()
-        val base = if (query.isEmpty()) {
-            juzs
-        } else {
-            val surahNos = viewModel.repository.searchSurahNos(query)
-            juzs.filter { juz ->
-                juz.unitNo.toString().contains(query)
-                        || juz.ranges.any { it.surah.surah.surahNo in surahNos }
-            }
-        }
-        filteredJuzs = if (reversed) base.reversed() else base
+    JUZ_QUERY_REGEX.matchEntire(q)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { juzNo ->
+        val unit = juzs.firstOrNull { it.unitNo == juzNo } ?: return null
+        val first = unit.ranges.firstOrNull() ?: return null
+        return DivisionQuickJumpMatch(
+            isJuz = true,
+            unitNo = juzNo,
+            startSurahNo = first.surah.surah.surahNo,
+            startSurahName = first.surah.getCurrentName(),
+            startAyahNo = first.startAyah,
+        )
     }
 
-    if (juzs.isEmpty()) return Loader(true)
-
-    BoxWithConstraints {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(if (maxWidth < 600.dp) 1 else 2),
-            state = listState,
-            modifier = modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 14.dp,
-                bottom = bottomPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    FilterField(
-                        modifier = Modifier.weight(1f),
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        hint = stringResource(Res.string.strHintSearchBy),
-                        keyboardType = KeyboardType.Text,
-                    )
-                    InlineSortButton(
-                        reversed = reversed,
-                        onClick = onToggleSort,
-                    )
-                }
-            }
-
-            items(filteredJuzs, key = { it.unitNo }) { juz ->
-                JuzCard(
-                    juz = juz,
-                    onClick = {
-                        Platform.navigator.navigate(AppRoute.Reader(ReaderFactory.juz(juz.unitNo)))
-                    },
-                )
-            }
-        }
+    HIZB_QUERY_REGEX.matchEntire(q)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { hizbNo ->
+        val unit = hizbs.firstOrNull { it.unitNo == hizbNo } ?: return null
+        val first = unit.ranges.firstOrNull() ?: return null
+        return DivisionQuickJumpMatch(
+            isJuz = false,
+            unitNo = hizbNo,
+            startSurahNo = first.surah.surah.surahNo,
+            startSurahName = first.surah.getCurrentName(),
+            startAyahNo = first.startAyah,
+        )
     }
+
+    return null
 }
 
 @Composable
-private fun ReaderIndexHizbList(
-    viewModel: ReaderIndexViewModel,
-    hizbs: List<NavigationUnit>,
-    reversed: Boolean,
-    onToggleSort: () -> Unit,
-    listState: LazyGridState,
-    bottomPadding: Dp,
-    modifier: Modifier = Modifier
+private fun DivisionQuickJumpCard(
+    match: DivisionQuickJumpMatch,
+    onClick: () -> Unit,
 ) {
-    var searchQuery by rememberSaveable { mutableStateOf("") }
-    var filteredHizbs by remember { mutableStateOf(hizbs) }
-
-    LaunchedEffect(searchQuery, hizbs, reversed) {
-        val query = searchQuery.lowercase().trim()
-        val base = if (query.isEmpty()) {
-            hizbs
-        } else {
-            val surahNos = viewModel.repository.searchSurahNos(query)
-            hizbs.filter { hizb ->
-                hizb.unitNo.toString().contains(query)
-                        || hizb.ranges.any { it.surah.surah.surahNo in surahNos }
-            }
-        }
-        filteredHizbs = if (reversed) base.reversed() else base
+    val divisionLabel = if (match.isJuz) {
+        stringResource(Res.string.strLabelJuzNo, match.unitNo)
+    } else {
+        stringResource(Res.string.labelHizbNo, match.unitNo)
     }
-
-    if (hizbs.isEmpty()) return Loader(true)
-
-    BoxWithConstraints {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(if (maxWidth < 300.dp) 1 else 2),
-            state = listState,
-            modifier = modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 14.dp,
-                bottom = bottomPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = colorScheme.primaryContainer.alpha(0.55f),
+        border = BorderStroke(1.dp, colorScheme.primary.alpha(0.28f)),
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    FilterField(
-                        modifier = Modifier.weight(1f),
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        hint = stringResource(Res.string.strHintSearchHizb),
-                        keyboardType = KeyboardType.Text,
-                    )
-                    InlineSortButton(
-                        reversed = reversed,
-                        onClick = onToggleSort,
-                    )
-                }
-            }
-
-            items(filteredHizbs, key = { it.unitNo }) { hizb ->
-                HizbCard(
-                    hizb = hizb,
-                    onClick = {
-                        Platform.navigator.navigate(AppRoute.Reader(ReaderFactory.hizb(hizb.unitNo)))
-                    }
+            Text(
+                text = "۞",
+                style = MaterialTheme.typography.titleMedium,
+                color = colorScheme.primary,
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+            ) {
+                Text(
+                    text = stringResource(Res.string.home_jump_to_division, divisionLabel),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "${match.startSurahName} ${match.startSurahNo}:${match.startAyahNo}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorScheme.onSurface.alpha(0.75f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
+            Icon(
+                painter = painterResource(Res.drawable.dr_icon_chevron_right),
+                contentDescription = null,
+                tint = colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
 }

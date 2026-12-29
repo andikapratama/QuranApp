@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme.shapes
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -97,6 +98,8 @@ import com.quranapp.android.generated.resources.guided_waqaf_intermediate_label
 import com.quranapp.android.generated.resources.guided_waqaf_standard_desc
 import com.quranapp.android.generated.resources.guided_waqaf_standard_label
 import com.quranapp.android.generated.resources.lpmq_isep_misbah
+import com.quranapp.android.generated.resources.reader_show_juz_hizb_dividers_sub
+import com.quranapp.android.generated.resources.reader_show_juz_hizb_dividers_title
 import com.quranapp.android.generated.resources.settings_disable_ligatures_title
 import com.quranapp.android.navigation.SettingRoutes
 import com.quranapp.android.platform.Platform
@@ -137,6 +140,7 @@ fun GuidedAssistSheet(
         val scope = rememberCoroutineScope()
         val arabicSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
         val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
+        val showJuzHizbDividers = ReaderPreferences.observeShowJuzHizbDividers()
         val isDark = ThemeUtils.observeDarkTheme()
         val lpmqFont = com.quranapp.android.theme.rememberLpmqFontFamily()
         val sharedTextMeasurer = androidx.compose.ui.text.rememberTextMeasurer(cacheSize = 64)
@@ -272,6 +276,42 @@ fun GuidedAssistSheet(
                 offPreview = { ChunkBoxesMiniPreview(boxed = false, arabicTextStyle = previewArabicStyle, isDark = isDark) },
                 onPreview = { ChunkBoxesMiniPreview(boxed = true, arabicTextStyle = previewArabicStyle, isDark = isDark) },
             )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colorScheme.surfaceContainerLow)
+                    .clickable {
+                        scope.launch { ReaderPreferences.setShowJuzHizbDividers(!showJuzHizbDividers) }
+                    }
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.reader_show_juz_hizb_dividers_title),
+                        style = typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(Res.string.reader_show_juz_hizb_dividers_sub),
+                        style = typography.bodySmall,
+                        color = colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = showJuzHizbDividers,
+                    onCheckedChange = {
+                        scope.launch { ReaderPreferences.setShowJuzHizbDividers(it) }
+                    },
+                )
+            }
 
             HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
 

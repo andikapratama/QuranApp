@@ -229,6 +229,13 @@ private sealed class GuidedListItem {
     abstract val key: String
 
     data class SurahSeparator(val surahNo: Int, override val key: String = "g_surah_sep_$surahNo") : GuidedListItem()
+    data class DivisionMarker(
+        val surahNo: Int,
+        val ayahNo: Int,
+        val juzNo: Int?,
+        val hizbNo: Int?,
+        override val key: String = "g_div_${surahNo}_${ayahNo}",
+    ) : GuidedListItem()
     data class AyahBlock(
         val ayah: GuidedAyah,
         val transliterationRaw: String? = null,
@@ -350,6 +357,7 @@ fun ReaderLayoutGuided(
     val pacerShowTranslation = GuidedReadingPreferences.observePacerShowTranslation()
     val arabicSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
     val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
+    val showJuzHizbDividers = ReaderPreferences.observeShowJuzHizbDividers()
     val isDark = ThemeUtils.observeDarkTheme()
     val appLocale = LocalAppLocale.current
     val isIndonesian = appLocale.language == "id" || appLocale.language == "in"
@@ -406,6 +414,7 @@ fun ReaderLayoutGuided(
         config.translationMode,
         pacerShowTranslit,
         pacerShowTranslation,
+        showJuzHizbDividers,
         appLocale.language,
     ) {
         listOf(
@@ -429,6 +438,7 @@ fun ReaderLayoutGuided(
             config.translationMode,
             pacerShowTranslit,
             pacerShowTranslation,
+            showJuzHizbDividers,
             appLocale.language,
         )
     }
@@ -489,6 +499,17 @@ fun ReaderLayoutGuided(
                     items.add(GuidedListItem.SurahSeparator(surahNo))
                 }
                 val msiAyahs = MsiQuranRepository.getAyahRange(surahNo, ayahRange.first, ayahRange.last)
+                val divisionStarts: Map<Int, Pair<Int?, Int?>> = if (showJuzHizbDividers) {
+                    withContext(Dispatchers.IO) {
+                        readerVm.repository.getAyahDivisionStartsInRange(
+                            surahNo = surahNo,
+                            fromAyah = ayahRange.first,
+                            toAyah = ayahRange.last,
+                        )
+                    }
+                } else {
+                    emptyMap()
+                }
                 val flowBuffer = ArrayList<GuidedListItem.AyahBlock>()
                 var flowWordCount = 0
 
@@ -506,6 +527,17 @@ fun ReaderLayoutGuided(
                 }
 
                 for (msi in msiAyahs) {
+                    divisionStarts[msi.ayahNo]?.let { (juzNo, hizbNo) ->
+                        flushFlowBuffer()
+                        items.add(
+                            GuidedListItem.DivisionMarker(
+                                surahNo = msi.surahNo,
+                                ayahNo = msi.ayahNo,
+                                juzNo = juzNo,
+                                hizbNo = hizbNo,
+                            )
+                        )
+                    }
                     val analyzed = GuidedReadingEngine.analyzeAyah(
                         surahNo = msi.surahNo,
                         ayahNo = msi.ayahNo,
@@ -933,7 +965,18 @@ fun ReaderLayoutGuided(
         }
         if (idx >= 0) {
             val headerOffset = if (config.pointerFocusEnabled) 1 else 0
-            val scrollIdx = if (idx > 0 && loaded[idx - 1] is GuidedListItem.SurahSeparator) {
+            val targetItem = loaded[idx]
+            val isFirstAyahInItem = when (targetItem) {
+                is GuidedListItem.AyahBlock -> true
+                is GuidedListItem.FlowGroup ->
+                    targetItem.ayahs.firstOrNull()?.let { it.ayah.surahNo == chapterNo && it.ayah.ayahNo == verseNo } == true
+                else -> false
+            }
+            val scrollIdx = if (
+                isFirstAyahInItem &&
+                idx > 0 &&
+                (loaded[idx - 1] is GuidedListItem.SurahSeparator || loaded[idx - 1] is GuidedListItem.DivisionMarker)
+            ) {
                 idx - 1
             } else idx
             val targetLazyIndex = scrollIdx + headerOffset
@@ -942,9 +985,9 @@ fun ReaderLayoutGuided(
             snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > targetLazyIndex }
             listState.scrollToItem(targetLazyIndex)
 
-            // If target verse lives inside a multi-verse FlowGroup, refine scroll to its exact chunk
-            val targetItem = loaded[idx]
-            if (targetItem is GuidedListItem.FlowGroup) {
+            // If target verse lives mid-way inside a multi-verse FlowGroup, refine scroll to its exact chunk
+            // (skip when we intentionally aligned to a preceding SurahSeparator or Juz/Hizb DivisionMarker).
+            if (targetItem is GuidedListItem.FlowGroup && scrollIdx == idx) {
                 withFrameNanos {}
                 withFrameNanos {}
                 val firstChunkId = targetItem.ayahs
@@ -1344,6 +1387,10 @@ fun ReaderLayoutGuided(
             ) { item ->
                 when (item) {
                     is GuidedListItem.SurahSeparator -> GuidedSurahSeparator(item.surahNo)
+                    is GuidedListItem.DivisionMarker -> com.quranapp.android.components.reader.JuzHizbDivider(
+                        juzNo = item.juzNo,
+                        hizbNo = item.hizbNo,
+                    )
                     is GuidedListItem.AyahBlock -> {
                         val isPlayingThisAyah = isAnyPlaying &&
                                 playingVerse.chapterNo == item.ayah.surahNo &&

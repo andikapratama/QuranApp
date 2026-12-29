@@ -29,6 +29,12 @@ sealed class ReaderLayoutItem() {
         val text: String,
         override val key: String,
     ) : ReaderLayoutItem()
+
+    data class DivisionMarker(
+        val juzNo: Int?,
+        val hizbNo: Int?,
+        override val key: String,
+    ) : ReaderLayoutItem()
 }
 
 data class ReaderPreparedData(

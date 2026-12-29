@@ -937,6 +937,10 @@
     <string name="settings_guided_section_silent">Huruf &amp; Tanda Senyap</string>
     <string name="settings_guided_section_tajweed">Tajwid &amp; Tanda Khusus</string>
     <string name="settings_guided_section_related">Terkait</string>
+    <string name="reader_show_juz_hizb_dividers_title">Penanda Juz &amp; Hizb</string>
+    <string name="reader_show_juz_hizb_dividers_sub">Tampilkan pembatas di tengah saat awal setiap Juz dan Hizb</string>
+    <string name="home_search_surah_or_juz">Cari surah atau juz</string>
+    <string name="home_jump_to_division">Buka %1$s</string>
     <string name="guided_customize_rules_title">Atur Hukum &amp; Tanda Baca</string>
     <string name="guided_customize_rules_sub">Kontras huruf senyap &amp; 13 panduan baca satu per satu</string>
     <string name="guided_color_vision_link_sub">Sesuaikan palet warna untuk aksesibilitas penglihatan warna</string>

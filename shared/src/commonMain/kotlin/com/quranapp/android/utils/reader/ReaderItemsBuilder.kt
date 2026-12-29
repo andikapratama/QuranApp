@@ -379,6 +379,12 @@ object ReaderItemsBuilder {
         )
 
         var prevSection: SectionSnapshot? = null
+        var prevDivisionAyah = when {
+            fromVerse > 1 -> batch.ayahByVerseNo[fromVerse - 1]
+                ?: quranRepository.getAyah(chapterNo, fromVerse - 1)
+            chapterNo > 1 -> quranRepository.getLastAyahOfSurah(chapterNo - 1)
+            else -> null
+        }
 
         for (verseNo in fromVerse..toVerse) {
             val translations =
@@ -397,6 +403,23 @@ object ReaderItemsBuilder {
 
             out.addSectionMarker(chapterNo, verseNo, cur, prevSection)
             prevSection = cur
+
+            val newJuz = if (prevDivisionAyah == null || ayah.juzNo != prevDivisionAyah.juzNo) {
+                ayah.juzNo.takeIf { it > 0 }
+            } else null
+            val newHizb = if (prevDivisionAyah == null || ayah.hizbNo != prevDivisionAyah.hizbNo) {
+                ayah.hizbNo.takeIf { it > 0 }
+            } else null
+            if (newJuz != null || newHizb != null) {
+                out.add(
+                    ReaderLayoutItem.DivisionMarker(
+                        juzNo = newJuz,
+                        hizbNo = newHizb,
+                        key = "division-$chapterNo:$verseNo",
+                    )
+                )
+            }
+            prevDivisionAyah = ayah
 
             if (words.isNotEmpty()) {
                 ensureQuranTextStyleForPage(pageNo)
