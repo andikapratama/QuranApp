@@ -2852,9 +2852,13 @@ internal fun GuidedWordCell(
         content = {
             val hasIsolatedMarks = renderLayers.isolatedMarkOverlays.isNotEmpty() &&
                     renderLayers.baseWithoutIsolatedMarks != null
+            val effectiveBaseText = renderLayers.baseWithoutIsolatedMarks ?: renderLayers.base
+            val needsAndroidUnbrokenShaping = supportsUnbrokenArabicShaping() &&
+                    hasMultipleColorRuns(effectiveBaseText, baseColor)
             val needsUnifiedCanvas = hasIsolatedMarks ||
                     renderLayers.crispOverlay != null ||
-                    renderLayers.taMarbutahBodyOverlay != null
+                    renderLayers.taMarbutahBodyOverlay != null ||
+                    needsAndroidUnbrokenShaping
 
             val wordBoxModifier = Modifier
                 .layoutId("word")
@@ -3128,6 +3132,7 @@ private fun isArabicDiacriticForCueAnchor(ch: Char): Boolean {
 private data class IsolatedMarkOverlay(
     val full: AnnotatedString,
     val mask: AnnotatedString,
+    val tintColor: Color = Color.Unspecified,
 )
 
 /**
@@ -3153,18 +3158,78 @@ private fun GuidedWordOverlayCanvas(
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val maskFringePx = with(density) { 1.0.dp.toPx() }
+    val defaultColor = arabicTextStyle.color
 
-    val baseLayout = remember(baseText, arabicTextStyle, layoutDirection) {
+    // On Android (API 31+), shape each layer via TextRunShaper in ONE unbroken HarfBuzz call
+    // so ForegroundColorSpan boundaries never strip cross-character GPOS kerning or contextual
+    // mark positioning (e.g. `وَّنِسَاۤءً` in 4:1). Desktop (Skia) returns null here and uses
+    // TextMeasurer directly.
+    val baseShaped = rememberUnbrokenArabicShapedWord(
+        annotated = baseText,
+        arabicTextStyle = arabicTextStyle,
+        defaultColor = defaultColor,
+    )
+    val crispShaped = if (baseShaped != null && crispOverlay != null) {
+        rememberUnbrokenArabicShapedWord(
+            annotated = crispOverlay,
+            arabicTextStyle = arabicTextStyle,
+            defaultColor = defaultColor,
+        )
+    } else null
+    val taBodyShaped = if (baseShaped != null && taMarbutahBodyOverlay != null) {
+        rememberUnbrokenArabicShapedWord(
+            annotated = taMarbutahBodyOverlay,
+            arabicTextStyle = arabicTextStyle,
+            defaultColor = defaultColor,
+        )
+    } else null
+    val isolatedShaped = if (baseShaped != null && isolatedMarkOverlays.isNotEmpty()) {
+        isolatedMarkOverlays.map { overlay ->
+            val fullS = rememberUnbrokenArabicShapedWord(
+                annotated = overlay.full,
+                arabicTextStyle = arabicTextStyle,
+                defaultColor = defaultColor,
+                singleColorOverride = overlay.tintColor.takeIf { it != Color.Unspecified },
+            )
+            val maskS = rememberUnbrokenArabicShapedWord(
+                annotated = overlay.mask,
+                arabicTextStyle = arabicTextStyle,
+                defaultColor = Color.Black,
+                singleColorOverride = Color.Black,
+            )
+            fullS to maskS
+        }
+    } else emptyList()
+
+    val useUnbrokenDrawing = baseShaped != null &&
+        (crispOverlay == null || crispShaped != null) &&
+        (taMarbutahBodyOverlay == null || taBodyShaped != null) &&
+        (isolatedMarkOverlays.isEmpty() || isolatedShaped.all { it.first != null && it.second != null })
+
+    // When unbroken TextRunShaper drawing is active on Android, measure plain uncolored strings
+    // so StaticLayout shapes them in the SAME unbroken HarfBuzz run (matching advance width,
+    // baseline, and Pacer/Cue bounding boxes to the sub-pixel).
+    val baseMeasureText = remember(baseText, useUnbrokenDrawing) {
+        if (useUnbrokenDrawing) AnnotatedString(baseText.text) else baseText
+    }
+    val crispMeasureText = remember(crispOverlay, useUnbrokenDrawing) {
+        crispOverlay?.let { if (useUnbrokenDrawing) AnnotatedString(it.text) else it }
+    }
+    val taBodyMeasureText = remember(taMarbutahBodyOverlay, useUnbrokenDrawing) {
+        taMarbutahBodyOverlay?.let { if (useUnbrokenDrawing) AnnotatedString(it.text) else it }
+    }
+
+    val baseLayout = remember(baseMeasureText, arabicTextStyle, layoutDirection) {
         textMeasurer.measure(
-            text = baseText,
+            text = baseMeasureText,
             style = arabicTextStyle,
             softWrap = false,
             maxLines = 1,
             layoutDirection = layoutDirection,
         )
     }
-    val crispLayout = remember(crispOverlay, arabicTextStyle, layoutDirection) {
-        crispOverlay?.let {
+    val crispLayout = remember(crispMeasureText, arabicTextStyle, layoutDirection) {
+        crispMeasureText?.let {
             textMeasurer.measure(
                 text = it,
                 style = arabicTextStyle,
@@ -3174,8 +3239,8 @@ private fun GuidedWordOverlayCanvas(
             )
         }
     }
-    val taBodyLayout = remember(taMarbutahBodyOverlay, arabicTextStyle, layoutDirection) {
-        taMarbutahBodyOverlay?.let {
+    val taBodyLayout = remember(taBodyMeasureText, arabicTextStyle, layoutDirection) {
+        taBodyMeasureText?.let {
             textMeasurer.measure(
                 text = it,
                 style = arabicTextStyle,
@@ -3185,31 +3250,46 @@ private fun GuidedWordOverlayCanvas(
             )
         }
     }
-    val isolatedLayouts = remember(isolatedMarkOverlays, arabicTextStyle, layoutDirection) {
+    val isolatedLayouts = remember(isolatedMarkOverlays, useUnbrokenDrawing, arabicTextStyle, layoutDirection) {
         isolatedMarkOverlays.map { overlay ->
+            val fullSource = if (useUnbrokenDrawing) AnnotatedString(overlay.full.text) else overlay.full
+            val maskSource = if (useUnbrokenDrawing) AnnotatedString(overlay.mask.text) else overlay.mask
             val fullL = textMeasurer.measure(
-                text = overlay.full,
+                text = fullSource,
                 style = arabicTextStyle,
                 softWrap = false,
                 maxLines = 1,
                 layoutDirection = layoutDirection,
             )
-            val maskL = textMeasurer.measure(
-                text = overlay.mask,
-                style = arabicTextStyle,
-                softWrap = false,
-                maxLines = 1,
-                layoutDirection = layoutDirection,
-            )
+            val maskL = if (useUnbrokenDrawing) {
+                fullL
+            } else {
+                textMeasurer.measure(
+                    text = maskSource,
+                    style = arabicTextStyle,
+                    softWrap = false,
+                    maxLines = 1,
+                    layoutDirection = layoutDirection,
+                )
+            }
             fullL to maskL
         }
     }
 
+    val shapedMaxWidthPx = if (useUnbrokenDrawing) {
+        maxOf(
+            ceil(baseShaped!!.advanceWidthPx).toInt(),
+            crispShaped?.let { ceil(it.advanceWidthPx).toInt() } ?: 0,
+            taBodyShaped?.let { ceil(it.advanceWidthPx).toInt() } ?: 0,
+            isolatedShaped.maxOfOrNull { ceil(it.first!!.advanceWidthPx).toInt() } ?: 0,
+        )
+    } else 0
     val widthPx = maxOf(
         baseLayout.size.width,
         crispLayout?.size?.width ?: 0,
         taBodyLayout?.size?.width ?: 0,
         isolatedLayouts.maxOfOrNull { it.first.size.width } ?: 0,
+        shapedMaxWidthPx,
     )
     val targetBaseline = maxOf(
         baseLayout.firstBaseline,
@@ -3236,6 +3316,13 @@ private fun GuidedWordOverlayCanvas(
         }
         return Offset(x, targetBaseline - layout.firstBaseline)
     }
+
+    fun leftXFor(advanceWidthPx: Float): Float =
+        if (layoutDirection == LayoutDirection.Rtl) {
+            (widthPx - advanceWidthPx).coerceAtLeast(0f)
+        } else {
+            0f
+        }
 
     val anchorLayoutResult = isolatedLayouts.firstOrNull()?.first ?: baseLayout
     if (onAnchorLayout != null) {
@@ -3269,42 +3356,102 @@ private fun GuidedWordOverlayCanvas(
             },
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
-            drawText(textLayoutResult = baseLayout, topLeft = offsetFor(baseLayout))
-            if (crispLayout != null) {
-                drawText(textLayoutResult = crispLayout, topLeft = offsetFor(crispLayout))
-            }
-            if (taBodyLayout != null) {
-                val taOffset = if (taMarbutahAlignLeft) {
-                    Offset(offsetFor(baseLayout).x, targetBaseline - taBodyLayout.firstBaseline)
-                } else {
-                    offsetFor(taBodyLayout)
+            if (useUnbrokenDrawing) {
+                val baseS = baseShaped!!
+                drawUnbrokenArabicShapedWord(
+                    shaped = baseS,
+                    leftX = leftXFor(baseS.advanceWidthPx),
+                    baselineY = targetBaseline,
+                )
+                if (crispShaped != null) {
+                    drawUnbrokenArabicShapedWord(
+                        shaped = crispShaped,
+                        leftX = leftXFor(crispShaped.advanceWidthPx),
+                        baselineY = targetBaseline,
+                    )
                 }
-                drawText(textLayoutResult = taBodyLayout, topLeft = taOffset)
+                if (taBodyShaped != null) {
+                    val taLeftX = if (taMarbutahAlignLeft) {
+                        leftXFor(baseS.advanceWidthPx)
+                    } else {
+                        leftXFor(taBodyShaped.advanceWidthPx)
+                    }
+                    drawUnbrokenArabicShapedWord(
+                        shaped = taBodyShaped,
+                        leftX = taLeftX,
+                        baselineY = targetBaseline,
+                    )
+                }
+            } else {
+                drawText(textLayoutResult = baseLayout, topLeft = offsetFor(baseLayout))
+                if (crispLayout != null) {
+                    drawText(textLayoutResult = crispLayout, topLeft = offsetFor(crispLayout))
+                }
+                if (taBodyLayout != null) {
+                    val taOffset = if (taMarbutahAlignLeft) {
+                        Offset(offsetFor(baseLayout).x, targetBaseline - taBodyLayout.firstBaseline)
+                    } else {
+                        offsetFor(taBodyLayout)
+                    }
+                    drawText(textLayoutResult = taBodyLayout, topLeft = taOffset)
+                }
             }
         }
-        isolatedLayouts.forEach { (fullL, maskL) ->
-            Canvas(
-                modifier = Modifier
-                    .matchParentSize()
-                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen),
-            ) {
-                val maskOffset = offsetFor(maskL)
-                drawText(textLayoutResult = fullL, topLeft = offsetFor(fullL))
-                drawText(
-                    textLayoutResult = maskL,
-                    topLeft = maskOffset,
-                    blendMode = BlendMode.DstOut,
-                )
-                drawText(
-                    textLayoutResult = maskL,
-                    topLeft = maskOffset,
-                    drawStyle = Stroke(
-                        width = maskFringePx,
-                        cap = StrokeCap.Round,
-                        join = StrokeJoin.Round,
-                    ),
-                    blendMode = BlendMode.DstOut,
-                )
+        if (useUnbrokenDrawing) {
+            isolatedShaped.forEach { (fullS, maskS) ->
+                if (fullS != null && maskS != null) {
+                    Canvas(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen),
+                    ) {
+                        val maskLeftX = leftXFor(maskS.advanceWidthPx)
+                        drawUnbrokenArabicShapedWord(
+                            shaped = fullS,
+                            leftX = leftXFor(fullS.advanceWidthPx),
+                            baselineY = targetBaseline,
+                        )
+                        drawUnbrokenArabicShapedWord(
+                            shaped = maskS,
+                            leftX = maskLeftX,
+                            baselineY = targetBaseline,
+                            dstOut = true,
+                        )
+                        drawUnbrokenArabicShapedWord(
+                            shaped = maskS,
+                            leftX = maskLeftX,
+                            baselineY = targetBaseline,
+                            dstOut = true,
+                            strokeWidthPx = maskFringePx,
+                        )
+                    }
+                }
+            }
+        } else {
+            isolatedLayouts.forEach { (fullL, maskL) ->
+                Canvas(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen),
+                ) {
+                    val maskOffset = offsetFor(maskL)
+                    drawText(textLayoutResult = fullL, topLeft = offsetFor(fullL))
+                    drawText(
+                        textLayoutResult = maskL,
+                        topLeft = maskOffset,
+                        blendMode = BlendMode.DstOut,
+                    )
+                    drawText(
+                        textLayoutResult = maskL,
+                        topLeft = maskOffset,
+                        drawStyle = Stroke(
+                            width = maskFringePx,
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round,
+                        ),
+                        blendMode = BlendMode.DstOut,
+                    )
+                }
             }
         }
     }
@@ -4043,7 +4190,13 @@ private fun buildGuidedWordRenderLayers(
                 silentCol = maskSilent,
                 stopCol = maskStop,
             )
-            isolatedMarkOverlays.add(IsolatedMarkOverlay(full = fullAnnotated, mask = maskAnnotated))
+            isolatedMarkOverlays.add(
+                IsolatedMarkOverlay(
+                    full = fullAnnotated,
+                    mask = maskAnnotated,
+                    tintColor = tintColor,
+                )
+            )
         }
     }
 
