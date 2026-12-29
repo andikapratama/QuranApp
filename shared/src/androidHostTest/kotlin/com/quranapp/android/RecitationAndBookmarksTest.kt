@@ -116,12 +116,14 @@ class RecitationAndBookmarksTest {
 
     @Test
     fun pacerClusterTopFollowsRealGlyphHeights() {
-        val shortKasrah = estimateClusterTopEm("بِسْمِ", 0) // بِ
+        val shortKasrah = estimateClusterTopEm("بِسْمِ", 4) // مِ (low baseline letter + below-mark)
+        val toothedBa = estimateClusterTopEm("بِسْمِ", 0)   // بِ (tall hooked ba before toothed س)
         val shortSukun = estimateClusterTopEm("بِسْمِ", 2)  // سْ
         val tallFathah = estimateClusterTopEm("لَ", 0)      // لَ
         val allahLam = estimateClusterTopEm("اللّٰهِ", 2)    // second لّٰ
 
         assertTrue("Short kasrah should sit low (<0.45em), got $shortKasrah", shortKasrah < 0.45f)
+        assertTrue("Toothed ba before sin ($toothedBa) should clear tall LPMQ hook (>=0.53em)", toothedBa >= 0.53f)
         assertTrue("Short sukun ($shortSukun) should sit above short kasrah ($shortKasrah)", shortSukun > shortKasrah)
         assertTrue("Tall lam+fathah ($tallFathah) should sit above short sukun ($shortSukun)", tallFathah > shortSukun + 0.35f)
         assertTrue("Allah lam+shaddah+dagger ($allahLam) should be highest", allahLam >= 1.30f)

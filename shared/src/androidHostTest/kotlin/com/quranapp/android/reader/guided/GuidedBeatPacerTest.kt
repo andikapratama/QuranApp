@@ -3,6 +3,7 @@ package com.quranapp.android.reader.guided
 import androidx.compose.ui.geometry.Offset
 import com.quranapp.android.components.reader.guided.computeHoldBeatAnchor
 import com.quranapp.android.components.reader.guided.computeParabolicHopOffset
+import com.quranapp.android.components.reader.guided.estimateClusterTopEm
 import com.quranapp.android.components.reader.guided.smoothStep01
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -246,5 +247,23 @@ class GuidedBeatPacerTest {
         assertEquals(Offset(280f, 150f), computeHoldBeatAnchor(start, end, beatIdx = 1, bounces = 4))
         assertEquals(Offset(260f, 150f), computeHoldBeatAnchor(start, end, beatIdx = 2, bounces = 4))
         assertEquals(end, computeHoldBeatAnchor(start, end, beatIdx = 3, bounces = 4))
+    }
+
+    @Test
+    fun clusterTopEmClearsTopDotsFathahStackedPrefixesAndIqlabMim() {
+        // Top-dotted letters with kasrah/bare must clear their upper dots (LPMQ real tops ~0.65-0.75em)
+        assertTrue("فِيْهِ فِ must clear dot (>=0.72em)", estimateClusterTopEm("فِيْهِ", 0) >= 0.72f)
+        assertTrue("الَّذِيْنَ ذِ must clear dot (>=0.73em)", estimateClusterTopEm("الَّذِيْنَ", 5) >= 0.73f)
+        // Top-dotted letters with fathah/dammah must clear both dots and harakah (LPMQ real tops ~0.90-1.12em)
+        assertTrue("نَ must clear dot + fathah (>=0.92em)", estimateClusterTopEm("نَ", 0) >= 0.92f)
+        assertTrue("فَ must clear dot + fathah (>=0.93em)", estimateClusterTopEm("فَ", 0) >= 0.93f)
+        assertTrue("قُلُوْبِهِمْ قُ must clear 2 dots + dammah (>=1.08em)", estimateClusterTopEm("قُلُوْبِهِمْ", 0) >= 1.08f)
+        // Naskh vertically stacked prefixes (تَجْ, يَخْ, نِحْ, بِسْمِ, وَمِمَّا) must lift above stacked glyphs
+        assertTrue("تَجْعَلُوْا تَ must clear stacked fathah (>=1.12em)", estimateClusterTopEm("تَجْعَلُوْا", 0) >= 1.12f)
+        assertTrue("يَخْدَعُوْنَ يَ must clear stacked fathah (>=1.00em)", estimateClusterTopEm("يَخْدَعُوْنَ", 0) >= 1.00f)
+        assertTrue("بِسْمِ بِ must clear tall toothed ba (>=0.53em)", estimateClusterTopEm("بِسْمِ", 0) >= 0.53f)
+        assertTrue("وَمِمَّا مِ must clear stacked mim (>=0.84em)", estimateClusterTopEm("وَمِمَّا", 2) >= 0.84f)
+        // Iqlab small high mim (`ۢ`) must clear high mim mark (>=1.29em)
+        assertTrue("تُنْۢبِتُ نْۢ must clear high mim (>=1.29em)", estimateClusterTopEm("تُنْۢبِتُ", 2) >= 1.29f)
     }
 }

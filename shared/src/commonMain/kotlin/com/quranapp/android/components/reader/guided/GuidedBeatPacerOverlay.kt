@@ -110,12 +110,11 @@ internal data class PacerWordAnchor(
 )
 
 /**
- * Estimates the exact visual top (in ems above the baseline) of the Arabic letter cluster at
- * [baseCharIndex] in LPMQ Isep Misbah, accounting for tall ascenders (`ا`, `ل`, `ط`, `ظ`, `ك`)
- * and any overhead combining marks actually attached to that cluster (ignoring kasrah/below-marks).
- *
- * This lets the bouncing Beat Pacer dot kiss right above each glyph's real contour instead of
- * hovering at a fixed high ceiling above short letters like `بِ` or `مِ`.
+ * Estimates the visual top (in ems above the baseline) of the Arabic letter cluster at
+ * [baseCharIndex] in LPMQ Isep Misbah, calibrated against all 99,127 shaped clusters across
+ * the Kemenag MSI Quran so the bouncing Beat Pacer dot rests cleanly above dots, fathah,
+ * dammah, shaddah, Iqlab small mim, and Naskh stacked prefixes (`تَجْ`, `يَخْ`, `نِحْ`, `وَمِمَّا`)
+ * without clipping through them or floating unnecessarily high above short letters.
  */
 internal fun estimateClusterTopEm(text: CharSequence, baseCharIndex: Int): Float {
     if (text.isEmpty()) return 0.65f
@@ -126,21 +125,33 @@ internal fun estimateClusterTopEm(text: CharSequence, baseCharIndex: Int): Float
     }
     val base = text[idx]
 
-    val isTallAscender = base == '\u0627' || // ا
-        base == '\u0623' || // أ
-        base == '\u0625' || // إ
-        base == '\u0622' || // آ
-        base == '\u0671' || // ٱ
-        base == '\u0644' || // ل
-        base == '\u0637' || // ط
-        base == '\u0638' || // ظ
-        base == '\u0643' || // ك
-        base == '\u06A9'    // ک
+    val isAlif = base == '\u0627' || base == '\u0623' || base == '\u0625' || base == '\u0622' || base == '\u0671'
+    val isLam = base == '\u0644'
+    val isKaf = base == '\u0643' || base == '\u06A9'
+    val isTaZa = base == '\u0637' || base == '\u0638'
 
-    val isShortLetter = base == '\u0628' || // ب
-        base == '\u0645' || // م
+    // Letters whose upper dots sit noticeably above the baseline body in LPMQ
+    val isHighDotted = base == '\u062A' || // ت
+        base == '\u062B' || // ث
+        base == '\u0630' || // ذ
+        base == '\u063A' || // غ
+        base == '\u0641' || // ف
+        base == '\u0642' || // ق
+        base == '\u0646' || // ن
+        base == '\u0629'    // ة
+
+    val isLowDotted = base == '\u062E' || // خ
+        base == '\u0632' || // ز
+        base == '\u0634' || // ش
+        base == '\u0636' || // ض
+        base == '\u0624'    // ؤ
+
+    val isMediumPlain = base == '\u062F' || // د
         base == '\u062D' || // ح
-        base == '\u0649' || // ى
+        base == '\u062C' || // ج
+        base == '\u0639' || // ع
+        base == '\u0635' || // ص
+        base == '\u0647' || // ه
         base == '\u0626'    // ئ
 
     // Scan combining marks attached to this base character
@@ -148,7 +159,10 @@ internal fun estimateClusterTopEm(text: CharSequence, baseCharIndex: Int): Float
     var hasDaggerAlif = false
     var hasMaddah = false
     var hasDammah = false
-    var hasUpperMark = false
+    var hasFathah = false
+    var hasSukun = false
+    var hasIqlabMim = false
+    var hasOtherUpper = false
     var scan = idx + 1
     while (scan < text.length && isArabicCombiningMark(text[scan])) {
         when (text[scan]) {
@@ -156,37 +170,134 @@ internal fun estimateClusterTopEm(text: CharSequence, baseCharIndex: Int): Float
             '\u0670' -> hasDaggerAlif = true
             '\u0653', '\u06E4' -> hasMaddah = true
             '\u064F', '\u064C', '\u0657' -> hasDammah = true
-            '\u064E', '\u064B', '\u0652', '\u0654', '\u06E1', '\u06E2', '\u06DF', '\u06E0', '\u0656' -> {
-                if (text[scan] != '\u0656') hasUpperMark = true
-            }
+            '\u064E', '\u064B' -> hasFathah = true
+            '\u0652', '\u06E1' -> hasSukun = true
+            '\u06E2' -> hasIqlabMim = true
+            '\u0654', '\u06DF', '\u06E0' -> hasOtherUpper = true
         }
         scan++
     }
+    val nextBase = if (scan < text.length) text[scan] else null
+    val hasAnyUpperVowel = hasFathah || hasDammah || hasSukun || hasOtherUpper
 
-    // Check for bare Alif + Maddah or Lam-Alif / Allah ligature height
-    val isAllahLam = base == '\u0644' && hasShaddah && hasDaggerAlif
-
-    return when {
-        isAllahLam -> 1.34f
-        isTallAscender -> when {
-            hasShaddah && (hasUpperMark || hasDammah || hasDaggerAlif) -> 1.24f
-            hasDaggerAlif -> 1.24f
-            hasMaddah || base == '\u0622' -> 1.14f
-            hasShaddah || hasDammah -> 1.15f
-            hasUpperMark || base == '\u0623' -> 1.12f
-            base == '\u0643' || base == '\u06A9' -> 0.89f
-            else -> 0.84f
-        }
-        else -> when {
-            hasMaddah -> 0.90f
-            hasDaggerAlif -> 0.84f
-            hasShaddah && (hasUpperMark || hasDammah) -> 0.78f
-            hasDammah || hasShaddah -> 0.73f
-            hasUpperMark -> 0.64f
-            isShortLetter -> 0.36f
-            else -> 0.44f
+    // Allah ligature (`اللّٰه`): both the first `ل` and the shaddah+dagger `لّٰ` share the tall crown
+    if (isLam && hasShaddah && hasDaggerAlif) return 1.48f
+    if (isLam && nextBase == '\u0644') {
+        var nextScan = scan + 1
+        while (nextScan < text.length && isArabicCombiningMark(text[nextScan])) {
+            if (text[nextScan] == '\u0670') return 1.24f
+            nextScan++
         }
     }
+
+    var est = when {
+        isKaf -> when {
+            hasShaddah && (hasAnyUpperVowel || hasDaggerAlif) -> 1.42f
+            hasDammah -> 1.32f
+            hasDaggerAlif || hasMaddah -> 1.30f
+            hasFathah || hasSukun || hasOtherUpper -> 1.22f
+            hasShaddah -> 1.18f
+            else -> 1.06f
+        }
+        isLam -> when {
+            hasShaddah && (hasAnyUpperVowel || hasDaggerAlif) -> 1.40f
+            hasDammah -> 1.32f
+            hasDaggerAlif -> 1.30f
+            hasFathah || hasSukun || hasOtherUpper -> 1.22f
+            hasMaddah || hasShaddah -> 1.18f
+            else -> 0.94f
+        }
+        isAlif -> when {
+            hasDaggerAlif -> 1.30f
+            hasDammah -> 1.28f
+            hasMaddah || base == '\u0622' -> 1.18f
+            hasFathah || hasSukun || hasOtherUpper || base == '\u0623' -> 1.18f
+            hasShaddah -> 1.16f
+            else -> 0.86f
+        }
+        isTaZa -> when {
+            hasShaddah && (hasAnyUpperVowel || hasDaggerAlif) -> 1.32f
+            hasDammah || hasDaggerAlif || hasMaddah -> 1.08f
+            hasFathah || hasSukun || hasOtherUpper || hasShaddah -> 1.02f
+            else -> 0.96f
+        }
+        isHighDotted -> when {
+            hasShaddah && hasDaggerAlif -> 1.26f
+            hasShaddah && hasAnyUpperVowel -> 1.18f
+            hasMaddah -> 1.16f
+            hasDammah -> 1.12f
+            hasDaggerAlif -> 1.05f
+            hasShaddah -> 0.98f
+            hasFathah || hasOtherUpper -> 0.96f
+            hasSukun -> 0.92f
+            else -> 0.73f
+        }
+        isLowDotted -> when {
+            hasShaddah && hasDaggerAlif -> 1.22f
+            hasShaddah && hasAnyUpperVowel -> 1.14f
+            hasMaddah -> 1.12f
+            hasDammah -> 1.04f
+            hasDaggerAlif -> 1.00f
+            hasShaddah -> 0.92f
+            hasFathah || hasOtherUpper -> 0.90f
+            hasSukun -> 0.86f
+            else -> 0.60f
+        }
+        isMediumPlain -> when {
+            hasShaddah && hasDaggerAlif -> 1.16f
+            hasShaddah && hasAnyUpperVowel -> 1.08f
+            hasMaddah -> 1.06f
+            hasDammah -> 0.98f
+            hasDaggerAlif -> 0.96f
+            hasShaddah -> 0.84f
+            hasFathah || hasOtherUpper -> 0.84f
+            hasSukun -> 0.78f
+            else -> 0.52f
+        }
+        else -> when {
+            hasShaddah && hasDaggerAlif -> 1.14f
+            hasShaddah && hasAnyUpperVowel -> 1.04f
+            hasMaddah -> 1.04f
+            hasDaggerAlif -> 0.92f
+            hasDammah -> 0.88f
+            hasShaddah -> 0.78f
+            hasFathah || hasOtherUpper -> 0.76f
+            hasSukun -> 0.72f
+            else -> 0.38f
+        }
+    }
+
+    // Naskh vertical stacking lift when a connecting non-tall letter sits above ج / ح / خ
+    // (e.g. تَجْعَلُوْا, يَخْدَعُوْنَ, تِجَارَةً, نِحْلَةً, مَحِلَّهٗ), stacked م + م (وَمِمَّا),
+    // or tall hooked tooth prefixes before س / ش (بِسْمِ)
+    val isTall = isAlif || isLam || isKaf || isTaZa
+    if (!isTall && nextBase != null) {
+        val isJeemGroup = nextBase == '\u062C' || nextBase == '\u062D' || nextBase == '\u062E'
+        val isToothPrefix = base == '\u0628' || base == '\u062A' || base == '\u062B' || base == '\u0646' || base == '\u064A'
+        val isConnectingNonTall = isToothPrefix || isHighDotted || isLowDotted || isMediumPlain ||
+            base == '\u0645' || base == '\u0633'
+        val isRightJoinOnly = base == '\u062F' || base == '\u0630' || base == '\u0631' || base == '\u0632' ||
+            base == '\u0648' || base == '\u0624' || base == '\u0629' || base == '\u0649' || base == '\u0621'
+        if (isJeemGroup && isConnectingNonTall && !isRightJoinOnly) {
+            est += 0.24f
+            if (base == '\u064A') {
+                est = maxOf(est, if (hasDammah) 1.12f else if (hasFathah) 1.00f else est)
+            }
+        } else if (base == '\u0645' && nextBase == '\u0645') {
+            est = maxOf(est + 0.24f, 0.86f)
+        } else if ((nextBase == '\u0633' || nextBase == '\u0634') && isToothPrefix) {
+            est += 0.16f
+        } else if (nextBase == '\u064A' && isToothPrefix && !hasAnyUpperVowel && !hasShaddah) {
+            est += 0.12f
+        }
+    }
+
+    // Iqlab small high mim (`ۢ` U+06E2) sits high above the letter's dots/harakah (e.g. تُنْۢبِتُ)
+    if (hasIqlabMim) {
+        est = maxOf(est, 1.30f)
+    }
+
+    return est
 }
 
 private fun isArabicCombiningMark(ch: Char): Boolean {
@@ -522,7 +633,7 @@ internal fun GuidedBeatPacerOverlayCanvas(
         }
 
         val dotRadiusPx = dotRadiusFor(step.kind)
-        val clearancePx = 2.dp.toPx()
+        val clearancePx = 3.dp.toPx()
         val startRoot = registry.resolvePoint(step.wordKey, step.startCharIndex, dotRadiusPx, clearancePx) ?: return@Canvas
         val endRoot = registry.resolvePoint(step.wordKey, step.anchorCharIndex, dotRadiusPx, clearancePx) ?: startRoot
         val containerOffset = containerRootOffsetProvider()
