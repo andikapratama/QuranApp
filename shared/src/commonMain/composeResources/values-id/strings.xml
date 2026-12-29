@@ -687,8 +687,8 @@
     <string name="guided_madd6_wave_sub">Beri warna aksen pada tanda gelombang Mad Lazim 6 harakat (الضَّاۤلِّيْنَ, الطَّاۤمَّةُ)</string>
     <string name="guided_latin_verse_numbers_title">Nomor Ayat Angka Biasa (1, 2, 3)</string>
     <string name="guided_latin_verse_numbers_sub">Tampilkan angka biasa sebagai ganti angka Arab (١, ٢, ٣)</string>
-    <string name="guided_chunk_boxes_title">Kotak Potongan Bacaan</string>
-    <string name="guided_chunk_boxes_sub">Latar tipis di setiap potongan bacaan (mati = hanya spasi)</string>
+    <string name="guided_chunk_boxes_title">Kotak Maqta‘ (Potongan Fonetik)</string>
+    <string name="guided_chunk_boxes_sub">Latar tipis di tiap Maqta‘ (potongan fonetik) — mati = hanya spasi</string>
     <string name="guided_ghunnah_accent_title">Aksen Ghunnah</string>
     <string name="guided_ghunnah_accent_sub">Sorot bunyi dengung (Ghunnah, Ikhfa, Idgham Bighunnah, Iqlab)</string>
     <string name="guided_qalqalah_accent_title">Aksen Qalqalah</string>
@@ -968,14 +968,14 @@
 
     <!-- Smooth Quran Interactive Onboarding -->
     <string name="settings_app_guide_title">Panduan Baca Interaktif</string>
-    <string name="settings_app_guide_sub">Pelajari cara kerja potongan bacaan, petunjuk visual, dan Ketukan</string>
+    <string name="settings_app_guide_sub">Pelajari cara kerja Maqta‘ (potongan fonetik), petunjuk visual, dan Ketukan</string>
     <string name="guided_legend_open_tour_title">Cara Kerja Mode Terpandu</string>
-    <string name="guided_legend_open_tour_sub">Lihat tur interaktif potongan bacaan &amp; petunjuk tajwid</string>
+    <string name="guided_legend_open_tour_sub">Lihat tur interaktif Maqta‘ (potongan fonetik) &amp; petunjuk tajwid</string>
 
     <string name="onboard_step_welcome_title">Selamat Datang di Quran Lancar</string>
     <string name="onboard_step_welcome_desc">Dirancang agar tilawah lebih mengalir, satu tarikan napas demi satu.</string>
-    <string name="onboard_step_chunks_title">Baca per Potongan Fonetik</string>
-    <string name="onboard_step_chunks_desc">Kata yang tersambung dikelompokkan agar tajwid mengalir alami.</string>
+    <string name="onboard_step_chunks_title">Maqta‘ (Potongan Fonetik)</string>
+    <string name="onboard_step_chunks_desc">Berakar dari Waṣl &amp; Waqaf (مَقْطَع) — kata tersambung mengalir dalam satu tarikan napas.</string>
     <string name="onboard_step_cues_title">Petunjuk Visual Sekilas Pandang</string>
     <string name="onboard_step_cues_desc">Tanda redup tidak dibaca. Setiap warna memiliki tepat satu arti.</string>
     <string name="onboard_step_tools_title">Alat Bantu yang Tumbuh Bersamamu</string>
@@ -988,16 +988,16 @@
     <string name="onboard_welcome_lang_title">Bahasa Aplikasi</string>
     <string name="onboard_welcome_theme_title">Tampilan</string>
 
-    <string name="onboard_chunks_why_title">Kenapa dibagi per potongan?</string>
-    <string name="onboard_chunks_why_body">Pada mushaf biasa, jarak antar kata seragam sehingga pembaca mudah berhenti di tengah frasa yang seharusnya disambung (seperti Idgham atau Hamzah Washal). Potongan fonetik menunjukkan kata mana yang dibaca dalam satu tarikan.</string>
+    <string name="onboard_chunks_why_title">Kenapa Maqta‘ (Potongan Fonetik)?</string>
+    <string name="onboard_chunks_why_body">Pada mushaf biasa, jarak antar kata seragam sehingga pembaca mudah berhenti di tengah frasa Waṣl (sambungan tajwid seperti Idgham atau Hamzah Washal). Berakar dari Ilmu Waqaf wal-Ibtidā’, tiap Maqta‘ (مَقْطَع) mengelompokkan kata yang dibaca dalam satu tarikan napas.</string>
     <string name="onboard_chunks_mode_standard">Mushaf Biasa</string>
-    <string name="onboard_chunks_mode_guided">Potongan Fonetik</string>
-    <string name="onboard_chunks_demo_caption">Perhatikan bahwa spasi seragam tidak memberi petunjuk di mana kata tersambung atau jeda. Pindah ke Potongan Fonetik untuk melihat dan mengetuk tiap frasa.</string>
-    <string name="onboard_chunks_tap_prompt">Ketuk potongan mana saja</string>
-    <string name="onboard_chunks_how_title">Cara memakai potongan bacaan</string>
-    <string name="onboard_chunks_how_tap">Ketuk potongan untuk melihat transliterasi, arti, dan catatan tajwidnya.</string>
-    <string name="onboard_chunks_how_longpress">Tekan lama potongan untuk memutar audio atau melatih frasa tersebut.</string>
-    <string name="onboard_chunks_how_boxes">Kotak potongan bisa disembunyikan kapan saja di Pengaturan Bantu untuk jarak mushaf yang lebih rapat.</string>
+    <string name="onboard_chunks_mode_guided">Maqta‘ (Potongan)</string>
+    <string name="onboard_chunks_demo_caption">Perhatikan bahwa spasi seragam tidak memberi petunjuk di mana Waṣl tersambung atau jeda. Pindah ke Maqta‘ (Potongan Fonetik) untuk melihat dan mengetuk tiap frasa.</string>
+    <string name="onboard_chunks_tap_prompt">Ketuk Maqta‘ mana saja</string>
+    <string name="onboard_chunks_how_title">Cara memakai Maqta‘ (Potongan Fonetik)</string>
+    <string name="onboard_chunks_how_tap">Ketuk Maqta‘ untuk melihat transliterasi, arti, dan catatan tajwidnya.</string>
+    <string name="onboard_chunks_how_longpress">Tekan lama Maqta‘ untuk memutar audio atau melatih frasa tersebut.</string>
+    <string name="onboard_chunks_how_boxes">Kotak Maqta‘ bisa disembunyikan kapan saja di Pengaturan Bantu untuk jarak mushaf yang lebih rapat.</string>
 
     <string name="onboard_cues_toggle_plain">Teks Polos</string>
     <string name="onboard_cues_toggle_guided">Dengan Petunjuk</string>
