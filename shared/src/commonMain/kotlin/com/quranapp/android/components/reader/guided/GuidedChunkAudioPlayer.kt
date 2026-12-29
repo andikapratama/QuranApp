@@ -13,8 +13,10 @@ import com.quranapp.android.platform.mediaplayer.AudioPlayer
 import com.quranapp.android.platform.mediaplayer.AudioPlayerConfig
 import com.quranapp.android.platform.mediaplayer.PlaybackState
 import com.quranapp.android.platform.mediaplayer.PlayerListener
+import com.quranapp.android.preferences.RecitationPreferences
 import com.quranapp.android.reader.guided.MsiQuranRepository
 import com.quranapp.android.utils.app.AppFiles
+import com.quranapp.android.utils.app.Logger
 import com.quranapp.android.utils.mediaplayer.AudioOption
 import com.quranapp.android.utils.mediaplayer.PlayerSettings
 import com.quranapp.android.utils.mediaplayer.RecitationAudioRepository
@@ -32,6 +34,7 @@ internal class GuidedChunkAudioPlayer {
     private val repository = RecitationAudioRepository()
     private val trackCache = HashMap<Pair<String, Int>, RecitationAudioTrack>()
     private var player: AudioPlayer? = null
+    private var isStartingClip = false
 
     var activeChunkId by mutableStateOf<String?>(null)
         private set
@@ -42,6 +45,9 @@ internal class GuidedChunkAudioPlayer {
 
     private val listener = object : PlayerListener {
         override fun onPlaybackStateChanged(state: PlaybackState) {
+            if (state == PlaybackState.IDLE && isStartingClip) {
+                return
+            }
             if (state == PlaybackState.ENDED || state == PlaybackState.IDLE) {
                 isLoading = false
                 isPlaying = false
@@ -98,8 +104,13 @@ internal class GuidedChunkAudioPlayer {
         activeChunkId = chunkId
         isLoading = true
 
-        val quranSettings = settings.copy(audioOption = AudioOption.ONLY_QURAN)
-        val cacheKey = quranSettings.reciter.orEmpty() to surahNo
+        val resolvedReciterId = settings.reciter?.takeIf { it.isNotBlank() }
+            ?: runCatching { RecitationPreferences.getReciterId() }.getOrNull()
+        val quranSettings = settings.copy(
+            reciter = resolvedReciterId,
+            audioOption = AudioOption.ONLY_QURAN,
+        )
+        val cacheKey = resolvedReciterId.orEmpty() to surahNo
 
         val track = trackCache[cacheKey] ?: try {
             val resolved = withContext(Dispatchers.IO) {
@@ -112,7 +123,8 @@ internal class GuidedChunkAudioPlayer {
         } catch (ce: CancellationException) {
             stop()
             throw ce
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            Logger.saveError(t, "GuidedChunkAudioPlayer.playChunk.resolve")
             null
         }
 
@@ -141,19 +153,27 @@ internal class GuidedChunkAudioPlayer {
         val (clipStartMs, clipEndMs) = range
         return try {
             val audioPlayer = ensurePlayer()
-            audioPlayer.setPlaybackSpeed(settings.speed.coerceIn(0.5f, 2.0f))
-            audioPlayer.setSource(
-                AudioClip(
-                    id = "guided_chunk_${chunkId}",
-                    uri = track.audioUri,
-                    startMs = clipStartMs,
-                    endMs = clipEndMs,
+            isStartingClip = true
+            try {
+                audioPlayer.setPlaybackSpeed(settings.speed.coerceIn(0.5f, 2.0f))
+                audioPlayer.setSource(
+                    AudioClip(
+                        id = "guided_chunk_${chunkId}",
+                        uri = track.audioUri,
+                        startMs = clipStartMs,
+                        endMs = clipEndMs,
+                    )
                 )
-            )
-            audioPlayer.prepare()
-            audioPlayer.play()
+                activeChunkId = chunkId
+                isLoading = true
+                audioPlayer.prepare()
+                audioPlayer.play()
+            } finally {
+                isStartingClip = false
+            }
             true
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            Logger.saveError(t, "GuidedChunkAudioPlayer.playChunk.play")
             stop()
             false
         }
@@ -194,27 +214,40 @@ internal class GuidedChunkAudioPlayer {
         if (bundledPath != null) {
             return try {
                 val audioPlayer = ensurePlayer()
-                audioPlayer.setPlaybackSpeed(settings.speed.coerceIn(0.5f, 2.0f))
-                audioPlayer.setSource(
-                    AudioClip(
-                        id = "guided_bundled_${sampleId}",
-                        uri = bundledPath,
-                        startMs = AudioClip.UNSET_TIME_MS,
-                        endMs = AudioClip.UNSET_TIME_MS,
+                isStartingClip = true
+                try {
+                    audioPlayer.setPlaybackSpeed(settings.speed.coerceIn(0.5f, 2.0f))
+                    audioPlayer.setSource(
+                        AudioClip(
+                            id = "guided_bundled_${sampleId}",
+                            uri = bundledPath,
+                            startMs = AudioClip.UNSET_TIME_MS,
+                            endMs = AudioClip.UNSET_TIME_MS,
+                        )
                     )
-                )
-                audioPlayer.prepare()
-                audioPlayer.play()
+                    activeChunkId = sampleId
+                    isLoading = true
+                    audioPlayer.prepare()
+                    audioPlayer.play()
+                } finally {
+                    isStartingClip = false
+                }
                 true
-            } catch (_: Throwable) {
+            } catch (t: Throwable) {
+                Logger.saveError(t, "GuidedChunkAudioPlayer.playSample.bundled")
                 stop()
                 false
             }
         }
 
         // 2. Fallback path: resolve & stream from active reciter
-        val quranSettings = settings.copy(audioOption = AudioOption.ONLY_QURAN)
-        val cacheKey = quranSettings.reciter.orEmpty() to surahNo
+        val resolvedReciterId = settings.reciter?.takeIf { it.isNotBlank() }
+            ?: runCatching { RecitationPreferences.getReciterId() }.getOrNull()
+        val quranSettings = settings.copy(
+            reciter = resolvedReciterId,
+            audioOption = AudioOption.ONLY_QURAN,
+        )
+        val cacheKey = resolvedReciterId.orEmpty() to surahNo
 
         val track = trackCache[cacheKey] ?: try {
             val resolved = withContext(Dispatchers.IO) {
@@ -227,7 +260,8 @@ internal class GuidedChunkAudioPlayer {
         } catch (ce: CancellationException) {
             stop()
             throw ce
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            Logger.saveError(t, "GuidedChunkAudioPlayer.playChunk.resolve")
             null
         }
 
@@ -263,19 +297,27 @@ internal class GuidedChunkAudioPlayer {
 
         return try {
             val audioPlayer = ensurePlayer()
-            audioPlayer.setPlaybackSpeed(settings.speed.coerceIn(0.5f, 2.0f))
-            audioPlayer.setSource(
-                AudioClip(
-                    id = "guided_sample_${sampleId}",
-                    uri = track.audioUri,
-                    startMs = clipStartMs,
-                    endMs = clipEndMs,
+            isStartingClip = true
+            try {
+                audioPlayer.setPlaybackSpeed(settings.speed.coerceIn(0.5f, 2.0f))
+                audioPlayer.setSource(
+                    AudioClip(
+                        id = "guided_sample_${sampleId}",
+                        uri = track.audioUri,
+                        startMs = clipStartMs,
+                        endMs = clipEndMs,
+                    )
                 )
-            )
-            audioPlayer.prepare()
-            audioPlayer.play()
+                activeChunkId = sampleId
+                isLoading = true
+                audioPlayer.prepare()
+                audioPlayer.play()
+            } finally {
+                isStartingClip = false
+            }
             true
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            Logger.saveError(t, "GuidedChunkAudioPlayer.playSample.stream")
             stop()
             false
         }
@@ -353,21 +395,62 @@ internal class GuidedChunkAudioPlayer {
             tailPaddingMs: Long = 65L,
         ): Pair<Long, Long>? {
             if (segments.isEmpty() || totalWordsInAyah <= 0) return null
-            val segCount = segments.size
+
+            // Reciter timing metadata uses logical word indices (`segment.index`, 0-based or 1-based)
+            // and may contain repeated indices when a reciter pauses for breath and re-reads a phrase
+            // (e.g. 4:6 Abdul Basit repeats words 10..12, giving 40 segments for 37 words).
+            // Always derive Uthmani word count from the distinct index span and match by `segment.index`.
+            val minSegIndex = segments.minOf { it.index }
+            val maxSegIndex = segments.maxOf { it.index }
+            val uthmaniWordCount = (maxSegIndex - minSegIndex + 1).coerceAtLeast(1)
+
             val mappedRange = MsiQuranRepository.mapMsiRangeToUthmaniRange(
                 surahNo = surahNo,
                 ayahNo = ayahNo,
                 msiStart = startWordIdx,
                 msiEnd = endWordIdx,
                 msiWordCount = totalWordsInAyah,
-                uthmaniWordCount = segCount,
+                uthmaniWordCount = uthmaniWordCount,
             )
             if (mappedRange.isEmpty()) return null
-            val segStartIdx = mappedRange.first
-            val segEndIdx = mappedRange.last
+            val targetStartSegIdx = minSegIndex + mappedRange.first
+            val targetEndSegIdx = minSegIndex + mappedRange.last
 
-            val rawStart = segments[segStartIdx].startMs
-            val rawEnd = segments[segEndIdx].endMs
+            // Pick the shortest valid contiguous pair (startPos <= endPos) matching the target
+            // word indices. Preferring the last startPos before a valid endPos ensures repeated
+            // breath phrases play the clean uninterrupted continuation rather than spanning a repeat.
+            var bestStartSeg: VerseSegment? = null
+            var bestEndSeg: VerseSegment? = null
+            var bestSpan = Int.MAX_VALUE
+            for (sPos in segments.indices) {
+                val sSeg = segments[sPos]
+                if (sSeg.index != targetStartSegIdx) continue
+                for (ePos in sPos until segments.size) {
+                    val eSeg = segments[ePos]
+                    if (eSeg.index == targetEndSegIdx && eSeg.endMs > sSeg.startMs) {
+                        val span = ePos - sPos
+                        if (span <= bestSpan) {
+                            bestSpan = span
+                            bestStartSeg = sSeg
+                            bestEndSeg = eSeg
+                        }
+                        break
+                    }
+                }
+            }
+
+            // Fallback if a sparse timing file omits one of the boundary word indices
+            val startSeg = bestStartSeg
+                ?: segments.lastOrNull { it.index <= targetStartSegIdx }
+                ?: segments.first()
+            val startPos = segments.indexOf(startSeg).coerceAtLeast(0)
+            val endSeg = bestEndSeg
+                ?: segments.drop(startPos).firstOrNull { it.index >= targetEndSegIdx && it.endMs > startSeg.startMs }
+                ?: segments.lastOrNull { it.endMs > startSeg.startMs }
+                ?: return null
+
+            val rawStart = startSeg.startMs
+            val rawEnd = endSeg.endMs
             if (rawEnd <= rawStart) return null
 
             val paddedStart = (rawStart - 40L).coerceAtLeast(verseStartMs.coerceAtLeast(0L))

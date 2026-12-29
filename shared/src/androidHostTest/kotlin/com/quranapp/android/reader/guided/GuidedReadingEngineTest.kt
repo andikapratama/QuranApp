@@ -1324,4 +1324,52 @@ class GuidedReadingEngineTest {
         // 1:1 plain verse with no waqaf -> null
         assertTrue(GuidedReadingEngine.analyzeAyah(1, 1, ayah(1, 1), easy).chunks.all { it.activeWaqafMark == null })
     }
+
+    @Test
+    fun chunkAudioSegmentBoundsHandlesRepeatedReciterSegmentsAndZeroBasedIndices() {
+        // Mirrors real 4:6 Abdul Basit timing where words 10..12 are repeated after a breath pause
+        // (40 segments for 37 words, 0-based indices 0..36).
+        val segs = ArrayList<VerseSegment>()
+        var t = 142_875L
+        for (idx in 0..12) {
+            segs.add(VerseSegment(index = idx, startMs = t, endMs = t + 1000L))
+            t += 1000L
+        }
+        t += 1500L // breath pause
+        for (idx in 10..36) {
+            segs.add(VerseSegment(index = idx, startMs = t, endMs = t + 1000L))
+            t += 1000L
+        }
+        val verseStart = 142_735L
+        val verseEnd = t + 500L
+
+        // Word 27 (بِالْمَعْرُوْفِ) must match segment with index==27, NOT list index 29!
+        val seg27 = segs.first { it.index == 27 }
+        val bounds27 = GuidedChunkAudioPlayer.resolveSegmentBounds(
+            segments = segs,
+            verseStartMs = verseStart,
+            verseEndMs = verseEnd,
+            startWordIdx = 27,
+            endWordIdx = 27,
+            totalWordsInAyah = 37,
+            surahNo = 4,
+            ayahNo = 6,
+        )
+        assertEquals((seg27.startMs - 40L) to (seg27.endMs + 65L), bounds27)
+
+        // Chunk spanning repeated words 12..13 must pick the uninterrupted continuation (2nd occurrence of 12 -> 13)
+        val seg12Second = segs.last { it.index == 12 }
+        val seg13 = segs.first { it.index == 13 }
+        val bounds1213 = GuidedChunkAudioPlayer.resolveSegmentBounds(
+            segments = segs,
+            verseStartMs = verseStart,
+            verseEndMs = verseEnd,
+            startWordIdx = 12,
+            endWordIdx = 13,
+            totalWordsInAyah = 37,
+            surahNo = 4,
+            ayahNo = 6,
+        )
+        assertEquals((seg12Second.startMs - 40L) to (seg13.endMs + 65L), bounds1213)
+    }
 }

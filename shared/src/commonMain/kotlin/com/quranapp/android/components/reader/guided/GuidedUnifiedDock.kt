@@ -212,7 +212,11 @@ internal fun GuidedUnifiedBottomDock(
             }
 
             // 2. Unified Audio Action / Playback section
-            if (showAudioBar) {
+            // When a chunk is focused and verse audio is NOT actively playing, always show the
+            // explicit chunk action row (`▶ Phrase` primary + `▶ Verse` secondary) so a stale
+            // paused verse bar never hijacks Play into starting from the verse start.
+            val showActiveVerseBar = showAudioBar && (hint == null || isVersePlaying || isVerseLoading)
+            if (showActiveVerseBar) {
                 GuidedDockActiveAudioSection(
                     hint = hint,
                     verse = activeAudioVerse,
@@ -693,9 +697,9 @@ private fun GuidedDockIdleActionRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Primary: Play Phrase
+        // Primary: Play Phrase (filled primary button so tapping Play in chunk info always plays the chunk)
         DockActionPill(
-            isPrimaryHighlighted = isPlayingThisChunk,
+            isPrimaryHighlighted = true,
             isActiveTint = true,
             isLoading = isLoadingThisChunk,
             icon = if (isPlayingThisChunk) Res.drawable.ic_pause else Res.drawable.ic_play,

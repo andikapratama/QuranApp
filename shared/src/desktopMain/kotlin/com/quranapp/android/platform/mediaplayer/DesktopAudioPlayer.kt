@@ -93,6 +93,10 @@ class DesktopAudioPlayer(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val listeners = CopyOnWriteArrayList<PlayerListener>()
 
+    companion object {
+        private val frameIndexCache = LinkedHashMap<String, Mp3FrameIndex>(16, 0.75f, true)
+    }
+
     private val _playbackState = MutableStateFlow(PlaybackState.IDLE)
     override val playbackState: StateFlow<PlaybackState> = _playbackState.asStateFlow()
 
@@ -300,7 +304,7 @@ class DesktopAudioPlayer(
         val localFile = resolveToLocalFile(clip.uri)
             ?: throw IllegalStateException("Unable to load audio: ${clip.uri}")
 
-        val frameIndex = scanMp3Frames(localFile)
+        val frameIndex = getOrScanMp3Frames(localFile)
         val totalFileMs = frameIndex.totalDurationMs
         val clipStartMs = clip.startMs.coerceAtLeast(0L)
         val clipEndMs = if (clip.endMs != AudioClip.UNSET_TIME_MS && clip.endMs > clipStartMs) {
@@ -331,8 +335,8 @@ class DesktopAudioPlayer(
                 var currentFrameIdx = startFrame
                 var currentAbsMs = frameIndex.frameTimeMs(startFrame)
 
-                val fileBytes = localFile.readBytes()
-                val bitstream = Bitstream(ByteArrayInputStream(fileBytes))
+                val inputStream = BufferedInputStream(FileInputStream(localFile), 64 * 1024)
+                val bitstream = Bitstream(inputStream)
                 val decoder = Decoder()
 
                 // Fast-skip frames before startFrame (JLayer readFrame header skip without full PCM decode).
@@ -432,6 +436,7 @@ class DesktopAudioPlayer(
                 }
 
                 runCatching { bitstream.close() }
+                runCatching { inputStream.close() }
 
                 if (reachedEnd) {
                     line?.drain()
@@ -511,6 +516,22 @@ class DesktopAudioPlayer(
             if (frameStartTimesMs.isEmpty()) return 0.0
             return frameStartTimesMs[index.coerceIn(0, frameStartTimesMs.lastIndex)]
         }
+    }
+
+    private fun getOrScanMp3Frames(file: File): Mp3FrameIndex {
+        val key = "${file.absolutePath}:${file.length()}:${file.lastModified()}"
+        synchronized(frameIndexCache) {
+            frameIndexCache[key]?.let { return it }
+        }
+        val scanned = scanMp3Frames(file)
+        synchronized(frameIndexCache) {
+            if (frameIndexCache.size >= 16) {
+                val oldest = frameIndexCache.keys.firstOrNull()
+                if (oldest != null) frameIndexCache.remove(oldest)
+            }
+            frameIndexCache[key] = scanned
+        }
+        return scanned
     }
 
     private fun scanMp3Frames(file: File): Mp3FrameIndex {
