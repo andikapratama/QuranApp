@@ -1,6 +1,7 @@
 package com.quranapp.android.components.reader.guided
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -35,13 +36,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.quranapp.android.components.player.dialogs.ReciterSelectorSheet
 import com.quranapp.android.components.player.rememberCurrentReciterNameForAudioOption
@@ -54,6 +65,20 @@ import com.quranapp.android.generated.resources.expandedPlayerModeSpotlight
 import com.quranapp.android.generated.resources.guided_copy_chunk
 import com.quranapp.android.generated.resources.guided_dismiss_hint
 import com.quranapp.android.generated.resources.guided_learn_rule
+import com.quranapp.android.generated.resources.guided_legend_std_jim_desc
+import com.quranapp.android.generated.resources.guided_legend_std_jim_title
+import com.quranapp.android.generated.resources.guided_legend_std_la_desc
+import com.quranapp.android.generated.resources.guided_legend_std_la_title
+import com.quranapp.android.generated.resources.guided_legend_std_mim_desc
+import com.quranapp.android.generated.resources.guided_legend_std_mim_title
+import com.quranapp.android.generated.resources.guided_legend_std_muanaqah_desc
+import com.quranapp.android.generated.resources.guided_legend_std_muanaqah_title
+import com.quranapp.android.generated.resources.guided_legend_std_qila_desc
+import com.quranapp.android.generated.resources.guided_legend_std_qila_title
+import com.quranapp.android.generated.resources.guided_legend_std_saktah_desc
+import com.quranapp.android.generated.resources.guided_legend_std_saktah_title
+import com.quranapp.android.generated.resources.guided_legend_std_shila_desc
+import com.quranapp.android.generated.resources.guided_legend_std_shila_title
 import com.quranapp.android.generated.resources.guided_pacer_practice_chunk
 import com.quranapp.android.generated.resources.guided_pacer_stop_practice
 import com.quranapp.android.generated.resources.guided_pause_verse
@@ -88,6 +113,7 @@ import com.quranapp.android.platform.Platform
 import com.quranapp.android.preferences.RecitationPreferences
 import com.quranapp.android.reader.guided.GuidedColorVisionMode
 import com.quranapp.android.reader.guided.PacerStep
+import com.quranapp.android.reader.guided.WaqafMark
 import com.quranapp.android.screens.tajweed.TajweedRouteExtras
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.utils.mediaplayer.AudioOption
@@ -421,6 +447,15 @@ private fun GuidedDockFocusInfoSection(
                 )
             }
 
+            hint.waqafMark?.let { mark ->
+                ChunkWaqafInfoRow(
+                    waqafMark = mark,
+                    isDark = isDark,
+                    colorVisionMode = colorVisionMode,
+                    modifier = Modifier.padding(top = 3.dp, bottom = 1.dp),
+                )
+            }
+
             Text(
                 text = hint.hintText,
                 style = typography.bodySmall,
@@ -471,6 +506,171 @@ private fun GuidedDockFocusInfoSection(
                     onToggleTickSound = onTogglePacerTick,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ChunkWaqafInfoRow(
+    waqafMark: WaqafMark,
+    isDark: Boolean,
+    colorVisionMode: GuidedColorVisionMode,
+    modifier: Modifier = Modifier,
+) {
+    val palette = colorVisionMode.palette(isDark)
+    val pauseColor = Color(palette.pauseArgb)
+    val flowColor = Color(palette.flowArgb)
+
+    val titleRes = when (waqafMark) {
+        WaqafMark.MANDATORY_MIM -> Res.string.guided_legend_std_mim_title
+        WaqafMark.PREFERRED_QILA -> Res.string.guided_legend_std_qila_title
+        WaqafMark.JAIZ_JIM -> Res.string.guided_legend_std_jim_title
+        WaqafMark.CONTINUE_SILA -> Res.string.guided_legend_std_shila_title
+        WaqafMark.NO_STOP_LA -> Res.string.guided_legend_std_la_title
+        WaqafMark.MUANAQAH -> Res.string.guided_legend_std_muanaqah_title
+        WaqafMark.SAKTAH -> Res.string.guided_legend_std_saktah_title
+    }
+    val descRes = when (waqafMark) {
+        WaqafMark.MANDATORY_MIM -> Res.string.guided_legend_std_mim_desc
+        WaqafMark.PREFERRED_QILA -> Res.string.guided_legend_std_qila_desc
+        WaqafMark.JAIZ_JIM -> Res.string.guided_legend_std_jim_desc
+        WaqafMark.CONTINUE_SILA -> Res.string.guided_legend_std_shila_desc
+        WaqafMark.NO_STOP_LA -> Res.string.guided_legend_std_la_desc
+        WaqafMark.MUANAQAH -> Res.string.guided_legend_std_muanaqah_desc
+        WaqafMark.SAKTAH -> Res.string.guided_legend_std_saktah_desc
+    }
+    val title = stringResource(titleRes)
+    val desc = stringResource(descRes)
+
+    val accentColor = when (waqafMark) {
+        WaqafMark.MANDATORY_MIM,
+        WaqafMark.PREFERRED_QILA,
+        WaqafMark.SAKTAH,
+        WaqafMark.MUANAQAH -> pauseColor
+        WaqafMark.CONTINUE_SILA,
+        WaqafMark.NO_STOP_LA -> flowColor
+        WaqafMark.JAIZ_JIM -> colorScheme.onSurface
+    }
+    val useNeutralSurface = waqafMark == WaqafMark.JAIZ_JIM || waqafMark == WaqafMark.MUANAQAH
+    val bgColor = if (useNeutralSurface) {
+        colorScheme.surfaceVariant.alpha(if (isDark) 0.50f else 0.55f)
+    } else {
+        accentColor.alpha(if (isDark) 0.16f else 0.09f)
+    }
+    val borderColor = if (useNeutralSurface) {
+        colorScheme.outlineVariant.alpha(if (isDark) 0.50f else 0.55f)
+    } else {
+        accentColor.alpha(if (isDark) 0.34f else 0.24f)
+    }
+
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = bgColor,
+        border = BorderStroke(0.75.dp, borderColor),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            when (waqafMark) {
+                WaqafMark.MANDATORY_MIM,
+                WaqafMark.PREFERRED_QILA,
+                WaqafMark.SAKTAH -> {
+                    Canvas(modifier = Modifier.size(width = 9.dp, height = 11.dp)) {
+                        val barW = size.width * 0.34f
+                        val r = CornerRadius(barW * 0.45f, barW * 0.45f)
+                        drawRoundRect(color = pauseColor, topLeft = Offset.Zero, size = Size(barW, size.height), cornerRadius = r)
+                        drawRoundRect(color = pauseColor, topLeft = Offset(size.width - barW, 0f), size = Size(barW, size.height), cornerRadius = r)
+                    }
+                }
+
+                WaqafMark.CONTINUE_SILA,
+                WaqafMark.NO_STOP_LA -> {
+                    Canvas(modifier = Modifier.size(width = 12.dp, height = 10.dp)) {
+                        val stroke = Stroke(width = size.height * 0.19f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        val cy = size.height * 0.5f
+                        val halfH = size.height * 0.38f
+                        val tipW = size.width * 0.36f
+                        val p1 = Path().apply {
+                            moveTo(size.width * 0.50f, cy - halfH)
+                            lineTo(size.width * 0.50f - tipW, cy)
+                            lineTo(size.width * 0.50f, cy + halfH)
+                        }
+                        val p2 = Path().apply {
+                            moveTo(size.width * 0.90f, cy - halfH)
+                            lineTo(size.width * 0.90f - tipW, cy)
+                            lineTo(size.width * 0.90f, cy + halfH)
+                        }
+                        drawPath(p1, color = flowColor, style = stroke)
+                        drawPath(p2, color = flowColor, style = stroke)
+                    }
+                }
+
+                WaqafMark.JAIZ_JIM -> {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Canvas(modifier = Modifier.size(width = 7.dp, height = 9.dp)) {
+                            val barW = size.width * 0.34f
+                            val r = CornerRadius(barW * 0.45f, barW * 0.45f)
+                            drawRoundRect(color = pauseColor, topLeft = Offset.Zero, size = Size(barW, size.height), cornerRadius = r)
+                            drawRoundRect(color = pauseColor, topLeft = Offset(size.width - barW, 0f), size = Size(barW, size.height), cornerRadius = r)
+                        }
+                        Text(
+                            text = "/",
+                            style = typography.labelSmall,
+                            color = colorScheme.onSurfaceVariant.alpha(0.65f),
+                        )
+                        Canvas(modifier = Modifier.size(width = 10.dp, height = 8.dp)) {
+                            val stroke = Stroke(width = size.height * 0.20f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                            val cy = size.height * 0.5f
+                            val halfH = size.height * 0.38f
+                            val tipW = size.width * 0.36f
+                            val p1 = Path().apply {
+                                moveTo(size.width * 0.50f, cy - halfH)
+                                lineTo(size.width * 0.50f - tipW, cy)
+                                lineTo(size.width * 0.50f, cy + halfH)
+                            }
+                            val p2 = Path().apply {
+                                moveTo(size.width * 0.90f, cy - halfH)
+                                lineTo(size.width * 0.90f - tipW, cy)
+                                lineTo(size.width * 0.90f, cy + halfH)
+                            }
+                            drawPath(p1, color = flowColor, style = stroke)
+                            drawPath(p2, color = flowColor, style = stroke)
+                        }
+                    }
+                }
+
+                WaqafMark.MUANAQAH -> {
+                    Canvas(modifier = Modifier.size(width = 10.dp, height = 9.dp)) {
+                        val r = size.height * 0.19f
+                        drawCircle(color = pauseColor, radius = r, center = Offset(size.width * 0.50f, size.height * 0.22f))
+                        drawCircle(color = pauseColor, radius = r, center = Offset(size.width * 0.22f, size.height * 0.78f))
+                        drawCircle(color = pauseColor, radius = r, center = Offset(size.width * 0.78f, size.height * 0.78f))
+                    }
+                }
+            }
+
+            val descColor = colorScheme.onSurfaceVariant
+            val waqafSummary = remember(title, desc, accentColor, descColor) {
+                buildAnnotatedString {
+                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = accentColor)) {
+                        append(title)
+                    }
+                    withStyle(SpanStyle(color = descColor)) {
+                        append(" — ")
+                        append(desc)
+                    }
+                }
+            }
+            Text(
+                text = waqafSummary,
+                style = typography.labelSmall,
+            )
         }
     }
 }

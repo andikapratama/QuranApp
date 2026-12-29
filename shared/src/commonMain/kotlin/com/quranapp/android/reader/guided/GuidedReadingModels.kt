@@ -462,6 +462,19 @@ data class GuidedChunk(
 ) {
     val isMultiWordChunk: Boolean get() = words.size > 1
 
+    /**
+     * Resolves the active Mushaf waqaf mark on this chunk (matching the visible waqaf cue for the
+     * current [WaqafLevel]), or `null` if no waqaf cue is active on this chunk.
+     */
+    val activeWaqafMark: WaqafMark?
+        get() = when {
+            trailingWaqafDisplay == WaqafDisplayStyle.SAKTAH_BADGE -> WaqafMark.SAKTAH
+            trailingWaqafDisplay != WaqafDisplayStyle.NONE -> words.lastOrNull()?.trailingWaqaf
+            else -> words.firstOrNull {
+                it.waqafDisplay != WaqafDisplayStyle.NONE && it.trailingWaqaf != null
+            }?.trailingWaqaf
+        }
+
     fun primaryRuleHint(isIndonesian: Boolean = false): String {
         val parts = LinkedHashSet<String>()
         if (hasSajdah) {

@@ -146,8 +146,6 @@ import com.quranapp.android.generated.resources.copiedToClipboard
 import com.quranapp.android.generated.resources.dr_icon_close
 import com.quranapp.android.generated.resources.guided_copy_chunk
 import com.quranapp.android.generated.resources.guided_dismiss_hint
-import com.quranapp.android.generated.resources.guided_hint_muanaqah
-import com.quranapp.android.generated.resources.guided_hint_saktah
 import com.quranapp.android.generated.resources.guided_learn_rule
 import com.quranapp.android.generated.resources.guided_muanaqah_pill
 import com.quranapp.android.generated.resources.guided_pacer_practice_chunk
@@ -199,6 +197,7 @@ import com.quranapp.android.reader.guided.StopEndingTreatment
 import com.quranapp.android.reader.guided.TanwinDimReason
 import com.quranapp.android.reader.guided.WaqafDisplayStyle
 import com.quranapp.android.reader.guided.WaqafLevel
+import com.quranapp.android.reader.guided.WaqafMark
 import com.quranapp.android.screens.tajweed.TajweedRouteExtras
 import com.quranapp.android.tajweed.TajweedCurriculum
 import com.quranapp.android.tajweed.localized
@@ -262,6 +261,7 @@ internal data class ChunkHintBanner(
     val translationText: String?,
     val hintText: String,
     val verse: ChapterVersePair,
+    val waqafMark: WaqafMark? = null,
     val relatedLessonId: String? = null,
     val relatedLessonTitle: String? = null,
 )
@@ -287,6 +287,7 @@ private fun buildChunkHintBanner(
         translationText = translationText,
         hintText = overrideHintText ?: chunk.primaryRuleHint(isIndonesian = isIndonesian),
         verse = ChapterVersePair(chunk.surahNo, chunk.ayahNo),
+        waqafMark = chunk.activeWaqafMark,
         relatedLessonId = lesson?.id,
         relatedLessonTitle = lesson?.title,
     )
@@ -361,8 +362,6 @@ fun ReaderLayoutGuided(
     val isDark = ThemeUtils.observeDarkTheme()
     val appLocale = LocalAppLocale.current
     val isIndonesian = appLocale.language == "id" || appLocale.language == "in"
-    val saktahHintText = stringResource(Res.string.guided_hint_saktah)
-    val muanaqahHintText = stringResource(Res.string.guided_hint_muanaqah)
     val sajdahHintText = stringResource(Res.string.guided_sajdah_label)
     val chunkAudioPlayer = remember { GuidedChunkAudioPlayer() }
     DisposableEffect(chunkAudioPlayer) {
@@ -1453,7 +1452,9 @@ fun ReaderLayoutGuided(
                                             )
                                         }
                                     }
-                                } else if (chunk.trailingWaqafDisplay == WaqafDisplayStyle.SAKTAH_BADGE) {
+                                } else if (chunk.trailingWaqafDisplay == WaqafDisplayStyle.SAKTAH_BADGE ||
+                                    chunk.trailingWaqafDisplay == WaqafDisplayStyle.MUANAQAH_PAIR
+                                ) {
                                     activeChunkId = chunk.id
                                     if (practicingChunkId != null) {
                                         practicingChunkId = chunk.id
@@ -1465,21 +1466,6 @@ fun ReaderLayoutGuided(
                                         transliterationRaw = chunkTranslit,
                                         translationText = chunkTransl,
                                         isIndonesian = isIndonesian,
-                                        overrideHintText = saktahHintText,
-                                    )
-                                } else if (chunk.trailingWaqafDisplay == WaqafDisplayStyle.MUANAQAH_PAIR) {
-                                    activeChunkId = chunk.id
-                                    if (practicingChunkId != null) {
-                                        practicingChunkId = chunk.id
-                                        pacerCurrentBeat = 0f
-                                    }
-                                    activeHint = buildChunkHintBanner(
-                                        chunk = chunk,
-                                        totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
-                                        transliterationRaw = chunkTranslit,
-                                        translationText = chunkTransl,
-                                        isIndonesian = isIndonesian,
-                                        overrideHintText = muanaqahHintText,
                                     )
                                 } else if (showOnFocusBanner) {
                                     if (activeChunkId == chunk.id && activeHint != null) {
@@ -1580,7 +1566,9 @@ fun ReaderLayoutGuided(
                                             )
                                         }
                                     }
-                                } else if (chunk.trailingWaqafDisplay == WaqafDisplayStyle.SAKTAH_BADGE) {
+                                } else if (chunk.trailingWaqafDisplay == WaqafDisplayStyle.SAKTAH_BADGE ||
+                                    chunk.trailingWaqafDisplay == WaqafDisplayStyle.MUANAQAH_PAIR
+                                ) {
                                     activeChunkId = chunk.id
                                     if (practicingChunkId != null) {
                                         practicingChunkId = chunk.id
@@ -1592,21 +1580,6 @@ fun ReaderLayoutGuided(
                                         transliterationRaw = chunkTranslit,
                                         translationText = chunkTransl,
                                         isIndonesian = isIndonesian,
-                                        overrideHintText = saktahHintText,
-                                    )
-                                } else if (chunk.trailingWaqafDisplay == WaqafDisplayStyle.MUANAQAH_PAIR) {
-                                    activeChunkId = chunk.id
-                                    if (practicingChunkId != null) {
-                                        practicingChunkId = chunk.id
-                                        pacerCurrentBeat = 0f
-                                    }
-                                    activeHint = buildChunkHintBanner(
-                                        chunk = chunk,
-                                        totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
-                                        transliterationRaw = chunkTranslit,
-                                        translationText = chunkTransl,
-                                        isIndonesian = isIndonesian,
-                                        overrideHintText = muanaqahHintText,
                                     )
                                 } else if (showOnFocusBanner) {
                                     if (activeChunkId == chunk.id && activeHint != null) {

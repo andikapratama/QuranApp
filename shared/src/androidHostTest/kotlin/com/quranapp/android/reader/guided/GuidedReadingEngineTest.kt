@@ -1292,4 +1292,36 @@ class GuidedReadingEngineTest {
         assertEquals(0, firstChunkIdx)
         assertEquals(analyzed.chunks.lastIndex, lastChunkIdx)
     }
+
+    @Test
+    fun chunkActiveWaqafMarkMatchesVisibleWaqafAcrossLevels() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+        val inter = GuidedReadingConfig.forPreset(GuidedAssistPreset.INTERMEDIATE)
+        val std = GuidedReadingConfig.forPreset(GuidedAssistPreset.STANDARD)
+
+        // 4:6 بِالْمَعْرُوْفِ ۗ -> Al-Waqfu Aula (PREFERRED_QILA) across all levels
+        for (cfg in listOf(easy, inter, std)) {
+            val ayah46 = GuidedReadingEngine.analyzeAyah(4, 6, ayah(4, 6), cfg)
+            val bilMaruf = ayah46.chunks.first { c -> c.words.any { "بِالْمَعْرُوْفِ" in it.displayText } }
+            assertEquals(WaqafMark.PREFERRED_QILA, bilMaruf.activeWaqafMark)
+        }
+
+        // 2:2 Mu'anaqah: Intermediate shows both, Easy shows only the auto-selected stop
+        val ayah22Inter = GuidedReadingEngine.analyzeAyah(2, 2, ayah(2, 2), inter)
+        assertEquals(2, ayah22Inter.chunks.count { it.activeWaqafMark == WaqafMark.MUANAQAH })
+        val ayah22Easy = GuidedReadingEngine.analyzeAyah(2, 2, ayah(2, 2), easy)
+        assertEquals(1, ayah22Easy.chunks.count { it.activeWaqafMark == WaqafMark.MUANAQAH })
+
+        // 75:27 مَنْ ۜ رَاقٍ -> Saktah detected on the chunk ending at مَنْ
+        val ayah7527 = GuidedReadingEngine.analyzeAyah(75, 27, ayah(75, 27), easy)
+        assertTrue(ayah7527.chunks.any { it.activeWaqafMark == WaqafMark.SAKTAH })
+
+        // 107:4 verse-end لا: Easy stops safely (null), Intermediate & Standard expose NO_STOP_LA
+        assertEquals(null, GuidedReadingEngine.analyzeAyah(107, 4, ayah(107, 4), easy).chunks.last().activeWaqafMark)
+        assertEquals(WaqafMark.NO_STOP_LA, GuidedReadingEngine.analyzeAyah(107, 4, ayah(107, 4), inter).chunks.last().activeWaqafMark)
+        assertEquals(WaqafMark.NO_STOP_LA, GuidedReadingEngine.analyzeAyah(107, 4, ayah(107, 4), std).chunks.last().activeWaqafMark)
+
+        // 1:1 plain verse with no waqaf -> null
+        assertTrue(GuidedReadingEngine.analyzeAyah(1, 1, ayah(1, 1), easy).chunks.all { it.activeWaqafMark == null })
+    }
 }
