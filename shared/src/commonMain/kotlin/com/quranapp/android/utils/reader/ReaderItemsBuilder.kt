@@ -110,7 +110,16 @@ private fun buildAnnotatedTranslationWithTranslatorLine(
                                 translation.footnotes[footnoteNo]
                             )
                         }
-                    )
+                    ),
+                    qalqalahColor = if (TranslUtils.isTransliteration(translation.bookSlug)) {
+                        androidx.compose.ui.graphics.Color(
+                            com.quranapp.android.reader.guided.GuidedColorVisionMode.DEFAULT
+                                .palette(com.quranapp.android.theme.ThemeUtils.isDarkTheme())
+                                .qalqalahArgb
+                        )
+                    } else {
+                        null
+                    },
                 )
             )
         }

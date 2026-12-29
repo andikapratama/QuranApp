@@ -166,6 +166,8 @@ object ChunkTransliterationAligner {
         val cleaned = translit
             .replace("<b>", "")
             .replace("</b>", "")
+            .replace("<q>", "")
+            .replace("</q>", "")
             .lowercase()
 
         val sb = StringBuilder(cleaned.length)

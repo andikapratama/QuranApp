@@ -567,17 +567,21 @@ internal fun GuidedTransliterationModeCard(
 
                 val sampleRaw = when (style) {
                     GuidedTransliterationStyle.INDONESIAN ->
-                        "gairil-magḍūbi ‘alaihim wa laḍ-ḍ<b>ā</b>llīn"
+                        "gairil-magḍūbi ‘alaihim · raza<q>q</q>nāhum"
                     GuidedTransliterationStyle.INTERNATIONAL ->
-                        "ghayril-maghḍūbi ‘alayhim wa laḍ-ḍ<b>ā</b>llīn"
+                        "ghayril-maghḍūbi ‘alayhim · raza<q>q</q>nāhum"
                 }
+                val isDark = ThemeUtils.observeDarkTheme()
+                val colorVisionMode = GuidedReadingPreferences.observeColorVisionMode()
+                val qalqalahTint = androidx.compose.ui.graphics.Color(colorVisionMode.palette(isDark).qalqalahArgb)
                 val colors = colorScheme
-                val sampleFormatted = remember(sampleRaw, style, colors) {
+                val sampleFormatted = remember(sampleRaw, style, qalqalahTint, colors) {
                     buildTranslationAnnotatedString(
                         text = sampleRaw,
                         slug = style.translationSlug,
                         colorScheme = colors,
                         actions = null,
+                        qalqalahColor = qalqalahTint,
                     )
                 }
                 Text(

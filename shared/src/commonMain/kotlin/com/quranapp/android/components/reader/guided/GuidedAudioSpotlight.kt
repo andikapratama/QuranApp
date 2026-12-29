@@ -586,12 +586,18 @@ fun GuidedAudioSpotlightOverlay(
                                                         ) {
                                                             tappedChunkTranslit?.let { tr ->
                                                                 val colors = colorScheme
-                                                                val formatted = remember(tr, config.transliterationStyle, colors) {
+                                                                val qalqalahTint = if (config.qalqalahDotEnabled) {
+                                                                    Color(config.colorVisionMode.palette(isDark).qalqalahArgb)
+                                                                } else {
+                                                                    null
+                                                                }
+                                                                val formatted = remember(tr, config.transliterationStyle, qalqalahTint, colors) {
                                                                     buildTranslationAnnotatedString(
                                                                         text = tr,
                                                                         slug = config.transliterationStyle.translationSlug,
                                                                         colorScheme = colors,
                                                                         actions = null,
+                                                                        qalqalahColor = qalqalahTint,
                                                                     )
                                                                 }
                                                                 Text(
@@ -632,12 +638,18 @@ fun GuidedAudioSpotlightOverlay(
                                             !data.transliterationRaw.isNullOrBlank()
                                         ) {
                                             val colors = colorScheme
-                                            val formattedTranslit = remember(data.transliterationRaw, config.transliterationStyle, colors) {
+                                            val qalqalahTint = if (config.qalqalahDotEnabled) {
+                                                Color(config.colorVisionMode.palette(isDark).qalqalahArgb)
+                                            } else {
+                                                null
+                                            }
+                                            val formattedTranslit = remember(data.transliterationRaw, config.transliterationStyle, qalqalahTint, colors) {
                                                 buildTranslationAnnotatedString(
                                                     text = data.transliterationRaw,
                                                     slug = config.transliterationStyle.translationSlug,
                                                     colorScheme = colors,
                                                     actions = null,
+                                                    qalqalahColor = qalqalahTint,
                                                 )
                                             }
                                             Text(

@@ -43,6 +43,7 @@ fun buildTranslationAnnotatedString(
     translation: Translation,
     colorScheme: ColorScheme,
     actions: VerseActions?,
+    qalqalahColor: Color? = null,
 ): AnnotatedString {
     // early check for potential clickables
     if (actions == null) {
@@ -55,7 +56,8 @@ fun buildTranslationAnnotatedString(
     return buildTranslationAnnotatedString(
         parseTranslationText(translation.text, translation.bookSlug),
         colorScheme,
-        actions
+        actions,
+        qalqalahColor,
     )
 }
 
@@ -64,11 +66,13 @@ fun buildTranslationAnnotatedString(
     slug: String,
     colorScheme: ColorScheme,
     actions: VerseActions?,
+    qalqalahColor: Color? = null,
 ): AnnotatedString {
     return buildTranslationAnnotatedString(
         parseTranslationText(text, slug),
         colorScheme,
-        actions
+        actions,
+        qalqalahColor,
     )
 }
 
@@ -76,6 +80,7 @@ fun buildTranslationAnnotatedString(
     parts: List<RichTextPart>,
     colorScheme: ColorScheme,
     actions: VerseActions?,
+    qalqalahColor: Color? = null,
 ): AnnotatedString {
     return buildAnnotatedString {
         parts.forEach { part ->
@@ -86,6 +91,16 @@ fun buildTranslationAnnotatedString(
 
                 is RichTextPart.Bold -> {
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                        append(part.text)
+                    }
+                }
+
+                is RichTextPart.Qalqalah -> {
+                    if (qalqalahColor != null) {
+                        withStyle(SpanStyle(color = qalqalahColor, fontWeight = FontWeight.SemiBold)) {
+                            append(part.text)
+                        }
+                    } else {
                         append(part.text)
                     }
                 }

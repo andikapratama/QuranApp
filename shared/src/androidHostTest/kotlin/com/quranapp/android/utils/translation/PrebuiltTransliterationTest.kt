@@ -2,7 +2,9 @@ package com.quranapp.android.utils.translation
 
 import com.quranapp.android.reader.guided.ChunkTransliterationAligner
 import com.quranapp.android.reader.guided.GuidedTransliterationStyle
+import com.quranapp.android.utils.reader.RichTextPart
 import com.quranapp.android.utils.reader.TranslUtils
+import com.quranapp.android.utils.reader.parseTranslationText
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -50,15 +52,19 @@ class PrebuiltTransliterationTest {
         val dir = prebuiltDir("id_transliteration_kemenag")
         val manifest = json.parseToJsonElement(File(dir, "manifest.json").readText()).jsonObject
         assertEquals("id", manifest["langCode"]?.jsonPrimitive?.content)
-        assertEquals("2", manifest["version"]?.jsonPrimitive?.content)
+        assertEquals("3", manifest["version"]?.jsonPrimitive?.content)
+        assertEquals("Smooth Quran (Hafs Tajweed)", manifest["author"]?.jsonPrimitive?.content)
 
         val ayahs = loadAyahMap(File(dir, "id_transliteration_kemenag.json"))
 
         for ((ref, text) in ayahs) {
-            val openTags = Regex("<b>").findAll(text).count()
-            val closeTags = Regex("</b>").findAll(text).count()
-            assertEquals("Unbalanced <b> tags at $ref", openTags, closeTags)
-            val stripped = text.replace("<b>", "").replace("</b>", "")
+            val openB = Regex("<b>").findAll(text).count()
+            val closeB = Regex("</b>").findAll(text).count()
+            assertEquals("Unbalanced <b> tags at $ref", openB, closeB)
+            val openQ = Regex("<q>").findAll(text).count()
+            val closeQ = Regex("</q>").findAll(text).count()
+            assertEquals("Unbalanced <q> tags at $ref", openQ, closeQ)
+            val stripped = text.replace("<b>", "").replace("</b>", "").replace("<q>", "").replace("</q>", "")
             assertFalse("Corrupted '&' at $ref: $text", '&' in stripped)
             assertFalse("Corrupted ')' at $ref: $text", ')' in stripped)
             assertFalse("Legacy backtick at $ref: $text", '`' in stripped)
@@ -67,12 +73,15 @@ class PrebuiltTransliterationTest {
             assertFalse("Stray ASCII uppercase at $ref: $text", stripped.any { it in 'A'..'Z' })
         }
 
-        // Verify key bug fixes & polish
-        assertEquals("k<b>ā</b>f hā yā ‘a<b>ī</b>n ṣ<b>ā</b>d", ayahs[19 to 1])
-        assertTrue(ayahs[11 to 41]!!.contains("majrēhā"))
-        assertEquals("alif l<b>ā</b>m m<b>ī</b>m ṣ<b>ā</b>d", ayahs[7 to 1])
-        assertTrue(ayahs[38 to 1]!!.startsWith("ṣ<b>ā</b>d"))
+        // Verify key bug fixes, polish, and Qalqalah tags
+        assertEquals("k<b>ā</b>f hā yā ‘a<b>ī</b>n ṣ<b>ā</b><q>d</q>", ayahs[19 to 1])
+        assertTrue(ayahs[11 to 41]!!.contains("ma<q>j</q>rēhā"))
+        assertEquals("alif l<b>ā</b>m m<b>ī</b>m ṣ<b>ā</b><q>d</q>", ayahs[7 to 1])
+        assertTrue(ayahs[38 to 1]!!.startsWith("ṣ<b>ā</b><q>d</q>"))
         assertEquals("‘a<b>ī</b>n s<b>ī</b>n q<b>ā</b>f", ayahs[42 to 2])
+        assertEquals("tabbat yad<b>ā</b> abī lahabiw wa ta<q>bb</q>", ayahs[111 to 1])
+        assertTrue(ayahs[2 to 3]!!.contains("raza<q>q</q>nāhum"))
+        assertTrue(ayahs[27 to 22]!!.contains("aḥaṭtu") && ayahs[27 to 22]!!.contains("tuḥi<q>ṭ</q>"))
         assertEquals(
             "ṣirāṭallażīna an‘amta ‘alaihim gairil-magḍūbi ‘alaihim wa laḍ-ḍ<b>ā</b>llīn",
             ayahs[1 to 7],
@@ -87,14 +96,18 @@ class PrebuiltTransliterationTest {
         val dir = prebuiltDir("en_transliteration_tajweed")
         val manifest = json.parseToJsonElement(File(dir, "manifest.json").readText()).jsonObject
         assertEquals("en", manifest["langCode"]?.jsonPrimitive?.content)
+        assertEquals("2", manifest["version"]?.jsonPrimitive?.content)
 
         val ayahs = loadAyahMap(File(dir, "en_transliteration_tajweed.json"))
 
         for ((ref, text) in ayahs) {
-            val openTags = Regex("<b>").findAll(text).count()
-            val closeTags = Regex("</b>").findAll(text).count()
-            assertEquals("Unbalanced <b> tags at $ref", openTags, closeTags)
-            val stripped = text.replace("<b>", "").replace("</b>", "")
+            val openB = Regex("<b>").findAll(text).count()
+            val closeB = Regex("</b>").findAll(text).count()
+            assertEquals("Unbalanced <b> tags at $ref", openB, closeB)
+            val openQ = Regex("<q>").findAll(text).count()
+            val closeQ = Regex("</q>").findAll(text).count()
+            assertEquals("Unbalanced <q> tags at $ref", openQ, closeQ)
+            val stripped = text.replace("<b>", "").replace("</b>", "").replace("<q>", "").replace("</q>", "")
             assertFalse("Indonesian ż leaked at $ref: $text", 'ż' in stripped)
             assertFalse("Indonesian ṡ leaked at $ref: $text", 'ṡ' in stripped)
             assertFalse("Indonesian sy leaked at $ref: $text", "sy" in stripped)
@@ -106,12 +119,22 @@ class PrebuiltTransliterationTest {
             "ṣirāṭalladhīna an‘amta ‘alayhim ghayril-maghḍūbi ‘alayhim wa laḍ-ḍ<b>ā</b>llīn",
             ayahs[1 to 7],
         )
-        assertTrue(ayahs[2 to 4]!!.contains("min qablik"))
+        assertTrue(ayahs[2 to 4]!!.contains("min qa<q>b</q>lik"))
         assertTrue(ayahs[6 to 1]!!.contains("thummalladhīna"))
-        assertEquals("k<b>ā</b>f hā yā ‘a<b>y</b>n ṣ<b>ā</b>d", ayahs[19 to 1])
+        assertEquals("k<b>ā</b>f hā yā ‘a<b>y</b>n ṣ<b>ā</b><q>d</q>", ayahs[19 to 1])
         assertEquals("li’īlāfi quraysh", ayahs[106 to 1])
         assertTrue(ayahs[106 to 4]!!.endsWith("min khawf"))
-        assertTrue(ayahs[11 to 41]!!.contains("majrēhā"))
+        assertTrue(ayahs[11 to 41]!!.contains("ma<q>j</q>rēhā"))
+
+        val parsed = parseTranslationText("raza<q>q</q>nāhum", TranslUtils.TRANSL_SLUG_EN_TRANSLITERATION)
+        assertEquals(
+            listOf(
+                RichTextPart.Plain("raza"),
+                RichTextPart.Qalqalah("q"),
+                RichTextPart.Plain("nāhum"),
+            ),
+            parsed,
+        )
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.quranapp.android.utils.quran.QuranConstants
 sealed interface RichTextPart {
     data class Plain(val text: String) : RichTextPart
     data class Bold(val text: String) : RichTextPart
+    data class Qalqalah(val text: String) : RichTextPart
 
     data class QuranRef(
         val text: String,
@@ -99,6 +100,10 @@ private fun parseMarkup(
             "b", "strong" -> {
                 parts += RichTextPart.Bold(currentText.toString())
             }
+
+            "q" -> {
+                parts += RichTextPart.Qalqalah(currentText.toString())
+            }
         }
 
         currentTag = null
@@ -119,7 +124,8 @@ private fun parseMarkup(
                 QuranConstants.REFERENCE_TAG,
                 QuranConstants.FOOTNOTE_REF_TAG,
                 "b",
-                "strong" -> {
+                "strong",
+                "q" -> {
                     currentText.append(decodedText)
                 }
 
@@ -143,7 +149,8 @@ private fun parseMarkup(
                 QuranConstants.REFERENCE_TAG,
                 QuranConstants.FOOTNOTE_REF_TAG,
                 "b",
-                "strong" -> currentText.append(decodedText)
+                "strong",
+                "q" -> currentText.append(decodedText)
 
                 else -> plainBuffer.append(decodedText)
             }
@@ -186,7 +193,7 @@ private fun parseMarkup(
                             ]?.toIntOrNull() ?: -1
                     }
 
-                    "b", "strong" -> {
+                    "b", "strong", "q" -> {
                         flushPlain()
 
                         currentTag = parsedTag.name
@@ -207,7 +214,7 @@ private fun parseMarkup(
                         }
                     }
 
-                    "b", "strong" -> {
+                    "b", "strong", "q" -> {
                         if (currentTag == parsedTag.name) {
                             flushCurrentText()
                         }

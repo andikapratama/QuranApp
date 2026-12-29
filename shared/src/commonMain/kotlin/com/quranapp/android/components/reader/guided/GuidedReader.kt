@@ -2016,12 +2016,18 @@ private fun GuidedAyahView(
 
         if (!transliterationRaw.isNullOrBlank()) {
             val colors = colorScheme
-            val formattedTranslit = remember(transliterationRaw, config.transliterationStyle, colors) {
+            val qalqalahTint = if (config.qalqalahDotEnabled) {
+                Color(config.colorVisionMode.palette(isDark).qalqalahArgb)
+            } else {
+                null
+            }
+            val formattedTranslit = remember(transliterationRaw, config.transliterationStyle, qalqalahTint, colors) {
                 buildTranslationAnnotatedString(
                     text = transliterationRaw,
                     slug = config.transliterationStyle.translationSlug,
                     colorScheme = colors,
                     actions = null,
+                    qalqalahColor = qalqalahTint,
                 )
             }
             Spacer(Modifier.height(6.dp))
@@ -2311,12 +2317,18 @@ private fun GuidedChunkCell(
                     ) {
                         if (chunkTransliteration != null) {
                             val colors = colorScheme
-                            val formattedChunkTranslit = remember(chunkTransliteration, config.transliterationStyle, colors) {
+                            val qalqalahTint = if (config.qalqalahDotEnabled) {
+                                Color(config.colorVisionMode.palette(isDark).qalqalahArgb)
+                            } else {
+                                null
+                            }
+                            val formattedChunkTranslit = remember(chunkTransliteration, config.transliterationStyle, qalqalahTint, colors) {
                                 buildTranslationAnnotatedString(
                                     text = chunkTransliteration,
                                     slug = config.transliterationStyle.translationSlug,
                                     colorScheme = colors,
                                     actions = null,
+                                    qalqalahColor = qalqalahTint,
                                 )
                             }
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -3539,12 +3551,18 @@ private fun buildGuidedWordRenderLayers(
     }
 
     // LPMQ two-layer stacked Mim-Mim (`uniFCD1`) Ghunnah safeguard:
-    // When black `مِ` precedes Ghunnah-blue `مَّ` (e.g. وَمِمَّا, مِمَّنْ), Skia's single-pass
-    // mid-cluster clip chops off the right prong of the blue shaddah. Instead, paint the ENTIRE
-    // `مِمَّ` ligature as one unbroken blue span on Layer 1 (keeping shaddah 100% unclipped) and
-    // repaint only the leading `مِ` in crisp black on Layer 2 (with `مَّ` transparent).
-    // Skipped when ligatures are globally disabled because `مـم` is already laid side-by-side.
-    val splitMimGhunnahLigatures: List<Pair<Int, Int>> = if (config.ghunnahAccentEnabled && !ligaturesDisabled) {
+    // On Skia (Desktop), single-pass color spans preserve the stacked `مِمَّ` ligature and clip
+    // the right prong of the blue shaddah, so we paint the whole `مِمَّ` blue on Layer 1 and
+    // repaint `مِ` black on Layer 2.
+    // On Android (Minikin/StaticLayout), a ForegroundColorSpan split between `مِ` and `مَّ` breaks
+    // the stacked ligature into side-by-side mims: keeping Layer 1 unbroken while splitting Layer 2
+    // causes stacked + unstacked layers to collide and jumble (e.g. وَمِمَّا in 2:3). Skipping the
+    // 2-layer trick on Android lets single-pass shaping render clean, unclipped `مِـمَّ`.
+    val splitMimGhunnahLigatures: List<Pair<Int, Int>> = if (
+        config.ghunnahAccentEnabled &&
+        !ligaturesDisabled &&
+        Platform.environment.isDesktop
+    ) {
         val pairs = ArrayList<Pair<Int, Int>>()
         var prevBaseChar = '\u0000'
         var prevBaseIdx = -1

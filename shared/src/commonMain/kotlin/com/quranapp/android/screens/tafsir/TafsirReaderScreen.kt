@@ -5,11 +5,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,11 +21,20 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.ClickableText
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +44,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -41,15 +53,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quranapp.android.api.models.tafsir.TafsirModel
 import com.quranapp.android.components.common.AppBar
@@ -66,44 +91,49 @@ import com.quranapp.android.generated.resources.dr_icon_no_internet
 import com.quranapp.android.generated.resources.dr_icon_share
 import com.quranapp.android.generated.resources.dr_icon_translations
 import com.quranapp.android.generated.resources.icon_font_size
-import com.quranapp.android.generated.resources.labelNextTafsir
-import com.quranapp.android.generated.resources.labelPreviousTafsir
 import com.quranapp.android.generated.resources.readingTafsirMultiVerses
 import com.quranapp.android.generated.resources.strLabelRetry
 import com.quranapp.android.generated.resources.strLabelShare
 import com.quranapp.android.generated.resources.strLabelTop
+import com.quranapp.android.generated.resources.strLabelVerseNo
 import com.quranapp.android.generated.resources.strMsgNoInternet
 import com.quranapp.android.generated.resources.strMsgNoInternetLong
 import com.quranapp.android.generated.resources.strTitleSelectTafsir
 import com.quranapp.android.generated.resources.titleReaderTextSizeTafsir
 import com.quranapp.android.locale.LocalAppLocale
-import com.quranapp.android.models.HtmlContentHandle
-import com.quranapp.android.models.HtmlContentHost
-import com.quranapp.android.models.HtmlPage
-import com.quranapp.android.models.htmlContentHandle
-import com.quranapp.android.models.rememberTafsirHtmlBindings
 import com.quranapp.android.navigation.AppRoute
 import com.quranapp.android.navigation.SettingRoutes
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.preferences.ReaderPreferences
+import com.quranapp.android.reader.guided.GuidedReadingPreferences
 import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.theme.alpha
+import com.quranapp.android.theme.appFontFamily
+import com.quranapp.android.theme.fontArabic
+import com.quranapp.android.theme.fontUrdu
 import com.quranapp.android.theme.observeDarkTheme
-import com.quranapp.android.theme.toCssVariables
 import com.quranapp.android.utils.miscellenous.htmlToPlainText
 import com.quranapp.android.utils.miscellenous.isRtlLanguageCode
-import com.quranapp.android.utils.quran.QuranMeta
 import com.quranapp.android.utils.quran.parser.ParserUtils.compressVerseRefsByChapter
+import com.quranapp.android.utils.reader.FontResolver
+import com.quranapp.android.utils.reader.QuranScripts
+import com.quranapp.android.utils.reader.arabicFontFeatureSettings
+import com.quranapp.android.utils.reader.buildTranslationAnnotatedString
 import com.quranapp.android.utils.reader.factory.ReaderFactory
+import com.quranapp.android.utils.reader.getQuranScriptVerseTextSizeMediumSp
+import com.quranapp.android.utils.reader.isKFQPCScript
+import com.quranapp.android.utils.reader.isQuranAtlasScript
 import com.quranapp.android.utils.tafsir.TafsirUtils
 import com.quranapp.android.viewmodel.TafsirContentState
 import com.quranapp.android.viewmodel.TafsirReaderEvent
 import com.quranapp.android.viewmodel.TafsirReaderUiState
 import com.quranapp.android.viewmodel.TafsirReaderViewModel
+import com.quranapp.android.viewmodel.TafsirVerseData
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToLong
 
 @Composable
 fun TafsirReaderScreen(
@@ -111,8 +141,6 @@ fun TafsirReaderScreen(
 ) {
     val viewModel = appViewModel<TafsirReaderViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var webViewScrollY by rememberSaveable { mutableIntStateOf(0) }
-    val htmlHandle = remember { htmlContentHandle() }
     var showChapterVerseNavigator by rememberSaveable { mutableStateOf(false) }
     var showFontSizeSheet by rememberSaveable { mutableStateOf(false) }
 
@@ -121,122 +149,207 @@ fun TafsirReaderScreen(
     val translationSlugs = ReaderPreferences.observeTranslations()
     val scope = rememberCoroutineScope()
 
+    val isDark = ThemeUtils.observeDarkTheme()
+    val scriptCode = ReaderPreferences.observeQuranScript()
+    val arabicEnabled = ReaderPreferences.observeArabicTextEnabled()
+    val arabicSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
+    val translationSizeMult = ReaderPreferences.observeTranlationTextSizeMultiplier()
+    val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
+    val colorVisionMode = GuidedReadingPreferences.observeColorVisionMode()
+    val arabicFeatureSettings = remember(ligatureConfig, scriptCode) {
+        arabicFontFeatureSettings(ligatureConfig, scriptCode)
+    }
+    val qalqalahColor = remember(colorVisionMode, isDark) {
+        Color(colorVisionMode.palette(isDark).qalqalahArgb)
+    }
+
+    var activeScrollY by remember { mutableIntStateOf(0) }
+    var scrollToTopAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    val pageCount = uiState.totalVerses.coerceAtLeast(1)
+    val initialPage = (uiState.verseNo - 1).coerceIn(0, pageCount - 1)
+    val pagerState = rememberPagerState(
+        initialPage = initialPage,
+        pageCount = { pageCount },
+    )
+
+    // Sync programmatic chapter/verse jumps (e.g., from ChapterVerseNavigator or initial load)
+    LaunchedEffect(uiState.chapterNo, uiState.verseNo, pageCount) {
+        if (uiState.verseNo in 1..pageCount) {
+            val targetPage = uiState.verseNo - 1
+            if (pagerState.currentPage != targetPage && !pagerState.isScrollInProgress) {
+                pagerState.scrollToPage(targetPage)
+            }
+        }
+    }
+
+    // Sync user horizontal swipe -> ViewModel active verse
+    LaunchedEffect(pagerState, uiState.chapterNo, pageCount) {
+        snapshotFlow { pagerState.settledPage }
+            .distinctUntilChanged()
+            .collect { settled ->
+                val targetVerse = settled + 1
+                if (uiState.chapterNo >= 1 && targetVerse in 1..pageCount) {
+                    onEvent(TafsirReaderEvent.SelectVerse(targetVerse))
+                }
+            }
+    }
+
+    val activeTafsirRange = remember(uiState.chapterNo, uiState.verseNo, uiState.activeContentState) {
+        when (val c = uiState.activeContentState) {
+            is TafsirContentState.Success ->
+                TafsirUtils.tafsirVerseRangeInChapter(c.tafsir, uiState.chapterNo)
+
+            else -> null
+        }
+    }
+
     Scaffold(
         modifier = modifier,
         topBar = {
-            TafsirTopBar(
-                uiState = uiState,
-                onOpenChapterVerseNavigator = { showChapterVerseNavigator = true },
-                onShare = when (val s = uiState.contentState) {
-                    is TafsirContentState.Success -> {
-                        { scope.launch { shareTafsir(uiState, s.tafsir) } }
-                    }
+            Column {
+                TafsirTopBar(
+                    uiState = uiState,
+                    onOpenChapterVerseNavigator = { showChapterVerseNavigator = true },
+                    onShare = when (val s = uiState.activeContentState) {
+                        is TafsirContentState.Success -> {
+                            { scope.launch { shareTafsir(uiState, s.tafsir) } }
+                        }
 
-                    else -> null
-                },
-            )
-        },
-        bottomBar = {
-            TafsirBottomNavigation(
-                uiState = uiState,
-                onEvent = onEvent,
-            )
+                        else -> null
+                    },
+                )
+                if (uiState.totalVerses > 1) {
+                    TafsirAyahTabRow(
+                        totalVerses = uiState.totalVerses,
+                        activeVerseNo = (pagerState.currentPage + 1).coerceIn(1, uiState.totalVerses),
+                        groupedRange = activeTafsirRange,
+                        onSelectVerse = { targetVerse ->
+                            scope.launch {
+                                pagerState.animateScrollToPage(targetVerse - 1)
+                            }
+                        },
+                    )
+                }
+            }
         },
         floatingActionButton = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.navigationBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 AnimatedVisibility(
-                    visible = webViewScrollY > 400,
+                    visible = activeScrollY > 400,
                     enter = fadeIn() + slideInVertically { it },
-                    exit = fadeOut() + slideOutVertically { it }
+                    exit = fadeOut() + slideOutVertically { it },
                 ) {
                     FloatingActionButton(
-                        onClick = { htmlHandle.scrollToTop() },
+                        onClick = { scrollToTopAction?.invoke() },
                         containerColor = colorScheme.primaryContainer,
                         contentColor = colorScheme.onPrimaryContainer,
                         elevation = FloatingActionButtonDefaults.elevation(2.dp),
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(48.dp),
                     ) {
                         Icon(
                             painter = painterResource(Res.drawable.dr_icon_chevron_left),
                             contentDescription = stringResource(Res.string.strLabelTop),
                             modifier = Modifier
                                 .size(24.dp)
-                                .rotate(90f)
+                                .rotate(90f),
                         )
                     }
                 }
 
                 FloatingActionButton(
-                    onClick = {
-                        showFontSizeSheet = true
-                    },
+                    onClick = { showFontSizeSheet = true },
                     containerColor = colorScheme.primaryContainer,
                     contentColor = colorScheme.onPrimaryContainer,
                     elevation = FloatingActionButtonDefaults.elevation(2.dp),
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
                         painter = painterResource(Res.drawable.icon_font_size),
                         contentDescription = stringResource(Res.string.titleReaderTextSizeTafsir),
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(24.dp),
                     )
                 }
             }
-        }
+        },
     ) { paddingValues ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(paddingValues),
         ) {
-            when (val contentState = uiState.contentState) {
-                is TafsirContentState.Loading -> LoadingContent()
+            if (uiState.chapterNo < 1 || uiState.totalVerses < 1) {
+                when (val s = uiState.activeContentState) {
+                    is TafsirContentState.Error -> ErrorContent(
+                        message = s.message,
+                        canRetry = s.canRetry,
+                        onRetry = { onEvent(TafsirReaderEvent.Retry(uiState.verseNo.coerceAtLeast(1))) },
+                    )
 
-                is TafsirContentState.Success -> {
-                    TafsirWebViewContent(
-                        contentState = contentState,
-                        uiState = uiState,
-                        handle = htmlHandle,
-                        onScrollChanged = { scrollY -> webViewScrollY = scrollY },
-                        onOpenReference = { chapterNo, verses ->
+                    is TafsirContentState.NoInternet -> NoInternetContent(
+                        onRetry = { onEvent(TafsirReaderEvent.Retry(uiState.verseNo.coerceAtLeast(1))) },
+                    )
+
+                    else -> LoadingContent()
+                }
+            } else {
+                HorizontalPager(
+                    state = pagerState,
+                    beyondViewportPageCount = 1,
+                    key = { page -> "${uiState.chapterNo}:${page + 1}" },
+                    modifier = Modifier.fillMaxSize(),
+                ) { page ->
+                    val verseNo = page + 1
+                    val isCurrentPage = pagerState.currentPage == page
+                    val pageContentState = uiState.pagesByVerse[verseNo] ?: TafsirContentState.Loading
+                    val verseData = uiState.verseDataByVerse[verseNo]
+
+                    LaunchedEffect(uiState.tafsirKey, uiState.chapterNo, verseNo) {
+                        viewModel.ensurePageLoaded(verseNo)
+                    }
+
+                    TafsirVersePage(
+                        chapterName = uiState.chapterMeta?.getCurrentName().orEmpty(),
+                        chapterNo = uiState.chapterNo,
+                        verseNo = verseNo,
+                        tafsirKey = uiState.tafsirKey,
+                        tafsirLangCode = uiState.tafsirInfo?.langCode ?: "en",
+                        textSizeMultiplier = uiState.textSizeMultiplier,
+                        verseData = verseData,
+                        contentState = pageContentState,
+                        scriptCode = scriptCode,
+                        arabicEnabled = arabicEnabled,
+                        arabicSizeMult = arabicSizeMult,
+                        translationSizeMult = translationSizeMult,
+                        arabicFeatureSettings = arabicFeatureSettings,
+                        qalqalahColor = qalqalahColor,
+                        isDark = isDark,
+                        isActivePage = isCurrentPage,
+                        onScrollYChanged = { y ->
+                            if (isCurrentPage) activeScrollY = y
+                        },
+                        onRegisterScrollToTop = { action ->
+                            if (isCurrentPage) scrollToTopAction = action
+                        },
+                        onRetry = { onEvent(TafsirReaderEvent.Retry(verseNo)) },
+                        onOpenReference = { refChapter, refVerses ->
                             quickRefData = QuickReferenceData(
                                 slugs = translationSlugs,
-                                chapterNo = chapterNo,
-                                verses = verses,
+                                chapterNo = refChapter,
+                                verses = refVerses,
                             )
                         },
-                    )
-                }
-
-                is TafsirContentState.Error -> {
-                    ErrorContent(
-                        message = contentState.message,
-                        canRetry = contentState.canRetry,
-                        onRetry = { onEvent(TafsirReaderEvent.Retry) }
-                    )
-                }
-
-                is TafsirContentState.NoInternet -> {
-                    NoInternetContent(
-                        onRetry = { onEvent(TafsirReaderEvent.Retry) }
                     )
                 }
             }
         }
     }
 
-    val initialVerseNos = remember(uiState.chapterNo, uiState.verseNo, uiState.contentState) {
-        when (val c = uiState.contentState) {
-            is TafsirContentState.Success -> {
-                TafsirUtils.tafsirVerseRangeInChapter(c.tafsir, uiState.chapterNo)
-                    ?.let { range -> (range.first..range.last).toSet() }
-                    ?: setOf(uiState.verseNo)
-            }
-
-            else -> setOf(uiState.verseNo)
-        }
+    val initialVerseNos = remember(uiState.chapterNo, uiState.verseNo, activeTafsirRange) {
+        activeTafsirRange?.let { (it.first..it.last).toSet() } ?: setOf(uiState.verseNo)
     }
 
     ChapterVerseNavigator(
@@ -279,6 +392,795 @@ fun TafsirReaderScreen(
 }
 
 @Composable
+private fun TafsirAyahTabRow(
+    totalVerses: Int,
+    activeVerseNo: Int,
+    groupedRange: IntRange?,
+    onSelectVerse: (Int) -> Unit,
+) {
+    val listState = rememberLazyListState()
+    val verses = remember(totalVerses) { (1..totalVerses).toList() }
+
+    LaunchedEffect(activeVerseNo, totalVerses) {
+        val targetIndex = (activeVerseNo - 1).coerceIn(0, (totalVerses - 1).coerceAtLeast(0))
+        listState.animateScrollToItem(
+            index = (targetIndex - 1).coerceAtLeast(0),
+        )
+    }
+
+    Surface(
+        color = colorScheme.surface,
+        tonalElevation = 1.dp,
+    ) {
+        Column {
+            LazyRow(
+                state = listState,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                items(verses, key = { it }) { verseNo ->
+                    val isSelected = verseNo == activeVerseNo
+                    val isInActiveGroup = !isSelected && groupedRange != null &&
+                            groupedRange.first != groupedRange.last &&
+                            verseNo in groupedRange
+
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = when {
+                            isSelected -> colorScheme.primary
+                            isInActiveGroup -> colorScheme.primaryContainer.alpha(0.55f)
+                            else -> colorScheme.surfaceContainerLow
+                        },
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = when {
+                                isSelected -> colorScheme.primary
+                                isInActiveGroup -> colorScheme.primary.alpha(0.45f)
+                                else -> colorScheme.outlineVariant.alpha(0.6f)
+                            },
+                        ),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .clickable { onSelectVerse(verseNo) },
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.strLabelVerseNo, verseNo),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = when {
+                                isSelected -> colorScheme.onPrimary
+                                isInActiveGroup -> colorScheme.onPrimaryContainer
+                                else -> colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+            }
+            HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.45f))
+        }
+    }
+}
+
+@Composable
+private fun TafsirVersePage(
+    chapterName: String,
+    chapterNo: Int,
+    verseNo: Int,
+    tafsirKey: String,
+    tafsirLangCode: String,
+    textSizeMultiplier: Float,
+    verseData: TafsirVerseData?,
+    contentState: TafsirContentState,
+    scriptCode: String,
+    arabicEnabled: Boolean,
+    arabicSizeMult: Float,
+    translationSizeMult: Float,
+    arabicFeatureSettings: String?,
+    qalqalahColor: Color,
+    isDark: Boolean,
+    isActivePage: Boolean,
+    onScrollYChanged: (Int) -> Unit,
+    onRegisterScrollToTop: (() -> Unit) -> Unit,
+    onRetry: () -> Unit,
+    onOpenReference: (chapterNo: Int, verses: String) -> Unit,
+) {
+    val scrollState = rememberScrollState()
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(scrollState, isActivePage) {
+        if (isActivePage) {
+            onRegisterScrollToTop {
+                scope.launch { scrollState.animateScrollTo(0) }
+            }
+            snapshotFlow { scrollState.value }
+                .distinctUntilChanged()
+                .collect { y -> onScrollYChanged(y) }
+        }
+    }
+
+    val versePageNo = verseData?.pageNo ?: 1
+    val arabicFontFamily = remember(scriptCode, versePageNo, isDark) {
+        if (scriptCode.isQuranAtlasScript()) {
+            FontResolver.fontFamily(QuranScripts.LPMQ_MSI, 1, isDark)
+        } else {
+            FontResolver.fontFamily(scriptCode, versePageNo, isDark)
+        }
+    }
+    // Inline Arabic quotes inside tafsir commentary should never use a page-specific KFQPC glyph font
+    val inlineArabicFontFamily = remember(scriptCode, isDark) {
+        if (scriptCode.isKFQPCScript() || scriptCode.isQuranAtlasScript()) {
+            FontResolver.fontFamily(QuranScripts.LPMQ_MSI, 1, isDark)
+        } else {
+            FontResolver.fontFamily(scriptCode, 1, isDark)
+        }
+    }
+
+    val arabicBaseSp = remember(scriptCode) {
+        scriptCode.getQuranScriptVerseTextSizeMediumSp()
+    }
+    val arabicFontSizeSp = (arabicBaseSp * arabicSizeMult).coerceIn(16f, 56f)
+
+    SelectionContainer(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .navigationBarsPadding()
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            if (verseData != null) {
+                TafsirVerseCard(
+                    chapterName = chapterName,
+                    verseData = verseData,
+                    arabicEnabled = arabicEnabled,
+                    arabicFontFamily = arabicFontFamily,
+                    arabicFontSizeSp = arabicFontSizeSp,
+                    arabicFeatureSettings = arabicFeatureSettings,
+                    translationSizeMult = translationSizeMult,
+                    qalqalahColor = qalqalahColor,
+                    isDark = isDark,
+                    onOpenReference = onOpenReference,
+                )
+            }
+
+            when (contentState) {
+                is TafsirContentState.Loading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 48.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(
+                            color = colorScheme.primary,
+                            modifier = Modifier.size(34.dp),
+                            strokeWidth = 3.dp,
+                        )
+                    }
+                }
+
+                is TafsirContentState.Success -> {
+                    TafsirBodyContent(
+                        tafsir = contentState.tafsir,
+                        tafsirKey = tafsirKey,
+                        langCode = tafsirLangCode,
+                        textSizeMultiplier = textSizeMultiplier,
+                        inlineArabicFontFamily = inlineArabicFontFamily,
+                        arabicSizeMult = arabicSizeMult,
+                        arabicFeatureSettings = arabicFeatureSettings,
+                        onOpenReference = onOpenReference,
+                    )
+                }
+
+                is TafsirContentState.Error -> {
+                    ErrorContent(
+                        message = contentState.message,
+                        canRetry = contentState.canRetry,
+                        onRetry = onRetry,
+                    )
+                }
+
+                is TafsirContentState.NoInternet -> {
+                    NoInternetContent(onRetry = onRetry)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(96.dp))
+        }
+    }
+}
+
+@Composable
+private fun TafsirVerseCard(
+    chapterName: String,
+    verseData: TafsirVerseData,
+    arabicEnabled: Boolean,
+    arabicFontFamily: FontFamily,
+    arabicFontSizeSp: Float,
+    arabicFeatureSettings: String?,
+    translationSizeMult: Float,
+    qalqalahColor: Color,
+    isDark: Boolean,
+    onOpenReference: (chapterNo: Int, verses: String) -> Unit,
+) {
+    val appLocale = LocalAppLocale.current
+    val cardBg = if (isDark) colorScheme.surfaceContainerLow else Color.White
+    val refLabel = appLocale.format(
+        $$"%1$s %2$d:%3$d",
+        chapterName,
+        verseData.chapterNo,
+        verseData.verseNo,
+    )
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = cardBg,
+        border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(if (isDark) 0.5f else 0.75f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = refLabel,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.primary,
+            )
+
+            if (arabicEnabled && verseData.arabicText.isNotBlank()) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Text(
+                        text = verseData.arabicText,
+                        style = TextStyle(
+                            fontFamily = arabicFontFamily,
+                            fontSize = arabicFontSizeSp.sp,
+                            lineHeight = (arabicFontSizeSp * 1.9f).sp,
+                            color = colorScheme.onSurface,
+                            textAlign = TextAlign.Start,
+                            textDirection = TextDirection.Rtl,
+                            fontFeatureSettings = arabicFeatureSettings,
+                            lineHeightStyle = LineHeightStyle(
+                                alignment = LineHeightStyle.Alignment.Center,
+                                trim = LineHeightStyle.Trim.None,
+                            ),
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            if (verseData.translations.isNotEmpty()) {
+                if (arabicEnabled && verseData.arabicText.isNotBlank()) {
+                    HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.45f))
+                }
+
+                val colors = colorScheme
+                val translBaseSp = (15f * translationSizeMult).coerceIn(12f, 30f)
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    verseData.translations.forEach { item ->
+                        val annotated = remember(item.translation.text, item.translation.bookSlug, qalqalahColor, colors) {
+                            buildTranslationAnnotatedString(
+                                translation = item.translation,
+                                colorScheme = colors,
+                                actions = com.quranapp.android.utils.reader.VerseActions(
+                                    onReferenceClick = { _, ch, vs -> onOpenReference(ch, vs) },
+                                ),
+                                qalqalahColor = if (item.isTransliteration) qalqalahColor else null,
+                            )
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                text = annotated,
+                                style = TextStyle(
+                                    fontFamily = if (item.isUrdu) fontUrdu else appFontFamily,
+                                    fontSize = translBaseSp.sp,
+                                    lineHeight = (translBaseSp * if (item.isUrdu) 1.9f else 1.55f).sp,
+                                    fontStyle = if (item.isTransliteration) FontStyle.Italic else FontStyle.Normal,
+                                    color = if (item.isTransliteration) colorScheme.onSurfaceVariant else colorScheme.onSurface,
+                                    textDirection = if (item.isUrdu) TextDirection.Rtl else TextDirection.Content,
+                                ),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            if (item.displayName.isNotBlank()) {
+                                Text(
+                                    text = item.displayName,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = if (item.isUrdu) fontUrdu else appFontFamily,
+                                    color = colorScheme.onSurfaceVariant.alpha(0.85f),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Suppress("DEPRECATION")
+@Composable
+private fun TafsirBodyContent(
+    tafsir: TafsirModel,
+    tafsirKey: String,
+    langCode: String,
+    textSizeMultiplier: Float,
+    inlineArabicFontFamily: FontFamily,
+    arabicSizeMult: Float,
+    arabicFeatureSettings: String?,
+    onOpenReference: (chapterNo: Int, verses: String) -> Unit,
+) {
+    val isRtl = langCode.isRtlLanguageCode()
+    val isUrdu = TafsirUtils.isUrdu(tafsirKey)
+    val isArabicTafsir = TafsirUtils.isArabic(tafsirKey)
+    val bodyFontFamily = when {
+        isUrdu -> fontUrdu
+        isArabicTafsir -> fontArabic
+        else -> appFontFamily
+    }
+    val baseFontSp = (16f * textSizeMultiplier).coerceIn(12f, 34f)
+    val lineHeightMult = when {
+        isUrdu -> 2.15f
+        isRtl -> 1.85f
+        else -> 1.65f
+    }
+    val inlineArabicSp = (baseFontSp * 1.25f * arabicSizeMult.coerceIn(0.8f, 1.5f)).coerceIn(18f, 44f)
+    val linkColor = colorScheme.primary
+    val primaryHeadingColor = colorScheme.primary
+    val onSurfaceColor = colorScheme.onSurface
+
+    val blocks = remember(
+        tafsir.text,
+        linkColor,
+        inlineArabicFontFamily,
+        inlineArabicSp,
+        arabicFeatureSettings,
+        isArabicTafsir,
+    ) {
+        parseTafsirHtmlBlocks(
+            rawHtml = tafsir.text,
+            linkColor = linkColor,
+            arabicFontFamily = inlineArabicFontFamily,
+            arabicFontSizeSp = inlineArabicSp,
+            arabicFeatureSettings = arabicFeatureSettings,
+            stylePlainArabicRuns = !isArabicTafsir,
+        )
+    }
+
+    val multiVerseAlert = stringResource(Res.string.readingTafsirMultiVerses)
+    val layoutDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+
+    CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (tafsir.verses.size > 1) {
+                val compressed = remember(tafsir.verses) {
+                    compressVerseRefsByChapter(tafsir.verses).joinToString(", ")
+                }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = colorScheme.secondaryContainer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = buildAnnotatedString {
+                            pushStyle(SpanStyle(fontWeight = FontWeight.SemiBold))
+                            append(multiVerseAlert)
+                            pop()
+                            append(" ")
+                            append(compressed)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                }
+            }
+
+            blocks.forEach { block ->
+                when (block) {
+                    is TafsirBlock.Heading -> {
+                        val headingSp = (baseFontSp * if (block.level <= 1) 1.32f else 1.15f)
+                        Text(
+                            text = block.text,
+                            style = TextStyle(
+                                fontFamily = bodyFontFamily,
+                                fontSize = headingSp.sp,
+                                lineHeight = (headingSp * 1.45f).sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (block.level <= 1) primaryHeadingColor else onSurfaceColor,
+                                textDirection = if (isRtl) TextDirection.Rtl else TextDirection.Content,
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp),
+                        )
+                    }
+
+                    is TafsirBlock.ArabicParagraph -> {
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                            Text(
+                                text = block.text,
+                                style = TextStyle(
+                                    fontFamily = inlineArabicFontFamily,
+                                    fontSize = inlineArabicSp.sp,
+                                    lineHeight = (inlineArabicSp * 1.85f).sp,
+                                    color = onSurfaceColor,
+                                    textAlign = TextAlign.Start,
+                                    textDirection = TextDirection.Rtl,
+                                    fontFeatureSettings = arabicFeatureSettings,
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                            )
+                        }
+                    }
+
+                    is TafsirBlock.Paragraph -> {
+                        ClickableText(
+                            text = block.text,
+                            style = TextStyle(
+                                fontFamily = bodyFontFamily,
+                                fontSize = baseFontSp.sp,
+                                lineHeight = (baseFontSp * lineHeightMult).sp,
+                                color = colorScheme.onBackground,
+                                textDirection = if (isRtl) TextDirection.Rtl else TextDirection.Content,
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { offset ->
+                                val ref = block.text
+                                    .getStringAnnotations(TAFSIR_REF_TAG, offset, offset)
+                                    .firstOrNull()?.item ?: return@ClickableText
+                                val parts = ref.split("/")
+                                val ch = parts.getOrNull(0)?.toIntOrNull() ?: return@ClickableText
+                                val vs = parts.getOrNull(1)?.takeIf { it.isNotBlank() } ?: return@ClickableText
+                                onOpenReference(ch, vs)
+                            },
+                        )
+                    }
+
+                    is TafsirBlock.Quote -> {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = colorScheme.surfaceContainerLow,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            ClickableText(
+                                text = block.text,
+                                style = TextStyle(
+                                    fontFamily = bodyFontFamily,
+                                    fontSize = baseFontSp.sp,
+                                    lineHeight = (baseFontSp * lineHeightMult).sp,
+                                    color = colorScheme.onSurface,
+                                    textDirection = if (isRtl) TextDirection.Rtl else TextDirection.Content,
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                onClick = { offset ->
+                                    val ref = block.text
+                                        .getStringAnnotations(TAFSIR_REF_TAG, offset, offset)
+                                        .firstOrNull()?.item ?: return@ClickableText
+                                    val parts = ref.split("/")
+                                    val ch = parts.getOrNull(0)?.toIntOrNull() ?: return@ClickableText
+                                    val vs = parts.getOrNull(1)?.takeIf { it.isNotBlank() } ?: return@ClickableText
+                                    onOpenReference(ch, vs)
+                                },
+                            )
+                        }
+                    }
+
+                    is TafsirBlock.Divider -> {
+                        HorizontalDivider(
+                            color = colorScheme.outlineVariant.alpha(0.6f),
+                            modifier = Modifier.padding(vertical = 4.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private const val TAFSIR_REF_TAG = "tafsir_verse_ref"
+
+private sealed interface TafsirBlock {
+    data class Heading(val level: Int, val text: AnnotatedString) : TafsirBlock
+    data class ArabicParagraph(val text: String) : TafsirBlock
+    data class Paragraph(val text: AnnotatedString) : TafsirBlock
+    data class Quote(val text: AnnotatedString) : TafsirBlock
+    data object Divider : TafsirBlock
+}
+
+private val tafsirStyleOrScriptPattern = Regex(
+    """<(style|script)\b[^>]*>.*?</\1>""",
+    setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+)
+private val tafsirBlockSplitPattern = Regex(
+    """<h([1-4])\b[^>]*>(.*?)</h\1>|<blockquote\b[^>]*>(.*?)</blockquote>|<hr\b[^>]*/?>|<(p|div|li)\b([^>]*)>(.*?)</\4>""",
+    setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+)
+private val tafsirReferenceTagPattern = Regex(
+    """<reference\b([^>]*)>(.*?)</reference>""",
+    setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+)
+private val tafsirAnchorRefPattern = Regex(
+    """<a\b[^>]*href\s*=\s*["']https?://quranapp\.verse\.ref/([^"']+)["'][^>]*>(.*?)</a>""",
+    setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+)
+private val referenceChapterAttrPattern = Regex(
+    """\bchapter\s*=\s*(?:"([^"]*)"|'([^']*)')""",
+    RegexOption.IGNORE_CASE,
+)
+private val referenceVersesAttrPattern = Regex(
+    """\bverses\s*=\s*(?:"([^"]*)"|'([^']*)')""",
+    RegexOption.IGNORE_CASE,
+)
+private val tafsirInlineTagPattern = Regex("""<(/?)([a-zA-Z0-9]+)\b([^>]*)>""")
+private val tafsirArabicRunPattern = Regex("""[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF][\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\s\u0640\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]*""")
+
+private fun referenceAttr(attrs: String, pattern: Regex): String? {
+    val match = pattern.find(attrs) ?: return null
+    return match.groupValues[1].ifEmpty { match.groupValues[2] }
+}
+
+private fun isPredominantlyArabic(text: String): Boolean {
+    var arabicLetters = 0
+    var otherLetters = 0
+    for (ch in text) {
+        if (ch in '\u0600'..'\u06FF' || ch in '\u0750'..'\u077F' || ch in '\u08A0'..'\u08FF' || ch in '\uFB50'..'\uFEFF') {
+            arabicLetters++
+        } else if (ch.isLetter()) {
+            otherLetters++
+        }
+    }
+    return arabicLetters >= 2 && arabicLetters > otherLetters * 3
+}
+
+private fun parseTafsirHtmlBlocks(
+    rawHtml: String,
+    linkColor: Color,
+    arabicFontFamily: FontFamily,
+    arabicFontSizeSp: Float,
+    arabicFeatureSettings: String?,
+    stylePlainArabicRuns: Boolean,
+): List<TafsirBlock> {
+    val cleaned = tafsirStyleOrScriptPattern.replace(rawHtml, "").trim()
+    if (cleaned.isEmpty()) return emptyList()
+
+    val blocks = ArrayList<TafsirBlock>()
+    var cursor = 0
+
+    fun appendLooseText(rawFragment: String) {
+        val trimmed = rawFragment.trim()
+        if (trimmed.isEmpty()) return
+        val annotated = parseInlineTafsirHtml(
+            fragment = trimmed,
+            linkColor = linkColor,
+            arabicFontFamily = arabicFontFamily,
+            arabicFontSizeSp = arabicFontSizeSp,
+            arabicFeatureSettings = arabicFeatureSettings,
+            stylePlainArabicRuns = stylePlainArabicRuns,
+        )
+        if (annotated.text.isNotBlank()) {
+            if (stylePlainArabicRuns && isPredominantlyArabic(annotated.text)) {
+                blocks.add(TafsirBlock.ArabicParagraph(annotated.text.trim()))
+            } else {
+                blocks.add(TafsirBlock.Paragraph(annotated))
+            }
+        }
+    }
+
+    for (match in tafsirBlockSplitPattern.findAll(cleaned)) {
+        if (match.range.first > cursor) {
+            appendLooseText(cleaned.substring(cursor, match.range.first))
+        }
+        val full = match.value
+        val headingLevel = match.groupValues[1]
+        val headingBody = match.groupValues[2]
+        val quoteBody = match.groupValues[3]
+        val containerTag = match.groupValues[4].lowercase()
+        val containerAttrs = match.groupValues[5]
+        val containerBody = match.groupValues[6]
+
+        when {
+            headingLevel.isNotEmpty() -> {
+                val annotated = parseInlineTafsirHtml(
+                    fragment = headingBody,
+                    linkColor = linkColor,
+                    arabicFontFamily = arabicFontFamily,
+                    arabicFontSizeSp = arabicFontSizeSp,
+                    arabicFeatureSettings = arabicFeatureSettings,
+                    stylePlainArabicRuns = stylePlainArabicRuns,
+                )
+                if (annotated.text.isNotBlank()) {
+                    blocks.add(TafsirBlock.Heading(headingLevel.toIntOrNull() ?: 2, annotated))
+                }
+            }
+
+            full.startsWith("<hr", ignoreCase = true) -> {
+                blocks.add(TafsirBlock.Divider)
+            }
+
+            quoteBody.isNotEmpty() -> {
+                val annotated = parseInlineTafsirHtml(
+                    fragment = quoteBody,
+                    linkColor = linkColor,
+                    arabicFontFamily = arabicFontFamily,
+                    arabicFontSizeSp = arabicFontSizeSp,
+                    arabicFeatureSettings = arabicFeatureSettings,
+                    stylePlainArabicRuns = stylePlainArabicRuns,
+                )
+                if (annotated.text.isNotBlank()) {
+                    blocks.add(TafsirBlock.Quote(annotated))
+                }
+            }
+
+            containerTag.isNotEmpty() -> {
+                val isArabicContainer = containerAttrs.contains("arabic", ignoreCase = true) ||
+                        containerAttrs.contains("uthmani", ignoreCase = true)
+                val prefix = if (containerTag == "li") "• " else ""
+                val annotated = parseInlineTafsirHtml(
+                    fragment = prefix + containerBody,
+                    linkColor = linkColor,
+                    arabicFontFamily = arabicFontFamily,
+                    arabicFontSizeSp = arabicFontSizeSp,
+                    arabicFeatureSettings = arabicFeatureSettings,
+                    stylePlainArabicRuns = stylePlainArabicRuns,
+                )
+                if (annotated.text.isNotBlank()) {
+                    if ((isArabicContainer || (stylePlainArabicRuns && isPredominantlyArabic(annotated.text))) &&
+                        annotated.getStringAnnotations(TAFSIR_REF_TAG, 0, annotated.length).isEmpty()
+                    ) {
+                        blocks.add(TafsirBlock.ArabicParagraph(annotated.text.trim()))
+                    } else {
+                        blocks.add(TafsirBlock.Paragraph(annotated))
+                    }
+                }
+            }
+        }
+        cursor = match.range.last + 1
+    }
+
+    if (cursor < cleaned.length) {
+        appendLooseText(cleaned.substring(cursor))
+    }
+
+    return blocks
+}
+
+private fun parseInlineTafsirHtml(
+    fragment: String,
+    linkColor: Color,
+    arabicFontFamily: FontFamily,
+    arabicFontSizeSp: Float,
+    arabicFeatureSettings: String?,
+    stylePlainArabicRuns: Boolean,
+): AnnotatedString {
+    // Normalize <reference chapter="X" verses="Y">...</reference> to <a href="https://quranapp.verse.ref/X/Y">...</a>
+    val normalized = tafsirReferenceTagPattern.replace(fragment) { m ->
+        val attrs = m.groupValues[1]
+        val inner = m.groupValues[2]
+        val ch = referenceAttr(attrs, referenceChapterAttrPattern)?.trim()?.toIntOrNull()
+        val vs = referenceAttr(attrs, referenceVersesAttrPattern)?.trim().orEmpty()
+        if (ch == null || vs.isEmpty()) inner
+        else """<a href="https://quranapp.verse.ref/$ch/$vs">$inner</a>"""
+    }
+
+    val inlineSpanSp = (arabicFontSizeSp * 0.78f).coerceIn(16f, 28f)
+    val arabicSpanStyle = SpanStyle(
+        fontFamily = arabicFontFamily,
+        fontSize = inlineSpanSp.sp,
+        fontFeatureSettings = arabicFeatureSettings,
+    )
+
+    return buildAnnotatedString {
+        var boldDepth = 0
+        var italicDepth = 0
+        var arabicDepth = 0
+        var activeRefTarget: String? = null
+        var activeRefStart = -1
+
+        fun appendStyledText(raw: String) {
+            val decoded = decodeHtmlEntities(raw)
+            if (decoded.isEmpty()) return
+            val start = length
+            append(decoded)
+            val end = length
+            if (boldDepth > 0) {
+                addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, end)
+            }
+            if (italicDepth > 0) {
+                addStyle(SpanStyle(fontStyle = FontStyle.Italic), start, end)
+            }
+            if (arabicDepth > 0) {
+                addStyle(arabicSpanStyle, start, end)
+            } else if (stylePlainArabicRuns) {
+                for (arMatch in tafsirArabicRunPattern.findAll(decoded)) {
+                    val runStart = start + arMatch.range.first
+                    val runEnd = start + arMatch.range.last + 1
+                    addStyle(arabicSpanStyle, runStart, runEnd)
+                }
+            }
+        }
+
+        var cursor = 0
+        for (match in tafsirInlineTagPattern.findAll(normalized)) {
+            if (match.range.first > cursor) {
+                appendStyledText(normalized.substring(cursor, match.range.first))
+            }
+            val isClosing = match.groupValues[1] == "/"
+            val tagName = match.groupValues[2].lowercase()
+            val attrs = match.groupValues[3]
+
+            when (tagName) {
+                "br" -> append("\n")
+                "b", "strong" -> boldDepth = if (isClosing) (boldDepth - 1).coerceAtLeast(0) else boldDepth + 1
+                "i", "em" -> italicDepth = if (isClosing) (italicDepth - 1).coerceAtLeast(0) else italicDepth + 1
+                "span" -> {
+                    if (!isClosing && (attrs.contains("arabic", ignoreCase = true) || attrs.contains("uthmani", ignoreCase = true))) {
+                        arabicDepth++
+                    } else if (isClosing && arabicDepth > 0) {
+                        arabicDepth--
+                    }
+                }
+                "a" -> {
+                    if (!isClosing) {
+                        val refMatch = tafsirAnchorRefPattern.find(match.value + "</a>")
+                        val target = refMatch?.groupValues?.getOrNull(1)
+                        if (!target.isNullOrBlank()) {
+                            activeRefTarget = target
+                            activeRefStart = length
+                        }
+                    } else if (activeRefTarget != null && activeRefStart >= 0 && length > activeRefStart) {
+                        addStyle(
+                            SpanStyle(
+                                color = linkColor,
+                                fontWeight = FontWeight.SemiBold,
+                                textDecoration = TextDecoration.Underline,
+                            ),
+                            activeRefStart,
+                            length,
+                        )
+                        addStringAnnotation(TAFSIR_REF_TAG, activeRefTarget!!, activeRefStart, length)
+                        activeRefTarget = null
+                        activeRefStart = -1
+                    }
+                }
+            }
+            cursor = match.range.last + 1
+        }
+        if (cursor < normalized.length) {
+            appendStyledText(normalized.substring(cursor))
+        }
+    }
+}
+
+private fun decodeHtmlEntities(input: String): String =
+    input
+        .replace("&nbsp;", " ")
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&apos;", "'")
+
+@Composable
 private fun TafsirTopBar(
     uiState: TafsirReaderUiState,
     onOpenChapterVerseNavigator: () -> Unit,
@@ -303,7 +1205,7 @@ private fun TafsirTopBar(
                     color = colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -312,18 +1214,18 @@ private fun TafsirTopBar(
                             $$"%1$s %2$d:%3$d",
                             chapterName,
                             chapterNo,
-                            verseNo
+                            verseNo,
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colorScheme.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
                     )
                     Icon(
                         painterResource(Res.drawable.dr_icon_chevron_down),
                         contentDescription = null,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(14.dp),
                     )
                 }
             }
@@ -356,244 +1258,15 @@ private fun TafsirTopBar(
 }
 
 @Composable
-private fun TafsirWebViewContent(
-    contentState: TafsirContentState.Success,
-    uiState: TafsirReaderUiState,
-    handle: HtmlContentHandle,
-    onScrollChanged: (Int) -> Unit,
-    onOpenReference: (chapterNo: Int, verses: String) -> Unit,
-) {
-    val isDarkTheme = ThemeUtils.observeDarkTheme()
-    val quranArabicScript = ReaderPreferences.observeQuranScript()
-    val arabicReaderSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
-    val translationReaderSizeMult = ReaderPreferences.observeTranlationTextSizeMultiplier()
-    val text = contentState.tafsir.text
-    val verses = contentState.tafsir.verses
-    val verseHeaderHtml = contentState.verseHeaderHtml
-    val extraHeadCss = contentState.extraHeadCss
-    val textSizeMultiplier = uiState.textSizeMultiplier
-    val langCode = uiState.tafsirInfo?.langCode
-    val colors = MaterialTheme.colorScheme
-
-    val fontSizePercent = (textSizeMultiplier * 100).toInt()
-    val multiVerseAlert = stringResource(Res.string.readingTafsirMultiVerses)
-
-    var htmlContent by remember { mutableStateOf("") }
-    LaunchedEffect(
-        text,
-        verses,
-        verseHeaderHtml,
-        extraHeadCss,
-        isDarkTheme,
-        langCode,
-        arabicReaderSizeMult,
-        translationReaderSizeMult,
-        colors,
-        multiVerseAlert,
-    ) {
-        htmlContent = buildTafsirHtml(
-            content = text,
-            verses = verses,
-            verseHeaderHtml = verseHeaderHtml,
-            extraHeadCss = extraHeadCss,
-            fontSizePercent = fontSizePercent,
-            arabicReaderSizeMult = arabicReaderSizeMult,
-            translationReaderSizeMult = translationReaderSizeMult,
-            colorScheme = colors,
-            isDark = isDarkTheme,
-            langCode = langCode ?: "en",
-            multiVerseAlert = multiVerseAlert,
-        )
-    }
-
-    var isLoading by remember { mutableStateOf(true) }
-    var lastLoadSignature by remember { mutableStateOf<String?>(null) }
-    var lastAppliedFontSize by remember { mutableIntStateOf(-1) }
-
-    val pageSignature = remember(
-        uiState.tafsirKey,
-        uiState.chapterNo,
-        uiState.verseNo,
-        htmlContent,
-    ) {
-        "${uiState.tafsirKey}_${uiState.chapterNo}_${uiState.verseNo}_${htmlContent.hashCode()}"
-    }
-
-    LaunchedEffect(pageSignature, fontSizePercent) {
-        if (lastLoadSignature == pageSignature && lastAppliedFontSize != fontSizePercent) {
-            lastAppliedFontSize = fontSizePercent
-            handle.evaluate("document.body.style.fontSize = '${fontSizePercent}%';")
-        }
-    }
-
-    val atlasPngImages = remember(contentState.atlasAyahImageCache) {
-        contentState.atlasAyahImageCache.takeIf { it.isNotEmpty() }?.toMap()
-    }
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        HtmlContentHost(
-            page = if (htmlContent.isEmpty()) {
-                null
-            } else {
-                HtmlPage(
-                    html = htmlContent,
-                    reloadKey = pageSignature,
-                )
-            },
-            bindings = rememberTafsirHtmlBindings(
-                tafsirKey = uiState.tafsirKey,
-                scriptCode = quranArabicScript,
-                atlasPngImages = atlasPngImages,
-                onPageReady = { isLoading = false },
-                onOpenReference = onOpenReference,
-                onScrollChanged = onScrollChanged,
-            ),
-            handle = handle,
-            modifier = Modifier.fillMaxSize(),
-            onBeforeLoad = {
-                lastLoadSignature = pageSignature
-                lastAppliedFontSize = fontSizePercent
-                isLoading = true
-            },
-        )
-
-        AnimatedVisibility(
-            visible = isLoading,
-            enter = fadeIn(),
-            exit = fadeOut()
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(colorScheme.background),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(
-                    color = colorScheme.primary,
-                    modifier = Modifier.size(32.dp),
-                    strokeWidth = 3.dp
-                )
-            }
-        }
-    }
-}
-
-private val tafsirReferenceTagPattern = Regex(
-    """<reference\b([^>]*)>(.*?)</reference>""",
-    setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
-)
-
-private val referenceChapterAttrPattern = Regex(
-    """\bchapter\s*=\s*(?:"([^"]*)"|'([^']*)')""",
-    RegexOption.IGNORE_CASE,
-)
-
-private val referenceVersesAttrPattern = Regex(
-    """\bverses\s*=\s*(?:"([^"]*)"|'([^']*)')""",
-    RegexOption.IGNORE_CASE,
-)
-
-private val tafsirPlaceholderPattern = Regex(
-    listOf(
-        "{{THEME}}",
-        "{{DIR}}",
-        "{{LANG}}",
-        "{{ROOT_VARS}}",
-        "{{EXTRA_HEAD}}",
-        "{{FONT_SIZE}}",
-        "{{VERSE_HEADER}}",
-        "{{CONTENT}}",
-    ).joinToString("|") { Regex.escape(it) },
-)
-
-private fun referenceAttr(attrs: String, pattern: Regex): String? {
-    val match = pattern.find(attrs) ?: return null
-    return match.groupValues[1].ifEmpty { match.groupValues[2] }
-}
-
-private fun linkifyTafsirReferences(html: String): String {
-    if (!html.contains("<reference", ignoreCase = true)) return html
-    return tafsirReferenceTagPattern.replace(html) { match ->
-        val attrs = match.groupValues[1]
-        val inner = match.groupValues[2]
-        val chapterNo = referenceAttr(attrs, referenceChapterAttrPattern)?.trim()?.toIntOrNull()
-        val verses = referenceAttr(attrs, referenceVersesAttrPattern)?.trim().orEmpty()
-        if (chapterNo == null || verses.isEmpty()) {
-            inner
-        } else {
-            """<a href="https://quranapp.verse.ref/$chapterNo/$verses">$inner</a>"""
-        }
-    }
-}
-
-private fun readerTextSizeMultForCss(mult: Float): String {
-    if (!mult.isFinite()) return "1"
-    val scaled = (mult.coerceIn(0.25f, 5f).toDouble() * 1_000_000.0).roundToLong()
-    val intPart = scaled / 1_000_000L
-    val fracPart = (scaled % 1_000_000L).toString().padStart(6, '0').trimEnd('0')
-    return if (fracPart.isEmpty()) intPart.toString() else "$intPart.$fracPart"
-}
-
-private suspend fun buildTafsirHtml(
-    content: String,
-    verses: List<String>,
-    verseHeaderHtml: String,
-    extraHeadCss: String,
-    fontSizePercent: Int,
-    arabicReaderSizeMult: Float,
-    translationReaderSizeMult: Float,
-    colorScheme: ColorScheme,
-    isDark: Boolean,
-    langCode: String,
-    multiVerseAlert: String,
-): String {
-    val theme = if (isDark) "dark" else "light"
-    val direction = if (langCode.isRtlLanguageCode()) "rtl" else "ltr"
-
-    val alertBlock = if (verses.size > 1) {
-        val versesSorted = compressVerseRefsByChapter(verses)
-
-        """
-        <div class="multiple-verse-alert">
-            <strong>$multiVerseAlert</strong> ${versesSorted.joinToString(", ")}
-        </div>
-        """.trimIndent()
-    } else {
-        ""
-    }
-
-    val fullContent = alertBlock + linkifyTafsirReferences(content)
-
-    val boilerplate = Platform.assets.readAssetText("tafsir/tafsir_page.html")
-
-    val rootVarsInner = colorScheme.toCssVariables() +
-            "--tafsir-ar-size-mult:${readerTextSizeMultForCss(arabicReaderSizeMult)};" +
-            "--tafsir-tr-size-mult:${readerTextSizeMultForCss(translationReaderSizeMult)};"
-
-    val replacements = mapOf(
-        "{{THEME}}" to theme,
-        "{{DIR}}" to direction,
-        "{{LANG}}" to langCode,
-        "{{ROOT_VARS}}" to rootVarsInner,
-        "{{EXTRA_HEAD}}" to extraHeadCss,
-        "{{FONT_SIZE}}" to fontSizePercent.toString(),
-        "{{VERSE_HEADER}}" to verseHeaderHtml,
-        "{{CONTENT}}" to fullContent,
-    )
-
-    return tafsirPlaceholderPattern.replace(boilerplate) { match -> replacements[match.value].orEmpty() }
-}
-
-@Composable
 private fun LoadingContent() {
     Box(
         modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
         CircularProgressIndicator(
             color = colorScheme.primary,
             modifier = Modifier.size(40.dp),
-            strokeWidth = 3.dp
+            strokeWidth = 3.dp,
         )
     }
 }
@@ -602,35 +1275,37 @@ private fun LoadingContent() {
 private fun ErrorContent(
     message: String,
     canRetry: Boolean,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
 ) {
     Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 32.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(32.dp)
+            modifier = Modifier.padding(32.dp),
         ) {
             Icon(
                 painter = painterResource(Res.drawable.dr_icon_info),
                 contentDescription = null,
                 tint = colorScheme.error,
-                modifier = Modifier.size(56.dp)
+                modifier = Modifier.size(56.dp),
             )
             Spacer(modifier = Modifier.height(20.dp))
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyLarge,
                 color = colorScheme.onSurface,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
             )
             if (canRetry) {
                 Spacer(modifier = Modifier.height(20.dp))
                 TextButton(onClick = onRetry) {
                     Text(
                         text = stringResource(Res.string.strLabelRetry),
-                        style = MaterialTheme.typography.labelLarge
+                        style = MaterialTheme.typography.labelLarge,
                     )
                 }
             }
@@ -641,162 +1316,40 @@ private fun ErrorContent(
 @Composable
 private fun NoInternetContent(onRetry: () -> Unit) {
     Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 32.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(32.dp)
+            modifier = Modifier.padding(32.dp),
         ) {
             Icon(
                 painter = painterResource(Res.drawable.dr_icon_no_internet),
                 contentDescription = null,
                 tint = colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(72.dp)
+                modifier = Modifier.size(72.dp),
             )
             Spacer(modifier = Modifier.height(20.dp))
             Text(
                 text = stringResource(Res.string.strMsgNoInternet),
                 style = MaterialTheme.typography.titleMedium,
                 color = colorScheme.onSurface,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = stringResource(Res.string.strMsgNoInternetLong),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(24.dp))
             TextButton(onClick = onRetry) {
                 Text(
                     text = stringResource(Res.string.strLabelRetry),
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TafsirBottomNavigation(
-    uiState: TafsirReaderUiState,
-    onEvent: (TafsirReaderEvent) -> Unit,
-) {
-    val totalVerses = uiState.chapterMeta?.surah?.ayahCount ?: 0
-    val lastChapter = QuranMeta.chapterRange.last
-    val range = when (val c = uiState.contentState) {
-        is TafsirContentState.Success ->
-            TafsirUtils.tafsirVerseRangeInChapter(c.tafsir, uiState.chapterNo)
-
-        else -> null
-    }
-
-    val groupFirst = range?.first ?: uiState.verseNo
-    val groupLast = range?.last ?: uiState.verseNo
-
-    val hasPrevious = uiState.chapterNo > 1 || groupFirst > 1
-    val hasNext = totalVerses > 0 &&
-            (groupLast < totalVerses ||
-                    (uiState.chapterNo < lastChapter && groupLast >= totalVerses))
-
-    Surface(
-        color = colorScheme.surfaceContainer,
-        shadowElevation = 12.dp,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            NavigationButton(
-                onClick = { onEvent(TafsirReaderEvent.PreviousVerse) },
-                enabled = hasPrevious,
-                label = stringResource(Res.string.labelPreviousTafsir),
-                isNext = false,
-                modifier = Modifier.weight(1f)
-            )
-
-            NavigationButton(
-                onClick = { onEvent(TafsirReaderEvent.NextVerse) },
-                enabled = hasNext,
-                label = stringResource(Res.string.labelNextTafsir),
-                isNext = true,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun NavigationButton(
-    onClick: () -> Unit,
-    enabled: Boolean,
-    label: String,
-    isNext: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val backgroundColor = if (enabled) {
-        colorScheme.background
-    } else {
-        Color.Transparent
-    }
-
-    val contentColor = if (enabled) {
-        colorScheme.primary
-    } else {
-        colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-    }
-
-    Surface(
-        color = backgroundColor,
-        modifier = modifier
-            .height(44.dp)
-            .clip(
-                RoundedCornerShape(12.dp)
-            )
-            .then(
-                if (enabled) Modifier.clickable(onClick = onClick)
-                else Modifier
-            )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (!isNext) {
-                Icon(
-                    painter = painterResource(Res.drawable.dr_icon_chevron_left),
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-            }
-
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Medium,
-                color = contentColor
-            )
-
-            if (isNext) {
-                Spacer(modifier = Modifier.width(6.dp))
-                Icon(
-                    painter = painterResource(Res.drawable.dr_icon_chevron_left),
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier
-                        .size(18.dp)
-                        .rotate(180f)
+                    style = MaterialTheme.typography.labelLarge,
                 )
             }
         }

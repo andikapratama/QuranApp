@@ -262,12 +262,14 @@ private fun GuidedDockFocusInfoSection(
             val hintTranslit = hint.transliterationRaw?.takeIf { it.isNotBlank() }
             if (hintTranslit != null) {
                 val colors = colorScheme
-                val formattedHintTranslit = remember(hintTranslit, colors) {
+                val qalqalahTint = Color(colorVisionMode.palette(isDark).qalqalahArgb)
+                val formattedHintTranslit = remember(hintTranslit, qalqalahTint, colors) {
                     buildTranslationAnnotatedString(
                         text = hintTranslit,
                         slug = TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION,
                         colorScheme = colors,
                         actions = null,
+                        qalqalahColor = qalqalahTint,
                     )
                 }
                 Text(

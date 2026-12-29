@@ -4,6 +4,6 @@
   "displayName": "Transliteration (International)",
   "langCode": "en",
   "langName": "English",
-  "version": 1,
+  "version": 2,
   "downloadPath": "prebuilt_translations/en_transliteration_tajweed/en_transliteration_tajweed.json"
 }

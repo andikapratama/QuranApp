@@ -764,12 +764,14 @@ internal fun GuidedSurahPacerBar(
                 ) {
                     if (hasLiveTranslit && activeTranslitRaw != null) {
                         val colors = colorScheme
-                        val formattedTranslit = remember(activeTranslitRaw, colors) {
+                        val qalqalahTint = Color(colorVisionMode.palette(isDark).qalqalahArgb)
+                        val formattedTranslit = remember(activeTranslitRaw, qalqalahTint, colors) {
                             buildTranslationAnnotatedString(
                                 text = activeTranslitRaw,
                                 slug = TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION,
                                 colorScheme = colors,
                                 actions = null,
+                                qalqalahColor = qalqalahTint,
                             )
                         }
                         Text(

@@ -7,15 +7,13 @@ import com.quranapp.android.api.models.tafsir.TafsirModel
 import com.quranapp.android.db.DatabaseProvider
 import com.quranapp.android.db.relations.SurahWithLocalizations
 import com.quranapp.android.db.tafsir.QuranTafsirDBHelper
-import com.quranapp.android.locale.appLocale
-import com.quranapp.android.models.ChapterVersePair
+import com.quranapp.android.models.Translation
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.preferences.ReaderPreferences
-import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.reader.guided.MsiQuranRepository
 import com.quranapp.android.utils.quran.QuranMeta
-import com.quranapp.android.utils.reader.QuranVerseWebItem
-import com.quranapp.android.utils.reader.QuranVerseWebRequest
-import com.quranapp.android.utils.reader.buildQuranVerseWebAssets
+import com.quranapp.android.utils.reader.QuranScripts
+import com.quranapp.android.utils.reader.TranslUtils
 import com.quranapp.android.utils.tafsir.TafsirManager
 import com.quranapp.android.utils.tafsir.TafsirUtils
 import com.quranapp.android.utils.translation.isCustomImportSlug
@@ -31,17 +29,26 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-sealed interface TafsirContentState {
-    object Loading : TafsirContentState
-    data class Success(
-        val tafsir: TafsirModel,
-        val verseHeaderHtml: String,
-        val extraHeadCss: String,
-        val atlasAyahImageCache: Map<String, ByteArray>,
-    ) : TafsirContentState
+data class TafsirVerseTranslationItem(
+    val translation: Translation,
+    val displayName: String,
+    val isTransliteration: Boolean,
+    val isUrdu: Boolean,
+)
 
+data class TafsirVerseData(
+    val chapterNo: Int,
+    val verseNo: Int,
+    val pageNo: Int,
+    val arabicText: String,
+    val translations: List<TafsirVerseTranslationItem>,
+)
+
+sealed interface TafsirContentState {
+    data object Loading : TafsirContentState
+    data class Success(val tafsir: TafsirModel) : TafsirContentState
     data class Error(val message: String, val canRetry: Boolean) : TafsirContentState
-    object NoInternet : TafsirContentState
+    data object NoInternet : TafsirContentState
 }
 
 data class TafsirReaderUiState(
@@ -49,19 +56,23 @@ data class TafsirReaderUiState(
     val tafsirInfo: TafsirInfoModel? = null,
     val chapterNo: Int = 0,
     val verseNo: Int = 0,
+    val totalVerses: Int = 0,
     val chapterMeta: SurahWithLocalizations? = null,
-    val contentState: TafsirContentState = TafsirContentState.Loading,
-    val textSizeMultiplier: Float = 1.0f
-)
+    val textSizeMultiplier: Float = 1.0f,
+    val pagesByVerse: Map<Int, TafsirContentState> = emptyMap(),
+    val verseDataByVerse: Map<Int, TafsirVerseData> = emptyMap(),
+) {
+    val activeContentState: TafsirContentState
+        get() = pagesByVerse[verseNo] ?: TafsirContentState.Loading
+}
 
 sealed interface TafsirReaderEvent {
     data class Init(val tafsirKey: String?, val chapterNo: Int, val verseNo: Int) :
         TafsirReaderEvent
 
+    data class SelectVerse(val verseNo: Int) : TafsirReaderEvent
     data class ChangeTafsir(val tafsirKey: String) : TafsirReaderEvent
-    object NextVerse : TafsirReaderEvent
-    object PreviousVerse : TafsirReaderEvent
-    object Retry : TafsirReaderEvent
+    data class Retry(val verseNo: Int) : TafsirReaderEvent
     data class UpdateTextSize(val multiplier: Float) : TafsirReaderEvent
 }
 
@@ -72,13 +83,23 @@ class TafsirReaderViewModel() : AppViewModel() {
 
     val repository get() = DatabaseProvider.getQuranRepository()
 
-    private var contentLoadJob: Job? = null
+    private val pageJobs = HashMap<Int, Job>()
 
     init {
         viewModelScope.launch {
             ReaderPreferences.tafsirIdFlow()
                 .distinctUntilChanged()
                 .collectLatest { onEvent(TafsirReaderEvent.ChangeTafsir(it)) }
+        }
+        viewModelScope.launch {
+            ReaderPreferences.quranScriptFlow()
+                .distinctUntilChanged()
+                .collectLatest { refreshLoadedVerseData() }
+        }
+        viewModelScope.launch {
+            ReaderPreferences.translationsFlow()
+                .distinctUntilChanged()
+                .collectLatest { refreshLoadedVerseData() }
         }
     }
 
@@ -90,12 +111,16 @@ class TafsirReaderViewModel() : AppViewModel() {
                 }
             }
 
+            is TafsirReaderEvent.SelectVerse -> selectVerse(event.verseNo)
             is TafsirReaderEvent.ChangeTafsir -> changeTafsir(event.tafsirKey)
-            is TafsirReaderEvent.NextVerse -> navigateByTafsirGroup(1)
-            is TafsirReaderEvent.PreviousVerse -> navigateByTafsirGroup(-1)
-            is TafsirReaderEvent.Retry -> loadTafsirContent()
+            is TafsirReaderEvent.Retry -> loadVersePage(event.verseNo, forceReload = true)
             is TafsirReaderEvent.UpdateTextSize -> updateTextSize(event.multiplier)
         }
+    }
+
+    private fun cancelAllPageJobs() {
+        pageJobs.values.forEach { it.cancel() }
+        pageJobs.clear()
     }
 
     private suspend fun initialize(tafsirKey: String?, chapterNo: Int, verseNo: Int) {
@@ -105,7 +130,11 @@ class TafsirReaderViewModel() : AppViewModel() {
 
         if (key == null) {
             _uiState.update {
-                it.copy(contentState = TafsirContentState.Error("No tafsir available", false))
+                it.copy(
+                    chapterNo = chapterNo,
+                    verseNo = verseNo,
+                    pagesByVerse = mapOf(verseNo to TafsirContentState.Error("No tafsir available", false)),
+                )
             }
             return
         }
@@ -115,27 +144,46 @@ class TafsirReaderViewModel() : AppViewModel() {
             repository.getSurahWithLocalizations(chapterNo) to
                     ReaderPreferences.getTafsirTextSizeMultiplier()
         }
+        val totalVerses = chapterMeta?.surah?.ayahCount ?: QuranMeta.getChapterVerseCount(chapterNo)
+        val clampedVerse = verseNo.coerceIn(1, totalVerses.coerceAtLeast(1))
+
+        val prev = _uiState.value
+        val sameContext = prev.tafsirKey == key && prev.chapterNo == chapterNo
+        if (!sameContext) {
+            cancelAllPageJobs()
+        }
 
         _uiState.update {
             it.copy(
                 tafsirKey = key,
                 tafsirInfo = tafsirInfo,
                 chapterNo = chapterNo,
-                verseNo = verseNo,
+                verseNo = clampedVerse,
+                totalVerses = totalVerses,
                 chapterMeta = chapterMeta,
                 textSizeMultiplier = textSizeMultiplier,
-                contentState = TafsirContentState.Loading
+                pagesByVerse = if (sameContext) it.pagesByVerse else emptyMap(),
+                verseDataByVerse = if (sameContext) it.verseDataByVerse else emptyMap(),
             )
         }
 
-        loadTafsirContent()
+        loadVersePage(clampedVerse, forceReload = false)
+        prefetchNeighbors(clampedVerse)
+    }
+
+    private fun selectVerse(verseNo: Int) {
+        val state = _uiState.value
+        if (state.chapterNo < 1 || state.totalVerses < 1) return
+        val clamped = verseNo.coerceIn(1, state.totalVerses)
+        if (state.verseNo != clamped) {
+            _uiState.update { it.copy(verseNo = clamped) }
+        }
+        loadVersePage(clamped, forceReload = false)
+        prefetchNeighbors(clamped)
     }
 
     private fun changeTafsir(tafsirKey: String) {
-        // DataStore emits "" before a selection exists. Applying that after Init
-        // clears the resolved key and leaves contentState on Loading.
         if (tafsirKey.isBlank()) return
-
         val snapshot = _uiState.value
 
         if (snapshot.chapterNo >= 1 &&
@@ -146,7 +194,6 @@ class TafsirReaderViewModel() : AppViewModel() {
         }
 
         val tafsirInfo = TafsirManager.getModel(tafsirKey)
-
         if (snapshot.chapterNo < 1 || snapshot.verseNo < 1) {
             _uiState.update {
                 it.copy(
@@ -157,109 +204,35 @@ class TafsirReaderViewModel() : AppViewModel() {
             return
         }
 
+        cancelAllPageJobs()
         _uiState.update {
             it.copy(
                 tafsirKey = tafsirKey,
                 tafsirInfo = tafsirInfo,
-                contentState = TafsirContentState.Loading
+                pagesByVerse = emptyMap(),
             )
         }
 
-        loadTafsirContent()
+        loadVersePage(snapshot.verseNo, forceReload = true)
+        prefetchNeighbors(snapshot.verseNo)
     }
 
-    /**
-     * Moves by whole tafsir blocks: next goes to the first ayah after the current block;
-     * previous goes to the first ayah of the block before the current one.
-     */
-    private fun navigateByTafsirGroup(delta: Int) {
+    private fun refreshLoadedVerseData() {
         val state = _uiState.value
         if (state.chapterNo < 1 || state.verseNo < 1) return
+        val chapterNo = state.chapterNo
+        val versesToRefresh = (state.verseDataByVerse.keys + state.verseNo).distinct()
 
         viewModelScope.launch {
-            val coord = withContext(Dispatchers.IO) {
-                resolveGroupNavigationTarget(state, delta)
-            } ?: return@launch
-
-            val newMeta = if (coord.chapterNo != state.chapterNo) {
-                withContext(Dispatchers.IO) {
-                    repository.getSurahWithLocalizations(coord.chapterNo)
-                }
-            } else {
-                state.chapterMeta
+            val refreshed = withContext(Dispatchers.IO) {
+                versesToRefresh.associateWith { v -> loadVerseData(chapterNo, v) }
+                    .mapNotNull { (v, data) -> data?.let { v to it } }
+                    .toMap()
             }
-
-            _uiState.update {
-                it.copy(
-                    chapterNo = coord.chapterNo,
-                    verseNo = coord.verseNo,
-                    chapterMeta = newMeta ?: it.chapterMeta,
-                    contentState = TafsirContentState.Loading
-                )
+            _uiState.update { current ->
+                if (current.chapterNo != chapterNo) current
+                else current.copy(verseDataByVerse = current.verseDataByVerse + refreshed)
             }
-
-            loadTafsirContent()
-        }
-    }
-
-    private suspend fun resolveGroupNavigationTarget(
-        state: TafsirReaderUiState,
-        delta: Int,
-    ): ChapterVersePair? {
-        val tafsirKey = state.tafsirKey
-        val chapterNo = state.chapterNo
-        val verseNo = state.verseNo
-
-        val totalVerses = repository.getSurahWithLocalizations(chapterNo)?.surah?.ayahCount
-            ?: return null
-        if (totalVerses < 1) return null
-
-        val lastChapter = QuranMeta.chapterRange.last
-
-        val dbHelper = QuranTafsirDBHelper()
-        try {
-            val currentModel: TafsirModel? = when (val c = state.contentState) {
-                is TafsirContentState.Success -> c.tafsir
-                else -> dbHelper.getTafsirByVerse(tafsirKey, chapterNo, verseNo)
-            }
-
-            val range = currentModel?.let { TafsirUtils.tafsirVerseRangeInChapter(it, chapterNo) }
-                ?: (verseNo..verseNo)
-
-            return when (delta) {
-                1 -> {
-                    val next = range.last + 1
-                    when {
-                        next <= totalVerses -> ChapterVersePair(chapterNo, next)
-                        chapterNo < lastChapter -> ChapterVersePair(chapterNo + 1, 1)
-                        else -> null
-                    }
-                }
-
-                -1 -> {
-                    val first = range.first
-
-                    if (first > 1) {
-                        val beforeCurrentGroup = first - 1
-                        ChapterVersePair(chapterNo, beforeCurrentGroup)
-                    } else if (chapterNo > 1) {
-                        val prevChapter = chapterNo - 1
-                        val prevTotal = repository.getSurahWithLocalizations(prevChapter)
-                            ?.surah?.ayahCount
-                            ?: return null
-
-                        if (prevTotal < 1) return null
-
-                        ChapterVersePair(prevChapter, prevTotal)
-                    } else {
-                        null
-                    }
-                }
-
-                else -> null
-            }
-        } finally {
-            dbHelper.close()
         }
     }
 
@@ -268,60 +241,91 @@ class TafsirReaderViewModel() : AppViewModel() {
         _uiState.update { it.copy(textSizeMultiplier = multiplier) }
     }
 
-    private fun loadTafsirContent() {
+    fun ensurePageLoaded(verseNo: Int) {
+        loadVersePage(verseNo, forceReload = false)
+    }
+
+    private fun prefetchNeighbors(centerVerseNo: Int) {
+        val total = _uiState.value.totalVerses
+        if (total < 1) return
+        val neighbors = listOf(centerVerseNo - 1, centerVerseNo + 1)
+            .filter { it in 1..total }
+        neighbors.forEach { v -> loadVersePage(v, forceReload = false) }
+    }
+
+    private fun loadVersePage(verseNo: Int, forceReload: Boolean) {
         val state = _uiState.value
-        if (state.tafsirKey.isBlank() || state.chapterNo < 1 || state.verseNo < 1) {
+        val tafsirKey = state.tafsirKey
+        val chapterNo = state.chapterNo
+        if (tafsirKey.isBlank() || chapterNo < 1 || verseNo < 1) return
+        if (state.totalVerses > 0 && verseNo > state.totalVerses) return
+
+        val existingPage = state.pagesByVerse[verseNo]
+        val existingVerseData = state.verseDataByVerse[verseNo]
+        if (!forceReload && existingPage is TafsirContentState.Success && existingVerseData != null) {
+            return
+        }
+        if (!forceReload && pageJobs[verseNo]?.isActive == true) {
             return
         }
 
-        val tafsirKey = state.tafsirKey
-        val chapterNo = state.chapterNo
-        val verseNo = state.verseNo
-        val verseKey = "$chapterNo:$verseNo"
+        pageJobs[verseNo]?.cancel()
+        pageJobs[verseNo] = viewModelScope.launch {
+            if (forceReload || existingPage == null || existingPage !is TafsirContentState.Success) {
+                _uiState.update { current ->
+                    if (current.chapterNo != chapterNo || current.tafsirKey != tafsirKey) current
+                    else current.copy(
+                        pagesByVerse = current.pagesByVerse + (verseNo to TafsirContentState.Loading)
+                    )
+                }
+            }
 
-        contentLoadJob?.cancel()
-        contentLoadJob = viewModelScope.launch {
-            _uiState.update { it.copy(contentState = TafsirContentState.Loading) }
+            // Load verse Arabic + translations immediately so the verse card appears right away
+            if (existingVerseData == null || forceReload) {
+                val verseData = runCatching {
+                    withContext(Dispatchers.IO) { loadVerseData(chapterNo, verseNo) }
+                }.getOrNull()
+                if (verseData != null) {
+                    _uiState.update { current ->
+                        if (current.chapterNo != chapterNo) current
+                        else current.copy(
+                            verseDataByVerse = current.verseDataByVerse + (verseNo to verseData)
+                        )
+                    }
+                }
+            }
 
-            val outcome = try {
+            val verseKey = "$chapterNo:$verseNo"
+            val pageOutcome: TafsirContentState = try {
                 withContext(Dispatchers.IO) {
                     val dbHelper = QuranTafsirDBHelper()
-
                     try {
                         dbHelper.getTafsirByVerse(tafsirKey, chapterNo, verseNo)?.let { model ->
-                            return@withContext loadOutcomeSuccessWithHeader(
-                                model,
-                                chapterNo,
-                                verseNo,
-                            )
+                            return@withContext TafsirContentState.Success(model)
                         }
 
                         if (isCustomImportSlug(tafsirKey)) {
-                            return@withContext LoadOutcome.NotFound
+                            return@withContext TafsirContentState.Error("Tafsir not found", true)
                         }
 
                         if (!Platform.networkMonitor.isConnected) {
-                            return@withContext LoadOutcome.NoNetwork
+                            return@withContext TafsirContentState.NoInternet
                         }
 
-                        val response = ApiClient.getTafsirsByVerse(
-                            tafsirKey, verseKey
-                        )
-
+                        val response = ApiClient.getTafsirsByVerse(tafsirKey, verseKey)
                         dbHelper.storeTafsirs(
                             response.tafsirs,
                             response.version,
-                            response.timestamp1
+                            response.timestamp1,
                         )
 
                         val match = response.tafsirs.firstOrNull { t ->
                             t.verseKey == verseKey || t.verses.contains(verseKey)
                         }
-
                         if (match != null) {
-                            loadOutcomeSuccessWithHeader(match, chapterNo, verseNo)
+                            TafsirContentState.Success(match)
                         } else {
-                            LoadOutcome.NotFound
+                            TafsirContentState.Error("Tafsir not found", true)
                         }
                     } finally {
                         dbHelper.close()
@@ -330,94 +334,65 @@ class TafsirReaderViewModel() : AppViewModel() {
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 e.printStackTrace()
-                LoadOutcome.Failed(e.message ?: "Failed to load tafsir")
+                TafsirContentState.Error(e.message ?: "Failed to load tafsir", true)
             }
 
-            when (outcome) {
-                is LoadOutcome.Success -> _uiState.update {
-                    it.copy(
-                        contentState = TafsirContentState.Success(
-                            tafsir = outcome.model,
-                            verseHeaderHtml = outcome.verseHeaderHtml,
-                            extraHeadCss = outcome.extraHeadCss,
-                            atlasAyahImageCache = outcome.atlasAyahImageCache,
-                        )
-                    )
-                }
-
-                LoadOutcome.NotFound -> _uiState.update {
-                    it.copy(contentState = TafsirContentState.Error("Tafsir not found", true))
-                }
-
-                LoadOutcome.NoNetwork -> _uiState.update {
-                    it.copy(contentState = TafsirContentState.NoInternet)
-                }
-
-                is LoadOutcome.Failed -> _uiState.update {
-                    it.copy(
-                        contentState = TafsirContentState.Error(outcome.message, true)
+            _uiState.update { current ->
+                if (current.chapterNo != chapterNo || current.tafsirKey != tafsirKey) {
+                    current
+                } else {
+                    current.copy(
+                        pagesByVerse = current.pagesByVerse + (verseNo to pageOutcome)
                     )
                 }
             }
         }
     }
 
-    private suspend fun loadOutcomeSuccessWithHeader(
-        model: TafsirModel,
-        chapterNo: Int,
-        verseNo: Int,
-    ): LoadOutcome {
-        val atlasAyahImageCache = mutableMapOf<String, ByteArray>()
-
+    private suspend fun loadVerseData(chapterNo: Int, verseNo: Int): TafsirVerseData? {
         val scriptCode = ReaderPreferences.getQuranScript()
-        val arabicEnabled = ReaderPreferences.getArabicTextEnabled()
-
         val details = repository.getVerseWithDetails(
-            chapterNo,
-            verseNo,
-            scriptCode,
-            arabicEnabled,
-        ) ?: return LoadOutcome.Failed("Something went wrong!")
-
-        val verseWeb = buildQuranVerseWebAssets(
-            QuranVerseWebRequest(
-                locale = appLocale(),
-                colorScheme = ThemeUtils.resolveColorScheme(),
-                repository = repository,
-                scriptCode = scriptCode,
-                atlasAyahImageCache = atlasAyahImageCache,
-                includeOpenInReaderLink = false,
-                verses = listOf(
-                    QuranVerseWebItem(
-                        details = details,
-                    ),
-                ),
-            ),
+            chapterNo = chapterNo,
+            verseNo = verseNo,
+            scriptCode = scriptCode,
+            arabicEnabled = true,
         )
 
-        val verseHeaderHtml = verseWeb.verseCardHtmlByRef[chapterNo to verseNo].orEmpty()
+        val arabicText = if (scriptCode == QuranScripts.LPMQ_MSI) {
+            MsiQuranRepository.getAyah(chapterNo, verseNo)?.text
+                ?: details?.words?.joinToString(" ") { it.text }.orEmpty()
+        } else {
+            details?.words?.joinToString(" ") { it.text }.orEmpty()
+        }
 
-        val extraHeadCss = if (verseWeb.css.isNotEmpty()) "<style>${verseWeb.css}</style>"
-        else ""
+        val selectedSlugs = ReaderPreferences.getTranslations()
+        val effectiveSlugs = LinkedHashSet<String>(selectedSlugs)
+        // Always include at least one non-transliteration translation so the verse meaning is shown
+        if (effectiveSlugs.none { !TranslUtils.isTransliteration(it) }) {
+            effectiveSlugs.add(TranslUtils.defaultTranslationSlug())
+        }
 
-        return LoadOutcome.Success(
-            model = model,
-            verseHeaderHtml = verseHeaderHtml,
-            extraHeadCss = extraHeadCss,
-            atlasAyahImageCache = atlasAyahImageCache.toMap(),
+        val translationRepo = DatabaseProvider.getTranslationRepository()
+        val translations = translationRepo.getTranslations(effectiveSlugs, chapterNo, verseNo)
+        val booksBySlug = translationRepo.getBooks(translations.map { it.bookSlug }.toSet())
+
+        val translationItems = translations.mapNotNull { transl ->
+            if (transl.text.isBlank()) return@mapNotNull null
+            val book = booksBySlug[transl.bookSlug]
+            TafsirVerseTranslationItem(
+                translation = transl,
+                displayName = book?.getDisplayName(false)?.trim().orEmpty(),
+                isTransliteration = TranslUtils.isTransliteration(transl.bookSlug),
+                isUrdu = book?.isUrdu ?: TranslUtils.isUrdu(transl.bookSlug),
+            )
+        }
+
+        return TafsirVerseData(
+            chapterNo = chapterNo,
+            verseNo = verseNo,
+            pageNo = details?.pageNo ?: 1,
+            arabicText = arabicText,
+            translations = translationItems,
         )
-    }
-
-    private sealed interface LoadOutcome {
-        data class Success(
-            val model: TafsirModel,
-            val verseHeaderHtml: String,
-            val extraHeadCss: String,
-            val atlasAyahImageCache: Map<String, ByteArray>,
-        ) : LoadOutcome
-
-        object NotFound : LoadOutcome
-        object NoNetwork : LoadOutcome
-        data class Failed(val message: String) : LoadOutcome
     }
 }
