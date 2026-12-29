@@ -889,6 +889,8 @@
     <string name="guided_pacer_tick_sound">Beat tick</string>
     <string name="guided_pacer_tick_sound_on">Beat tick sound on</string>
     <string name="guided_pacer_tick_sound_off">Beat tick sound off</string>
+    <string name="guided_pacer_haptic_on">Haptic beat pulse on</string>
+    <string name="guided_pacer_haptic_off">Haptic beat pulse off</string>
     <string name="guided_pacer_show_translit">Translit</string>
     <string name="guided_pacer_show_translation">Meaning</string>
     <string name="guided_pacer_slower">Slower</string>
@@ -957,6 +959,12 @@
     <string name="last_recitation_empty_hint">Tap the flag on any verse while reading to pin your progress</string>
     <string name="last_recitation_recent_label">Recent: %1$s</string>
     <string name="last_recitation_progress_ayahs">%1$d / 6,236 ayahs</string>
+    <string name="last_recitation_progress_juz_ayahs">Juz %1$d · %2$d / 6,236 ayahs</string>
+    <string name="last_recitation_footer_pin">Pin Last Recitation here</string>
+    <string name="last_recitation_footer_pinned">Last Recitation pinned here</string>
+    <string name="guided_surah_header_meta">%1$s · %2$d ayahs</string>
+    <string name="guided_surah_header_info">Surah info</string>
+    <string name="guided_surah_header_tafsir">Tafsir</string>
     <string name="recent_visits_title">Recent Visits</string>
 
     <string name="bookmark_sheet_saved_label">Saved to Bookmarks</string>

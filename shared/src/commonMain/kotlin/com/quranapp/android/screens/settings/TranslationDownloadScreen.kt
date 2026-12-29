@@ -1,6 +1,7 @@
 package com.quranapp.android.screens.settings
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -13,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import com.quranapp.android.components.common.AppBar
 import com.quranapp.android.components.common.ErrorMessageCard
@@ -22,6 +24,7 @@ import com.quranapp.android.components.common.dialogs.MessageDialog
 import com.quranapp.android.components.settings.TranslationDownloadList
 import com.quranapp.android.extensions.AppViewModelFactory
 import com.quranapp.android.extensions.appViewModel
+import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_refresh
 import com.quranapp.android.generated.resources.strHintSearch
@@ -83,7 +86,7 @@ fun TranslationDownloadScreen() {
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(it)
+                .padding(it.withoutBottom())
         ) {
             when {
                 uiState.isLoading -> Loader(true)
@@ -97,6 +100,12 @@ fun TranslationDownloadScreen() {
                     searchQuery = uiState.searchQuery,
                     downloadStates = uiState.downloadStates,
                     onEvent = viewModel::onEvent,
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 16.dp,
+                        bottom = 48.dp + it.calculateBottomPadding(),
+                    ),
                 )
             }
         }

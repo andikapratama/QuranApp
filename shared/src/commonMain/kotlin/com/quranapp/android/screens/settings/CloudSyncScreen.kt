@@ -46,6 +46,7 @@ import com.quranapp.android.components.common.SwitchItem
 import com.quranapp.android.components.common.dialogs.AlertDialog
 import com.quranapp.android.components.common.dialogs.AlertDialogAction
 import com.quranapp.android.components.common.dialogs.AlertDialogActionStyle
+import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.cloudSyncGoogleDrive
 import com.quranapp.android.generated.resources.cloud_sync_appdata_active
@@ -152,9 +153,14 @@ fun CloudSyncScreen() {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(paddingValues.withoutBottom())
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 16.dp,
+                    bottom = 24.dp + paddingValues.calculateBottomPadding(),
+                ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Surface(

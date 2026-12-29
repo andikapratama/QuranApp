@@ -50,6 +50,7 @@ import com.quranapp.android.components.common.AppBar
 import com.quranapp.android.components.common.IconButton
 import com.quranapp.android.components.common.Loader
 import com.quranapp.android.components.common.dialogs.SimpleTooltip
+import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.appLogs
 import com.quranapp.android.generated.resources.copiedToClipboard
@@ -94,7 +95,7 @@ fun AppLogsScreen() {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
+                .padding(paddingValues.withoutBottom()),
         ) {
             PrimaryTabRow(
                 selectedTabIndex = pagerState.currentPage,

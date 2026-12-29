@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quranapp.android.api.DocPage
@@ -73,6 +74,7 @@ import com.quranapp.android.components.importing.TafsirImportDetails
 import com.quranapp.android.components.importing.tafsirImportFields
 import com.quranapp.android.components.tafsir.TafsirGroupModel
 import com.quranapp.android.extensions.appViewModel
+import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_check
 import com.quranapp.android.generated.resources.dr_icon_chevron_right
@@ -171,7 +173,8 @@ fun TafsirSelectionScreen() {
     ) {
         Box(
             modifier = Modifier
-                .padding(it)
+                .fillMaxSize()
+                .padding(it.withoutBottom())
         ) {
             when {
                 uiState.isLoading -> LoadingState()
@@ -240,7 +243,7 @@ private fun TafsirContent(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 48.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 72.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         items(groups, key = { it.langCode }) { group ->

@@ -64,6 +64,7 @@ import com.quranapp.android.components.common.dialogs.MessageDialog
 import com.quranapp.android.components.reader.navigator.FilterField
 import com.quranapp.android.db.DatabaseProvider
 import com.quranapp.android.extensions.appViewModel
+import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.byteProgress
 import com.quranapp.android.generated.resources.downloadRecitations
@@ -202,7 +203,7 @@ fun RecitationDownloadScreen() {
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding.withoutBottom()),
         ) {
             when {
                 uiState.isLoading -> Loader(true)
@@ -508,7 +509,7 @@ private fun <T : RecitationModelBase> ReciterList(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 48.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 72.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item(key = "message", contentType = "message") {

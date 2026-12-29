@@ -35,6 +35,7 @@ import com.quranapp.android.components.reader.guided.colorVisionModeTitle
 import com.quranapp.android.components.settings.ListItemCategoryLabel
 import com.quranapp.android.components.settings.SettingsThemeItem
 import com.quranapp.android.components.settings.ThemeItem
+import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.appearance
 import com.quranapp.android.generated.resources.dynamic_color
@@ -115,9 +116,14 @@ fun SettingsAppearanceScreen() {
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxHeight()
-                .padding(paddingValues)
+                .padding(paddingValues.withoutBottom())
                 .verticalScroll(rememberScrollState())
-                .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 120.dp),
+                .padding(
+                    start = 12.dp,
+                    end = 12.dp,
+                    top = 16.dp,
+                    bottom = 120.dp + paddingValues.calculateBottomPadding(),
+                ),
         ) {
             // 1. Inline 3-way Theme Mode Selector (1 tap, no extra modal sheet)
             ListItemCategoryLabel(title = stringResource(Res.string.theme_mode))

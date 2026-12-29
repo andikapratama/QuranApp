@@ -64,6 +64,7 @@ import com.quranapp.android.components.reader.dialogs.BookmarkViewerData
 import com.quranapp.android.components.reader.dialogs.BookmarkViewerSheet
 import com.quranapp.android.db.entities.user.BookmarkEntity
 import com.quranapp.android.extensions.appViewModel
+import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.bookmark_filter_all
 import com.quranapp.android.generated.resources.bookmark_filter_untagged
@@ -255,7 +256,7 @@ fun BookmarksScreen(vm: BookmarksViewModel = appViewModel()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues),
+                    .padding(paddingValues.withoutBottom()),
             ) {
                 // Search field
                 SearchTextField(
@@ -316,7 +317,7 @@ fun BookmarksScreen(vm: BookmarksViewModel = appViewModel()) {
                             start = 12.dp,
                             end = 12.dp,
                             top = 8.dp,
-                            bottom = 64.dp,
+                            bottom = 64.dp + paddingValues.calculateBottomPadding(),
                         ),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {

@@ -885,6 +885,8 @@
     <string name="guided_pacer_tick_sound">Ketukan</string>
     <string name="guided_pacer_tick_sound_on">Suara ketukan aktif</string>
     <string name="guided_pacer_tick_sound_off">Suara ketukan mati</string>
+    <string name="guided_pacer_haptic_on">Getaran ketukan aktif</string>
+    <string name="guided_pacer_haptic_off">Getaran ketukan mati</string>
     <string name="guided_pacer_show_translit">Latin</string>
     <string name="guided_pacer_show_translation">Arti</string>
     <string name="guided_pacer_slower">Lebih lambat</string>
@@ -953,6 +955,12 @@
     <string name="last_recitation_empty_hint">Ketuk ikon bendera di ayat mana saja saat membaca untuk menyimpan posisi</string>
     <string name="last_recitation_recent_label">Baru dibuka: %1$s</string>
     <string name="last_recitation_progress_ayahs">%1$d / 6.236 ayat</string>
+    <string name="last_recitation_progress_juz_ayahs">Juz %1$d · %2$d / 6.236 ayat</string>
+    <string name="last_recitation_footer_pin">Tandai Bacaan Terakhir di sini</string>
+    <string name="last_recitation_footer_pinned">Bacaan Terakhir di sini</string>
+    <string name="guided_surah_header_meta">%1$s · %2$d ayat</string>
+    <string name="guided_surah_header_info">Info surah</string>
+    <string name="guided_surah_header_tafsir">Tafsir</string>
     <string name="recent_visits_title">Baru Dibuka</string>
 
     <string name="bookmark_sheet_saved_label">Tersimpan di Penanda</string>

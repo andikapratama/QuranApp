@@ -19,6 +19,7 @@ import com.quranapp.android.components.common.AppBar
 import com.quranapp.android.components.common.SwitchItem
 import com.quranapp.android.components.settings.ResourceDownloadSrcSheet
 import com.quranapp.android.components.settings.SettingsItem
+import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.advanced_settings
 import com.quranapp.android.generated.resources.appLogs
@@ -46,9 +47,14 @@ fun AdvancedSettingsScreen() {
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
                 .fillMaxHeight()
-                .padding(paddingValues)
+                .padding(paddingValues.withoutBottom())
                 .verticalScroll(rememberScrollState())
-                .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 150.dp),
+                .padding(
+                    start = 12.dp,
+                    end = 12.dp,
+                    top = 16.dp,
+                    bottom = 150.dp + paddingValues.calculateBottomPadding(),
+                ),
         ) {
             val primaryProxy = AppPreferences.observeResourceDownloadProxy()
             val activeProxy = AppPreferences.observeActiveResourceDownloadProxy()

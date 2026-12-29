@@ -174,6 +174,8 @@ internal fun GuidedUnifiedBottomDock(
     isIndonesian: Boolean = false,
     effectivePacerSpeed: Float,
     pacerTickSoundEnabled: Boolean,
+    pacerHapticEnabled: Boolean = false,
+    supportsPacerHaptics: Boolean = false,
     currentPacerStep: PacerStep?,
     isDark: Boolean,
     colorVisionMode: GuidedColorVisionMode,
@@ -189,6 +191,7 @@ internal fun GuidedUnifiedBottomDock(
     onJumpToBreathRecovery: (String) -> Unit = {},
     onSetPacerSpeed: (Float) -> Unit,
     onTogglePacerTick: () -> Unit,
+    onTogglePacerHaptic: () -> Unit = {},
     onPlayPhrase: (ChunkHintBanner) -> Unit,
     onPlayVerseFromHint: (ChunkHintBanner) -> Unit,
     onDismissHint: () -> Unit,
@@ -201,11 +204,7 @@ internal fun GuidedUnifiedBottomDock(
 
     val cardShape = RoundedCornerShape(18.dp)
     val cardBg = if (isDark) colorScheme.surfaceContainerHigh else Color.White
-    val cardBorder = if (isDark) {
-        colorScheme.primary.alpha(0.32f)
-    } else {
-        colorScheme.outlineVariant.alpha(0.75f)
-    }
+    val cardBorder = colorScheme.outlineVariant.alpha(if (isDark) 0.55f else 0.75f)
 
     val activeAudioVerse = playingVerse.takeIf { it.isValid } ?: hint?.verse ?: ChapterVersePair(1, 1)
 
@@ -234,6 +233,8 @@ internal fun GuidedUnifiedBottomDock(
                     isIndonesian = isIndonesian,
                     effectivePacerSpeed = effectivePacerSpeed,
                     pacerTickSoundEnabled = pacerTickSoundEnabled,
+                    pacerHapticEnabled = pacerHapticEnabled,
+                    supportsPacerHaptics = supportsPacerHaptics,
                     currentPacerStep = currentPacerStep,
                     isDark = isDark,
                     colorVisionMode = colorVisionMode,
@@ -247,6 +248,7 @@ internal fun GuidedUnifiedBottomDock(
                     onJumpToBreathRecovery = onJumpToBreathRecovery,
                     onSetPacerSpeed = onSetPacerSpeed,
                     onTogglePacerTick = onTogglePacerTick,
+                    onTogglePacerHaptic = onTogglePacerHaptic,
                     onDismissHint = onDismissHint,
                 )
             }
@@ -316,6 +318,8 @@ private fun GuidedDockFocusInfoSection(
     isIndonesian: Boolean,
     effectivePacerSpeed: Float,
     pacerTickSoundEnabled: Boolean,
+    pacerHapticEnabled: Boolean = false,
+    supportsPacerHaptics: Boolean = false,
     currentPacerStep: PacerStep?,
     isDark: Boolean,
     colorVisionMode: GuidedColorVisionMode,
@@ -329,6 +333,7 @@ private fun GuidedDockFocusInfoSection(
     onJumpToBreathRecovery: (String) -> Unit,
     onSetPacerSpeed: (Float) -> Unit,
     onTogglePacerTick: () -> Unit,
+    onTogglePacerHaptic: () -> Unit = {},
     onDismissHint: () -> Unit,
 ) {
     Column(
@@ -632,6 +637,8 @@ private fun GuidedDockFocusInfoSection(
                 ChunkPracticePacerStrip(
                     speed = effectivePacerSpeed,
                     tickSoundEnabled = pacerTickSoundEnabled,
+                    hapticEnabled = pacerHapticEnabled,
+                    supportsHaptics = supportsPacerHaptics,
                     currentStep = currentPacerStep,
                     echoPhase = echoPhase,
                     isDark = isDark,
@@ -639,6 +646,7 @@ private fun GuidedDockFocusInfoSection(
                     useLatinDigits = useLatinDigits,
                     onSetSpeed = onSetPacerSpeed,
                     onToggleTickSound = onTogglePacerTick,
+                    onToggleHaptic = onTogglePacerHaptic,
                 )
             }
         }
@@ -967,7 +975,7 @@ private fun ChunkEmergencyStopPreviewBox(
             ) {
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = if (isDark) colorScheme.surfaceContainerHigh else Color.White,
+                    color = if (isDark) colorScheme.surfaceContainerLowest else Color.White,
                     border = BorderStroke(0.75.dp, colorScheme.outlineVariant.alpha(0.65f)),
                 ) {
                     CompositionLocalProvider(

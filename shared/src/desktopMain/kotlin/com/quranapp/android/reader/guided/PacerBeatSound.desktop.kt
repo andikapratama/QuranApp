@@ -59,6 +59,12 @@ actual object PacerBeatSound {
 
     actual fun estimatedOutputLatencyMs(): Int = 20
 
+    actual fun supportsHaptics(): Boolean = false
+
+    actual fun playHaptic(accent: Boolean) {
+        // Desktop hardware has no standard tactile beat actuator.
+    }
+
     actual fun playTick(accent: Boolean) {
         executor.execute {
             runCatching {

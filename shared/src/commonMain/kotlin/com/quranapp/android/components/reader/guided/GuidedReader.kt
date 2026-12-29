@@ -141,10 +141,13 @@ import com.quranapp.android.components.reader.navigator.ReaderFooterNavigator
 import com.quranapp.android.components.reader.onScrollIdle
 import com.quranapp.android.components.reader.readerAutoScroll
 import com.quranapp.android.db.DatabaseProvider
+import com.quranapp.android.db.entities.quran.RevelationType
+import com.quranapp.android.db.relations.SurahWithLocalizations
 import com.quranapp.android.extensions.appViewModel
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.copiedToClipboard
 import com.quranapp.android.generated.resources.dr_icon_close
+import com.quranapp.android.generated.resources.dr_icon_info
 import com.quranapp.android.generated.resources.guided_copy_chunk
 import com.quranapp.android.generated.resources.guided_dismiss_hint
 import com.quranapp.android.generated.resources.guided_learn_rule
@@ -164,12 +167,18 @@ import com.quranapp.android.generated.resources.guided_sajdah_label
 import com.quranapp.android.generated.resources.guided_sajdah_pill
 import com.quranapp.android.generated.resources.guided_saktah_pill
 import com.quranapp.android.generated.resources.guided_stop_chunk
+import com.quranapp.android.generated.resources.guided_surah_header_info
+import com.quranapp.android.generated.resources.guided_surah_header_meta
+import com.quranapp.android.generated.resources.guided_surah_header_tafsir
+import com.quranapp.android.generated.resources.ic_book_open_text
 import com.quranapp.android.generated.resources.ic_pause
 import com.quranapp.android.generated.resources.ic_play
 import com.quranapp.android.generated.resources.ic_recitation_flag_filled
 import com.quranapp.android.generated.resources.last_recitation_current_badge
 import com.quranapp.android.generated.resources.icon_copy
 import com.quranapp.android.generated.resources.lpmq_isep_misbah
+import com.quranapp.android.generated.resources.strTitleMadani
+import com.quranapp.android.generated.resources.strTitleMakki
 import com.quranapp.android.locale.LocalAppLocale
 import com.quranapp.android.models.ChapterVersePair
 import com.quranapp.android.navigation.AppRoute
@@ -213,6 +222,7 @@ import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.theme.platformTextStyle
+import com.quranapp.android.utils.miscellenous.Keys
 import com.quranapp.android.utils.quran.QuranMeta
 import com.quranapp.android.utils.reader.TranslUtils
 import com.quranapp.android.utils.reader.arabicFontFeatureSettings
@@ -374,6 +384,8 @@ fun ReaderLayoutGuided(
     val config = GuidedReadingPreferences.observeConfig()
     val pacerBeatMs = GuidedReadingPreferences.observePacerBeatMs()
     val pacerTickSoundEnabled = GuidedReadingPreferences.observePacerTickSoundEnabled()
+    val pacerHapticEnabled = GuidedReadingPreferences.observePacerHapticEnabled()
+    val supportsPacerHaptics = remember { PacerBeatSound.supportsHaptics() }
     val pacerShowTranslit = GuidedReadingPreferences.observePacerShowTranslit()
     val pacerShowTranslation = GuidedReadingPreferences.observePacerShowTranslation()
     val pacerSyncAudio = GuidedReadingPreferences.observePacerSyncAudio()
@@ -521,9 +533,6 @@ fun ReaderLayoutGuided(
 
             val items = ArrayList<GuidedListItem>()
             for ((surahNo, ayahRange) in ranges) {
-                if (ranges.size > 1 && ayahRange.first == 1) {
-                    items.add(GuidedListItem.SurahSeparator(surahNo))
-                }
                 val msiAyahs = MsiQuranRepository.getAyahRange(surahNo, ayahRange.first, ayahRange.last)
                 val divisionStarts: Map<Int, Pair<Int?, Int?>> = if (showJuzHizbDividers) {
                     withContext(Dispatchers.IO) {
@@ -535,6 +544,22 @@ fun ReaderLayoutGuided(
                     }
                 } else {
                     emptyMap()
+                }
+                val emittedAyah1Division = ayahRange.first == 1 && divisionStarts.containsKey(1)
+                if (emittedAyah1Division) {
+                    divisionStarts[1]?.let { (juzNo, hizbNo) ->
+                        items.add(
+                            GuidedListItem.DivisionMarker(
+                                surahNo = surahNo,
+                                ayahNo = 1,
+                                juzNo = juzNo,
+                                hizbNo = hizbNo,
+                            )
+                        )
+                    }
+                }
+                if (ayahRange.first == 1) {
+                    items.add(GuidedListItem.SurahSeparator(surahNo))
                 }
                 val flowBuffer = ArrayList<GuidedListItem.AyahBlock>()
                 var flowWordCount = 0
@@ -553,16 +578,18 @@ fun ReaderLayoutGuided(
                 }
 
                 for (msi in msiAyahs) {
-                    divisionStarts[msi.ayahNo]?.let { (juzNo, hizbNo) ->
-                        flushFlowBuffer()
-                        items.add(
-                            GuidedListItem.DivisionMarker(
-                                surahNo = msi.surahNo,
-                                ayahNo = msi.ayahNo,
-                                juzNo = juzNo,
-                                hizbNo = hizbNo,
+                    if (!(emittedAyah1Division && msi.ayahNo == 1)) {
+                        divisionStarts[msi.ayahNo]?.let { (juzNo, hizbNo) ->
+                            flushFlowBuffer()
+                            items.add(
+                                GuidedListItem.DivisionMarker(
+                                    surahNo = msi.surahNo,
+                                    ayahNo = msi.ayahNo,
+                                    juzNo = juzNo,
+                                    hizbNo = hizbNo,
+                                )
                             )
-                        )
+                        }
                     }
                     val analyzed = GuidedReadingEngine.analyzeAyah(
                         surahNo = msi.surahNo,
@@ -648,6 +675,7 @@ fun ReaderLayoutGuided(
     val effectivePacerBeatMs = PacerTempoPreset.beatMsFromSpeed(effectivePacerSpeed)
     val latestPacerBeatMs by rememberUpdatedState(effectivePacerBeatMs)
     val latestPacerTickSound by rememberUpdatedState(pacerTickSoundEnabled)
+    val latestPacerHaptic by rememberUpdatedState(pacerHapticEnabled)
     var surahPacerOpen by readerVm.guidedPacerOpen
     var isSurahPacerPlaying by remember { mutableStateOf(false) }
     var practicingChunkId by remember { mutableStateOf<String?>(null) }
@@ -951,6 +979,7 @@ fun ReaderLayoutGuided(
     ) {
         if (!isAudioSyncedPacerPlaying || activePacerTimeline.isEmpty) return@LaunchedEffect
         val total = activePacerTimeline.totalBeats.coerceAtLeast(0.1f)
+        var lastAudioSyncHapticKey = -1L
         while (true) {
             withFrameNanos {
                 val targetBeat: Float? = if (echoPracticeChunkId != null && echoPracticePhase == EchoPracticePhase.LISTEN) {
@@ -1001,6 +1030,36 @@ fun ReaderLayoutGuided(
                     } else {
                         pacerCurrentBeat + diff * 0.42f
                     }
+                    if (latestPacerHaptic) {
+                        val hIdx = activePacerTimeline.stepIndexAtBeat(pacerCurrentBeat)
+                        val hStep = activePacerTimeline.steps.getOrNull(hIdx)
+                        if (hStep != null &&
+                            hStep.kind != PacerBeatKind.STOP_PAUSE &&
+                            hStep.kind != PacerBeatKind.SAKTAH_PAUSE
+                        ) {
+                            val subBeat = if (hStep.bounceCount > 1) {
+                                val frac = ((pacerCurrentBeat - hStep.startBeat) / hStep.beats.coerceAtLeast(0.01f))
+                                    .coerceIn(0f, 0.9999f)
+                                kotlin.math.floor(frac * hStep.bounceCount).toInt()
+                            } else 0
+                            val hKey = (hIdx.toLong() shl 8) or subBeat.toLong()
+                            if (hKey != lastAudioSyncHapticKey) {
+                                lastAudioSyncHapticKey = hKey
+                                val isAccent = subBeat == 0 && (
+                                    hStep.kind == PacerBeatKind.MADD_2 ||
+                                        hStep.kind == PacerBeatKind.MADD_4 ||
+                                        hStep.kind == PacerBeatKind.MADD_6 ||
+                                        hStep.kind == PacerBeatKind.GHUNNAH ||
+                                        hStep.kind == PacerBeatKind.QALQALAH
+                                )
+                                PacerBeatSound.playHaptic(accent = isAccent)
+                            }
+                        } else {
+                            lastAudioSyncHapticKey = -1L
+                        }
+                    } else {
+                        lastAudioSyncHapticKey = -1L
+                    }
                 }
             }
         }
@@ -1015,6 +1074,7 @@ fun ReaderLayoutGuided(
         val total = activePacerTimeline.totalBeats.coerceAtLeast(0.1f)
         var lastFrameNanos = 0L
         var lastTickKey = -1L
+        var lastHapticKey = -1L
         var finishedEchoTurn = false
         while (!finishedEchoTurn) {
             withFrameNanos { frameNanos ->
@@ -1027,16 +1087,19 @@ fun ReaderLayoutGuided(
                             isEchoYourTurn -> {
                                 pacerCurrentBeat = (total - 0.001f).coerceAtLeast(0f)
                                 lastTickKey = -1L
+                                lastHapticKey = -1L
                                 finishedEchoTurn = true
                             }
                             isLoopingChunk -> {
                                 pacerCurrentBeat = nextBeat % total
                                 lastTickKey = -1L
+                                lastHapticKey = -1L
                             }
                             else -> {
                                 pacerCurrentBeat = 0f
                                 isSurahPacerPlaying = false
                                 lastTickKey = -1L
+                                lastHapticKey = -1L
                             }
                         }
                     } else {
@@ -1081,6 +1144,39 @@ fun ReaderLayoutGuided(
                     }
                 } else {
                     lastTickKey = -1L
+                }
+                // Silent tactile haptic pulse lands directly on the visual beat (near-zero haptic latency)
+                if (!finishedEchoTurn && latestPacerHaptic && (isLoopingChunk || isEchoYourTurn || isSurahPacerPlaying)) {
+                    val hStepIdx = activePacerTimeline.stepIndexAtBeat(pacerCurrentBeat)
+                    val hStep = activePacerTimeline.steps.getOrNull(hStepIdx)
+                    if (hStep != null &&
+                        hStep.kind != PacerBeatKind.STOP_PAUSE &&
+                        hStep.kind != PacerBeatKind.SAKTAH_PAUSE
+                    ) {
+                        val subBeat = if (hStep.bounceCount > 1) {
+                            val frac = ((pacerCurrentBeat - hStep.startBeat) / hStep.beats.coerceAtLeast(0.01f))
+                                .coerceIn(0f, 0.9999f)
+                            kotlin.math.floor(frac * hStep.bounceCount).toInt()
+                        } else {
+                            0
+                        }
+                        val hKey = (hStepIdx.toLong() shl 8) or subBeat.toLong()
+                        if (hKey != lastHapticKey) {
+                            lastHapticKey = hKey
+                            val isAccent = subBeat == 0 && (
+                                hStep.kind == PacerBeatKind.MADD_2 ||
+                                    hStep.kind == PacerBeatKind.MADD_4 ||
+                                    hStep.kind == PacerBeatKind.MADD_6 ||
+                                    hStep.kind == PacerBeatKind.GHUNNAH ||
+                                    hStep.kind == PacerBeatKind.QALQALAH
+                            )
+                            PacerBeatSound.playHaptic(accent = isAccent)
+                        }
+                    } else {
+                        lastHapticKey = -1L
+                    }
+                } else {
+                    lastHapticKey = -1L
                 }
                 lastFrameNanos = frameNanos
             }
@@ -1672,7 +1768,12 @@ fun ReaderLayoutGuided(
                 contentType = { it::class },
             ) { item ->
                 when (item) {
-                    is GuidedListItem.SurahSeparator -> GuidedSurahSeparator(item.surahNo)
+                    is GuidedListItem.SurahSeparator -> GuidedSurahSeparator(
+                        surahNo = item.surahNo,
+                        arabicFontFamily = arabicTextStyle.fontFamily,
+                        arabicFontFeatureSettings = arabicTextStyle.fontFeatureSettings,
+                        isDark = isDark,
+                    )
                     is GuidedListItem.DivisionMarker -> com.quranapp.android.components.reader.JuzHizbDivider(
                         juzNo = item.juzNo,
                         hizbNo = item.hizbNo,
@@ -1821,6 +1922,12 @@ fun ReaderLayoutGuided(
                                     playerState.controller.start(target)
                                 }
                             },
+                            onAyahBadgeLongPress = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                scope.launch {
+                                    readerVm.markLastRecitation(item.ayah.surahNo, item.ayah.ayahNo)
+                                }
+                            },
                         )
                     }
 
@@ -1949,6 +2056,12 @@ fun ReaderLayoutGuided(
                                     playerState.controller.start(target)
                                 }
                             },
+                            onAyahBadgeLongPress = { surahNo, ayahNo ->
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                scope.launch {
+                                    readerVm.markLastRecitation(surahNo, ayahNo)
+                                }
+                            },
                         )
                     }
                 }
@@ -2039,6 +2152,8 @@ fun ReaderLayoutGuided(
                 isIndonesian = isIndonesian,
                 effectivePacerSpeed = effectivePacerSpeed,
                 pacerTickSoundEnabled = pacerTickSoundEnabled,
+                pacerHapticEnabled = pacerHapticEnabled,
+                supportsPacerHaptics = supportsPacerHaptics,
                 currentPacerStep = currentPacerStep,
                 isDark = isDark,
                 colorVisionMode = config.colorVisionMode,
@@ -2123,6 +2238,13 @@ fun ReaderLayoutGuided(
                 onTogglePacerTick = {
                     scope.launch {
                         GuidedReadingPreferences.setPacerTickSoundEnabled(!pacerTickSoundEnabled)
+                    }
+                },
+                onTogglePacerHaptic = {
+                    val next = !pacerHapticEnabled
+                    if (next) PacerBeatSound.playHaptic(accent = true)
+                    scope.launch {
+                        GuidedReadingPreferences.setPacerHapticEnabled(next)
                     }
                 },
                 onPlayPhrase = { hint ->
@@ -2236,6 +2358,8 @@ fun ReaderLayoutGuided(
                 isPlaying = if (pacerSyncAudio) isAnyPlaying else isSurahPacerPlaying,
                 speed = pacerBarSpeed,
                 tickSoundEnabled = pacerTickSoundEnabled,
+                hapticEnabled = pacerHapticEnabled,
+                supportsHaptics = supportsPacerHaptics,
                 syncWithAudio = pacerSyncAudio,
                 showTranslit = pacerShowTranslit,
                 showTranslation = pacerShowTranslation,
@@ -2307,6 +2431,13 @@ fun ReaderLayoutGuided(
                 onToggleTickSound = {
                     scope.launch {
                         GuidedReadingPreferences.setPacerTickSoundEnabled(!pacerTickSoundEnabled)
+                    }
+                },
+                onToggleHaptic = {
+                    val next = !pacerHapticEnabled
+                    if (next) PacerBeatSound.playHaptic(accent = true)
+                    scope.launch {
+                        GuidedReadingPreferences.setPacerHapticEnabled(next)
                     }
                 },
                 onToggleSyncWithAudio = {
@@ -2413,6 +2544,7 @@ private fun GuidedAyahView(
     onChunkTap: (GuidedChunk, String?, String?) -> Unit,
     onChunkLongPress: (GuidedChunk, String?, String?) -> Unit,
     onAyahBadgeClick: () -> Unit,
+    onAyahBadgeLongPress: () -> Unit = {},
 ) {
     val ayahBgColor = when {
         isPlayingAyah -> if (isDark) colorScheme.surfaceContainerHigh.alpha(0.32f) else Color(0xFFF3EFE6).alpha(0.65f)
@@ -2475,6 +2607,7 @@ private fun GuidedAyahView(
                         onTap = { onChunkTap(chunk, chunkTranslit, chunkTransl) },
                         onLongPress = { onChunkLongPress(chunk, chunkTranslit, chunkTransl) },
                         onAyahBadgeClick = onAyahBadgeClick,
+                        onAyahBadgeLongPress = onAyahBadgeLongPress,
                     )
                 }
             }
@@ -2547,6 +2680,7 @@ private fun GuidedFlowGroupView(
     onChunkTap: (GuidedChunk, String?, String?) -> Unit,
     onChunkLongPress: (GuidedChunk, String?, String?) -> Unit,
     onAyahBadgeClick: (surahNo: Int, ayahNo: Int) -> Unit,
+    onAyahBadgeLongPress: (surahNo: Int, ayahNo: Int) -> Unit = { _, _ -> },
 ) {
     Box(
         modifier = Modifier
@@ -2623,6 +2757,9 @@ private fun GuidedFlowGroupView(
                             onAyahBadgeClick = {
                                 onAyahBadgeClick(block.ayah.surahNo, block.ayah.ayahNo)
                             },
+                            onAyahBadgeLongPress = {
+                                onAyahBadgeLongPress(block.ayah.surahNo, block.ayah.ayahNo)
+                            },
                         )
                     }
                 }
@@ -2650,6 +2787,7 @@ private fun GuidedChunkCell(
     onTap: () -> Unit,
     onLongPress: () -> Unit,
     onAyahBadgeClick: () -> Unit,
+    onAyahBadgeLongPress: () -> Unit = {},
 ) {
     val showBox = config.chunkBoxesEnabled
     val chunkAlpha = if (isDimmed) 0.58f else 1f
@@ -2657,16 +2795,20 @@ private fun GuidedChunkCell(
     // so zero green/amber leaks onto the reading canvas (1 color = 1 meaning).
     val hasActiveAudioWordInVerse = activeAudioWordIndex >= 0
     val pillBg = when {
-        isActive -> if (isDark) Color(0xFF2B2926) else Color(0xFFF3EFE6)
-        isVerseHighlighted && !hasActiveAudioWordInVerse -> if (isDark) colorScheme.surfaceContainerHigh.alpha(0.72f) else Color(0xFFECE8DF)
-        isVerseHighlighted -> if (isDark) colorScheme.surfaceContainerHigh.alpha(0.45f) else Color(0xFFF7F4EC)
-        showBox -> if (isDark) colorScheme.surfaceContainerHigh.alpha(0.28f) else Color.White
+        isActive -> if (isDark) colorScheme.surfaceContainerHighest else Color(0xFFF3EFE6)
+        isVerseHighlighted && !hasActiveAudioWordInVerse -> if (isDark) colorScheme.surfaceContainerHigh.alpha(0.82f) else Color(0xFFECE8DF)
+        isVerseHighlighted -> if (isDark) colorScheme.surfaceContainerHigh.alpha(0.58f) else Color(0xFFF7F4EC)
+        showBox -> if (isDark) colorScheme.surfaceContainerHigh.alpha(0.52f) else Color.White
         else -> Color.Transparent
     }
     val pillBorder = when {
         isActive -> BorderStroke(
             1.2.dp,
-            if (isDark) Color(0xFF78716C).alpha(0.78f) else Color(0xFFA8A29E).alpha(0.85f),
+            if (isDark) colorScheme.onSurfaceVariant.alpha(0.55f) else Color(0xFFA8A29E).alpha(0.85f),
+        )
+        showBox && isDark -> BorderStroke(
+            0.75.dp,
+            colorScheme.outlineVariant.alpha(0.24f),
         )
         else -> null
     }
@@ -2827,6 +2969,7 @@ private fun GuidedChunkCell(
                     arabicTextStyle = arabicTextStyle,
                     useLatinDigits = config.useLatinVerseNumbers,
                     onClick = onAyahBadgeClick,
+                    onLongClick = onAyahBadgeLongPress,
                     modifier = Modifier.alignByBaseline(),
                 )
             }
@@ -3957,41 +4100,197 @@ private fun GuidedWordOverlayCanvas(
 }
 
 @Composable
-private fun GuidedSurahSeparator(surahNo: Int) {
-    val surahName by produceState<String?>(null, surahNo) {
+private fun GuidedSurahSeparator(
+    surahNo: Int,
+    arabicFontFamily: FontFamily?,
+    arabicFontFeatureSettings: String?,
+    isDark: Boolean,
+) {
+    val surahMeta by produceState<SurahWithLocalizations?>(null, surahNo) {
         value = withContext(Dispatchers.IO) {
-            DatabaseProvider.getQuranRepository()
-                .getSurahWithLocalizations(surahNo)
-                ?.getCurrentName()
+            DatabaseProvider.getQuranRepository().getSurahWithLocalizations(surahNo)
         }
     }
-    Row(
+    val bismillahText by produceState<String?>(null, surahNo) {
+        value = if (surahNo != 1 && surahNo != 9) {
+            withContext(Dispatchers.Default) {
+                MsiQuranRepository.getAyah(1, 1)?.text
+            }
+        } else {
+            null
+        }
+    }
+
+    val surahName = surahMeta?.getCurrentName()
+    val surahMeaning = surahMeta?.getCurrentMeaning()?.takeIf { it.isNotBlank() }
+    val isMeccan = surahMeta?.surah?.revelationType == RevelationType.meccan
+    val ayahCount = surahMeta?.surah?.ayahCount ?: QuranMeta.getChapterVerseCount(surahNo)
+    val revelationLabel = stringResource(
+        if (isMeccan) Res.string.strTitleMakki else Res.string.strTitleMadani,
+    )
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            color = colorScheme.outlineVariant.alpha(0.5f),
-        )
         Surface(
-            shape = CircleShape,
-            color = colorScheme.surfaceContainerHigh,
+            shape = RoundedCornerShape(16.dp),
+            color = if (isDark) colorScheme.surfaceContainerHigh.alpha(0.65f) else Color.White,
+            border = BorderStroke(
+                0.75.dp,
+                colorScheme.outlineVariant.alpha(if (isDark) 0.34f else 0.55f),
+            ),
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(
-                text = surahName?.let { "$surahNo · $it" } ?: surahNo.toString(),
-                style = typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    HorizontalDivider(
+                        modifier = Modifier.weight(1f),
+                        color = colorScheme.outlineVariant.alpha(0.45f),
+                    )
+                    Text(
+                        text = if (surahMeta != null) {
+                            "$surahNo · ${stringResource(Res.string.guided_surah_header_meta, revelationLabel, ayahCount)}"
+                        } else {
+                            surahNo.toString()
+                        },
+                        style = typography.labelSmall,
+                        fontWeight = FontWeight.Medium,
+                        color = colorScheme.onSurfaceVariant,
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.weight(1f),
+                        color = colorScheme.outlineVariant.alpha(0.45f),
+                    )
+                }
+
+                Text(
+                    text = surahName ?: "Surah $surahNo",
+                    style = typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+
+                if (surahMeaning != null) {
+                    Text(
+                        text = surahMeaning,
+                        style = typography.bodySmall,
+                        color = colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = colorScheme.surfaceVariant.alpha(if (isDark) 0.45f else 0.65f),
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable {
+                                Platform.navigator.navigate(
+                                    AppRoute.Screen(
+                                        screen = AppRoutes.CHAP_INFO,
+                                        extras = mapOf(Keys.READER_KEY_CHAPTER_NO to surahNo),
+                                    )
+                                )
+                            },
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                painter = painterResource(Res.drawable.dr_icon_info),
+                                contentDescription = null,
+                                tint = colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(13.dp),
+                            )
+                            Text(
+                                text = stringResource(Res.string.guided_surah_header_info),
+                                style = typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = colorScheme.onSurface,
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = CircleShape,
+                        color = colorScheme.surfaceVariant.alpha(if (isDark) 0.45f else 0.65f),
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable {
+                                Platform.navigator.navigate(
+                                    AppRoute.Screen(
+                                        screen = AppRoutes.TAFSIR,
+                                        extras = mapOf(
+                                            Keys.READER_KEY_CHAPTER_NO to surahNo,
+                                            Keys.READER_KEY_VERSE_NO to 1,
+                                        ),
+                                    )
+                                )
+                            },
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                painter = painterResource(Res.drawable.ic_book_open_text),
+                                contentDescription = null,
+                                tint = colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(13.dp),
+                            )
+                            Text(
+                                text = stringResource(Res.string.guided_surah_header_tafsir),
+                                style = typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
+            }
         }
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            color = colorScheme.outlineVariant.alpha(0.5f),
-        )
+
+        val resolvedBismillah = bismillahText
+        if (!resolvedBismillah.isNullOrBlank()) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Text(
+                    text = resolvedBismillah,
+                    style = TextStyle(
+                        fontFamily = arabicFontFamily,
+                        fontSize = 26.sp,
+                        lineHeight = 52.sp,
+                        color = colorScheme.onBackground,
+                        fontFeatureSettings = arabicFontFeatureSettings,
+                        textAlign = TextAlign.Center,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp, bottom = 2.dp),
+                )
+            }
+        }
     }
 }
 
@@ -5147,6 +5446,7 @@ internal fun SajdahProstrationBadge(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AyahEndBadge(
     surahNo: Int,
@@ -5154,6 +5454,7 @@ private fun AyahEndBadge(
     arabicTextStyle: TextStyle,
     useLatinDigits: Boolean = false,
     onClick: () -> Unit,
+    onLongClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val inkColor = colorScheme.onBackground
@@ -5178,7 +5479,10 @@ private fun AyahEndBadge(
         modifier = modifier
             .padding(start = 6.dp)
             .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
             .padding(horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),

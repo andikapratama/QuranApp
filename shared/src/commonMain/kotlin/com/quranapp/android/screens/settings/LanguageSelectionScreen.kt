@@ -39,6 +39,7 @@ import com.quranapp.android.api.ApiConfig
 import com.quranapp.android.components.common.AlertCard
 import com.quranapp.android.components.common.AppBar
 import com.quranapp.android.components.common.Chip
+import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.learnMore
 import com.quranapp.android.generated.resources.strLabelSystemDefault
@@ -147,9 +148,9 @@ fun LanguageSelectionScreen() {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(it),
+                .padding(it.withoutBottom()),
             contentPadding = PaddingValues(
-                bottom = 96.dp
+                bottom = 96.dp + it.calculateBottomPadding()
             ),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {

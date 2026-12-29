@@ -46,6 +46,7 @@ import com.quranapp.android.components.settings.SimpleLettersSheet
 import com.quranapp.android.components.settings.TextSizeSheet
 import com.quranapp.android.components.settings.audioPlaybackSummary
 import com.quranapp.android.components.settings.ligatureConfigStatusLabel
+import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.advanced_settings
 import com.quranapp.android.generated.resources.appearance
@@ -187,9 +188,14 @@ fun SettingsMainScreen() {
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
                 .fillMaxHeight()
-                .padding(paddingValues)
+                .padding(paddingValues.withoutBottom())
                 .verticalScroll(rememberScrollState())
-                .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 120.dp),
+                .padding(
+                    start = 12.dp,
+                    end = 12.dp,
+                    top = 16.dp,
+                    bottom = 120.dp + paddingValues.calculateBottomPadding(),
+                ),
         ) {
             // 1. Reading
             ListItemCategoryLabel(title = stringResource(Res.string.settings_section_reading))

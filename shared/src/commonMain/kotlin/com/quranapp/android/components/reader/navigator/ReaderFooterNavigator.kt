@@ -1,5 +1,6 @@
 package com.quranapp.android.components.reader.navigator
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -14,11 +15,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.shapes
 import androidx.compose.material3.MaterialTheme.typography
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,12 +31,20 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_chevron_left
 import com.quranapp.android.generated.resources.dr_icon_chevron_right
 import com.quranapp.android.generated.resources.ic_arrow_up
+import com.quranapp.android.generated.resources.ic_recitation_flag
+import com.quranapp.android.generated.resources.ic_recitation_flag_filled
 import com.quranapp.android.generated.resources.labelHizbNo
+import com.quranapp.android.generated.resources.last_recitation_footer_pin
+import com.quranapp.android.generated.resources.last_recitation_footer_pinned
 import com.quranapp.android.generated.resources.nextChapter
 import com.quranapp.android.generated.resources.nextHizb
 import com.quranapp.android.generated.resources.nextJuz
@@ -42,6 +53,8 @@ import com.quranapp.android.generated.resources.previousHizb
 import com.quranapp.android.generated.resources.previousJuz
 import com.quranapp.android.generated.resources.strLabelJuzNo
 import com.quranapp.android.generated.resources.strLabelTop
+import com.quranapp.android.models.ChapterVersePair
+import com.quranapp.android.theme.alpha
 
 import com.quranapp.android.utils.quran.QuranMeta
 import com.quranapp.android.utils.reader.ReaderIntentData
@@ -60,6 +73,29 @@ fun ReaderFooterNavigator(
     listState: LazyListState,
 ) {
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val mainRecitation by readerVm.mainRecitation.collectAsStateWithLifecycle()
+    val endingVerse by produceState<ChapterVersePair?>(null, viewType, readerVm) {
+        value = when (viewType) {
+            is ReaderViewType.Chapter -> {
+                val count = QuranMeta.getChapterVerseCount(viewType.chapterNo)
+                if (count > 0) ChapterVersePair(viewType.chapterNo, count) else null
+            }
+
+            is ReaderViewType.Juz -> {
+                val ranges = readerVm.repository.getChapterVerseRangesInJuz(viewType.juzNo)
+                ranges.lastOrNull()?.let { (ch, range) -> ChapterVersePair(ch, range.last) }
+            }
+
+            is ReaderViewType.Hizb -> {
+                val ranges = readerVm.repository.getChapterVerseRangesInHizb(viewType.hizbNo)
+                ranges.lastOrNull()?.let { (ch, range) -> ChapterVersePair(ch, range.last) }
+            }
+        }
+    }
+    val isEndingVersePinned = endingVerse != null &&
+        mainRecitation?.chapterNo == endingVerse?.chapterNo &&
+        mainRecitation?.fromVerseNo == endingVerse?.verseNo
     val prevEnabled = remember(viewType) {
         adjacentDivisionLaunchParams(viewType, -1) != null
     }
@@ -137,61 +173,120 @@ fun ReaderFooterNavigator(
         else -> null
     }
 
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 8.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        NavigationButton(
-            enabled = prevEnabled,
-            label = when (viewType) {
-                is ReaderViewType.Chapter -> Res.string.previousChapter
-                is ReaderViewType.Juz -> Res.string.previousJuz
-                is ReaderViewType.Hizb -> Res.string.previousHizb
-            },
-            subtitle = previousSubtitle,
-            isNext = false,
-        ) {
-            scope.launch {
-                listState.scrollToItem(0)
-                adjacentDivisionLaunchParams(viewType, -1)?.let { readerVm.initReader(it) }
+        endingVerse?.let { target ->
+            Surface(
+                shape = CircleShape,
+                color = if (isEndingVersePinned) {
+                    colorScheme.primaryContainer.alpha(0.70f)
+                } else {
+                    colorScheme.surfaceContainer
+                },
+                border = BorderStroke(
+                    1.dp,
+                    if (isEndingVersePinned) {
+                        colorScheme.primary.alpha(0.38f)
+                    } else {
+                        colorScheme.outlineVariant.alpha(0.65f)
+                    },
+                ),
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(enabled = !isEndingVersePinned) {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        scope.launch {
+                            readerVm.markLastRecitation(target.chapterNo, target.verseNo)
+                        }
+                    },
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (isEndingVersePinned) Res.drawable.ic_recitation_flag_filled
+                            else Res.drawable.ic_recitation_flag
+                        ),
+                        contentDescription = null,
+                        tint = if (isEndingVersePinned) colorScheme.primary else colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Text(
+                        text = if (isEndingVersePinned) {
+                            stringResource(Res.string.last_recitation_footer_pinned)
+                        } else {
+                            "${stringResource(Res.string.last_recitation_footer_pin)} (${target.chapterNo}:${target.verseNo})"
+                        },
+                        style = typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isEndingVersePinned) colorScheme.primary else colorScheme.onSurface,
+                    )
+                }
             }
         }
 
-        Box(
-            modifier = Modifier
-                .height(56.dp)
-                .width(48.dp)
-                .clip(shapes.medium)
-                .background(colorScheme.surfaceContainer)
-                .clickable {
-                    scope.launch {
-                        listState.scrollToItem(0)
-                    }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            NavigationButton(
+                enabled = prevEnabled,
+                label = when (viewType) {
+                    is ReaderViewType.Chapter -> Res.string.previousChapter
+                    is ReaderViewType.Juz -> Res.string.previousJuz
+                    is ReaderViewType.Hizb -> Res.string.previousHizb
                 },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painterResource(Res.drawable.ic_arrow_up),
-                contentDescription = stringResource(Res.string.strLabelTop),
-                tint = colorScheme.onSurface.copy(alpha = 0.8f)
-            )
-        }
+                subtitle = previousSubtitle,
+                isNext = false,
+            ) {
+                scope.launch {
+                    listState.scrollToItem(0)
+                    adjacentDivisionLaunchParams(viewType, -1)?.let { readerVm.initReader(it) }
+                }
+            }
 
-        NavigationButton(
-            enabled = nextEnabled,
-            label = when (viewType) {
-                is ReaderViewType.Chapter -> Res.string.nextChapter
-                is ReaderViewType.Juz -> Res.string.nextJuz
-                is ReaderViewType.Hizb -> Res.string.nextHizb
-            },
-            subtitle = nextSubtitle,
-            isNext = true,
-        ) {
-            scope.launch {
-                adjacentDivisionLaunchParams(viewType, 1)?.let { readerVm.initReader(it) }
+            Box(
+                modifier = Modifier
+                    .height(56.dp)
+                    .width(48.dp)
+                    .clip(shapes.medium)
+                    .background(colorScheme.surfaceContainer)
+                    .clickable {
+                        scope.launch {
+                            listState.scrollToItem(0)
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painterResource(Res.drawable.ic_arrow_up),
+                    contentDescription = stringResource(Res.string.strLabelTop),
+                    tint = colorScheme.onSurface.copy(alpha = 0.8f)
+                )
+            }
+
+            NavigationButton(
+                enabled = nextEnabled,
+                label = when (viewType) {
+                    is ReaderViewType.Chapter -> Res.string.nextChapter
+                    is ReaderViewType.Juz -> Res.string.nextJuz
+                    is ReaderViewType.Hizb -> Res.string.nextHizb
+                },
+                subtitle = nextSubtitle,
+                isNext = true,
+            ) {
+                scope.launch {
+                    adjacentDivisionLaunchParams(viewType, 1)?.let { readerVm.initReader(it) }
+                }
             }
         }
     }

@@ -97,6 +97,7 @@ import com.quranapp.android.generated.resources.ic_recitation_flag_filled
 import com.quranapp.android.generated.resources.labelHizbNo
 import com.quranapp.android.generated.resources.last_recitation_empty_hint
 import com.quranapp.android.generated.resources.last_recitation_progress_ayahs
+import com.quranapp.android.generated.resources.last_recitation_progress_juz_ayahs
 import com.quranapp.android.generated.resources.last_recitation_recent_label
 import com.quranapp.android.generated.resources.last_recitation_title
 import com.quranapp.android.generated.resources.reader_mode_guided
@@ -249,6 +250,7 @@ private fun ReaderIndexChaptersList(
             ) {
                 item(key = "home_last_read_shortcut", span = { GridItemSpan(maxLineSpan) }) {
                     HomeLastReadShortcutCard(
+                        juzs = juzs,
                         modifier = Modifier.padding(bottom = 4.dp),
                     )
                 }
@@ -356,6 +358,7 @@ private fun ReaderIndexChaptersList(
 
 @Composable
 private fun HomeLastReadShortcutCard(
+    juzs: List<NavigationUnit>,
     modifier: Modifier = Modifier,
 ) {
     val historyViewModel = appViewModel<ReadHistoryViewModel>()
@@ -520,6 +523,14 @@ private fun HomeLastReadShortcutCard(
     val globalAyahIndex = QuranMeta.getGlobalAyahIndex(lastRead.chapterNo, lastRead.fromVerseNo)
     val progressFraction = QuranMeta.getQuranProgressFraction(lastRead.chapterNo, lastRead.fromVerseNo)
     val progressPct = ((progressFraction * 1000f).toInt() / 10.0)
+    val currentJuzNo = remember(lastRead.chapterNo, lastRead.fromVerseNo, juzs) {
+        juzs.firstOrNull { unit ->
+            unit.ranges.any { r ->
+                r.surah.surah.surahNo == lastRead.chapterNo &&
+                    lastRead.fromVerseNo in r.startAyah..r.endAyah
+            }
+        }?.unitNo
+    }
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -634,7 +645,15 @@ private fun HomeLastReadShortcutCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = stringResource(Res.string.last_recitation_progress_ayahs, globalAyahIndex),
+                            text = if (currentJuzNo != null) {
+                                stringResource(
+                                    Res.string.last_recitation_progress_juz_ayahs,
+                                    currentJuzNo,
+                                    globalAyahIndex,
+                                )
+                            } else {
+                                stringResource(Res.string.last_recitation_progress_ayahs, globalAyahIndex)
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = colorScheme.onSurface.alpha(0.70f),
                         )

@@ -83,6 +83,7 @@ import com.quranapp.android.components.reader.dialogs.QuickReferenceData
 import com.quranapp.android.components.reader.navigator.ChapterVerseNavigator
 import com.quranapp.android.components.tafsir.dialogs.TafsirTextSizeSheet
 import com.quranapp.android.extensions.appViewModel
+import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_chevron_down
 import com.quranapp.android.generated.resources.dr_icon_chevron_left
@@ -235,7 +236,6 @@ fun TafsirReaderScreen(
         },
         floatingActionButton = {
             Column(
-                modifier = Modifier.navigationBarsPadding(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 AnimatedVisibility(
@@ -279,7 +279,7 @@ fun TafsirReaderScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
+                .padding(paddingValues.withoutBottom()),
         ) {
             if (uiState.chapterNo < 1 || uiState.totalVerses < 1) {
                 when (val s = uiState.activeContentState) {

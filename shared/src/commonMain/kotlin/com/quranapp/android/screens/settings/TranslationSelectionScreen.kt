@@ -68,6 +68,7 @@ import com.quranapp.android.components.importing.TranslationImportDetails
 import com.quranapp.android.components.importing.translationImportFields
 import com.quranapp.android.components.settings.TranslationSelectionMessages
 import com.quranapp.android.extensions.appViewModel
+import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_chevron_right
 import com.quranapp.android.generated.resources.dr_icon_delete
@@ -166,7 +167,7 @@ fun TranslationSelectionScreen() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(it),
+                .padding(it.withoutBottom()),
         ) {
             when {
                 uiState.isLoading -> LoadingState()
@@ -234,7 +235,7 @@ private fun Content(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 48.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         items(groups, key = { it.langCode }) { group ->

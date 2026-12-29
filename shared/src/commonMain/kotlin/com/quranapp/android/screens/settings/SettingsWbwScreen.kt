@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quranapp.android.components.common.AlertCard
@@ -52,6 +53,7 @@ import com.quranapp.android.components.common.dialogs.AlertDialogActionStyle
 import com.quranapp.android.components.settings.ListItemCategoryLabel
 import com.quranapp.android.components.settings.WbwAudioDownloadSheet
 import com.quranapp.android.extensions.appViewModel
+import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.belowWord
 import com.quranapp.android.generated.resources.deleteData
@@ -125,11 +127,12 @@ fun SettingsWbwScreen() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(padding.withoutBottom())
         ) {
             WbwRows(
                 viewModel,
                 uiState,
+                bottomInset = padding.calculateBottomPadding(),
                 onOpenWbwAudioDownloadSheet = { wbwAudioSheetOpen = true },
             )
         }
@@ -146,6 +149,7 @@ fun SettingsWbwScreen() {
 private fun WbwRows(
     viewModel: WbwSettingsViewModel,
     uiState: WbwSettingsUiState,
+    bottomInset: Dp = 0.dp,
     onOpenWbwAudioDownloadSheet: () -> Unit,
 ) {
     var deleteDialogData by remember { mutableStateOf<WbwUiModel?>(null) }
@@ -158,7 +162,7 @@ private fun WbwRows(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 64.dp),
+        contentPadding = PaddingValues(bottom = 64.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         item {

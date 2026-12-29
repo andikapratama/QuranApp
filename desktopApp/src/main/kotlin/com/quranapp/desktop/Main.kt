@@ -168,10 +168,6 @@ fun main() {
                         onClick = { navigator.navigate(AppRoute.Screen(AppRoutes.BOOKMARK)) },
                     )
                     Item(
-                        text = "Collections",
-                        onClick = { navigator.navigate(AppRoute.Screen(AppRoutes.COLLECTIONS)) },
-                    )
-                    Item(
                         text = "Read History",
                         onClick = { navigator.navigate(AppRoute.Screen(AppRoutes.READ_HISTORY)) },
                     )

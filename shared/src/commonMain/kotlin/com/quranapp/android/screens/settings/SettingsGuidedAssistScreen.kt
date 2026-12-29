@@ -58,6 +58,7 @@ import com.quranapp.android.components.settings.ListItemCategoryLabel
 import com.quranapp.android.components.settings.SettingsItem
 import com.quranapp.android.components.settings.SimpleLettersSheet
 import com.quranapp.android.components.settings.ligatureConfigStatusLabel
+import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_quran_script
 import com.quranapp.android.generated.resources.dr_icon_theme
@@ -204,10 +205,15 @@ fun SettingsGuidedAssistScreen() {
         CompositionLocalProvider(LocalGuidedTextMeasurer provides sharedTextMeasurer) {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 16.dp,
+                    bottom = 120.dp + paddingValues.calculateBottomPadding(),
+                ),
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues),
+                    .padding(paddingValues.withoutBottom()),
             ) {
                 // 1. Master Preset
                 item(key = "preset") {

@@ -22,6 +22,16 @@ expect object PacerBeatSound {
      *               false for regular beats.
      */
     fun playTick(accent: Boolean = false)
+
+    /** True on devices with a haptic actuator (phones/tablets) so the silent haptic toggle can be shown. */
+    fun supportsHaptics(): Boolean
+
+    /**
+     * Plays a subtle tactile haptic beat pulse for silent masjid/quiet-room pacing.
+     * @param accent true for Madd/Ghunnah hold starts or Qalqalah bounces (crisp click),
+     *               false for regular syllable beats (light tick).
+     */
+    fun playHaptic(accent: Boolean = false)
 }
 
 /**

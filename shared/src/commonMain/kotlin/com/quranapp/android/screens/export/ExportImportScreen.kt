@@ -54,6 +54,7 @@ import com.quranapp.android.components.common.ListItem
 import com.quranapp.android.components.common.SwitchItem
 import com.quranapp.android.components.common.dialogs.BottomSheet
 import com.quranapp.android.components.common.dialogs.SimpleTooltip
+import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.autoBackup
 import com.quranapp.android.generated.resources.autoBackupDetails
@@ -173,7 +174,7 @@ fun ExportImportScreen() {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding.withoutBottom()),
         ) {
             PrimaryTabRow(
                 selectedTabIndex = pagerState.currentPage,

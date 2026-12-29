@@ -84,6 +84,7 @@ import com.quranapp.android.components.common.Chip
 import com.quranapp.android.components.reader.guided.GuidedChunkAudioPlayer
 import com.quranapp.android.components.reader.guided.GuidedWordCell
 import com.quranapp.android.components.reader.guided.WaqafDividerCue
+import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.col_graduation
 import com.quranapp.android.generated.resources.dr_icon_check
@@ -248,10 +249,10 @@ fun TajweedScreen(
                 TajweedHubContent(
                     listState = rememberLazyListState(),
                     contentTopPadding = 16.dp,
-                    bottomBarInset = 24.dp,
+                    bottomBarInset = 24.dp + innerPadding.calculateBottomPadding(),
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding),
+                        .padding(innerPadding.withoutBottom()),
                     onOpenLesson = { lessonId ->
                         navigateTo(TajweedDestination.LessonDetail(lessonId))
                     },
@@ -1624,9 +1625,14 @@ private fun TajweedQuizScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(innerPadding.withoutBottom())
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 14.dp,
+                    bottom = 24.dp + innerPadding.calculateBottomPadding(),
+                ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             LinearProgressIndicator(

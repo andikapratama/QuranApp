@@ -92,6 +92,10 @@ object GuidedReadingPreferences {
         booleanPreferencesKey("guided.pacer_tick_sound"),
         false,
     )
+    val KEY_PACER_HAPTIC = PrefKey(
+        booleanPreferencesKey("guided.pacer_haptic"),
+        false,
+    )
     val KEY_PACER_SHOW_TRANSLIT = PrefKey(
         booleanPreferencesKey("guided.pacer_show_translit"),
         false,
@@ -365,6 +369,13 @@ object GuidedReadingPreferences {
 
     @Composable
     fun observePacerTickSoundEnabled(): Boolean = DataStoreManager.observe(KEY_PACER_TICK_SOUND)
+
+    suspend fun setPacerHapticEnabled(enabled: Boolean) {
+        DataStoreManager.write(KEY_PACER_HAPTIC, enabled)
+    }
+
+    @Composable
+    fun observePacerHapticEnabled(): Boolean = DataStoreManager.observe(KEY_PACER_HAPTIC)
 
     suspend fun setPacerShowTranslit(enabled: Boolean) {
         DataStoreManager.write(KEY_PACER_SHOW_TRANSLIT, enabled)

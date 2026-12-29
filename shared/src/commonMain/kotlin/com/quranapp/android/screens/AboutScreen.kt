@@ -2,6 +2,7 @@ package com.quranapp.android.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -17,6 +18,7 @@ import com.quranapp.android.api.ApiConfig
 import com.quranapp.android.components.common.AppBar
 import com.quranapp.android.components.common.ListItem
 import com.quranapp.android.components.rememberInfoLinks
+import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.discord
 import com.quranapp.android.generated.resources.dr_icon_bug
@@ -81,9 +83,15 @@ fun AboutScreen() {
     ) {
         Column(
             modifier = Modifier
+                .fillMaxSize()
+                .padding(it.withoutBottom())
                 .verticalScroll(rememberScrollState())
-                .padding(it)
-                .padding(16.dp),
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 16.dp,
+                    bottom = 16.dp + it.calculateBottomPadding(),
+                ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             VersionCard()

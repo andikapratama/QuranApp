@@ -8,6 +8,9 @@ import android.media.AudioManager
 import android.media.AudioTrack
 import android.os.Build
 import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import com.quranapp.android.AndroidAppContext
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -145,6 +148,54 @@ actual object PacerBeatSound {
         }
 
         cachedLatencyMs = routeEstimateMs
+    }
+
+    private val vibrator: Vibrator? by lazy {
+        runCatching {
+            val ctx = AndroidAppContext.get()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val vm = ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                vm?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            }
+        }.getOrNull()
+    }
+
+    actual fun supportsHaptics(): Boolean = runCatching {
+        vibrator?.hasVibrator() == true
+    }.getOrDefault(false)
+
+    actual fun playHaptic(accent: Boolean) {
+        val vib = vibrator ?: return
+        if (!vib.hasVibrator()) return
+        executor.execute {
+            runCatching {
+                when {
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
+                        val effectId = if (accent) {
+                            VibrationEffect.EFFECT_CLICK
+                        } else {
+                            VibrationEffect.EFFECT_TICK
+                        }
+                        vib.vibrate(VibrationEffect.createPredefined(effectId))
+                    }
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> {
+                        vib.vibrate(
+                            VibrationEffect.createOneShot(
+                                if (accent) 16L else 9L,
+                                if (accent) 135 else 72,
+                            )
+                        )
+                    }
+                    else -> {
+                        @Suppress("DEPRECATION")
+                        vib.vibrate(if (accent) 16L else 9L)
+                    }
+                }
+            }
+        }
     }
 
     actual fun playTick(accent: Boolean) {

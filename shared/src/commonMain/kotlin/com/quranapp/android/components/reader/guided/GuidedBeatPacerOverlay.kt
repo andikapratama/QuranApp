@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
@@ -66,6 +67,8 @@ import com.quranapp.android.generated.resources.guided_pacer_beat_saktah
 import com.quranapp.android.generated.resources.guided_pacer_beat_stop
 import com.quranapp.android.generated.resources.guided_pacer_close
 import com.quranapp.android.generated.resources.guided_pacer_faster
+import com.quranapp.android.generated.resources.guided_pacer_haptic_off
+import com.quranapp.android.generated.resources.guided_pacer_haptic_on
 import com.quranapp.android.generated.resources.guided_pacer_looping
 import com.quranapp.android.generated.resources.guided_pacer_next_chunk
 import com.quranapp.android.generated.resources.guided_pacer_pause
@@ -561,18 +564,19 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBouncingDot(
     scaleX: Float,
     scaleY: Float,
     color: Color,
+    isDark: Boolean,
     strokeWidthPx: Float,
 ) {
     val rx = radius * scaleX
     val ry = radius * scaleY
-    val haloRx = rx * 1.50f
-    val haloRy = ry * 1.50f
+    val haloRx = rx * 1.55f
+    val haloRy = ry * 1.55f
     // Anchor bottom slightly on squash so it looks compressed against the beat rail
     val squashShiftY = radius - ry
     val c = Offset(center.x, center.y + squashShiftY)
 
     drawOval(
-        color = color.copy(alpha = 0.24f),
+        color = color.copy(alpha = if (isDark) 0.34f else 0.24f),
         topLeft = Offset(c.x - haloRx, c.y - haloRy),
         size = Size(haloRx * 2f, haloRy * 2f),
     )
@@ -582,7 +586,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBouncingDot(
         size = Size(rx * 2f, ry * 2f),
     )
     drawOval(
-        color = Color.White.copy(alpha = 0.9f),
+        color = if (isDark) Color(0xFF121212).copy(alpha = 0.78f) else Color.White.copy(alpha = 0.90f),
         topLeft = Offset(c.x - rx, c.y - ry),
         size = Size(rx * 2f, ry * 2f),
         style = Stroke(width = strokeWidthPx),
@@ -607,7 +611,7 @@ internal fun GuidedBeatPacerOverlayCanvas(
     modifier: Modifier = Modifier,
 ) {
     val textMeasurer = rememberTextMeasurer()
-    val counterStyle = remember(useLatinDigits) {
+    val lightCounterStyle = remember(useLatinDigits) {
         TextStyle(
             color = Color.White,
             fontSize = if (useLatinDigits) 10.sp else 11.sp,
@@ -615,11 +619,27 @@ internal fun GuidedBeatPacerOverlayCanvas(
             lineHeight = 12.sp,
         )
     }
-    val counterLayouts = remember(textMeasurer, counterStyle, useLatinDigits) {
+    val darkCounterStyle = remember(useLatinDigits) {
+        TextStyle(
+            color = Color(0xFF111827),
+            fontSize = if (useLatinDigits) 10.sp else 11.sp,
+            fontWeight = FontWeight.Bold,
+            lineHeight = 12.sp,
+        )
+    }
+    val lightCounterLayouts = remember(textMeasurer, lightCounterStyle, useLatinDigits) {
         (1..6).associateWith { num ->
             textMeasurer.measure(
                 text = formatPacerDigits(num, useLatinDigits),
-                style = counterStyle,
+                style = lightCounterStyle,
+            )
+        }
+    }
+    val darkCounterLayouts = remember(textMeasurer, darkCounterStyle, useLatinDigits) {
+        (1..6).associateWith { num ->
+            textMeasurer.measure(
+                text = formatPacerDigits(num, useLatinDigits),
+                style = darkCounterStyle,
             )
         }
     }
@@ -781,12 +801,14 @@ internal fun GuidedBeatPacerOverlayCanvas(
                     scaleX = sx,
                     scaleY = sy,
                     color = dotColor,
+                    isDark = isDark,
                     strokeWidthPx = 1.3.dp.toPx(),
                 )
 
-                // Live beat counter (1..6) inside the dot!
+                // Live beat counter (1..6) inside the dot with automatic high-contrast ink!
                 val squashShiftY = dotRadius * (1f - sy)
-                counterLayouts[currentBeatNum]?.let { layout ->
+                val counterMap = if (dotColor.luminance() > 0.45f) darkCounterLayouts else lightCounterLayouts
+                counterMap[currentBeatNum]?.let { layout ->
                     drawText(
                         textLayoutResult = layout,
                         topLeft = Offset(
@@ -830,6 +852,7 @@ internal fun GuidedBeatPacerOverlayCanvas(
                     scaleX = sx,
                     scaleY = sy,
                     color = dotColor,
+                    isDark = isDark,
                     strokeWidthPx = 1.2.dp.toPx(),
                 )
             }
@@ -858,6 +881,7 @@ internal fun GuidedBeatPacerOverlayCanvas(
                     scaleX = sx,
                     scaleY = sy,
                     color = dotColor,
+                    isDark = isDark,
                     strokeWidthPx = 1.2.dp.toPx(),
                 )
             }
@@ -932,6 +956,53 @@ internal fun TickSoundIcon(
     }
 }
 
+@Composable
+internal fun HapticPulseIcon(
+    enabled: Boolean,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 16.dp,
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val phoneLeft = w * 0.31f
+        val phoneTop = h * 0.16f
+        val phoneW = w * 0.38f
+        val phoneH = h * 0.68f
+
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(phoneLeft, phoneTop),
+            size = Size(phoneW, phoneH),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.2.dp.toPx(), 2.2.dp.toPx()),
+            style = stroke,
+        )
+
+        if (enabled) {
+            val leftWave = Path().apply {
+                moveTo(w * 0.18f, h * 0.30f)
+                quadraticTo(w * 0.08f, h * 0.50f, w * 0.18f, h * 0.70f)
+            }
+            val rightWave = Path().apply {
+                moveTo(w * 0.82f, h * 0.30f)
+                quadraticTo(w * 0.92f, h * 0.50f, w * 0.82f, h * 0.70f)
+            }
+            drawPath(leftWave, color = tint, style = stroke)
+            drawPath(rightWave, color = tint, style = stroke)
+        } else {
+            drawLine(
+                color = tint.copy(alpha = 0.75f),
+                start = Offset(w * 0.16f, h * 0.84f),
+                end = Offset(w * 0.84f, h * 0.16f),
+                strokeWidth = 1.4.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+        }
+    }
+}
+
 /**
  * Floating Full-Surah Beat Pacer control dock at the bottom of the Guided Reader.
  */
@@ -940,6 +1011,8 @@ internal fun GuidedSurahPacerBar(
     isPlaying: Boolean,
     speed: Float,
     tickSoundEnabled: Boolean,
+    hapticEnabled: Boolean = false,
+    supportsHaptics: Boolean = false,
     syncWithAudio: Boolean = false,
     showTranslit: Boolean,
     showTranslation: Boolean,
@@ -955,6 +1028,7 @@ internal fun GuidedSurahPacerBar(
     onPreviewSpeed: (Float) -> Unit,
     onCommitSpeed: (Float) -> Unit,
     onToggleTickSound: () -> Unit,
+    onToggleHaptic: () -> Unit = {},
     onToggleSyncWithAudio: () -> Unit = {},
     onToggleShowTranslit: () -> Unit,
     onToggleShowTranslation: () -> Unit,
@@ -970,9 +1044,9 @@ internal fun GuidedSurahPacerBar(
     val hasLiveTranslation = showTranslation && !activeTranslationText.isNullOrBlank()
 
     Surface(
-        shape = shapes.large,
-        color = colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, colorScheme.primary.alpha(0.32f)),
+        shape = RoundedCornerShape(18.dp),
+        color = if (isDark) colorScheme.surfaceContainerHigh else Color.White,
+        border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(if (isDark) 0.55f else 0.75f)),
         shadowElevation = 6.dp,
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -1076,6 +1150,30 @@ internal fun GuidedSurahPacerBar(
                         TickSoundIcon(
                             enabled = tickSoundEnabled,
                             tint = if (tickSoundEnabled) colorScheme.primary else colorScheme.onSurfaceVariant,
+                            size = 17.dp,
+                        )
+                    }
+                }
+
+                if (supportsHaptics) {
+                    val hapticDesc = stringResource(
+                        if (hapticEnabled) Res.string.guided_pacer_haptic_on
+                        else Res.string.guided_pacer_haptic_off
+                    )
+                    IconButton(
+                        onClick = onToggleHaptic,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (hapticEnabled) colorScheme.primaryContainer
+                                else Color.Transparent
+                            )
+                            .semantics { contentDescription = hapticDesc },
+                    ) {
+                        HapticPulseIcon(
+                            enabled = hapticEnabled,
+                            tint = if (hapticEnabled) colorScheme.primary else colorScheme.onSurfaceVariant,
                             size = 17.dp,
                         )
                     }
@@ -1312,6 +1410,8 @@ internal fun GuidedSurahPacerBar(
 internal fun ChunkPracticePacerStrip(
     speed: Float,
     tickSoundEnabled: Boolean,
+    hapticEnabled: Boolean = false,
+    supportsHaptics: Boolean = false,
     currentStep: PacerStep?,
     echoPhase: EchoPracticePhase? = null,
     isDark: Boolean,
@@ -1319,6 +1419,7 @@ internal fun ChunkPracticePacerStrip(
     useLatinDigits: Boolean,
     onSetSpeed: (Float) -> Unit,
     onToggleTickSound: () -> Unit,
+    onToggleHaptic: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val statusColor = when {
@@ -1385,6 +1486,27 @@ internal fun ChunkPracticePacerStrip(
                 tint = if (tickSoundEnabled) colorScheme.primary else colorScheme.onSurfaceVariant,
                 size = 14.dp,
             )
+        }
+        if (supportsHaptics) {
+            val hapticDesc = stringResource(
+                if (hapticEnabled) Res.string.guided_pacer_haptic_on
+                else Res.string.guided_pacer_haptic_off
+            )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(if (hapticEnabled) colorScheme.primaryContainer else Color.Transparent)
+                    .clickable(onClick = onToggleHaptic)
+                    .semantics { contentDescription = hapticDesc },
+            ) {
+                HapticPulseIcon(
+                    enabled = hapticEnabled,
+                    tint = if (hapticEnabled) colorScheme.primary else colorScheme.onSurfaceVariant,
+                    size = 14.dp,
+                )
+            }
         }
         PacerSpeedMiniStepper(
             speed = speed,

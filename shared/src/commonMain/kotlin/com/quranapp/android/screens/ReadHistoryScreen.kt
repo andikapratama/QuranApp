@@ -62,6 +62,7 @@ import com.quranapp.android.components.library.subtitleLabel
 import com.quranapp.android.components.library.titleLabel
 import com.quranapp.android.db.entities.user.ReadHistoryEntity
 import com.quranapp.android.extensions.appViewModel
+import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.continue_reading_2
 import com.quranapp.android.generated.resources.dr_icon_delete
@@ -160,12 +161,12 @@ fun ReadHistoryScreen(vm: ReadHistoryViewModel = appViewModel()) {
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(paddingValues),
+                        .padding(paddingValues.withoutBottom()),
                     contentPadding = PaddingValues(
                         start = 12.dp,
                         end = 12.dp,
                         top = 12.dp,
-                        bottom = 64.dp
+                        bottom = 64.dp + paddingValues.calculateBottomPadding()
                     ),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {

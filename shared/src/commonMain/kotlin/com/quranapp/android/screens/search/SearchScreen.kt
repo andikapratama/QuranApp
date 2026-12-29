@@ -70,6 +70,7 @@ import com.quranapp.android.components.search.SearchHistorySuggestionStrip
 import com.quranapp.android.components.search.SurahSearchResults
 import com.quranapp.android.components.search.TextSearchResults
 import com.quranapp.android.extensions.appViewModel
+import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.clear
 import com.quranapp.android.generated.resources.dr_icon_close
@@ -181,7 +182,7 @@ fun SearchScreen(
         },
     ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize().padding(padding.withoutBottom()),
         ) {
             SearchBox(viewModel)
 
