@@ -39,7 +39,7 @@ import struct
 import sys
 
 STOCK_GPOS_LOOKUP_COUNT = 171
-PATCHED_GPOS_LOOKUP_COUNT = 224
+PATCHED_GPOS_LOOKUP_COUNT = 230
 
 
 def calc_checksum(data: bytes) -> int:
@@ -202,12 +202,21 @@ def patch_gpos(tables: dict) -> bytes:
 
     orig_ll = gpos[l_off:]
     orig_lcnt = struct.unpack(">H", orig_ll[:2])[0]
-    if orig_lcnt == PATCHED_GPOS_LOOKUP_COUNT:
-        print("GPOS is already patched; skipping.")
-        return gpos
-    assert orig_lcnt == STOCK_GPOS_LOOKUP_COUNT, (
-        f"Expected stock LPMQ GPOS ({STOCK_GPOS_LOOKUP_COUNT} lookups), got {orig_lcnt}"
-    )
+    if orig_lcnt > STOCK_GPOS_LOOKUP_COUNT:
+        # Strip previously appended custom lookups back to stock 171 so updates are idempotent.
+        prev_loffs = list(struct.unpack(f">{orig_lcnt}H", orig_ll[2 : 2 + orig_lcnt * 2]))
+        prev_shift = (orig_lcnt - STOCK_GPOS_LOOKUP_COUNT) * 2
+        orig_loffs = [o - prev_shift for o in prev_loffs[:STOCK_GPOS_LOOKUP_COUNT]]
+        orig_payload_start = 2 + STOCK_GPOS_LOOKUP_COUNT * 2
+        orig_payload = orig_ll[2 + orig_lcnt * 2 : prev_loffs[STOCK_GPOS_LOOKUP_COUNT]]
+        orig_lcnt = STOCK_GPOS_LOOKUP_COUNT
+    else:
+        assert orig_lcnt == STOCK_GPOS_LOOKUP_COUNT, (
+            f"Expected stock LPMQ GPOS ({STOCK_GPOS_LOOKUP_COUNT} lookups), got {orig_lcnt}"
+        )
+        orig_loffs = list(struct.unpack(f">{orig_lcnt}H", orig_ll[2 : 2 + orig_lcnt * 2]))
+        orig_payload_start = 2 + orig_lcnt * 2
+        orig_payload = orig_ll[orig_payload_start:]
 
     loca_fmt = struct.unpack(">h", tables["head"][50:52])[0]
     num_glyphs = struct.unpack(">H", tables["maxp"][4:6])[0]
@@ -240,11 +249,10 @@ def patch_gpos(tables: dict) -> bytes:
         tag = gpos[rec : rec + 4].decode("latin1")
         fo = f_off + struct.unpack(">H", gpos[rec + 4 : rec + 6])[0]
         lc = struct.unpack(">H", gpos[fo + 2 : fo + 4])[0]
-        features[tag] = list(struct.unpack(f">{lc}H", gpos[fo + 4 : fo + 4 + lc * 2]))
-
-    orig_loffs = list(struct.unpack(f">{orig_lcnt}H", orig_ll[2 : 2 + orig_lcnt * 2]))
-    orig_payload_start = 2 + orig_lcnt * 2
-    orig_payload = orig_ll[orig_payload_start:]
+        features[tag] = [
+            x for x in struct.unpack(f">{lc}H", gpos[fo + 4 : fo + 4 + lc * 2])
+            if x < STOCK_GPOS_LOOKUP_COUNT
+        ]
 
     extra_lookups = []
     kern_add = []
@@ -399,11 +407,19 @@ def patch_gpos(tables: dict) -> bytes:
             subs_tucked.append(build_chain_ctx_subtable_fmt3([[g_shaddah], other_before_tucked], [[g_kasrah]], [tucked_ya], [(0, lk_kasrah_tucked_other)]))
         add_lookup(build_chain_ctx_lookup(subs_tucked, lookup_flag=0x0000), attach_kern=True)
 
-    # 2d. اَرْبَابًا / سَحَابًا / حُوْبًا: tanwin fathah on narrow tooth before connected alif (uniFE8E)
-    narrow_teeth = [gid_of[n] for n in ["uniFE91", "uniFE97", "uniFE9B", "uniFEE7", "uniFEF3"] if n in gid_of]
-    if narrow_teeth and "uniFE8E" in gid_of:
-        lk_tanwin_f_alif = add_mark_shift([g_tanwin_f], dx=70, dy=620)
-        add_lookup(build_chain_ctx_fmt3([narrow_teeth], [[g_tanwin_f]], [[gid_of["uniFE8E"]]], [(0, lk_tanwin_f_alif)]), attach_kern=True)
+    # 2d. حُوْبًا: narrow tooth after tail وْ before connected alif (uniFE8E) — shift BOTH
+    # tanwin fathah and single fathah identically so 2-layer Mad Iwad dimming stays 0px aligned.
+    if "uniFEEE" in gid_of and "uniFE91" in gid_of and "uniFE8E" in gid_of:
+        lk_fathah_huban = add_mark_shift([g_tanwin_f, g_fathah], dx=140, dy=0)
+        add_lookup(
+            build_chain_ctx_fmt3(
+                [[gid_of["uniFE91"]], [g_sukun], [gid_of["uniFEEE"]]],
+                [[g_tanwin_f, g_fathah]],
+                [[gid_of["uniFE8E"]]],
+                [(0, lk_fathah_huban)],
+            ),
+            attach_kern=True,
+        )
 
     # 2e. اَلَآ / فَلَآ (177x): fathah on لَ before uniFE82 (آ with tall madd)
     if "uniFEDF" in gid_of and "uniFE82" in gid_of:
@@ -452,6 +468,35 @@ def patch_gpos(tables: dict) -> bytes:
     if final_nun:
         lk_iqlab_final_nun = add_mark_shift([g_iqlab], dx=-180, dy=-380)
         add_lookup(build_chain_ctx_fmt3([[g_sukun], final_nun], [[g_iqlab]], [], [(0, lk_iqlab_final_nun)]), attach_kern=True)
+
+    # --- 4. Tanwin-to-Single-Vowel Anchor Alignment (0px drift for Guided Mode Mad Iwad / Idgham dimming) ---
+    # Stock LPMQ places uni064B differently from uni064E on final connected ر/ز (uniFEAE/uniFEB0,
+    # e.g. 13:3 وَاَنْهٰرًا, اَجْرًا, حَاجِزًا: dx=-200, dy=+300) and medial ب (uniFE92, e.g. جُنُبًا: dx=-100),
+    # and shifts uni064C on ة after اَ (امْرَاَةٌ: dx=-201). Align them so Layer 2 single-vowel overlays
+    # land with 0px error on every tanwin word in the Quran.
+    final_ra_za = [gid_of[n] for n in ["uniFEAE", "uniFEB0"] if n in gid_of]
+    if final_ra_za and "uni0627" in gid_of:
+        lk_tanwin_ra_za = add_mark_shift([g_tanwin_f], dx=200, dy=-300)
+        add_lookup(
+            build_chain_ctx_fmt3([final_ra_za], [[g_tanwin_f]], [[gid_of["uni0627"]]], [(0, lk_tanwin_ra_za)]),
+            attach_kern=True,
+        )
+
+    if "uniFE92" in gid_of:
+        lk_tanwin_ba_med = add_mark_shift([g_tanwin_f], dx=100, dy=0)
+        add_lookup(build_chain_ctx_fmt3([[gid_of["uniFE92"]]], [[g_tanwin_f]], [], [(0, lk_tanwin_ba_med)]), attach_kern=True)
+
+    if "uni0629" in gid_of and "uni0627" in gid_of:
+        lk_tanwin_ta_imraah = add_mark_shift([g_tanwin_d], dx=201, dy=0)
+        add_lookup(
+            build_chain_ctx_fmt3(
+                [[gid_of["uni0629"]], [g_fathah], [gid_of["uni0627"]]],
+                [[g_tanwin_d]],
+                [],
+                [(0, lk_tanwin_ta_imraah)],
+            ),
+            attach_kern=True,
+        )
 
     # --- Assemble GPOS ---
     new_lcnt = orig_lcnt + len(extra_lookups)
