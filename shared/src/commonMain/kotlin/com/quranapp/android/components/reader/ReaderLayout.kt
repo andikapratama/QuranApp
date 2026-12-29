@@ -57,6 +57,7 @@ import com.quranapp.android.generated.resources.uthmanic_hafs
 import com.quranapp.android.generated.resources.vector_1
 import com.quranapp.android.models.ChapterVersePair
 import com.quranapp.android.reader.ReaderMode
+import com.quranapp.android.reader.guided.GuidedReadingPreferences
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.utils.reader.MUSHAF_FONT_WIDTH_DP_MAX
@@ -251,6 +252,8 @@ private fun ReaderLayoutVerseMode(
     val allBookmarks by readerVm.userRepository.getBookmarksFlow()
         .collectAsStateWithLifecycle(initialValue = emptyList())
     val mainRecitation by readerVm.mainRecitation.collectAsStateWithLifecycle()
+    val isDark = ThemeUtils.observeDarkTheme()
+    val useLatinVerseNumbers = GuidedReadingPreferences.observeUseLatinVerseNumbers()
 
     val bookmarkedVerseKeys = remember(allBookmarks) {
         allBookmarks.map {
@@ -386,6 +389,8 @@ private fun ReaderLayoutVerseMode(
                     mainRecitationVerse = mainRecitation?.let {
                         ChapterVersePair(it.chapterNo, it.fromVerseNo)
                     },
+                    isDark = isDark,
+                    useLatinVerseNumbers = useLatinVerseNumbers,
                 )
             }
 
@@ -409,6 +414,8 @@ private fun TranslationRow(
     item: ReaderLayoutItem,
     bookmarkedVerseKeys: Set<BookmarkKey>,
     mainRecitationVerse: ChapterVersePair?,
+    isDark: Boolean,
+    useLatinVerseNumbers: Boolean,
 ) {
     when (item) {
         is ReaderLayoutItem.Bismillah -> Bismillah()
@@ -430,6 +437,8 @@ private fun TranslationRow(
                 isBookmarked = isBookmarked,
                 isLastRecitation = isLastRecitation,
                 showDivider = item.showDivider,
+                isDark = isDark,
+                useLatinVerseNumbers = useLatinVerseNumbers,
             )
         }
     }

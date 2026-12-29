@@ -366,7 +366,7 @@ fun TajweedHubContent(
     val quizzesDone = TajweedPreferences.observeQuizzesCompleted()
     val isDark = ThemeUtils.observeDarkTheme()
     val isIndonesian = LocalAppLocale.current.language.let { it == "id" || it == "in" }
-    val lpmqFontFamily = FontFamily(Font(Res.font.lpmq_isep_misbah))
+    val lpmqFontFamily = com.quranapp.android.theme.rememberLpmqFontFamily()
 
     var selectedCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedCategory = remember(selectedCategoryId) {
@@ -780,7 +780,7 @@ private fun TajweedLessonDetailScreen(
     val completedIds = TajweedPreferences.observeCompletedLessonIds()
     val isCompleted = lesson.id in completedIds
     val isDark = ThemeUtils.observeDarkTheme()
-    val lpmqFontFamily = FontFamily(Font(Res.font.lpmq_isep_misbah))
+    val lpmqFontFamily = com.quranapp.android.theme.rememberLpmqFontFamily()
     val cueColor = visualCueColor(lesson.visualCue, isDark)
 
     var showGuidedHints by rememberSaveable(lesson.id) { mutableStateOf(true) }
@@ -1440,7 +1440,7 @@ private fun TajweedQuizScreen(
     val scope = rememberCoroutineScope()
     val isDark = ThemeUtils.observeDarkTheme()
     val isIndonesian = LocalAppLocale.current.language.let { it == "id" || it == "in" }
-    val lpmqFontFamily = FontFamily(Font(Res.font.lpmq_isep_misbah))
+    val lpmqFontFamily = com.quranapp.android.theme.rememberLpmqFontFamily()
 
     var quizSeed by rememberSaveable { mutableIntStateOf(0) }
     val questions = remember(category, quizSeed, isIndonesian) {

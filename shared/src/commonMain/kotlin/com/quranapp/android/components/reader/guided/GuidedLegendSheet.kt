@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,10 +18,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -50,8 +50,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -246,9 +246,12 @@ fun GuidedLegendSheet(
     onDismiss: () -> Unit,
     onOpenAssist: () -> Unit,
 ) {
+    if (!isOpen) return
+
     val isDark = ThemeUtils.observeDarkTheme()
     val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
-    val lpmqFont = FontFamily(Font(Res.font.lpmq_isep_misbah))
+    val lpmqFont = com.quranapp.android.theme.rememberLpmqFontFamily()
+    val sharedTextMeasurer = rememberTextMeasurer(cacheSize = 128)
     val ligatureFeatures = remember(ligatureConfig) { arabicFontFeatureSettings(ligatureConfig) }
     val palette = remember(config.colorVisionMode, isDark) {
         config.colorVisionMode.palette(isDark)
@@ -347,7 +350,7 @@ fun GuidedLegendSheet(
     var selectedFilter by rememberSaveable { mutableStateOf(LegendFilter.ALL) }
 
     BottomSheet(
-        isOpen = isOpen,
+        isOpen = true,
         onDismiss = {
             sampleAudioPlayer.stop()
             onDismiss()
@@ -358,509 +361,507 @@ fun GuidedLegendSheet(
         CompositionLocalProvider(
             LocalReaderWordFlight provides null,
             LocalPacerAnchorRegistry provides null,
+            LocalGuidedTextMeasurer provides sharedTextMeasurer,
         ) {
-            Column(
+            LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 24.dp),
+                    .weight(1f, fill = false),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Text(
-                    text = stringResource(Res.string.guided_legend_subtitle),
-                    style = typography.bodySmall,
-                    color = colorScheme.onSurfaceVariant,
-                )
+                item(key = "subtitle") {
+                    Text(
+                        text = stringResource(Res.string.guided_legend_subtitle),
+                        style = typography.bodySmall,
+                        color = colorScheme.onSurfaceVariant,
+                    )
+                }
 
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = colorScheme.primaryContainer.alpha(0.55f),
-                    border = BorderStroke(1.dp, colorScheme.primary.alpha(0.35f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable {
-                            sampleAudioPlayer.stop()
-                            onDismiss()
-                            com.quranapp.android.platform.Platform.navigator.navigate(
-                                com.quranapp.android.navigation.SettingRoutes.screen(
-                                    com.quranapp.android.navigation.SettingRoutes.ONBOARDING
-                                )
-                            )
-                        },
-                ) {
-                    Row(
+                item(key = "tour_banner") {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = colorScheme.primaryContainer.alpha(0.55f),
+                        border = BorderStroke(1.dp, colorScheme.primary.alpha(0.35f)),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                sampleAudioPlayer.stop()
+                                onDismiss()
+                                com.quranapp.android.platform.Platform.navigator.navigate(
+                                    com.quranapp.android.navigation.SettingRoutes.screen(
+                                        com.quranapp.android.navigation.SettingRoutes.ONBOARDING
+                                    )
+                                )
+                            },
                     ) {
-                        Icon(
-                            painter = org.jetbrains.compose.resources.painterResource(Res.drawable.dr_icon_help),
-                            contentDescription = null,
-                            tint = colorScheme.primary,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                text = stringResource(Res.string.guided_legend_open_tour_title),
-                                style = typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colorScheme.onPrimaryContainer,
+                            Icon(
+                                painter = org.jetbrains.compose.resources.painterResource(Res.drawable.dr_icon_help),
+                                contentDescription = null,
+                                tint = colorScheme.primary,
+                                modifier = Modifier.size(20.dp),
                             )
-                            Text(
-                                text = stringResource(Res.string.guided_legend_open_tour_sub),
-                                style = typography.labelSmall,
-                                color = colorScheme.onPrimaryContainer.alpha(0.85f),
-                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(Res.string.guided_legend_open_tour_title),
+                                    style = typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colorScheme.onPrimaryContainer,
+                                )
+                                Text(
+                                    text = stringResource(Res.string.guided_legend_open_tour_sub),
+                                    style = typography.labelSmall,
+                                    color = colorScheme.onPrimaryContainer.alpha(0.85f),
+                                )
+                            }
                         }
                     }
                 }
 
                 if (audioErrorVisible) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = colorScheme.errorContainer.alpha(0.75f),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.guided_legend_audio_unavailable),
-                            style = typography.labelSmall,
-                            color = colorScheme.onErrorContainer,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        )
+                    item(key = "audio_error") {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = colorScheme.errorContainer.alpha(0.75f),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.guided_legend_audio_unavailable),
+                                style = typography.labelSmall,
+                                color = colorScheme.onErrorContainer,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            )
+                        }
                     }
                 }
 
                 // --- 1 Color = 1 Meaning At-a-Glance Strip ---
-                LegendColorSummaryCard(
-                    palette = palette,
-                    colorVisionName = colorVisionModeTitle(config.colorVisionMode),
-                    onOpenAssist = {
-                        sampleAudioPlayer.stop()
-                        onDismiss()
-                        onOpenAssist()
-                    },
-                )
+                item(key = "color_summary") {
+                    LegendColorSummaryCard(
+                        palette = palette,
+                        colorVisionName = colorVisionModeTitle(config.colorVisionMode),
+                        onOpenAssist = {
+                            sampleAudioPlayer.stop()
+                            onDismiss()
+                            onOpenAssist()
+                        },
+                    )
+                }
 
                 // --- Quick Filter Chips ---
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    val filters = listOf(
-                        LegendFilter.ALL to stringResource(Res.string.guided_legend_filter_all),
-                        LegendFilter.COLORS to stringResource(Res.string.guided_legend_filter_colors),
-                        LegendFilter.STOPS to stringResource(Res.string.guided_legend_filter_stops),
-                        LegendFilter.FADED to stringResource(Res.string.guided_legend_filter_faded),
-                    )
-                    filters.forEach { (filter, label) ->
-                        val active = selectedFilter == filter
-                        Surface(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .clickable { selectedFilter = filter },
-                            shape = CircleShape,
-                            color = if (active) colorScheme.primaryContainer else colorScheme.surfaceContainer,
-                            border = BorderStroke(
-                                width = 1.dp,
-                                color = if (active) colorScheme.primary else colorScheme.outlineVariant.alpha(0.6f),
-                            ),
-                        ) {
-                            Text(
-                                text = label,
-                                style = typography.labelMedium,
-                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (active) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            )
+                item(key = "filter_chips") {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        val filters = listOf(
+                            LegendFilter.ALL to stringResource(Res.string.guided_legend_filter_all),
+                            LegendFilter.COLORS to stringResource(Res.string.guided_legend_filter_colors),
+                            LegendFilter.STOPS to stringResource(Res.string.guided_legend_filter_stops),
+                            LegendFilter.FADED to stringResource(Res.string.guided_legend_filter_faded),
+                        )
+                        filters.forEach { (filter, label) ->
+                            val active = selectedFilter == filter
+                            Surface(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable { selectedFilter = filter },
+                                shape = CircleShape,
+                                color = if (active) colorScheme.primaryContainer else colorScheme.surfaceContainer,
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = if (active) colorScheme.primary else colorScheme.outlineVariant.alpha(0.6f),
+                                ),
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = typography.labelMedium,
+                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = if (active) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                )
+                            }
                         }
                     }
                 }
 
                 // --- Section 1: Letter & Mark Colors ---
                 if (selectedFilter == LegendFilter.ALL || selectedFilter == LegendFilter.COLORS) {
-                    LegendSectionHeader(stringResource(Res.string.guided_legend_sec_colors))
-
-                    LegendRowCard(
-                        title = stringResource(Res.string.guided_legend_ghunnah_title),
-                        description = stringResource(Res.string.guided_legend_ghunnah_desc),
-                        swatchColor = Color(palette.ghunnahArgb),
-                        isEnabledInSettings = config.ghunnahAccentEnabled,
-                        audioSample = LegendAudioSamples.GHUNNAH,
-                        audioPlayer = sampleAudioPlayer,
-                        onPlaySample = playLegendSample,
-                    ) {
-                        LiveGuidedWordsPreview(
-                            surahNo = 108,
-                            ayahNo = 1,
-                            sampleMsiText = "اِنَّآ",
-                            previewConfig = basePreviewConfig.copy(ghunnahAccentEnabled = true),
-                            arabicTextStyle = previewArabicStyle,
-                            isDark = isDark,
-                        )
+                    item(key = "hdr_colors") {
+                        LegendSectionHeader(stringResource(Res.string.guided_legend_sec_colors))
                     }
 
-                    LegendRowCard(
-                        title = stringResource(Res.string.guided_legend_qalqalah_title),
-                        description = stringResource(Res.string.guided_legend_qalqalah_desc),
-                        swatchColor = Color(palette.qalqalahArgb),
-                        isEnabledInSettings = config.qalqalahDotEnabled,
-                        audioSample = LegendAudioSamples.QALQALAH,
-                        audioPlayer = sampleAudioPlayer,
-                        onPlaySample = playLegendSample,
-                    ) {
-                        LiveGuidedWordsPreview(
-                            surahNo = 96,
-                            ayahNo = 1,
-                            sampleMsiText = "اِقْرَأْ",
-                            previewConfig = basePreviewConfig.copy(qalqalahDotEnabled = true),
-                            arabicTextStyle = previewArabicStyle,
-                            isDark = isDark,
-                        )
+                    item(key = "color_ghunnah") {
+                        LegendRowCard(
+                            title = stringResource(Res.string.guided_legend_ghunnah_title),
+                            description = stringResource(Res.string.guided_legend_ghunnah_desc),
+                            swatchColor = Color(palette.ghunnahArgb),
+                            isEnabledInSettings = config.ghunnahAccentEnabled,
+                            audioSample = LegendAudioSamples.GHUNNAH,
+                            audioPlayer = sampleAudioPlayer,
+                            onPlaySample = playLegendSample,
+                        ) {
+                            LiveGuidedWordsPreview(
+                                surahNo = 108,
+                                ayahNo = 1,
+                                sampleMsiText = "اِنَّآ",
+                                previewConfig = basePreviewConfig.copy(ghunnahAccentEnabled = true),
+                                arabicTextStyle = previewArabicStyle,
+                                isDark = isDark,
+                            )
+                        }
                     }
 
-                    LegendRowCard(
-                        title = stringResource(Res.string.guided_legend_madd6_title),
-                        description = stringResource(Res.string.guided_legend_madd6_desc),
-                        swatchColor = Color(palette.madd6Argb),
-                        isEnabledInSettings = config.boldMadd6WaveEnabled,
-                        audioSample = LegendAudioSamples.MADD6,
-                        audioPlayer = sampleAudioPlayer,
-                        onPlaySample = playLegendSample,
-                    ) {
-                        LiveGuidedWordsPreview(
-                            surahNo = 1,
-                            ayahNo = 7,
-                            sampleMsiText = "الضَّاۤلِّيْنَ",
-                            previewConfig = basePreviewConfig.copy(boldMadd6WaveEnabled = true),
-                            arabicTextStyle = previewArabicStyle,
-                            isDark = isDark,
-                        )
+                    item(key = "color_qalqalah") {
+                        LegendRowCard(
+                            title = stringResource(Res.string.guided_legend_qalqalah_title),
+                            description = stringResource(Res.string.guided_legend_qalqalah_desc),
+                            swatchColor = Color(palette.qalqalahArgb),
+                            isEnabledInSettings = config.qalqalahDotEnabled,
+                            audioSample = LegendAudioSamples.QALQALAH,
+                            audioPlayer = sampleAudioPlayer,
+                            onPlaySample = playLegendSample,
+                        ) {
+                            LiveGuidedWordsPreview(
+                                surahNo = 96,
+                                ayahNo = 1,
+                                sampleMsiText = "اِقْرَأْ",
+                                previewConfig = basePreviewConfig.copy(qalqalahDotEnabled = true),
+                                arabicTextStyle = previewArabicStyle,
+                                isDark = isDark,
+                            )
+                        }
                     }
 
-                    LegendRowCard(
-                        title = stringResource(Res.string.guided_legend_rare_title),
-                        description = stringResource(Res.string.guided_legend_rare_desc),
-                        swatchColor = Color(palette.rareCueArgb),
-                        isEnabledInSettings = config.highlightGharibMarks || config.showGharibCues || config.highlightSadSinCue,
-                        audioSample = LegendAudioSamples.RARE_GHARIB,
-                        audioPlayer = sampleAudioPlayer,
-                        onPlaySample = playLegendSample,
-                    ) {
-                        LiveGuidedWordsPreview(
-                            surahNo = 11,
-                            ayahNo = 41,
-                            sampleMsiText = "مَجْرٰ۪ىهَا",
-                            previewConfig = basePreviewConfig.copy(
-                                highlightGharibMarks = true,
-                                showGharibCues = true,
-                            ),
-                            arabicTextStyle = previewArabicStyle,
-                            isDark = isDark,
-                        )
+                    item(key = "color_madd6") {
+                        LegendRowCard(
+                            title = stringResource(Res.string.guided_legend_madd6_title),
+                            description = stringResource(Res.string.guided_legend_madd6_desc),
+                            swatchColor = Color(palette.madd6Argb),
+                            isEnabledInSettings = config.boldMadd6WaveEnabled,
+                            audioSample = LegendAudioSamples.MADD6,
+                            audioPlayer = sampleAudioPlayer,
+                            onPlaySample = playLegendSample,
+                        ) {
+                            LiveGuidedWordsPreview(
+                                surahNo = 1,
+                                ayahNo = 7,
+                                sampleMsiText = "الضَّاۤلِّيْنَ",
+                                previewConfig = basePreviewConfig.copy(boldMadd6WaveEnabled = true),
+                                arabicTextStyle = previewArabicStyle,
+                                isDark = isDark,
+                            )
+                        }
+                    }
+
+                    item(key = "color_rare") {
+                        LegendRowCard(
+                            title = stringResource(Res.string.guided_legend_rare_title),
+                            description = stringResource(Res.string.guided_legend_rare_desc),
+                            swatchColor = Color(palette.rareCueArgb),
+                            isEnabledInSettings = config.highlightGharibMarks || config.showGharibCues || config.highlightSadSinCue,
+                            audioSample = LegendAudioSamples.RARE_GHARIB,
+                            audioPlayer = sampleAudioPlayer,
+                            onPlaySample = playLegendSample,
+                        ) {
+                            LiveGuidedWordsPreview(
+                                surahNo = 11,
+                                ayahNo = 41,
+                                sampleMsiText = "مَجْرٰ۪ىهَا",
+                                previewConfig = basePreviewConfig.copy(
+                                    highlightGharibMarks = true,
+                                    showGharibCues = true,
+                                ),
+                                arabicTextStyle = previewArabicStyle,
+                                isDark = isDark,
+                            )
+                        }
                     }
                 }
 
                 // --- Section 2: Pause & Flow Marks ---
                 if (selectedFilter == LegendFilter.ALL || selectedFilter == LegendFilter.STOPS) {
                     if (selectedFilter == LegendFilter.ALL) {
-                        HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.45f))
+                        item(key = "div_stops") {
+                            HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.45f))
+                        }
                     }
-                    LegendSectionHeader(stringResource(Res.string.guided_legend_sec_stops))
+                    item(key = "hdr_stops") {
+                        LegendSectionHeader(stringResource(Res.string.guided_legend_sec_stops))
+                    }
 
                     if (config.waqafLevel == WaqafLevel.STANDARD) {
-                        Text(
-                            text = stringResource(Res.string.guided_legend_std_note),
-                            style = typography.labelSmall,
-                            color = colorScheme.onSurfaceVariant,
-                        )
-                        val nativeStyle = remember(previewArabicStyle) {
-                            previewArabicStyle.copy(fontSize = 24.sp, lineHeight = 36.sp)
+                        item(key = "std_waqaf_note") {
+                            Text(
+                                text = stringResource(Res.string.guided_legend_std_note),
+                                style = typography.labelSmall,
+                                color = colorScheme.onSurfaceVariant,
+                            )
                         }
-                        data class StdWaqafItem(
-                            val glyph: String,
-                            val title: String,
-                            val desc: String,
-                            val sample: LegendAudioSample,
+                        val stdSpecs = listOf(
+                            Triple("ۘ", Res.string.guided_legend_std_mim_title to Res.string.guided_legend_std_mim_desc, LegendAudioSamples.STOP_PAUSE),
+                            Triple("ۗ", Res.string.guided_legend_std_qila_title to Res.string.guided_legend_std_qila_desc, LegendAudioSamples.STOP_OPTIONAL),
+                            Triple("ۚ", Res.string.guided_legend_std_jim_title to Res.string.guided_legend_std_jim_desc, LegendAudioSamples.STOP_JIM),
+                            Triple("ۖ", Res.string.guided_legend_std_shila_title to Res.string.guided_legend_std_shila_desc, LegendAudioSamples.STOP_SHILA),
+                            Triple("ۙ", Res.string.guided_legend_std_la_title to Res.string.guided_legend_std_la_desc, LegendAudioSamples.STOP_FLOW),
+                            Triple("ۛ", Res.string.guided_legend_std_muanaqah_title to Res.string.guided_legend_std_muanaqah_desc, LegendAudioSamples.STOP_MUANAQAH),
+                            Triple("ۜ", Res.string.guided_legend_std_saktah_title to Res.string.guided_legend_std_saktah_desc, LegendAudioSamples.STOP_SAKTAH),
                         )
-                        val stdItems = listOf(
-                            StdWaqafItem(
-                                "ۘ",
-                                stringResource(Res.string.guided_legend_std_mim_title),
-                                stringResource(Res.string.guided_legend_std_mim_desc),
-                                LegendAudioSamples.STOP_PAUSE,
-                            ),
-                            StdWaqafItem(
-                                "ۗ",
-                                stringResource(Res.string.guided_legend_std_qila_title),
-                                stringResource(Res.string.guided_legend_std_qila_desc),
-                                LegendAudioSamples.STOP_OPTIONAL,
-                            ),
-                            StdWaqafItem(
-                                "ۚ",
-                                stringResource(Res.string.guided_legend_std_jim_title),
-                                stringResource(Res.string.guided_legend_std_jim_desc),
-                                LegendAudioSamples.STOP_JIM,
-                            ),
-                            StdWaqafItem(
-                                "ۖ",
-                                stringResource(Res.string.guided_legend_std_shila_title),
-                                stringResource(Res.string.guided_legend_std_shila_desc),
-                                LegendAudioSamples.STOP_SHILA,
-                            ),
-                            StdWaqafItem(
-                                "ۙ",
-                                stringResource(Res.string.guided_legend_std_la_title),
-                                stringResource(Res.string.guided_legend_std_la_desc),
-                                LegendAudioSamples.STOP_FLOW,
-                            ),
-                            StdWaqafItem(
-                                "ۛ",
-                                stringResource(Res.string.guided_legend_std_muanaqah_title),
-                                stringResource(Res.string.guided_legend_std_muanaqah_desc),
-                                LegendAudioSamples.STOP_MUANAQAH,
-                            ),
-                            StdWaqafItem(
-                                "ۜ",
-                                stringResource(Res.string.guided_legend_std_saktah_title),
-                                stringResource(Res.string.guided_legend_std_saktah_desc),
-                                LegendAudioSamples.STOP_SAKTAH,
-                            ),
-                        )
-                        stdItems.forEach { item ->
-                            LegendRowCard(
-                                title = item.title,
-                                description = item.desc,
-                                audioSample = item.sample,
-                                audioPlayer = sampleAudioPlayer,
-                                onPlaySample = playLegendSample,
-                                footerContent = {
-                                    LegendFollowAlongAyahStrip(
-                                        sample = item.sample,
-                                        config = config,
-                                        arabicTextStyle = previewArabicStyle,
-                                        isDark = isDark,
-                                        isActive = sampleAudioPlayer.activeChunkId == item.sample.id,
-                                        onClick = { playLegendSample(item.sample) },
-                                    )
-                                },
-                            ) {
-                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                    WaqafDividerCue(
-                                        displayStyle = WaqafDisplayStyle.NATIVE_GLYPH,
-                                        nativeWaqaf = item.glyph,
-                                        muanaqahIndex = null,
-                                        arabicTextStyle = nativeStyle,
-                                        isDark = isDark,
-                                        colorVisionMode = config.colorVisionMode,
-                                        onClick = { playLegendSample(item.sample) },
-                                    )
+                        stdSpecs.forEach { (glyph, resPair, sample) ->
+                            item(key = "std_waqaf_${sample.id}") {
+                                val nativeStyle = remember(previewArabicStyle) {
+                                    previewArabicStyle.copy(fontSize = 24.sp, lineHeight = 36.sp)
                                 }
-                            }
-                        }
-                    } else {
-                        LegendRowCard(
-                            title = stringResource(Res.string.guided_legend_stop_pause_title),
-                            description = stringResource(Res.string.guided_legend_stop_pause_desc),
-                            swatchColor = Color(palette.pauseArgb),
-                            audioSample = LegendAudioSamples.STOP_PAUSE,
-                            audioPlayer = sampleAudioPlayer,
-                            onPlaySample = playLegendSample,
-                            footerContent = {
-                                LegendFollowAlongAyahStrip(
-                                    sample = LegendAudioSamples.STOP_PAUSE,
-                                    config = config,
-                                    arabicTextStyle = previewArabicStyle,
-                                    isDark = isDark,
-                                    isActive = sampleAudioPlayer.activeChunkId == LegendAudioSamples.STOP_PAUSE.id,
-                                    onClick = { playLegendSample(LegendAudioSamples.STOP_PAUSE) },
-                                )
-                            },
-                        ) {
-                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                WaqafDividerCue(
-                                    displayStyle = WaqafDisplayStyle.SOLID_STOP,
-                                    nativeWaqaf = "",
-                                    muanaqahIndex = null,
-                                    arabicTextStyle = previewArabicStyle,
-                                    isDark = isDark,
-                                    colorVisionMode = config.colorVisionMode,
-                                    onClick = { playLegendSample(LegendAudioSamples.STOP_PAUSE) },
-                                )
-                            }
-                        }
-
-                        LegendRowCard(
-                            title = stringResource(Res.string.guided_legend_stop_flow_title),
-                            description = stringResource(Res.string.guided_legend_stop_flow_desc),
-                            swatchColor = Color(palette.flowArgb),
-                            audioSample = LegendAudioSamples.STOP_FLOW,
-                            audioPlayer = sampleAudioPlayer,
-                            onPlaySample = playLegendSample,
-                            footerContent = {
-                                LegendFollowAlongAyahStrip(
-                                    sample = LegendAudioSamples.STOP_FLOW,
-                                    config = config,
-                                    arabicTextStyle = previewArabicStyle,
-                                    isDark = isDark,
-                                    isActive = sampleAudioPlayer.activeChunkId == LegendAudioSamples.STOP_FLOW.id,
-                                    onClick = { playLegendSample(LegendAudioSamples.STOP_FLOW) },
-                                )
-                            },
-                        ) {
-                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                WaqafDividerCue(
-                                    displayStyle = WaqafDisplayStyle.NO_STOP_FLOW,
-                                    nativeWaqaf = "",
-                                    muanaqahIndex = null,
-                                    arabicTextStyle = previewArabicStyle,
-                                    isDark = isDark,
-                                    colorVisionMode = config.colorVisionMode,
-                                    onClick = { playLegendSample(LegendAudioSamples.STOP_FLOW) },
-                                )
-                            }
-                        }
-
-                        if (config.waqafLevel == WaqafLevel.INTERMEDIATE) {
-                            LegendRowCard(
-                                title = stringResource(Res.string.guided_legend_stop_optional_title),
-                                description = stringResource(Res.string.guided_legend_stop_optional_desc),
-                                audioSample = LegendAudioSamples.STOP_OPTIONAL,
-                                audioPlayer = sampleAudioPlayer,
-                                onPlaySample = playLegendSample,
-                                footerContent = {
-                                    LegendFollowAlongAyahStrip(
-                                        sample = LegendAudioSamples.STOP_OPTIONAL,
-                                        config = config,
-                                        arabicTextStyle = previewArabicStyle,
-                                        isDark = isDark,
-                                        isActive = sampleAudioPlayer.activeChunkId == LegendAudioSamples.STOP_OPTIONAL.id,
-                                        onClick = { playLegendSample(LegendAudioSamples.STOP_OPTIONAL) },
-                                    )
-                                },
-                            ) {
-                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(3.dp),
-                                    ) {
-                                        WaqafDividerCue(
-                                            displayStyle = WaqafDisplayStyle.OPTIONAL_PREFER_STOP,
-                                            nativeWaqaf = "",
-                                            muanaqahIndex = null,
+                                LegendRowCard(
+                                    title = stringResource(resPair.first),
+                                    description = stringResource(resPair.second),
+                                    audioSample = sample,
+                                    audioPlayer = sampleAudioPlayer,
+                                    onPlaySample = playLegendSample,
+                                    footerContent = {
+                                        LegendFollowAlongAyahStrip(
+                                            sample = sample,
+                                            config = config,
                                             arabicTextStyle = previewArabicStyle,
                                             isDark = isDark,
-                                            colorVisionMode = config.colorVisionMode,
-                                            onClick = { playLegendSample(LegendAudioSamples.STOP_OPTIONAL) },
+                                            isActive = sampleAudioPlayer.activeChunkId == sample.id,
+                                            onClick = { playLegendSample(sample) },
                                         )
+                                    },
+                                ) {
+                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                         WaqafDividerCue(
-                                            displayStyle = WaqafDisplayStyle.OPTIONAL_PREFER_CONTINUE,
-                                            nativeWaqaf = "",
+                                            displayStyle = WaqafDisplayStyle.NATIVE_GLYPH,
+                                            nativeWaqaf = glyph,
                                             muanaqahIndex = null,
-                                            arabicTextStyle = previewArabicStyle,
+                                            arabicTextStyle = nativeStyle,
                                             isDark = isDark,
                                             colorVisionMode = config.colorVisionMode,
-                                            onClick = { playLegendSample(LegendAudioSamples.STOP_OPTIONAL) },
+                                            onClick = { playLegendSample(sample) },
                                         )
                                     }
                                 }
                             }
                         }
-
-                        LegendRowCard(
-                            title = stringResource(Res.string.guided_legend_stop_saktah_title),
-                            description = stringResource(Res.string.guided_legend_stop_saktah_desc),
-                            swatchColor = Color(palette.pauseArgb),
-                            audioSample = LegendAudioSamples.STOP_SAKTAH,
-                            audioPlayer = sampleAudioPlayer,
-                            onPlaySample = playLegendSample,
-                            footerContent = {
-                                LegendFollowAlongAyahStrip(
-                                    sample = LegendAudioSamples.STOP_SAKTAH,
-                                    config = config,
-                                    arabicTextStyle = previewArabicStyle,
-                                    isDark = isDark,
-                                    isActive = sampleAudioPlayer.activeChunkId == LegendAudioSamples.STOP_SAKTAH.id,
-                                    onClick = { playLegendSample(LegendAudioSamples.STOP_SAKTAH) },
-                                )
-                            },
-                        ) {
-                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                WaqafDividerCue(
-                                    displayStyle = WaqafDisplayStyle.SAKTAH_BADGE,
-                                    nativeWaqaf = "",
-                                    muanaqahIndex = null,
-                                    arabicTextStyle = previewArabicStyle,
-                                    isDark = isDark,
-                                    colorVisionMode = config.colorVisionMode,
-                                    onClick = { playLegendSample(LegendAudioSamples.STOP_SAKTAH) },
-                                )
+                    } else {
+                        item(key = "stop_pause") {
+                            LegendRowCard(
+                                title = stringResource(Res.string.guided_legend_stop_pause_title),
+                                description = stringResource(Res.string.guided_legend_stop_pause_desc),
+                                swatchColor = Color(palette.pauseArgb),
+                                audioSample = LegendAudioSamples.STOP_PAUSE,
+                                audioPlayer = sampleAudioPlayer,
+                                onPlaySample = playLegendSample,
+                                footerContent = {
+                                    LegendFollowAlongAyahStrip(
+                                        sample = LegendAudioSamples.STOP_PAUSE,
+                                        config = config,
+                                        arabicTextStyle = previewArabicStyle,
+                                        isDark = isDark,
+                                        isActive = sampleAudioPlayer.activeChunkId == LegendAudioSamples.STOP_PAUSE.id,
+                                        onClick = { playLegendSample(LegendAudioSamples.STOP_PAUSE) },
+                                    )
+                                },
+                            ) {
+                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                    WaqafDividerCue(
+                                        displayStyle = WaqafDisplayStyle.SOLID_STOP,
+                                        nativeWaqaf = "",
+                                        muanaqahIndex = null,
+                                        arabicTextStyle = previewArabicStyle,
+                                        isDark = isDark,
+                                        colorVisionMode = config.colorVisionMode,
+                                        onClick = { playLegendSample(LegendAudioSamples.STOP_PAUSE) },
+                                    )
+                                }
                             }
                         }
 
-                        LegendRowCard(
-                            title = stringResource(Res.string.guided_legend_stop_muanaqah_title),
-                            description = stringResource(Res.string.guided_legend_stop_muanaqah_desc),
-                            swatchColor = Color(palette.pauseArgb),
-                            audioSample = LegendAudioSamples.STOP_MUANAQAH,
-                            audioPlayer = sampleAudioPlayer,
-                            onPlaySample = playLegendSample,
-                            footerContent = {
-                                LegendFollowAlongAyahStrip(
-                                    sample = LegendAudioSamples.STOP_MUANAQAH,
-                                    config = config,
-                                    arabicTextStyle = previewArabicStyle,
-                                    isDark = isDark,
-                                    isActive = sampleAudioPlayer.activeChunkId == LegendAudioSamples.STOP_MUANAQAH.id,
-                                    onClick = { playLegendSample(LegendAudioSamples.STOP_MUANAQAH) },
-                                )
-                            },
-                        ) {
-                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                WaqafDividerCue(
-                                    displayStyle = WaqafDisplayStyle.MUANAQAH_PAIR,
-                                    nativeWaqaf = "",
-                                    muanaqahIndex = 1,
-                                    arabicTextStyle = previewArabicStyle,
-                                    isDark = isDark,
-                                    colorVisionMode = config.colorVisionMode,
-                                    onClick = { playLegendSample(LegendAudioSamples.STOP_MUANAQAH) },
-                                )
+                        item(key = "stop_flow") {
+                            LegendRowCard(
+                                title = stringResource(Res.string.guided_legend_stop_flow_title),
+                                description = stringResource(Res.string.guided_legend_stop_flow_desc),
+                                swatchColor = Color(palette.flowArgb),
+                                audioSample = LegendAudioSamples.STOP_FLOW,
+                                audioPlayer = sampleAudioPlayer,
+                                onPlaySample = playLegendSample,
+                                footerContent = {
+                                    LegendFollowAlongAyahStrip(
+                                        sample = LegendAudioSamples.STOP_FLOW,
+                                        config = config,
+                                        arabicTextStyle = previewArabicStyle,
+                                        isDark = isDark,
+                                        isActive = sampleAudioPlayer.activeChunkId == LegendAudioSamples.STOP_FLOW.id,
+                                        onClick = { playLegendSample(LegendAudioSamples.STOP_FLOW) },
+                                    )
+                                },
+                            ) {
+                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                    WaqafDividerCue(
+                                        displayStyle = WaqafDisplayStyle.NO_STOP_FLOW,
+                                        nativeWaqaf = "",
+                                        muanaqahIndex = null,
+                                        arabicTextStyle = previewArabicStyle,
+                                        isDark = isDark,
+                                        colorVisionMode = config.colorVisionMode,
+                                        onClick = { playLegendSample(LegendAudioSamples.STOP_FLOW) },
+                                    )
+                                }
                             }
                         }
 
-                        LegendRowCard(
-                            title = stringResource(Res.string.guided_legend_stop_sajdah_title),
-                            description = stringResource(Res.string.guided_legend_stop_sajdah_desc),
-                            swatchColor = Color(palette.rareCueArgb),
-                            audioSample = LegendAudioSamples.STOP_SAJDAH,
-                            audioPlayer = sampleAudioPlayer,
-                            onPlaySample = playLegendSample,
-                            footerContent = {
-                                LegendFollowAlongAyahStrip(
-                                    sample = LegendAudioSamples.STOP_SAJDAH,
-                                    config = config,
-                                    arabicTextStyle = previewArabicStyle,
+                        if (config.waqafLevel == WaqafLevel.INTERMEDIATE) {
+                            item(key = "stop_optional") {
+                                LegendRowCard(
+                                    title = stringResource(Res.string.guided_legend_stop_optional_title),
+                                    description = stringResource(Res.string.guided_legend_stop_optional_desc),
+                                    audioSample = LegendAudioSamples.STOP_OPTIONAL,
+                                    audioPlayer = sampleAudioPlayer,
+                                    onPlaySample = playLegendSample,
+                                    footerContent = {
+                                        LegendFollowAlongAyahStrip(
+                                            sample = LegendAudioSamples.STOP_OPTIONAL,
+                                            config = config,
+                                            arabicTextStyle = previewArabicStyle,
+                                            isDark = isDark,
+                                            isActive = sampleAudioPlayer.activeChunkId == LegendAudioSamples.STOP_OPTIONAL.id,
+                                            onClick = { playLegendSample(LegendAudioSamples.STOP_OPTIONAL) },
+                                        )
+                                    },
+                                ) {
+                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                                        ) {
+                                            WaqafDividerCue(
+                                                displayStyle = WaqafDisplayStyle.OPTIONAL_PREFER_STOP,
+                                                nativeWaqaf = "",
+                                                muanaqahIndex = null,
+                                                arabicTextStyle = previewArabicStyle,
+                                                isDark = isDark,
+                                                colorVisionMode = config.colorVisionMode,
+                                                onClick = { playLegendSample(LegendAudioSamples.STOP_OPTIONAL) },
+                                            )
+                                            WaqafDividerCue(
+                                                displayStyle = WaqafDisplayStyle.OPTIONAL_PREFER_CONTINUE,
+                                                nativeWaqaf = "",
+                                                muanaqahIndex = null,
+                                                arabicTextStyle = previewArabicStyle,
+                                                isDark = isDark,
+                                                colorVisionMode = config.colorVisionMode,
+                                                onClick = { playLegendSample(LegendAudioSamples.STOP_OPTIONAL) },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        item(key = "stop_saktah") {
+                            LegendRowCard(
+                                title = stringResource(Res.string.guided_legend_stop_saktah_title),
+                                description = stringResource(Res.string.guided_legend_stop_saktah_desc),
+                                swatchColor = Color(palette.pauseArgb),
+                                audioSample = LegendAudioSamples.STOP_SAKTAH,
+                                audioPlayer = sampleAudioPlayer,
+                                onPlaySample = playLegendSample,
+                                footerContent = {
+                                    LegendFollowAlongAyahStrip(
+                                        sample = LegendAudioSamples.STOP_SAKTAH,
+                                        config = config,
+                                        arabicTextStyle = previewArabicStyle,
+                                        isDark = isDark,
+                                        isActive = sampleAudioPlayer.activeChunkId == LegendAudioSamples.STOP_SAKTAH.id,
+                                        onClick = { playLegendSample(LegendAudioSamples.STOP_SAKTAH) },
+                                    )
+                                },
+                            ) {
+                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                    WaqafDividerCue(
+                                        displayStyle = WaqafDisplayStyle.SAKTAH_BADGE,
+                                        nativeWaqaf = "",
+                                        muanaqahIndex = null,
+                                        arabicTextStyle = previewArabicStyle,
+                                        isDark = isDark,
+                                        colorVisionMode = config.colorVisionMode,
+                                        onClick = { playLegendSample(LegendAudioSamples.STOP_SAKTAH) },
+                                    )
+                                }
+                            }
+                        }
+
+                        item(key = "stop_muanaqah") {
+                            LegendRowCard(
+                                title = stringResource(Res.string.guided_legend_stop_muanaqah_title),
+                                description = stringResource(Res.string.guided_legend_stop_muanaqah_desc),
+                                swatchColor = Color(palette.pauseArgb),
+                                audioSample = LegendAudioSamples.STOP_MUANAQAH,
+                                audioPlayer = sampleAudioPlayer,
+                                onPlaySample = playLegendSample,
+                                footerContent = {
+                                    LegendFollowAlongAyahStrip(
+                                        sample = LegendAudioSamples.STOP_MUANAQAH,
+                                        config = config,
+                                        arabicTextStyle = previewArabicStyle,
+                                        isDark = isDark,
+                                        isActive = sampleAudioPlayer.activeChunkId == LegendAudioSamples.STOP_MUANAQAH.id,
+                                        onClick = { playLegendSample(LegendAudioSamples.STOP_MUANAQAH) },
+                                    )
+                                },
+                            ) {
+                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                    WaqafDividerCue(
+                                        displayStyle = WaqafDisplayStyle.MUANAQAH_PAIR,
+                                        nativeWaqaf = "",
+                                        muanaqahIndex = 1,
+                                        arabicTextStyle = previewArabicStyle,
+                                        isDark = isDark,
+                                        colorVisionMode = config.colorVisionMode,
+                                        onClick = { playLegendSample(LegendAudioSamples.STOP_MUANAQAH) },
+                                    )
+                                }
+                            }
+                        }
+
+                        item(key = "stop_sajdah") {
+                            LegendRowCard(
+                                title = stringResource(Res.string.guided_legend_stop_sajdah_title),
+                                description = stringResource(Res.string.guided_legend_stop_sajdah_desc),
+                                swatchColor = Color(palette.rareCueArgb),
+                                audioSample = LegendAudioSamples.STOP_SAJDAH,
+                                audioPlayer = sampleAudioPlayer,
+                                onPlaySample = playLegendSample,
+                                footerContent = {
+                                    LegendFollowAlongAyahStrip(
+                                        sample = LegendAudioSamples.STOP_SAJDAH,
+                                        config = config,
+                                        arabicTextStyle = previewArabicStyle,
+                                        isDark = isDark,
+                                        isActive = sampleAudioPlayer.activeChunkId == LegendAudioSamples.STOP_SAJDAH.id,
+                                        onClick = { playLegendSample(LegendAudioSamples.STOP_SAJDAH) },
+                                    )
+                                },
+                            ) {
+                                SajdahProstrationBadge(
                                     isDark = isDark,
-                                    isActive = sampleAudioPlayer.activeChunkId == LegendAudioSamples.STOP_SAJDAH.id,
+                                    colorVisionMode = config.colorVisionMode,
+                                    modifier = Modifier,
                                     onClick = { playLegendSample(LegendAudioSamples.STOP_SAJDAH) },
                                 )
-                            },
-                        ) {
-                            SajdahProstrationBadge(
-                                isDark = isDark,
-                                colorVisionMode = config.colorVisionMode,
-                                modifier = Modifier,
-                                onClick = { playLegendSample(LegendAudioSamples.STOP_SAJDAH) },
-                            )
+                            }
                         }
                     }
                 }
@@ -868,156 +869,178 @@ fun GuidedLegendSheet(
                 // --- Section 3: Faded Ink & Quiet Helpers ---
                 if (selectedFilter == LegendFilter.ALL || selectedFilter == LegendFilter.FADED) {
                     if (selectedFilter == LegendFilter.ALL) {
-                        HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.45f))
+                        item(key = "div_faded") {
+                            HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.45f))
+                        }
                     }
-                    LegendSectionHeader(stringResource(Res.string.guided_legend_sec_faded))
-
-                    LegendRowCard(
-                        title = stringResource(Res.string.guided_legend_faded_letter_title),
-                        description = stringResource(Res.string.guided_legend_faded_letter_desc),
-                        isEnabledInSettings = config.silentDimAlpha < 0.99f,
-                        audioSample = LegendAudioSamples.FADED_LETTER,
-                        audioPlayer = sampleAudioPlayer,
-                        onPlaySample = playLegendSample,
-                    ) {
-                        LiveGuidedWordsPreview(
-                            surahNo = 1,
-                            ayahNo = 6,
-                            sampleMsiText = "اِهْدِنَا الصِّرَاطَ",
-                            previewConfig = basePreviewConfig,
-                            arabicTextStyle = previewArabicStyle,
-                            isDark = isDark,
-                        )
+                    item(key = "hdr_faded") {
+                        LegendSectionHeader(stringResource(Res.string.guided_legend_sec_faded))
                     }
 
-                    LegendRowCard(
-                        title = stringResource(Res.string.guided_legend_faded_stop_title),
-                        description = stringResource(Res.string.guided_legend_faded_stop_desc),
-                        isEnabledInSettings = config.stopHarakahDimEnabled || config.dimTaMarbutahDots,
-                        audioSample = LegendAudioSamples.FADED_STOP,
-                        audioPlayer = sampleAudioPlayer,
-                        onPlaySample = playLegendSample,
-                    ) {
-                        LiveGuidedWordsPreview(
-                            surahNo = 101,
-                            ayahNo = 1,
-                            sampleMsiText = "اَلْقَارِعَةُ",
-                            previewConfig = basePreviewConfig.copy(
-                                stopHarakahDimEnabled = true,
-                                dimTaMarbutahDots = true,
-                            ),
-                            arabicTextStyle = previewArabicStyle,
-                            isDark = isDark,
-                        )
+                    item(key = "faded_letter") {
+                        LegendRowCard(
+                            title = stringResource(Res.string.guided_legend_faded_letter_title),
+                            description = stringResource(Res.string.guided_legend_faded_letter_desc),
+                            isEnabledInSettings = config.silentDimAlpha < 0.99f,
+                            audioSample = LegendAudioSamples.FADED_LETTER,
+                            audioPlayer = sampleAudioPlayer,
+                            onPlaySample = playLegendSample,
+                        ) {
+                            LiveGuidedWordsPreview(
+                                surahNo = 1,
+                                ayahNo = 6,
+                                sampleMsiText = "اِهْدِنَا الصِّرَاطَ",
+                                previewConfig = basePreviewConfig,
+                                arabicTextStyle = previewArabicStyle,
+                                isDark = isDark,
+                            )
+                        }
                     }
 
-                    LegendRowCard(
-                        title = stringResource(Res.string.guided_legend_faded_tanwin_title),
-                        description = stringResource(Res.string.guided_legend_faded_tanwin_desc),
-                        isEnabledInSettings = config.dimTanwinMadIwad || config.dimTanwinIdgham,
-                        audioSample = LegendAudioSamples.FADED_TANWIN,
-                        audioPlayer = sampleAudioPlayer,
-                        onPlaySample = playLegendSample,
-                    ) {
-                        LiveGuidedWordsPreview(
-                            surahNo = 78,
-                            ayahNo = 6,
-                            sampleMsiText = "مِهٰدًا",
-                            previewConfig = basePreviewConfig.copy(dimTanwinMadIwad = true),
-                            arabicTextStyle = previewArabicStyle,
-                            isDark = isDark,
-                        )
+                    item(key = "faded_stop") {
+                        LegendRowCard(
+                            title = stringResource(Res.string.guided_legend_faded_stop_title),
+                            description = stringResource(Res.string.guided_legend_faded_stop_desc),
+                            isEnabledInSettings = config.stopHarakahDimEnabled || config.dimTaMarbutahDots,
+                            audioSample = LegendAudioSamples.FADED_STOP,
+                            audioPlayer = sampleAudioPlayer,
+                            onPlaySample = playLegendSample,
+                        ) {
+                            LiveGuidedWordsPreview(
+                                surahNo = 101,
+                                ayahNo = 1,
+                                sampleMsiText = "اَلْقَارِعَةُ",
+                                previewConfig = basePreviewConfig.copy(
+                                    stopHarakahDimEnabled = true,
+                                    dimTaMarbutahDots = true,
+                                ),
+                                arabicTextStyle = previewArabicStyle,
+                                isDark = isDark,
+                            )
+                        }
                     }
 
-                    LegendRowCard(
-                        title = stringResource(Res.string.guided_legend_helper_vowel_title),
-                        description = stringResource(Res.string.guided_legend_helper_vowel_desc),
-                        isEnabledInSettings = config.ghostVowelsEnabled,
-                        audioSample = LegendAudioSamples.HELPER_VOWEL,
-                        audioPlayer = sampleAudioPlayer,
-                        onPlaySample = playLegendSample,
-                    ) {
-                        LiveGuidedWordsPreview(
-                            surahNo = 1,
-                            ayahNo = 6,
-                            sampleMsiText = "اهْدِنَا",
-                            previewConfig = basePreviewConfig.copy(ghostVowelsEnabled = true),
-                            arabicTextStyle = previewArabicStyle,
-                            isDark = isDark,
-                        )
+                    item(key = "faded_tanwin") {
+                        LegendRowCard(
+                            title = stringResource(Res.string.guided_legend_faded_tanwin_title),
+                            description = stringResource(Res.string.guided_legend_faded_tanwin_desc),
+                            isEnabledInSettings = config.dimTanwinMadIwad || config.dimTanwinIdgham,
+                            audioSample = LegendAudioSamples.FADED_TANWIN,
+                            audioPlayer = sampleAudioPlayer,
+                            onPlaySample = playLegendSample,
+                        ) {
+                            LiveGuidedWordsPreview(
+                                surahNo = 78,
+                                ayahNo = 6,
+                                sampleMsiText = "مِهٰدًا",
+                                previewConfig = basePreviewConfig.copy(dimTanwinMadIwad = true),
+                                arabicTextStyle = previewArabicStyle,
+                                isDark = isDark,
+                            )
+                        }
                     }
 
-                    LegendRowCard(
-                        title = stringResource(Res.string.guided_legend_nun_wiqayah_title),
-                        description = stringResource(Res.string.guided_legend_nun_wiqayah_desc),
-                        isEnabledInSettings = config.dimTanwinNunWiqayah,
-                        audioSample = LegendAudioSamples.NUN_WIQAYAH,
-                        audioPlayer = sampleAudioPlayer,
-                        onPlaySample = playLegendSample,
-                    ) {
-                        LiveGuidedWordsPreview(
-                            surahNo = 53,
-                            ayahNo = 50,
-                            sampleMsiText = "عَادًا ۨالْاُوْلٰى",
-                            previewConfig = basePreviewConfig.copy(dimTanwinNunWiqayah = true),
-                            arabicTextStyle = previewArabicStyle,
-                            isDark = isDark,
-                        )
+                    item(key = "helper_vowel") {
+                        LegendRowCard(
+                            title = stringResource(Res.string.guided_legend_helper_vowel_title),
+                            description = stringResource(Res.string.guided_legend_helper_vowel_desc),
+                            isEnabledInSettings = config.ghostVowelsEnabled,
+                            audioSample = LegendAudioSamples.HELPER_VOWEL,
+                            audioPlayer = sampleAudioPlayer,
+                            onPlaySample = playLegendSample,
+                        ) {
+                            LiveGuidedWordsPreview(
+                                surahNo = 1,
+                                ayahNo = 6,
+                                sampleMsiText = "اهْدِنَا",
+                                previewConfig = basePreviewConfig.copy(ghostVowelsEnabled = true),
+                                arabicTextStyle = previewArabicStyle,
+                                isDark = isDark,
+                            )
+                        }
+                    }
+
+                    item(key = "nun_wiqayah") {
+                        LegendRowCard(
+                            title = stringResource(Res.string.guided_legend_nun_wiqayah_title),
+                            description = stringResource(Res.string.guided_legend_nun_wiqayah_desc),
+                            isEnabledInSettings = config.dimTanwinNunWiqayah,
+                            audioSample = LegendAudioSamples.NUN_WIQAYAH,
+                            audioPlayer = sampleAudioPlayer,
+                            onPlaySample = playLegendSample,
+                        ) {
+                            LiveGuidedWordsPreview(
+                                surahNo = 53,
+                                ayahNo = 50,
+                                sampleMsiText = "عَادًا ۨالْاُوْلٰى",
+                                previewConfig = basePreviewConfig.copy(dimTanwinNunWiqayah = true),
+                                arabicTextStyle = previewArabicStyle,
+                                isDark = isDark,
+                            )
+                        }
                     }
                 }
 
                 // --- Interactive Tip + Tajweed Guide Link ---
-                HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.45f))
+                item(key = "div_footer") {
+                    HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.45f))
+                }
 
-                Text(
-                    text = stringResource(Res.string.guided_legend_tap_tip),
-                    style = typography.bodySmall,
-                    color = colorScheme.onSurfaceVariant,
-                )
+                item(key = "tap_tip") {
+                    Text(
+                        text = stringResource(Res.string.guided_legend_tap_tip),
+                        style = typography.bodySmall,
+                        color = colorScheme.onSurfaceVariant,
+                    )
+                }
 
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = colorScheme.primaryContainer.alpha(0.55f),
-                    border = BorderStroke(1.dp, colorScheme.primary.alpha(0.25f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable {
-                            sampleAudioPlayer.stop()
-                            onDismiss()
-                            Platform.navigator.navigate(AppRoute.Screen(AppRoutes.TAJWEED))
-                        },
-                ) {
-                    Row(
+                item(key = "tajweed_banner") {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = colorScheme.primaryContainer.alpha(0.55f),
+                        border = BorderStroke(1.dp, colorScheme.primary.alpha(0.25f)),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                sampleAudioPlayer.stop()
+                                onDismiss()
+                                Platform.navigator.navigate(AppRoute.Screen(AppRoutes.TAJWEED))
+                            },
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(Res.string.guided_tajweed_banner_title),
+                                    style = typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colorScheme.primary,
+                                )
+                                Text(
+                                    text = stringResource(Res.string.guided_tajweed_banner_sub),
+                                    style = typography.bodySmall,
+                                    color = colorScheme.onSurfaceVariant,
+                                )
+                            }
                             Text(
-                                text = stringResource(Res.string.guided_tajweed_banner_title),
-                                style = typography.bodyMedium,
+                                text = stringResource(Res.string.guided_open_arrow),
+                                style = typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colorScheme.primary,
                             )
-                            Text(
-                                text = stringResource(Res.string.guided_tajweed_banner_sub),
-                                style = typography.bodySmall,
-                                color = colorScheme.onSurfaceVariant,
-                            )
                         }
-                        Text(
-                            text = stringResource(Res.string.guided_open_arrow),
-                            style = typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colorScheme.primary,
-                        )
                     }
                 }
 
-                Spacer(Modifier.height(4.dp))
+                item(key = "bottom_spacer") {
+                    Spacer(Modifier.height(4.dp))
+                }
             }
         }
     }

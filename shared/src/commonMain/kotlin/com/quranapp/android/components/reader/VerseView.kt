@@ -85,6 +85,8 @@ fun VerseView(
     onWordClick: ((AyahWordEntity) -> Unit)? = null,
     actionBarMode: VerseActionBarMode = VerseActionBarMode.Full,
     onPlayClick: (() -> Unit)? = null,
+    isDark: Boolean? = null,
+    useLatinVerseNumbers: Boolean? = null,
 ) {
     val verse = verseUi.verse
 
@@ -125,7 +127,9 @@ fun VerseView(
 
             QuranTextWbw(
                 verseUi = verseUi,
-                onWordClick = onWordClick
+                onWordClick = onWordClick,
+                isDark = isDark,
+                useLatinVerseNumbers = useLatinVerseNumbers,
             )
 
             TranslationText(verseUi = verseUi)

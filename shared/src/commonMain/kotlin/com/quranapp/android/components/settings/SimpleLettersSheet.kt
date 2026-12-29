@@ -84,22 +84,29 @@ fun SimpleLettersSheet(
     isOpen: Boolean,
     onDismiss: () -> Unit,
 ) {
+    if (!isOpen) return
+
+    val sharedTextMeasurer = androidx.compose.ui.text.rememberTextMeasurer(cacheSize = 64)
     BottomSheet(
-        isOpen = isOpen,
+        isOpen = true,
         onDismiss = onDismiss,
         icon = Res.drawable.dr_icon_quran_script,
         title = stringResource(Res.string.settings_disable_ligatures_title),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        androidx.compose.runtime.CompositionLocalProvider(
+            com.quranapp.android.components.reader.guided.LocalGuidedTextMeasurer provides sharedTextMeasurer,
         ) {
-            SimpleLettersControls()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SimpleLettersControls()
+            }
         }
     }
 }
@@ -112,7 +119,7 @@ fun SimpleLettersControls(
     val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
     val arabicSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
     val targetFontSizeSp = (28f * arabicSizeMult).coerceIn(16f, 58f)
-    val lpmqFont = FontFamily(Font(Res.font.lpmq_isep_misbah))
+    val lpmqFont = com.quranapp.android.theme.rememberLpmqFontFamily()
 
     Column(
         modifier = modifier.fillMaxWidth(),

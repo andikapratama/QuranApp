@@ -59,12 +59,15 @@ fun QuranTextWbw(
     verseUi: ReaderLayoutItem.VerseUI,
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
     onWordClick: ((AyahWordEntity) -> Unit)? = null,
+    isDark: Boolean? = null,
+    useLatinVerseNumbers: Boolean? = null,
 ) {
     val wbwMap = verseUi.wbwByWordIndex ?: emptyMap()
     val textStyles = LocalQuranTextStyle.current
     val wbwState = LocalWbwState.current
     val recitationState = LocalRecitation.current
-    val useLatinVerseNumbers = GuidedReadingPreferences.observeUseLatinVerseNumbers()
+    val resolvedIsDark = isDark ?: ThemeUtils.observeDarkTheme()
+    val resolvedUseLatinVerseNumbers = useLatinVerseNumbers ?: GuidedReadingPreferences.observeUseLatinVerseNumbers()
 
     val withinWbwSheet = onWordClick != null
     val shouldShowTooltip = !withinWbwSheet && !wbwState.isWbwSheetOpen
@@ -115,7 +118,8 @@ fun QuranTextWbw(
                             wbw = wbwForWord,
                             textStyles = textStyles,
                             wbwState = wbwState,
-                            useLatinVerseNumbers = useLatinVerseNumbers,
+                            isDark = resolvedIsDark,
+                            useLatinVerseNumbers = resolvedUseLatinVerseNumbers,
                             onWordClick = onWordClick,
                         )
                     }
@@ -127,7 +131,8 @@ fun QuranTextWbw(
                         wbw = wbwForWord,
                         textStyles = textStyles,
                         wbwState = wbwState,
-                        useLatinVerseNumbers = useLatinVerseNumbers,
+                        isDark = resolvedIsDark,
+                        useLatinVerseNumbers = resolvedUseLatinVerseNumbers,
                         onWordClick = onWordClick,
                     )
                 }
@@ -144,6 +149,7 @@ private fun QuranTextWbwWordCell(
     wbw: WbwWordEntity?,
     textStyles: QuranTextStyle,
     wbwState: LocalWbwStateData,
+    isDark: Boolean,
     useLatinVerseNumbers: Boolean,
     onWordClick: ((AyahWordEntity) -> Unit)?,
 ) {
@@ -155,8 +161,6 @@ private fun QuranTextWbwWordCell(
     val atlasPlacements = verseUi.atlasPlacements.getForWord(word)
 
     val dividerColor = colorScheme.outlineVariant
-    val isDark = ThemeUtils.observeDarkTheme()
-    val primaryColor = colorScheme.primary
     val density = LocalDensity.current
     val fontSizePx = with(density) { resolvedArabicStyle.fontSize.toPx() }
     val flightController = LocalReaderWordFlight.current

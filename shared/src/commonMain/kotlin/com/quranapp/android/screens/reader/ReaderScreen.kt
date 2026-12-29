@@ -5,40 +5,26 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
-import androidx.compose.material3.MaterialTheme.shapes
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.VerticalDivider
@@ -52,11 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.keepScreenOn
@@ -68,11 +50,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
-import com.quranapp.android.components.common.dialogs.SimpleTooltip
-import com.quranapp.android.components.common.dialogs.SimpleTooltipPosition
 import com.quranapp.android.components.player.MINI_PLAYER_HEIGHT
 import com.quranapp.android.components.player.MiniPlayerVisibility
 import com.quranapp.android.components.player.RecitationPlayerSheet
@@ -87,19 +64,6 @@ import com.quranapp.android.components.reader.navigator.ReaderNavigator
 import com.quranapp.android.components.reader.navigator.rememberAppBarDimensions
 import com.quranapp.android.extensions.appViewModel
 import com.quranapp.android.extensions.isExpandedTwoPane
-import com.quranapp.android.generated.resources.Res
-import com.quranapp.android.generated.resources.dr_icon_chevron_down
-import com.quranapp.android.generated.resources.exitFullscreen
-import com.quranapp.android.generated.resources.ic_shrink
-import com.quranapp.android.generated.resources.tajweedColors
-import com.quranapp.android.generated.resources.tajweed_connected_madd
-import com.quranapp.android.generated.resources.tajweed_ghunna
-import com.quranapp.android.generated.resources.tajweed_necessary_madd
-import com.quranapp.android.generated.resources.tajweed_normal_madd
-import com.quranapp.android.generated.resources.tajweed_qalqala
-import com.quranapp.android.generated.resources.tajweed_separated_madd
-import com.quranapp.android.generated.resources.tajweed_silent_letter
-import com.quranapp.android.generated.resources.tajweed_tafkhim
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.reader.ReaderMode
@@ -109,13 +73,10 @@ import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.utils.reader.ComposeUiConfig
 import com.quranapp.android.utils.reader.LocalVerseActions
-import com.quranapp.android.utils.reader.QuranScriptUtils
 import com.quranapp.android.utils.reader.ReaderLaunchParams
 import com.quranapp.android.viewmodel.ReaderViewModel
 import com.quranapp.android.viewmodel.RecitationPlayerViewModel
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -145,8 +106,6 @@ fun ReaderScreen(
     val usesFlowingPages = readerMode == ReaderMode.Guided
     val guidedChunkBoxesEnabled = GuidedReadingPreferences.observeChunkBoxesEnabled()
 
-    var isFullscreen by rememberSaveable { mutableStateOf(false) }
-
     val recitationVm = appViewModel<RecitationPlayerViewModel>()
     val recitationState by recitationVm.state.collectAsStateWithLifecycle()
     val isRecitationPlaying by recitationVm.isPlaying.collectAsStateWithLifecycle()
@@ -159,7 +118,6 @@ fun ReaderScreen(
     val playerVisibilityState = rememberMiniPlayerVisibilityState(
         visibility = when {
             isGuidedMode -> MiniPlayerVisibility.HIDDEN
-            isFullscreen && !isAudioActive -> MiniPlayerVisibility.HIDDEN
             else -> MiniPlayerVisibility.HIDDEN_BY_DEFAULT
         }
     )
@@ -167,13 +125,6 @@ fun ReaderScreen(
     val miniPlayerHeight = if (playerVisibilityState.isVisible) MINI_PLAYER_HEIGHT else 0.dp
 
     val showTwoPane = isExpandedTwoPane()
-
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = isFullscreen,
-    ) {
-        isFullscreen = false
-    }
 
     val onSyncRequestHandler: (Boolean) -> Unit = { forceJump ->
         val willSync = if (forceJump) true else !syncIndicatorLocked
@@ -218,7 +169,7 @@ fun ReaderScreen(
         val appBarDims = rememberAppBarDimensions(showTwoPane)
         val density = LocalDensity.current
         val isDesktop = Platform.environment.isDesktop
-        val attachTopBarScroll = !isFullscreen && !isDesktop
+        val attachTopBarScroll = !isDesktop
 
         val readerTopBarState = rememberTopAppBarState(
             initialHeightOffsetLimit = if (isDesktop) {
@@ -243,14 +194,11 @@ fun ReaderScreen(
                         else Modifier
                     ),
                 topBar = {
-                    if (!isFullscreen) {
-                        ReaderAppBar(
-                            readerVm = readerVm,
-                            isWideScreen = showTwoPane,
-                            scrollBehavior = scrollBehavior,
-                            onEnterFullscreen = { isFullscreen = true },
-                        )
-                    }
+                    ReaderAppBar(
+                        readerVm = readerVm,
+                        isWideScreen = showTwoPane,
+                        scrollBehavior = scrollBehavior,
+                    )
                 },
                 containerColor = when {
                     isDark -> colorScheme.background
@@ -285,7 +233,7 @@ fun ReaderScreen(
                     .padding(padding)
                     .padding(bottom = bottomInset)
 
-                if (showTwoPane && !isFullscreen) {
+                if (showTwoPane) {
                     Row(
                         modifier = contentModifier.fillMaxSize(),
                     ) {
@@ -297,7 +245,6 @@ fun ReaderScreen(
 
                         ReaderContentColumn(
                             modifier = Modifier.weight(1f),
-                            isFullscreen = isFullscreen,
                             isWideScreen = true,
                             readerMode = readerMode,
                             readerVm = readerVm,
@@ -310,7 +257,6 @@ fun ReaderScreen(
                 } else {
                     ReaderContentColumn(
                         modifier = contentModifier,
-                        isFullscreen = isFullscreen,
                         isWideScreen = false,
                         readerMode = readerMode,
                         readerVm = readerVm,
@@ -326,8 +272,6 @@ fun ReaderScreen(
                 scrollBehavior = scrollBehavior,
                 miniPlayerHeight = miniPlayerHeight,
                 isAudioActive = isAudioActive,
-                isFullscreen = isFullscreen,
-                onChangeFullscreen = { isFullscreen = it },
                 playerVisibilityState = playerVisibilityState,
                 isSyncing = syncIndicatorLocked,
                 onSyncRequest = onSyncRequestHandler,
@@ -373,7 +317,6 @@ fun ReaderScreen(
 @Composable
 private fun ReaderContentColumn(
     modifier: Modifier,
-    isFullscreen: Boolean,
     isWideScreen: Boolean,
     readerMode: ReaderMode?,
     readerVm: ReaderViewModel,
@@ -383,7 +326,7 @@ private fun ReaderContentColumn(
     onSyncStateChanged: (Boolean) -> Unit,
 ) {
     Column(modifier = modifier) {
-        if ((isFullscreen || isWideScreen) && readerMode == ReaderMode.Reading) {
+        if (isWideScreen && readerMode == ReaderMode.Reading) {
             FullscreenReaderHeader(
                 readerVm = readerVm,
             )
@@ -394,7 +337,7 @@ private fun ReaderContentColumn(
 
         ReaderLayout(
             readerVm = readerVm,
-            nestedScrollConnection = if (!isFullscreen && !Platform.environment.isDesktop) {
+            nestedScrollConnection = if (!Platform.environment.isDesktop) {
                 scrollBehavior.nestedScrollConnection
             } else {
                 null
@@ -442,8 +385,6 @@ private fun BoxScope.ReaderCollapsedChrome(
     scrollBehavior: TopAppBarScrollBehavior,
     miniPlayerHeight: Dp,
     isAudioActive: Boolean,
-    isFullscreen: Boolean,
-    onChangeFullscreen: (Boolean) -> Unit,
     playerVisibilityState: RecitationPlayerVisibilityState,
     isSyncing: Boolean,
     onSyncRequest: (Boolean) -> Unit,
@@ -456,11 +397,6 @@ private fun BoxScope.ReaderCollapsedChrome(
         scrollBehavior.state.collapsedFraction
     }
 
-    FloatingBar(
-        isFullscreen = isFullscreen,
-        onChangeFullscreen = onChangeFullscreen,
-    )
-
     RecitationPlayerSheet(
         collapsedBottomInset = navBarBottomInset,
         barsCollapsedFraction = playerCollapsedFraction,
@@ -468,60 +404,4 @@ private fun BoxScope.ReaderCollapsedChrome(
         isSyncing = isSyncing,
         onSyncRequest = onSyncRequest,
     )
-}
-
-@Composable
-private fun BoxScope.FloatingBar(
-    isFullscreen: Boolean,
-    onChangeFullscreen: (Boolean) -> Unit,
-) {
-    // In fullscreen mode, keep Exit Fullscreen cleanly in the top-end corner so it never overlaps
-    // bottom controls (Beat Pacer, Focus Info Box, or Recitation Mini-Player).
-    if (isFullscreen) {
-        val statusTopInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        FloatingPillButton(
-            tooltip = stringResource(Res.string.exitFullscreen),
-            onClick = { onChangeFullscreen(false) },
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = statusTopInset + 8.dp, end = 12.dp)
-                .alpha(0.78f),
-        ) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_shrink),
-                contentDescription = stringResource(Res.string.exitFullscreen),
-                modifier = Modifier.size(16.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun FloatingPillButton(
-    tooltip: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    SimpleTooltip(
-        text = tooltip,
-        position = SimpleTooltipPosition.Above,
-    ) {
-        TextButton(
-            onClick = onClick,
-            modifier = modifier.height(32.dp),
-            shape = shapes.extraLarge,
-            colors = ButtonDefaults.textButtonColors(
-                containerColor = colorScheme.surfaceContainer,
-                contentColor = colorScheme.onSurface
-            ),
-            border = BorderStroke(1.dp, colorScheme.outlineVariant),
-            elevation = ButtonDefaults.buttonElevation(
-                defaultElevation = 2.dp
-            ),
-            contentPadding = PaddingValues(vertical = 0.dp, horizontal = 16.dp)
-        ) {
-            content()
-        }
-    }
 }

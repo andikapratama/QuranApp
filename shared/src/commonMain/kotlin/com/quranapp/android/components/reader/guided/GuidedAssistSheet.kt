@@ -47,6 +47,7 @@ import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_quran_script
 import com.quranapp.android.generated.resources.dr_icon_settings
 import com.quranapp.android.generated.resources.dr_icon_theme
+import com.quranapp.android.generated.resources.ic_reading_flow
 import com.quranapp.android.generated.resources.guided_chunk_boxes_sub
 import com.quranapp.android.generated.resources.guided_chunk_boxes_title
 import com.quranapp.android.generated.resources.guided_color_vision_title
@@ -130,56 +131,61 @@ fun GuidedAssistSheet(
     onDismiss: () -> Unit,
     onOpenLegend: (() -> Unit)? = null,
 ) {
-    val scope = rememberCoroutineScope()
-    val arabicSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
-    val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
-    val isDark = ThemeUtils.observeDarkTheme()
-    val lpmqFont = FontFamily(Font(Res.font.lpmq_isep_misbah))
-    val ligatureFeatures = remember(ligatureConfig) { arabicFontFeatureSettings(ligatureConfig) }
-    val targetFontSizeSp = (28f * arabicSizeMult).coerceIn(16f, 58f)
-
     var showSimpleLettersSheet by rememberSaveable { mutableStateOf(false) }
 
-    val previewArabicStyle = remember(lpmqFont, ligatureFeatures, targetFontSizeSp) {
-        TextStyle(
-            fontFamily = lpmqFont,
-            fontSize = targetFontSizeSp.sp,
-            lineHeight = (targetFontSizeSp * 1.92f).sp,
-            textAlign = TextAlign.Center,
-            fontFeatureSettings = ligatureFeatures,
-            lineHeightStyle = LineHeightStyle(
-                alignment = LineHeightStyle.Alignment.Center,
-                trim = LineHeightStyle.Trim.None,
-            ),
-        )
-    }
+    if (isOpen) {
+        val scope = rememberCoroutineScope()
+        val arabicSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
+        val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
+        val isDark = ThemeUtils.observeDarkTheme()
+        val lpmqFont = com.quranapp.android.theme.rememberLpmqFontFamily()
+        val sharedTextMeasurer = androidx.compose.ui.text.rememberTextMeasurer(cacheSize = 64)
+        val ligatureFeatures = remember(ligatureConfig) { arabicFontFeatureSettings(ligatureConfig) }
+        val targetFontSizeSp = (28f * arabicSizeMult).coerceIn(16f, 58f)
 
-    BottomSheet(
-        isOpen = isOpen,
-        onDismiss = onDismiss,
-        icon = Res.drawable.dr_icon_quran_script,
-        title = stringResource(Res.string.guided_sheet_title),
-        actions = onOpenLegend?.let { openLegend ->
-            {
-                TextButton(onClick = openLegend) {
-                    Text(
-                        text = stringResource(Res.string.guided_legend_chip),
-                        style = typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+        val previewArabicStyle = remember(lpmqFont, ligatureFeatures, targetFontSizeSp) {
+            TextStyle(
+                fontFamily = lpmqFont,
+                fontSize = targetFontSizeSp.sp,
+                lineHeight = (targetFontSizeSp * 1.92f).sp,
+                textAlign = TextAlign.Center,
+                fontFeatureSettings = ligatureFeatures,
+                lineHeightStyle = LineHeightStyle(
+                    alignment = LineHeightStyle.Alignment.Center,
+                    trim = LineHeightStyle.Trim.None,
+                ),
+            )
+        }
+
+        BottomSheet(
+            isOpen = true,
+            onDismiss = onDismiss,
+            icon = Res.drawable.ic_reading_flow,
+            title = stringResource(Res.string.guided_sheet_title),
+            actions = onOpenLegend?.let { openLegend ->
+                {
+                    TextButton(onClick = openLegend) {
+                        Text(
+                            text = stringResource(Res.string.guided_legend_chip),
+                            style = typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
-            }
-        },
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            },
         ) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalGuidedTextMeasurer provides sharedTextMeasurer,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
             // 1. Master Reading Assist Preset
             GuidedPresetSelector(
                 config = config,
@@ -296,7 +302,9 @@ fun GuidedAssistSheet(
                 Platform.navigator.navigate(SettingRoutes.screen(SettingRoutes.APPEARANCE))
             }
 
-            Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(4.dp))
+                }
+            }
         }
     }
 

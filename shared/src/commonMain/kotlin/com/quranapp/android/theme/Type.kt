@@ -3,17 +3,20 @@ package com.quranapp.android.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 import com.quranapp.android.generated.resources.Res
+import com.quranapp.android.generated.resources.lpmq_isep_misbah
 import com.quranapp.android.generated.resources.noto_nastaliq_urdu_regular
 import com.quranapp.android.generated.resources.quran_common
 import com.quranapp.android.generated.resources.scheherazadenew_regular
 import com.quranapp.android.generated.resources.suracon
 import com.quranapp.android.platform.Platform
+import org.jetbrains.compose.resources.Font
 
 val fontUrdu: FontFamily by lazy {
     Platform.fonts.createFontFamily(Res.font.noto_nastaliq_urdu_regular)
@@ -29,6 +32,16 @@ val fontCommon: FontFamily by lazy {
 
 val fontSurah: FontFamily by lazy {
     Platform.fonts.createFontFamily(Res.font.suracon)
+}
+
+/**
+ * Remembered LPMQ Isep Misbah font family so screens and sheets never allocate a fresh
+ * `FontFamily` instance on recomposition (preserving text layout caches at 120Hz).
+ */
+@Composable
+fun rememberLpmqFontFamily(): FontFamily {
+    val lpmqFont = Font(Res.font.lpmq_isep_misbah)
+    return remember(lpmqFont) { FontFamily(lpmqFont) }
 }
 
 val appFontFamilyTitle = FontFamily.Default

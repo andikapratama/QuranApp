@@ -288,7 +288,7 @@ private fun buildChunkHintBanner(
 private val LocalGuidedLastRecitationVerse =
     staticCompositionLocalOf<ChapterVersePair?> { null }
 
-private val LocalGuidedTextMeasurer =
+internal val LocalGuidedTextMeasurer =
     staticCompositionLocalOf<TextMeasurer?> { null }
 
 private val LocalGuidedPillTopPadding =
@@ -366,8 +366,7 @@ fun ReaderLayoutGuided(
     val effectiveArabicSizeMult = pinchZoomMult ?: arabicSizeMult
     val latestArabicSizeMult by rememberUpdatedState(arabicSizeMult)
 
-    val lpmqFont = Font(Res.font.lpmq_isep_misbah)
-    val lpmqFontFamily = remember(lpmqFont) { FontFamily(lpmqFont) }
+    val lpmqFontFamily = com.quranapp.android.theme.rememberLpmqFontFamily()
     val sharedTextMeasurer = rememberTextMeasurer(cacheSize = 256)
     val baseFontSizeSp = (28f * effectiveArabicSizeMult).coerceIn(16f, 58f)
     val arabicTextStyle = remember(lpmqFontFamily, baseFontSizeSp, ligatureConfig) {

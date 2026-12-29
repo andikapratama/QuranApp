@@ -163,7 +163,7 @@ fun TafsirReaderScreen(
         Color(colorVisionMode.palette(isDark).qalqalahArgb)
     }
 
-    var activeScrollY by remember { mutableIntStateOf(0) }
+    var showScrollToTop by remember { mutableStateOf(false) }
     var scrollToTopAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     val pageCount = uiState.totalVerses.coerceAtLeast(1)
@@ -239,7 +239,7 @@ fun TafsirReaderScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 AnimatedVisibility(
-                    visible = activeScrollY > 400,
+                    visible = showScrollToTop,
                     enter = fadeIn() + slideInVertically { it },
                     exit = fadeOut() + slideOutVertically { it },
                 ) {
@@ -328,8 +328,8 @@ fun TafsirReaderScreen(
                         qalqalahColor = qalqalahColor,
                         isDark = isDark,
                         isActivePage = isCurrentPage,
-                        onScrollYChanged = { y ->
-                            if (isCurrentPage) activeScrollY = y
+                        onShowScrollToTopChanged = { shouldShow ->
+                            if (isCurrentPage) showScrollToTop = shouldShow
                         },
                         onRegisterScrollToTop = { action ->
                             if (isCurrentPage) scrollToTopAction = action
@@ -481,7 +481,7 @@ private fun TafsirVersePage(
     qalqalahColor: Color,
     isDark: Boolean,
     isActivePage: Boolean,
-    onScrollYChanged: (Int) -> Unit,
+    onShowScrollToTopChanged: (Boolean) -> Unit,
     onRegisterScrollToTop: (() -> Unit) -> Unit,
     onRetry: () -> Unit,
     onOpenReference: (chapterNo: Int, verses: String) -> Unit,
@@ -494,9 +494,9 @@ private fun TafsirVersePage(
             onRegisterScrollToTop {
                 scope.launch { scrollState.animateScrollTo(0) }
             }
-            snapshotFlow { scrollState.value }
+            snapshotFlow { scrollState.value > 400 }
                 .distinctUntilChanged()
-                .collect { y -> onScrollYChanged(y) }
+                .collect { shouldShow -> onShowScrollToTopChanged(shouldShow) }
         }
     }
 

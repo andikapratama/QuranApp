@@ -11,6 +11,7 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.quranapp.android.platform.Platform
 
 enum class SimpleTooltipPosition {
     Above,
@@ -29,7 +30,9 @@ fun SimpleTooltip(
     enabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    if (text.isEmpty() || !enabled) {
+    // Touch-first devices have no hover tooltips; skip Material3 TooltipBox allocation
+    // to keep LazyColumn scrolling (e.g. 5 action buttons per verse) within an 8.3ms 120Hz budget.
+    if (text.isEmpty() || !enabled || !Platform.environment.isDesktop) {
         content()
         return
     }

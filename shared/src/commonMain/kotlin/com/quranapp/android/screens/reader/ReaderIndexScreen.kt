@@ -1,8 +1,5 @@
 package com.quranapp.android.screens.reader
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,8 +33,6 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -178,9 +173,15 @@ fun ReaderIndexScreen(
 
     val scope = rememberCoroutineScope()
 
-    val selectedTab = tabs[pagerState.currentPage]
     val playerVisibilityState = rememberMiniPlayerVisibilityState()
-    val fabBottomPadding = bottomBarInset + if (playerVisibilityState.isVisible) MINI_PLAYER_HEIGHT else 0.dp
+    val listBottomPadding = bottomBarInset +
+        (if (playerVisibilityState.isVisible) MINI_PLAYER_HEIGHT else 0.dp) +
+        20.dp
+
+    fun toggleSort(tab: ReaderIndexTab, state: LazyGridState) {
+        listReversed[tab] = !listReversed.getOrDefault(tab, false)
+        scope.launch { state.scrollToItem(0) }
+    }
 
     Scaffold(
         containerColor = colorScheme.background,
@@ -212,24 +213,6 @@ fun ReaderIndexScreen(
                 )
             }
         },
-        floatingActionButton = {
-            ReaderIndexSortFab(
-                visible = true,
-                onClick = {
-                    listReversed[selectedTab] =
-                        !listReversed.getOrDefault(selectedTab, false)
-
-                    scope.launch {
-                        when (selectedTab) {
-                            ReaderIndexTab.chapters -> chaptersListState.scrollToItem(0)
-                            ReaderIndexTab.juz -> juzListState.scrollToItem(0)
-                            ReaderIndexTab.hizb -> hizbListState.scrollToItem(0)
-                        }
-                    }
-                },
-                modifier = Modifier.padding(bottom = fabBottomPadding),
-            )
-        }
     ) { paddingValues ->
         HorizontalPager(
             state = pagerState,
@@ -242,24 +225,27 @@ fun ReaderIndexScreen(
                     viewModel = viewModel,
                     surahs = surahs,
                     reversed = listReversed.getOrDefault(ReaderIndexTab.chapters, false),
+                    onToggleSort = { toggleSort(ReaderIndexTab.chapters, chaptersListState) },
                     listState = chaptersListState,
-                    bottomPadding = fabBottomPadding + 80.dp,
+                    bottomPadding = listBottomPadding,
                 )
 
                 1 -> ReaderIndexJuzList(
                     viewModel = viewModel,
                     juzs = juzs,
                     reversed = listReversed.getOrDefault(ReaderIndexTab.juz, false),
+                    onToggleSort = { toggleSort(ReaderIndexTab.juz, juzListState) },
                     listState = juzListState,
-                    bottomPadding = fabBottomPadding + 80.dp,
+                    bottomPadding = listBottomPadding,
                 )
 
                 2 -> ReaderIndexHizbList(
                     viewModel = viewModel,
                     hizbs = hizbs,
                     reversed = listReversed.getOrDefault(ReaderIndexTab.hizb, false),
+                    onToggleSort = { toggleSort(ReaderIndexTab.hizb, hizbListState) },
                     listState = hizbListState,
-                    bottomPadding = fabBottomPadding + 80.dp,
+                    bottomPadding = listBottomPadding,
                 )
             }
         }
@@ -312,6 +298,7 @@ private fun ReaderIndexChaptersList(
     viewModel: ReaderIndexViewModel,
     surahs: List<SurahWithLocalizations>,
     reversed: Boolean,
+    onToggleSort: () -> Unit,
     listState: LazyGridState,
     bottomPadding: Dp,
     modifier: Modifier = Modifier
@@ -396,7 +383,7 @@ private fun ReaderIndexChaptersList(
                         ) {
                             IconButton(
                                 onClick = { filterSheetOpen = true },
-                                modifier = Modifier.size(48.dp),
+                                modifier = Modifier.size(44.dp),
                             ) {
                                 Icon(
                                     painter = painterResource(Res.drawable.dr_icon_filter),
@@ -405,6 +392,11 @@ private fun ReaderIndexChaptersList(
                                 )
                             }
                         }
+
+                        InlineSortButton(
+                            reversed = reversed,
+                            onClick = onToggleSort,
+                        )
                     }
                 }
 
@@ -896,6 +888,7 @@ private fun ReaderIndexJuzList(
     viewModel: ReaderIndexViewModel,
     juzs: List<NavigationUnit>,
     reversed: Boolean,
+    onToggleSort: () -> Unit,
     listState: LazyGridState,
     bottomPadding: Dp,
     modifier: Modifier = Modifier
@@ -934,15 +927,25 @@ private fun ReaderIndexJuzList(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                FilterField(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 6.dp),
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    hint = stringResource(Res.string.strHintSearchBy),
-                    keyboardType = KeyboardType.Text,
-                )
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FilterField(
+                        modifier = Modifier.weight(1f),
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        hint = stringResource(Res.string.strHintSearchBy),
+                        keyboardType = KeyboardType.Text,
+                    )
+                    InlineSortButton(
+                        reversed = reversed,
+                        onClick = onToggleSort,
+                    )
+                }
             }
 
             items(filteredJuzs, key = { it.unitNo }) { juz ->
@@ -962,6 +965,7 @@ private fun ReaderIndexHizbList(
     viewModel: ReaderIndexViewModel,
     hizbs: List<NavigationUnit>,
     reversed: Boolean,
+    onToggleSort: () -> Unit,
     listState: LazyGridState,
     bottomPadding: Dp,
     modifier: Modifier = Modifier
@@ -1000,15 +1004,25 @@ private fun ReaderIndexHizbList(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                FilterField(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 6.dp),
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    hint = stringResource(Res.string.strHintSearchHizb),
-                    keyboardType = KeyboardType.Text,
-                )
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FilterField(
+                        modifier = Modifier.weight(1f),
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        hint = stringResource(Res.string.strHintSearchHizb),
+                        keyboardType = KeyboardType.Text,
+                    )
+                    InlineSortButton(
+                        reversed = reversed,
+                        onClick = onToggleSort,
+                    )
+                }
             }
 
             items(filteredHizbs, key = { it.unitNo }) { hizb ->
@@ -1024,29 +1038,19 @@ private fun ReaderIndexHizbList(
 }
 
 @Composable
-private fun ReaderIndexSortFab(
-    visible: Boolean,
+private fun InlineSortButton(
+    reversed: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
 ) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(),
-        exit = fadeOut(),
-        modifier = modifier
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.size(44.dp),
     ) {
-        FloatingActionButton(
-            modifier = Modifier.size(48.dp),
-            onClick = onClick,
-            containerColor = colorScheme.primary,
-            contentColor = colorScheme.onPrimary,
-            elevation = FloatingActionButtonDefaults.elevation(4.dp)
-        ) {
-            Icon(
-                painter = painterResource(Res.drawable.dr_icon_sort),
-                contentDescription = null,
-                modifier = Modifier.size(24.dp)
-            )
-        }
+        Icon(
+            painter = painterResource(Res.drawable.dr_icon_sort),
+            contentDescription = null,
+            tint = if (reversed) colorScheme.primary else colorScheme.onBackground,
+            modifier = Modifier.size(22.dp),
+        )
     }
 }

@@ -625,7 +625,7 @@
     <string name="settings_cloud_sync_desc">Sync reading progress, tajweed &amp; bookmarks across devices</string>
 
     <!-- Guided Reading Assist Sheet -->
-    <string name="guided_sheet_title">Reading Assist (MSI)</string>
+    <string name="guided_sheet_title">Reading Assist</string>
     <string name="guided_master_assist">Master Reading Assist</string>
     <string name="guided_preset_easy_short">Easy</string>
     <string name="guided_preset_intermediate_short">Intermediate</string>
@@ -637,12 +637,12 @@
     <string name="guided_preset_custom_label">Custom (Saved)</string>
     <string name="guided_preset_easy_summary">Borderless chunk pills, silent dimming, Madd 6 wave accent, pause (⏸) / flow (⏪) cues, Pointer Focus.</string>
     <string name="guided_preset_intermediate_summary">Moderate chunk gaps, 38%% silent dimming, Hamzatul Wasl vowels, Madd 6 wave accent, nuanced Waqaf.</string>
-    <string name="guided_preset_standard_summary">Authentic MSI Mushaf layout with native LPMQ waqaf signs, standard spacing, full contrast.</string>
+    <string name="guided_preset_standard_summary">Authentic Mushaf layout with native waqaf signs, standard spacing, and full contrast.</string>
     <string name="guided_preset_custom_summary">Your personalized reading assist setup — automatically saved so you can switch presets and return anytime.</string>
     <string name="guided_waqaf_guidance">Waqaf Guidance</string>
     <string name="guided_waqaf_easy_label">Level 1 — Guided Breath</string>
     <string name="guided_waqaf_intermediate_label">Level 2 — Nuanced</string>
-    <string name="guided_waqaf_standard_label">Level 3 — Native MSI</string>
+    <string name="guided_waqaf_standard_label">Level 3 — Native Mushaf</string>
     <string name="guided_waqaf_easy_desc">Pause symbol (⏸) at safe breaths with stop-harakah dimming; flow arrow (⏪) keeps لا flowing.</string>
     <string name="guided_waqaf_intermediate_desc">Pause (⏸) for mandatory م; ⏸ / ⏪ for optional pauses with the less-preferred side dimmed (قلى / ج / صلى); flow (⏪) for لا (including verse-end لا).</string>
     <string name="guided_waqaf_standard_desc">Displays all native LPMQ Isep Misbah waqaf abbreviations.</string>

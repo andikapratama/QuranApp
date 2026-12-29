@@ -215,7 +215,7 @@ internal fun rememberAutoFitArabicStyle(
     minFontSizeSp: Float = 13f,
     lineHeightRatio: Float = 1.92f,
 ): TextStyle {
-    val textMeasurer = rememberTextMeasurer()
+    val textMeasurer = LocalGuidedTextMeasurer.current ?: rememberTextMeasurer()
     return remember(sampleText, targetStyle, maxWidthPx, widthBudgetFraction, minFontSizeSp, lineHeightRatio) {
         if (maxWidthPx <= 0 || sampleText.isBlank()) return@remember targetStyle
         val measuredWidth = textMeasurer.measure(

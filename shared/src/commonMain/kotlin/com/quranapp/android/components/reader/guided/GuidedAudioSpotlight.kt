@@ -302,7 +302,7 @@ fun GuidedAudioSpotlightOverlay(
         config.chunkBoxesEnabled -> Color(0xFFFAF9F6)
         else -> Color.White
     }
-    val lpmqFontFamily = FontFamily(Font(Res.font.lpmq_isep_misbah))
+    val lpmqFontFamily = com.quranapp.android.theme.rememberLpmqFontFamily()
     val spotlightFontSp = (34f * arabicSizeMult).coerceIn(22f, 58f)
     val arabicTextStyle = remember(lpmqFontFamily, spotlightFontSp, ligatureConfig) {
         TextStyle(

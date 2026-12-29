@@ -64,8 +64,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.quranapp.android.components.ChapterIcon
-import com.quranapp.android.components.JuzIcon
 import com.quranapp.android.components.common.dialogs.SimpleTooltip
 import com.quranapp.android.components.reader.guided.BeatPacerIcon
 import com.quranapp.android.components.reader.guided.GuidedAssistSheet
@@ -90,22 +88,18 @@ import com.quranapp.android.generated.resources.theme_dark
 import com.quranapp.android.generated.resources.theme_light
 import com.quranapp.android.generated.resources.theme_switch_to_dark
 import com.quranapp.android.generated.resources.theme_switch_to_light
-import com.quranapp.android.generated.resources.enterFullscreen
-import com.quranapp.android.generated.resources.ic_expand
 import com.quranapp.android.generated.resources.ic_mode_mushaf
 import com.quranapp.android.generated.resources.ic_mode_verse
 import com.quranapp.android.generated.resources.ic_reading_flow
-import com.quranapp.android.generated.resources.ic_recitation_flag
-import com.quranapp.android.generated.resources.ic_recitation_flag_filled
 import com.quranapp.android.generated.resources.labelHizbNo
-import com.quranapp.android.generated.resources.last_recitation_current_badge
-import com.quranapp.android.generated.resources.last_recitation_set_action
 import com.quranapp.android.generated.resources.strDescGoBack
 import com.quranapp.android.generated.resources.strLabelJuzNo
 import com.quranapp.android.generated.resources.strLabelPageNo
 import com.quranapp.android.generated.resources.strLabelSelectTranslations
 import com.quranapp.android.generated.resources.strTitleReaderHizb
 import com.quranapp.android.generated.resources.strTitleSettings
+import com.quranapp.android.db.relations.SurahWithLocalizations
+import androidx.compose.ui.text.font.FontWeight
 import com.quranapp.android.navigation.SettingRoutes
 import com.quranapp.android.platform.AppThemeMode
 import com.quranapp.android.platform.Platform
@@ -161,7 +155,6 @@ fun ReaderAppBar(
     readerVm: ReaderViewModel,
     isWideScreen: Boolean,
     scrollBehavior: TopAppBarScrollBehavior,
-    onEnterFullscreen: () -> Unit = {},
 ) {
     val appBarDims = rememberAppBarDimensions(isWideScreen)
 
@@ -228,45 +221,6 @@ fun ReaderAppBar(
                             }
                         }
 
-                        val mainRecitation by readerVm.mainRecitation.collectAsStateWithLifecycle()
-                        val actionScope = rememberCoroutineScope()
-                        val currentTargetVerse = readerVm.lastKnownVerse
-                            ?: (uiState.viewType as? ReaderViewType.Chapter)?.let {
-                                com.quranapp.android.models.ChapterVersePair(it.chapterNo, 1)
-                            }
-                        val isCurrentLastRecitation = mainRecitation != null &&
-                            currentTargetVerse != null &&
-                            mainRecitation?.chapterNo == currentTargetVerse.chapterNo &&
-                            mainRecitation?.fromVerseNo == currentTargetVerse.verseNo
-                        val flagLabel = stringResource(
-                            if (isCurrentLastRecitation) Res.string.last_recitation_current_badge
-                            else Res.string.last_recitation_set_action
-                        )
-                        if (currentTargetVerse != null) {
-                            SimpleTooltip(text = flagLabel) {
-                                IconButton(
-                                    onClick = {
-                                        actionScope.launch {
-                                            readerVm.markLastRecitation(
-                                                chapterNo = currentTargetVerse.chapterNo,
-                                                verseNo = currentTargetVerse.verseNo,
-                                            )
-                                        }
-                                    },
-                                ) {
-                                    Icon(
-                                        painter = painterResource(
-                                            if (isCurrentLastRecitation) Res.drawable.ic_recitation_flag_filled
-                                            else Res.drawable.ic_recitation_flag
-                                        ),
-                                        contentDescription = flagLabel,
-                                        tint = if (isCurrentLastRecitation) colorScheme.primary else colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                            }
-                        }
-
                         val isDarkTheme = ThemeUtils.observeDarkTheme()
                         val themeScope = rememberCoroutineScope()
                         SimpleTooltip(
@@ -289,16 +243,6 @@ fun ReaderAppBar(
                                         if (isDarkTheme) Res.string.theme_switch_to_light else Res.string.theme_switch_to_dark,
                                     ),
                                     modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-
-                        SimpleTooltip(text = stringResource(Res.string.enterFullscreen)) {
-                            IconButton(onClick = onEnterFullscreen) {
-                                Icon(
-                                    painter = painterResource(Res.drawable.ic_expand),
-                                    contentDescription = stringResource(Res.string.enterFullscreen),
-                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                         }
@@ -599,46 +543,16 @@ private fun StickyHeaderModeGuided(
         }
 
         if (!isWideScreen) {
-            Spacer(Modifier.weight(1f))
-
-            TextButton(
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Transparent,
-                    contentColor = colorScheme.primary,
-                ),
-                onClick = onNavigatorRequest,
+            val surahs by readerVm.surahs.collectAsStateWithLifecycle()
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.CenterEnd,
             ) {
-                Icon(
-                    painterResource(Res.drawable.dr_icon_chevron_down),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .padding(end = 6.dp)
-                        .size(18.dp),
+                CompactReaderNavTrigger(
+                    viewType = uiState.viewType,
+                    surahs = surahs,
+                    onClick = onNavigatorRequest,
                 )
-
-                when (val vt = uiState.viewType) {
-                    is ReaderViewType.Juz -> JuzIcon(
-                        juzNo = vt.juzNo,
-                        fontSize = 22.sp,
-                        color = colorScheme.primary,
-                    )
-
-                    is ReaderViewType.Hizb -> Text(
-                        text = stringResource(Res.string.labelHizbNo, vt.hizbNo),
-                        style = typography.labelLarge,
-                        color = colorScheme.primary,
-                    )
-
-                    is ReaderViewType.Chapter -> ChapterIcon(
-                        modifier = Modifier.padding(top = 8.dp),
-                        chapterNo = vt.chapterNo,
-                        fontSize = 32.sp,
-                        color = colorScheme.primary,
-                    )
-
-                    null -> {}
-                }
             }
         }
     }
@@ -690,50 +604,69 @@ private fun StickyHeaderModeVbV(
         }
 
         if (!isWideScreen) {
-            Spacer(
-                Modifier.weight(1f)
-            )
-
-            TextButton(
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Transparent,
-                    contentColor = colorScheme.primary
-                ),
-                onClick = onNavigatorRequest,
+            val surahs by readerVm.surahs.collectAsStateWithLifecycle()
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.CenterEnd,
             ) {
-                Icon(
-                    painterResource(Res.drawable.dr_icon_chevron_down),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .padding(end = 6.dp)
-                        .size(18.dp)
+                CompactReaderNavTrigger(
+                    viewType = uiState.viewType,
+                    surahs = surahs,
+                    onClick = onNavigatorRequest,
                 )
-
-                when (val vt = uiState.viewType) {
-                    is ReaderViewType.Juz -> JuzIcon(
-                        juzNo = vt.juzNo,
-                        fontSize = 22.sp,
-                        color = colorScheme.primary
-                    )
-
-                    is ReaderViewType.Hizb -> Text(
-                        text = stringResource(Res.string.labelHizbNo, vt.hizbNo),
-                        style = typography.labelLarge,
-                        color = colorScheme.primary,
-                    )
-
-                    is ReaderViewType.Chapter -> ChapterIcon(
-                        modifier = Modifier.padding(top = 8.dp),
-                        chapterNo = vt.chapterNo,
-                        fontSize = 32.sp,
-                        color = colorScheme.primary
-                    )
-
-                    null -> {}
-                }
             }
         }
+    }
+}
+
+@Composable
+private fun CompactReaderNavTrigger(
+    viewType: ReaderViewType?,
+    surahs: List<SurahWithLocalizations>,
+    onClick: () -> Unit,
+) {
+    val label = when (viewType) {
+        is ReaderViewType.Chapter -> {
+            val name = remember(surahs, viewType.chapterNo) {
+                surahs.firstOrNull { it.surah.surahNo == viewType.chapterNo }
+                    ?.getCurrentName()
+                    .orEmpty()
+            }
+            if (name.isNotBlank()) "${viewType.chapterNo}. $name" else "${viewType.chapterNo}"
+        }
+
+        is ReaderViewType.Juz -> stringResource(Res.string.strLabelJuzNo, viewType.juzNo)
+        is ReaderViewType.Hizb -> stringResource(Res.string.labelHizbNo, viewType.hizbNo)
+        null -> ""
+    }
+
+    if (label.isEmpty()) return
+
+    TextButton(
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color.Transparent,
+            contentColor = colorScheme.primary,
+        ),
+        onClick = onClick,
+    ) {
+        Text(
+            text = label,
+            style = typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = colorScheme.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Icon(
+            painterResource(Res.drawable.dr_icon_chevron_down),
+            contentDescription = null,
+            tint = colorScheme.primary,
+            modifier = Modifier
+                .padding(start = 4.dp)
+                .size(16.dp),
+        )
     }
 }
 

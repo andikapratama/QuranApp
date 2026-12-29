@@ -54,6 +54,7 @@ import com.quranapp.android.generated.resources.dr_icon_download
 import com.quranapp.android.generated.resources.dr_icon_help
 import com.quranapp.android.generated.resources.dr_icon_info
 import com.quranapp.android.generated.resources.dr_icon_language
+import com.quranapp.android.generated.resources.ic_reading_flow
 import com.quranapp.android.generated.resources.dr_icon_quran_script
 import com.quranapp.android.generated.resources.dr_icon_theme
 import com.quranapp.android.generated.resources.dr_icon_translations
@@ -193,7 +194,7 @@ fun SettingsMainScreen() {
 
             SettingsItem(
                 title = Res.string.settings_guided_assist_title,
-                icon = Res.drawable.dr_icon_quran_script,
+                icon = Res.drawable.ic_reading_flow,
                 subtitleStr = presetShortLabel(guidedConfig.preset),
             ) { navController.navigate(SettingRoutes.GUIDED_ASSIST) }
 

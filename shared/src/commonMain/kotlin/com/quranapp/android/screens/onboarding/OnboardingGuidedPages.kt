@@ -150,7 +150,7 @@ import kotlin.math.abs
 
 @Composable
 private fun rememberOnboardingArabicStyle(fontSizeSp: Float = 28f): TextStyle {
-    val lpmqFont = FontFamily(Font(Res.font.lpmq_isep_misbah))
+    val lpmqFont = com.quranapp.android.theme.rememberLpmqFontFamily()
     return remember(lpmqFont, fontSizeSp) {
         TextStyle(
             fontFamily = lpmqFont,
