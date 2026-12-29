@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceAtLeast
 import com.quranapp.android.components.common.Loader
@@ -67,6 +68,7 @@ fun ChapterNavigatorList(
     readerVm: ReaderViewModel,
     onChapterSelected: (Int) -> Unit,
     onVerseSelected: (Int, Int) -> Unit,
+    bottomContentInset: Dp = 0.dp,
 ) {
     val surahs by readerVm.surahs.collectAsState()
     val readerMode by readerVm.readerMode.collectAsState()
@@ -106,6 +108,7 @@ fun ChapterNavigatorList(
             surahs,
             activeChapterNo,
             onChapterSelected,
+            bottomContentInset,
         )
 
         ChapterVerseList(
@@ -113,7 +116,8 @@ fun ChapterNavigatorList(
             activeVerseNo = readerVm.lastKnownVerse
                 ?.takeIf { it.chapterNo == activeChapterNo }
                 ?.verseNo,
-            onVerseSelected = onVerseSelected
+            onVerseSelected = onVerseSelected,
+            bottomContentInset = bottomContentInset,
         )
     }
 }
@@ -123,7 +127,8 @@ private fun RowScope.ChapterList(
     readerVm: ReaderViewModel,
     surahs: List<SurahWithLocalizations>,
     activeChapterNo: Int?,
-    onChapterSelected: (Int) -> Unit
+    onChapterSelected: (Int) -> Unit,
+    bottomContentInset: Dp = 0.dp,
 ) {
     val gridState = rememberLazyGridState(
         initialFirstVisibleItemIndex = ((activeChapterNo ?: 1) - 1).fastCoerceAtLeast(0),
@@ -179,7 +184,7 @@ private fun RowScope.ChapterList(
                     start = 16.dp,
                     end = 16.dp,
                     top = 16.dp,
-                    bottom = 64.dp
+                    bottom = 64.dp + bottomContentInset
                 ),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -204,6 +209,7 @@ private fun ChapterVerseList(
     currentChapter: SurahEntity?,
     activeVerseNo: Int?,
     onVerseSelected: (Int, Int) -> Unit,
+    bottomContentInset: Dp = 0.dp,
 ) {
     if (currentChapter == null) return
 
@@ -268,7 +274,7 @@ private fun ChapterVerseList(
                     start = 8.dp,
                     end = 8.dp,
                     top = 8.dp,
-                    bottom = 64.dp
+                    bottom = 64.dp + bottomContentInset
                 ),
                 state = state
             ) {

@@ -44,6 +44,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceAtLeast
@@ -78,6 +79,7 @@ import kotlin.time.Duration.Companion.milliseconds
 fun ReaderLayout(
     readerVm: ReaderViewModel,
     nestedScrollConnection: NestedScrollConnection?,
+    bottomContentInset: Dp = 0.dp,
     isSyncing: Boolean = false,
     onSyncRequest: (Boolean) -> Unit = {},
     onSyncStateChanged: (Boolean) -> Unit = {},
@@ -198,6 +200,7 @@ fun ReaderLayout(
                         ReaderLayoutGuided(
                             readerVm = readerVm,
                             nestedScrollConnection = nestedScrollConnection,
+                            bottomContentInset = bottomContentInset,
                             isSyncing = isSyncing,
                             onSyncRequest = onSyncRequest,
                             onSyncStateChanged = onSyncStateChanged,
@@ -211,19 +214,21 @@ fun ReaderLayout(
                                 .coerceAtLeast(1.dp)
 
                             ReaderLayoutPageMode(
-                                readerVm,
-                                contentWidth,
-                                nestedScrollConnection,
-                                onSyncStateChanged,
+                                readerVm = readerVm,
+                                contentWidth = contentWidth,
+                                nestedScrollConnection = nestedScrollConnection,
+                                bottomContentInset = bottomContentInset,
+                                onSyncStateChanged = onSyncStateChanged,
                             )
                         }
                     }
 
                     else -> ReaderLayoutVerseMode(
-                        readerVm,
-                        uiState,
-                        nestedScrollConnection,
-                        onSyncStateChanged,
+                        readerVm = readerVm,
+                        uiState = uiState,
+                        nestedScrollConnection = nestedScrollConnection,
+                        bottomContentInset = bottomContentInset,
+                        onSyncStateChanged = onSyncStateChanged,
                     )
                 }
             }
@@ -244,6 +249,7 @@ private fun ReaderLayoutVerseMode(
     readerVm: ReaderViewModel,
     uiState: ReaderUiState,
     nestedScrollConnection: NestedScrollConnection?,
+    bottomContentInset: Dp = 0.dp,
     onSyncStateChanged: (Boolean) -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -377,7 +383,7 @@ private fun ReaderLayoutVerseMode(
                     else Modifier.nestedScroll(nestedScrollConnection)
                 )
                 .readerAutoScroll(listState, readerVm),
-            contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
+            contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp + bottomContentInset)
         ) {
             items(
                 items = items,

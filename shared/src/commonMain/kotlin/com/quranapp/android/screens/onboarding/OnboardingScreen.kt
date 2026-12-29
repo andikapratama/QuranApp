@@ -248,14 +248,14 @@ private fun OnboardingPortraitLayout(
         ) { OnboardingPage(it) }
 
         Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding(),
+            modifier = Modifier.fillMaxWidth(),
             color = colorScheme.surfaceContainer,
             shadowElevation = 8.dp,
         ) {
             OnboardingNavBar(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
                 pageCount = onboardingItems.size,
                 currentPage = page,
                 isLastPage = isLast,
@@ -281,16 +281,15 @@ private fun OnboardingTwoPaneLayout(
     val isLast = page == onboardingItems.lastIndex
 
     Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding(),
+        modifier = Modifier.fillMaxSize(),
     ) {
         Column(
             modifier = Modifier
                 .weight(0.38f)
                 .fillMaxHeight()
                 .background(colorScheme.surfaceContainer)
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .padding(horizontal = 28.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -329,6 +328,8 @@ private fun OnboardingTwoPaneLayout(
             modifier = Modifier
                 .weight(0.62f)
                 .fillMaxHeight()
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .padding(16.dp),
             contentAlignment = Alignment.TopCenter,
         ) {

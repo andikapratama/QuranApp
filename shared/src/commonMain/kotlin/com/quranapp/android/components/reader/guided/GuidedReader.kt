@@ -364,6 +364,7 @@ private object GuidedListCache {
 fun ReaderLayoutGuided(
     readerVm: ReaderViewModel,
     nestedScrollConnection: NestedScrollConnection?,
+    bottomContentInset: Dp = 0.dp,
     isSyncing: Boolean = false,
     onSyncRequest: (Boolean) -> Unit = {},
     onSyncStateChanged: (Boolean) -> Unit = {},
@@ -860,8 +861,9 @@ fun ReaderLayoutGuided(
             activeHint = null
             hintBannerRootTop = null
             val viewportTop = containerRootRef.top + 16f
+            val bottomInsetPx = with(density) { bottomContentInset.toPx() }
             val viewportBottom = pacerBarRootTopRef.top
-                ?: if (containerRootRef.height > 0f) containerRootRef.top + containerRootRef.height
+                ?: if (containerRootRef.height > 0f) containerRootRef.top + containerRootRef.height - bottomInsetPx
                 else containerRootRef.top + with(density) { 480.dp.toPx() }
             fun isChunkOnScreen(id: String): Boolean {
                 val rect = chunkBounds[id] ?: return false
@@ -1118,8 +1120,9 @@ fun ReaderLayoutGuided(
             }
         }
         val resolvedRect = chunkRect ?: return@LaunchedEffect
+        val bottomInsetPx = with(density) { bottomContentInset.toPx() }
         val bottomGuard = pacerBarRootTopRef.top
-            ?: if (containerRootRef.height > 0f) containerRootRef.top + containerRootRef.height - with(density) { 160.dp.toPx() }
+            ?: if (containerRootRef.height > 0f) containerRootRef.top + containerRootRef.height - bottomInsetPx - with(density) { 160.dp.toPx() }
             else containerRootRef.top + with(density) { 420.dp.toPx() }
 
         if (resolvedRect.bottom + clearanceBottom > bottomGuard) {
@@ -1640,7 +1643,7 @@ fun ReaderLayoutGuided(
             .then(pointerTrackingModifier),
     ) {
         val listBottomPadding by animateDpAsState(
-            targetValue = if (activeHint != null || audioDockVisible || surahPacerOpen) 188.dp else 20.dp,
+            targetValue = (if (activeHint != null || audioDockVisible || surahPacerOpen) 188.dp else 20.dp) + bottomContentInset,
         )
 
         LazyColumn(
@@ -2016,7 +2019,7 @@ fun ReaderLayoutGuided(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(horizontal = 14.dp)
-                .padding(bottom = 14.dp),
+                .padding(bottom = 14.dp + bottomContentInset),
         ) {
             GuidedUnifiedBottomDock(
                 hint = activeHint,
@@ -2221,7 +2224,7 @@ fun ReaderLayoutGuided(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(horizontal = 14.dp)
-                .padding(bottom = 14.dp),
+                .padding(bottom = 14.dp + bottomContentInset),
         ) {
             val activeChunkTextMeta = currentPacedChunkId?.let { chunkTextMetaById[it] }
             val pacerBarSpeed = if (pacerSyncAudio) {

@@ -10,6 +10,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.quranapp.android.components.reader.ReaderLayoutItem
 import com.quranapp.android.models.ChapterVersePair
 import com.quranapp.android.reader.ReaderMode
@@ -23,6 +25,7 @@ import kotlinx.coroutines.launch
 fun ReaderNavigator(
     readerVm: ReaderViewModel,
     isInModal: Boolean,
+    bottomContentInset: Dp = 0.dp,
     onClose: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -105,6 +108,7 @@ fun ReaderNavigator(
             readerVm = readerVm,
             onChapterSelected = ::navigateChapter,
             onVerseSelected = ::navigateVerse,
+            bottomContentInset = bottomContentInset,
         )
     }
 }

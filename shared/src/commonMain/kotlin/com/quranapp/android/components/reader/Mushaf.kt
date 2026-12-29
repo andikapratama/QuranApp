@@ -88,6 +88,7 @@ fun ReaderLayoutPageMode(
     readerVm: ReaderViewModel,
     contentWidth: Dp,
     nestedScrollConnection: NestedScrollConnection?,
+    bottomContentInset: Dp = 0.dp,
     onSyncStateChanged: (Boolean) -> Unit = {},
 ) {
     val mushafSession by readerVm.mushafSession.collectAsState()
@@ -272,6 +273,7 @@ fun ReaderLayoutPageMode(
                         contentWidth = contentWidth,
                         ruledPageDecoration = ruledPageDecoration,
                         nestedScrollConnection = nestedScrollConnection,
+                        bottomContentInset = bottomContentInset,
                         targetVerse = verseTarget?.takeIf { it.second == pageNo }?.first,
                         verseAnchor = verseAnchor,
                         trackVisibleVerses = page == pagerState.settledPage,
@@ -298,6 +300,7 @@ private fun PageModePage(
     contentWidth: Dp,
     ruledPageDecoration: Boolean,
     nestedScrollConnection: NestedScrollConnection?,
+    bottomContentInset: Dp,
     targetVerse: ChapterVersePair?,
     verseAnchor: VerseScrollAnchor,
     trackVisibleVerses: Boolean,
@@ -389,7 +392,7 @@ private fun PageModePage(
                     Column(
                         Modifier
                             .verticalScroll(scrollState)
-                            .padding(top = 16.dp, bottom = 128.dp)
+                            .padding(top = 16.dp, bottom = 128.dp + bottomContentInset)
                             .then(
                                 if (nestedScrollConnection == null) Modifier
                                 else Modifier.nestedScroll(nestedScrollConnection)

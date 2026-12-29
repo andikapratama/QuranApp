@@ -212,26 +212,12 @@ fun ReaderScreen(
             ) { padding ->
                 val navBarBottomInset = WindowInsets.navigationBars.asPaddingValues()
                     .calculateBottomPadding()
-                // Only read scrollBehavior.state.collapsedFraction when the bottom inset actually
-                // depends on it; otherwise reading it here recomposes the entire reader on every
-                // scroll pixel while the top app bar collapses or expands.
-                val bottomInset = if (miniPlayerHeight > 0.dp && !isAudioActive) {
-                    readerBottomInset(
-                        navBarBottomInset,
-                        miniPlayerHeight,
-                        scrollBehavior.state.collapsedFraction,
-                    )
-                } else {
-                    readerBottomInset(
-                        navBarBottomInset,
-                        miniPlayerHeight,
-                        0f,
-                    )
-                }
-
-                val contentModifier = Modifier
-                    .padding(padding)
-                    .padding(bottom = bottomInset)
+                // Let scrollable reader content flow behind the bottom navigation bar (and
+                // collapsible MiniPlayer) without clipping, while padding scroll content and
+                // floating docks clear of the navigation bar. This also avoids reading
+                // scrollBehavior.state.collapsedFraction during composition on scroll frames.
+                val bottomContentInset = navBarBottomInset + miniPlayerHeight
+                val contentModifier = Modifier.padding(padding)
 
                 if (showTwoPane) {
                     Row(
@@ -239,6 +225,7 @@ fun ReaderScreen(
                     ) {
                         ReaderWideSidebar(
                             readerVm = readerVm,
+                            bottomContentInset = navBarBottomInset,
                         )
 
                         VerticalDivider(color = colorScheme.outlineVariant.alpha(0.6f))
@@ -249,6 +236,7 @@ fun ReaderScreen(
                             readerMode = readerMode,
                             readerVm = readerVm,
                             scrollBehavior = scrollBehavior,
+                            bottomContentInset = bottomContentInset,
                             isSyncing = syncIndicatorLocked,
                             onSyncRequest = onSyncRequestHandler,
                             onSyncStateChanged = { isSyncing = it },
@@ -261,6 +249,7 @@ fun ReaderScreen(
                         readerMode = readerMode,
                         readerVm = readerVm,
                         scrollBehavior = scrollBehavior,
+                        bottomContentInset = bottomContentInset,
                         isSyncing = syncIndicatorLocked,
                         onSyncRequest = onSyncRequestHandler,
                         onSyncStateChanged = { isSyncing = it },
@@ -321,6 +310,7 @@ private fun ReaderContentColumn(
     readerMode: ReaderMode?,
     readerVm: ReaderViewModel,
     scrollBehavior: TopAppBarScrollBehavior,
+    bottomContentInset: Dp,
     isSyncing: Boolean,
     onSyncRequest: (Boolean) -> Unit,
     onSyncStateChanged: (Boolean) -> Unit,
@@ -342,6 +332,7 @@ private fun ReaderContentColumn(
             } else {
                 null
             },
+            bottomContentInset = bottomContentInset,
             isSyncing = isSyncing,
             onSyncRequest = onSyncRequest,
             onSyncStateChanged = onSyncStateChanged,
@@ -352,6 +343,7 @@ private fun ReaderContentColumn(
 @Composable
 private fun ReaderWideSidebar(
     readerVm: ReaderViewModel,
+    bottomContentInset: Dp = 0.dp,
 ) {
     Column(
         modifier = Modifier
@@ -363,19 +355,8 @@ private fun ReaderWideSidebar(
             readerVm = readerVm,
             isInModal = false,
             onClose = {},
+            bottomContentInset = bottomContentInset,
         )
-    }
-}
-
-private fun readerBottomInset(
-    navBarBottomInset: Dp,
-    miniPlayerHeight: Dp,
-    collapsedFraction: Float,
-): Dp {
-    return if (miniPlayerHeight > 0.dp) {
-        (navBarBottomInset + miniPlayerHeight) * (1f - collapsedFraction)
-    } else {
-        navBarBottomInset
     }
 }
 
