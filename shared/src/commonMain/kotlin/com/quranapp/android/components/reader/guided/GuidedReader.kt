@@ -2834,6 +2834,7 @@ internal fun GuidedWordCell(
                     text = word.displayText,
                     annotatedText = renderLayers.base,
                     crispOverlayText = renderLayers.crispOverlay,
+                    crispAlignLeft = renderLayers.crispAlignLeft,
                     anchorX = topLeft.x + layout.size.width * 0.5f,
                     baselineY = topLeft.y + layout.firstBaseline,
                     widthPx = layout.size.width.toFloat(),
@@ -2929,6 +2930,7 @@ internal fun GuidedWordCell(
                 GuidedWordOverlayCanvas(
                     baseText = renderLayers.baseWithoutIsolatedMarks ?: renderLayers.base,
                     crispOverlay = renderLayers.crispOverlay,
+                    crispAlignLeft = renderLayers.crispAlignLeft,
                     taMarbutahBodyOverlay = renderLayers.taMarbutahBodyOverlay,
                     taMarbutahAlignLeft = renderLayers.taMarbutahAlignLeft,
                     isolatedMarkOverlays = renderLayers.isolatedMarkOverlays,
@@ -3160,6 +3162,7 @@ private data class IsolatedMarkOverlay(
 private fun GuidedWordOverlayCanvas(
     baseText: AnnotatedString,
     crispOverlay: AnnotatedString?,
+    crispAlignLeft: Boolean = false,
     taMarbutahBodyOverlay: AnnotatedString?,
     taMarbutahAlignLeft: Boolean,
     isolatedMarkOverlays: List<IsolatedMarkOverlay>,
@@ -3378,9 +3381,14 @@ private fun GuidedWordOverlayCanvas(
                     baselineY = targetBaseline,
                 )
                 if (crispShaped != null) {
+                    val crispLeftX = if (crispAlignLeft) {
+                        leftXFor(baseS.advanceWidthPx)
+                    } else {
+                        leftXFor(crispShaped.advanceWidthPx)
+                    }
                     drawUnbrokenArabicShapedWord(
                         shaped = crispShaped,
-                        leftX = leftXFor(crispShaped.advanceWidthPx),
+                        leftX = crispLeftX,
                         baselineY = targetBaseline,
                     )
                 }
@@ -3399,7 +3407,12 @@ private fun GuidedWordOverlayCanvas(
             } else {
                 drawText(textLayoutResult = baseLayout, topLeft = offsetFor(baseLayout))
                 if (crispLayout != null) {
-                    drawText(textLayoutResult = crispLayout, topLeft = offsetFor(crispLayout))
+                    val crispOffset = if (crispAlignLeft) {
+                        Offset(offsetFor(baseLayout).x, targetBaseline - crispLayout.firstBaseline)
+                    } else {
+                        offsetFor(crispLayout)
+                    }
+                    drawText(textLayoutResult = crispLayout, topLeft = crispOffset)
                 }
                 if (taBodyLayout != null) {
                     val taOffset = if (taMarbutahAlignLeft) {
@@ -3513,6 +3526,7 @@ private fun GuidedSurahSeparator(surahNo: Int) {
 private data class GuidedWordRenderLayers(
     val base: AnnotatedString,
     val crispOverlay: AnnotatedString?,
+    val crispAlignLeft: Boolean = false,
     val taMarbutahBodyOverlay: AnnotatedString? = null,
     val taMarbutahAlignLeft: Boolean = false,
     val baseWithoutIsolatedMarks: AnnotatedString? = null,
@@ -4214,9 +4228,18 @@ private fun buildGuidedWordRenderLayers(
         }
     }
 
+    // When Layer 2 only repaints the final stop-harakah cluster (no mid-word stacked Mim-Mim
+    // repaint and no silent-tanwin replacement), align it to Layer 1's LEFT edge so contextual
+    // GPOS below-mark advance bonuses on trailing kasrah/tanwin-kasrah after tail letters
+    // (e.g. `بِالْمَعْرُوْفِ` 4:6, `الْمَوْتِ`, `السَّمٰوٰتِ`, `السُّجُوْدِ`) stay 0px aligned.
+    val crispAlignLeft = crispStopClusterBaseStart in 0 until text.length &&
+        mimOverlayBlackRanges.isEmpty() &&
+        activeTanwinDim == null
+
     return GuidedWordRenderLayers(
         base = baseAnnotated,
         crispOverlay = crispOverlay,
+        crispAlignLeft = crispAlignLeft,
         taMarbutahBodyOverlay = taMarbutahBodyOverlay,
         taMarbutahAlignLeft = taMarbutahAlignLeft,
         baseWithoutIsolatedMarks = baseWithoutIsolatedMarks,
