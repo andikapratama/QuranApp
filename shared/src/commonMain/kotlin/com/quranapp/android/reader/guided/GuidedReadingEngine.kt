@@ -576,6 +576,197 @@ object GuidedReadingEngine {
         )
     }
 
+    /**
+     * Traditional *Waqaf & Ibtida'* breath-recovery guidance for long verses (>= 4 chunks).
+     *
+     * If a reciter runs out of breath mid-ayah (on a non-stop chunk or a `NO_STOP_LA` `لا` chunk),
+     * identifies the nearest grammatically safe *Ibtida'* restart *Maqta'* (capped to 1–2 chunks
+     * back so restarting feels practical and never rewinds an entire paragraph).
+     *
+     * Returns `null` on short verses (< 4 chunks), on chunk 0, or on chunks that already end
+     * cleanly at a verse end or valid waqaf stop (`م`, `قلى`, `ج`, `ۛ`).
+     */
+    fun findBreathRecoveryTarget(
+        ayah: GuidedAyah,
+        currentChunkIndex: Int,
+        chunkTransliterations: List<String> = emptyList(),
+    ): BreathRecoveryGuidance? {
+        val chunks = ayah.chunks
+        if (chunks.size < 4 || currentChunkIndex <= 0 || currentChunkIndex !in chunks.indices) {
+            return null
+        }
+        val current = chunks[currentChunkIndex]
+        val currentMark = current.words.lastOrNull()?.trailingWaqaf
+        val isCleanStopHere = current.endsVerse ||
+            currentMark == WaqafMark.MANDATORY_MIM ||
+            currentMark == WaqafMark.PREFERRED_QILA ||
+            currentMark == WaqafMark.JAIZ_JIM ||
+            currentMark == WaqafMark.MUANAQAH
+        if (isCleanStopHere) return null
+
+        fun isValidPauseBoundary(chunk: GuidedChunk): Boolean {
+            if (chunk.endsVerse) return true
+            val m = chunk.words.lastOrNull()?.trailingWaqaf
+            return m == WaqafMark.MANDATORY_MIM ||
+                m == WaqafMark.PREFERRED_QILA ||
+                m == WaqafMark.JAIZ_JIM ||
+                m == WaqafMark.MUANAQAH
+        }
+
+        val prev = chunks[currentChunkIndex - 1]
+        // If the immediately preceding chunk ended on a valid waqaf boundary, this chunk itself
+        // is already a clean Ibtida' start — unless it carries NO_STOP_LA (where stepping back 1
+        // chunk preserves the full clause).
+        val restartIdx = if (isValidPauseBoundary(prev) && currentMark != WaqafMark.NO_STOP_LA) {
+            currentChunkIndex
+        } else {
+            val minCandidate = (currentChunkIndex - 2).coerceAtLeast(0)
+            var chosen = (currentChunkIndex - 1).coerceAtLeast(0)
+            for (idx in (currentChunkIndex - 1) downTo minCandidate) {
+                if (idx == 0) {
+                    chosen = 0
+                    break
+                }
+                val beforeIdx = chunks[idx - 1]
+                if (isValidPauseBoundary(beforeIdx)) {
+                    chosen = idx
+                    break
+                }
+                // If current or previous chunk is a NO_STOP_LA (`لا`), prefer stepping back past it
+                val idxMark = chunks[idx].words.lastOrNull()?.trailingWaqaf
+                if (idxMark != WaqafMark.NO_STOP_LA && chunks[idx].words.size >= 2) {
+                    chosen = idx
+                    break
+                }
+                chosen = idx
+            }
+            chosen
+        }
+
+        val target = chunks[restartIdx]
+        val previewWords = target.words.take(3).joinToString(" ") { it.displayText }
+        val previewTranslit = chunkTransliterations.getOrNull(restartIdx)?.takeIf { it.isNotBlank() }
+
+        return BreathRecoveryGuidance(
+            restartChunkId = target.id,
+            restartChunkIndex = restartIdx,
+            restartArabicPreview = previewWords,
+            restartTranslitPreview = previewTranslit,
+            isCurrentChunkSafeStart = restartIdx == currentChunkIndex,
+        )
+    }
+
+    /**
+     * Re-analyzes any mid-chunk [word] as an emergency breath stop (*Waqaf Idhtirari*) using the
+     * exact Hafs 'an 'Asim (Tariq Ash-Shatibiyyah) rules so learners can preview how stopping on
+     * this word changes its ending (dimmed harakah -> sukun, Ta Marbutah -> هْ, Mad 'Iwad 2 beats,
+     * Qalqalah Kubra bounce, Mad 'Aridh / Mad Lin 4 beats, or restored dropped vowel/Idgham).
+     */
+    fun analyzeWordAsEmergencyStop(
+        word: GuidedWord,
+        config: GuidedReadingConfig,
+    ): EmergencyStopPreview {
+        val rawToken = RawMsiToken(
+            text = word.displayText,
+            nativeWaqaf = "",
+            trailingWaqaf = null,
+            leadingSaktah = word.hasLeadingSaktah,
+            leadingNunWiqayah = false,
+            muanaqahIndex = null,
+        )
+        // Enable stop cues even if user is on Standard preset so the preview clearly demonstrates the stop rule
+        val previewConfig = config.copy(
+            waqafLevel = if (config.waqafLevel == WaqafLevel.STANDARD) WaqafLevel.EASY else config.waqafLevel,
+            silentDimAlpha = if (config.silentDimAlpha >= 0.99f) 0.18f else config.silentDimAlpha,
+            stopHarakahDimEnabled = true,
+            dimTaMarbutahDots = true,
+            dimTanwinMadIwad = true,
+        )
+        val clusters = parseClusters(word.displayText)
+        val stopped = analyzeWord(
+            surahNo = word.surahNo,
+            ayahNo = word.ayahNo,
+            wordIndex = word.wordIndexInAyah,
+            token = rawToken,
+            clusters = clusters,
+            isStartAfterBreak = word.ghostStartVowel != null,
+            incomingLink = null,
+            outgoingLink = null,
+            nextWordFirstBase = null,
+            isStopAtEnd = true,
+            waqafDisplay = WaqafDisplayStyle.NONE,
+            isVerseEnd = false,
+            config = previewConfig,
+        )
+
+        val partsEn = ArrayList<String>(3)
+        val partsId = ArrayList<String>(3)
+
+        when (stopped.stopEnding) {
+            StopEndingTreatment.TA_MARBUTAH_TO_HA -> {
+                partsEn.add("Ta Marbutah (ة) → soft 'h' (هْ)")
+                partsId.add("Ta Marbutah (ة) → bunyi 'h' lembut (هْ)")
+            }
+            StopEndingTreatment.MAD_IWAD_TWO_BEAT -> {
+                partsEn.add("Mad 'Iwad → stretch 2 beats ('aa')")
+                partsId.add("Mad Iwad → panjangkan 2 harakat ('aa')")
+            }
+            StopEndingTreatment.DROP_VOWEL_SUKUN -> {
+                partsEn.add("Drop ending vowel → read with sukun")
+                partsId.add("Matikan harakat akhir → baca sukun")
+            }
+            StopEndingTreatment.NONE -> Unit
+        }
+
+        val lastBase = clusters.lastOrNull()?.baseChar
+        if (lastBase in QALQALAH_LETTERS && stopped.hasQalqalah) {
+            partsEn.add("Qalqalah Kubra → crisp bounce on ending letter")
+            partsId.add("Qalqalah Kubra → pantulan kuat di huruf akhir")
+        }
+
+        val stopMadd4 = stopped.maddBadges.lastOrNull { it.label == "4" && !it.hasWavyMaddSign }
+        if (stopMadd4 != null) {
+            val isLin = stopMadd4.ruleLabel.contains("Lin", ignoreCase = true)
+            if (isLin) {
+                partsEn.add("Mad Lin → stretch 4 beats")
+                partsId.add("Mad Lin → panjangkan 4 harakat")
+            } else {
+                partsEn.add("Mad 'Aridh Lissukun → stretch 4 beats")
+                partsId.add("Mad 'Aridh Lissukun → panjangkan 4 harakat")
+            }
+        }
+
+        val hadSilentEndBefore = word.spans.any {
+            it.role == CharVisualRole.SILENT_LETTER && it.endIndexExclusive >= word.displayText.length
+        }
+        val stillSilentEnd = stopped.spans.any {
+            it.role == CharVisualRole.SILENT_LETTER && it.endIndexExclusive >= word.displayText.length
+        }
+        if (hadSilentEndBefore && !stillSilentEnd && partsEn.isEmpty()) {
+            partsEn.add("Keep full ending sound (no longer linked to next word)")
+            partsId.add("Baca huruf/mad akhir utuh (tidak disambung ke kata berikut)")
+        }
+
+        val hasChange = partsEn.isNotEmpty()
+        val summaryEn = if (hasChange) {
+            partsEn.joinToString(" · ")
+        } else {
+            "Already ends with sukun/long vowel — stop cleanly as written"
+        }
+        val summaryId = if (hasChange) {
+            partsId.joinToString(" · ")
+        } else {
+            "Sudah berakhir sukun/mad — berhenti langsung apa adanya"
+        }
+
+        return EmergencyStopPreview(
+            stoppedWord = stopped,
+            summaryEn = summaryEn,
+            summaryId = summaryId,
+            hasChange = hasChange,
+        )
+    }
+
     private fun tokenizeMsi(msiText: String): List<RawMsiToken> {
         val rawParts = msiText.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
         val result = ArrayList<RawMsiToken>(rawParts.size)

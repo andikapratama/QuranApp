@@ -1,11 +1,13 @@
 package com.quranapp.android.components.reader.guided
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.quranapp.android.api.models.mediaplayer.RecitationAudioTrack
 import com.quranapp.android.api.models.mediaplayer.ResolvedAudioResult
 import com.quranapp.android.api.models.mediaplayer.VerseSegment
+import com.quranapp.android.api.models.mediaplayer.VerseTiming
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.platform.mediaplayer.AudioClip
@@ -43,12 +45,81 @@ internal class GuidedChunkAudioPlayer {
     var isPlaying by mutableStateOf(false)
         private set
 
+    /**
+     * Monotonic counter incremented ONLY when a chunk clip reaches natural completion
+     * (`PlaybackState.ENDED`), never on manual `stop()`, so Echo Practice can reliably
+     * transition from `LISTEN` to `YOUR_TURN`.
+     */
+    var completedChunkSeq by mutableIntStateOf(0)
+        private set
+    var lastCompletedChunkId: String? = null
+        private set
+
+    // Active clip timing metadata for live Audio-Synced Pacer during Echo LISTEN phase
+    var activeClipStartMs: Long = 0L
+        private set
+    var activeClipEndMs: Long = 0L
+        private set
+    var activeSurahNo: Int = 0
+        private set
+    var activeAyahNo: Int = 0
+        private set
+    var activeTotalWordsInAyah: Int = 0
+        private set
+    var activeVerseTiming: VerseTiming? = null
+        private set
+
+    fun currentChapterPositionMs(): Long {
+        val p = player ?: return activeClipStartMs
+        return activeClipStartMs + p.currentPositionMs.coerceAtLeast(0L)
+    }
+
+    /**
+     * Resolves and caches the chapter [RecitationAudioTrack] (including per-word [VerseTiming]
+     * metadata) for [surahNo], shared by chunk playback and Audio-Synced Full-Surah Pacer.
+     */
+    suspend fun resolveChapterTrack(
+        surahNo: Int,
+        settings: PlayerSettings,
+    ): RecitationAudioTrack? {
+        val resolvedReciterId = settings.reciter?.takeIf { it.isNotBlank() }
+            ?: runCatching { RecitationPreferences.getReciterId() }.getOrNull()
+        val quranSettings = settings.copy(
+            reciter = resolvedReciterId,
+            audioOption = AudioOption.ONLY_QURAN,
+        )
+        val cacheKey = resolvedReciterId.orEmpty() to surahNo
+        return trackCache[cacheKey] ?: try {
+            val resolved = withContext(Dispatchers.IO) {
+                repository.resolveAudioUris(surahNo, quranSettings)
+                    .firstOrNull { it is ResolvedAudioResult.Resoved || it is ResolvedAudioResult.Error }
+            }
+            (resolved as? ResolvedAudioResult.Resoved)?.quran?.also {
+                trackCache[cacheKey] = it
+            }
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (t: Throwable) {
+            Logger.saveError(t, "GuidedChunkAudioPlayer.resolveChapterTrack")
+            null
+        }
+    }
+
     private val listener = object : PlayerListener {
         override fun onPlaybackStateChanged(state: PlaybackState) {
             if (state == PlaybackState.IDLE && isStartingClip) {
                 return
             }
-            if (state == PlaybackState.ENDED || state == PlaybackState.IDLE) {
+            if (state == PlaybackState.ENDED) {
+                val finishedId = activeChunkId
+                isLoading = false
+                isPlaying = false
+                activeChunkId = null
+                if (finishedId != null) {
+                    lastCompletedChunkId = finishedId
+                    completedChunkSeq++
+                }
+            } else if (state == PlaybackState.IDLE) {
                 isLoading = false
                 isPlaying = false
                 activeChunkId = null
@@ -94,8 +165,9 @@ internal class GuidedChunkAudioPlayer {
         endWordIdx: Int,
         totalWordsInAyah: Int,
         settings: PlayerSettings,
+        toggleIfSame: Boolean = true,
     ): Boolean {
-        if (activeChunkId == chunkId && (isPlaying || isLoading)) {
+        if (toggleIfSame && activeChunkId == chunkId && (isPlaying || isLoading)) {
             stop()
             return true
         }
@@ -104,28 +176,11 @@ internal class GuidedChunkAudioPlayer {
         activeChunkId = chunkId
         isLoading = true
 
-        val resolvedReciterId = settings.reciter?.takeIf { it.isNotBlank() }
-            ?: runCatching { RecitationPreferences.getReciterId() }.getOrNull()
-        val quranSettings = settings.copy(
-            reciter = resolvedReciterId,
-            audioOption = AudioOption.ONLY_QURAN,
-        )
-        val cacheKey = resolvedReciterId.orEmpty() to surahNo
-
-        val track = trackCache[cacheKey] ?: try {
-            val resolved = withContext(Dispatchers.IO) {
-                repository.resolveAudioUris(surahNo, quranSettings)
-                    .firstOrNull { it is ResolvedAudioResult.Resoved || it is ResolvedAudioResult.Error }
-            }
-            (resolved as? ResolvedAudioResult.Resoved)?.quran?.also {
-                trackCache[cacheKey] = it
-            }
+        val track = try {
+            resolveChapterTrack(surahNo, settings)
         } catch (ce: CancellationException) {
             stop()
             throw ce
-        } catch (t: Throwable) {
-            Logger.saveError(t, "GuidedChunkAudioPlayer.playChunk.resolve")
-            null
         }
 
         val verseTiming = track?.timingMetadata?.getVerseTiming(ayahNo)
@@ -151,6 +206,12 @@ internal class GuidedChunkAudioPlayer {
         }
 
         val (clipStartMs, clipEndMs) = range
+        activeClipStartMs = clipStartMs
+        activeClipEndMs = clipEndMs
+        activeSurahNo = surahNo
+        activeAyahNo = ayahNo
+        activeTotalWordsInAyah = totalWordsInAyah
+        activeVerseTiming = verseTiming
         return try {
             val audioPlayer = ensurePlayer()
             isStartingClip = true

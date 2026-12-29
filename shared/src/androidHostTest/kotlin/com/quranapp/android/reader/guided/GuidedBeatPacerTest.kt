@@ -1,6 +1,8 @@
 package com.quranapp.android.reader.guided
 
 import androidx.compose.ui.geometry.Offset
+import com.quranapp.android.api.models.mediaplayer.VerseSegment
+import com.quranapp.android.api.models.mediaplayer.VerseTiming
 import com.quranapp.android.components.reader.guided.computeHoldBeatAnchor
 import com.quranapp.android.components.reader.guided.computeParabolicHopOffset
 import com.quranapp.android.components.reader.guided.estimateClusterTopEm
@@ -265,5 +267,61 @@ class GuidedBeatPacerTest {
         assertTrue("وَمِمَّا مِ must clear stacked mim (>=0.84em)", estimateClusterTopEm("وَمِمَّا", 2) >= 0.84f)
         // Iqlab small high mim (`ۢ`) must clear high mim mark (>=1.29em)
         assertTrue("تُنْۢبِتُ نْۢ must clear high mim (>=1.29em)", estimateClusterTopEm("تُنْۢبِتُ", 2) >= 1.29f)
+    }
+
+    @Test
+    fun audioSyncedBeatMapsQariWordTimingsProportionallyAndNormalizesClipPositions() {
+        val ayah = GuidedReadingEngine.analyzeAyah(
+            surahNo = 1,
+            ayahNo = 1,
+            msiText = "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ",
+            config = easyConfig,
+        )
+        val timeline = GuidedBeatPacer.buildTimelineForAyahs(listOf(ayah))
+        val chunksById = ayah.chunks.associateBy { it.id }
+        val ranges = timeline.buildWordBeatRanges(chunksById)
+        assertEquals(4, ranges.size)
+
+        // Synthetic Abdul Basit timing for 1:1 (4 words, 0-based indices 0..3)
+        val timing = VerseTiming(
+            verseNo = 1,
+            startMs = 5_000L,
+            endMs = 11_000L,
+            segments = listOf(
+                listOf(0, 5_000, 6_000),  // بِسْمِ
+                listOf(1, 6_000, 7_200),  // اللّٰهِ
+                listOf(2, 7_400, 8_600),  // الرَّحْمٰنِ
+                listOf(3, 8_600, 10_600), // الرَّحِيْمِ (2s long including 4-beat Madd)
+            ),
+        )
+
+        // Halfway through word 3 (الرَّحِيْمِ: 8600..10600 -> 9600ms) maps to midpoint of word 3's beat range
+        val w3Range = requireNotNull(ranges[Triple(1, 1, 3)])
+        val midBeat = computeAudioSyncedBeat(
+            chapterPositionMs = 9_600L,
+            verseTiming = timing,
+            surahNo = 1,
+            ayahNo = 1,
+            totalMsiWords = 4,
+            wordBeatRanges = ranges,
+        )
+        assertNotNull(midBeat)
+        assertEquals((w3Range.first + w3Range.second) * 0.5f, midBeat!!, 0.02f)
+
+        // Inter-word breath gap (7300ms between word 1 and word 2) holds cleanly at end of word 1
+        val w1Range = requireNotNull(ranges[Triple(1, 1, 1)])
+        val gapBeat = computeAudioSyncedBeat(
+            chapterPositionMs = 7_300L,
+            verseTiming = timing,
+            surahNo = 1,
+            ayahNo = 1,
+            totalMsiWords = 4,
+            wordBeatRanges = ranges,
+        )
+        assertEquals(w1Range.second, gapBeat!!, 0.01f)
+
+        // Normalize Android verse-clipped position (playerDurationMs == 6000ms) vs Desktop full-chapter (playerDurationMs == 45000ms)
+        assertEquals(6_500L, normalizeChapterPositionMs(rawPositionMs = 1_500L, playerDurationMs = 6_000L, verseTiming = timing))
+        assertEquals(6_500L, normalizeChapterPositionMs(rawPositionMs = 6_500L, playerDurationMs = 45_000L, verseTiming = timing))
     }
 }

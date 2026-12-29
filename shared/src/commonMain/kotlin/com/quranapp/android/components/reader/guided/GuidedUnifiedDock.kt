@@ -8,6 +8,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +28,7 @@ import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -46,14 +49,18 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.quranapp.android.components.player.dialogs.ReciterSelectorSheet
 import com.quranapp.android.components.player.rememberCurrentReciterNameForAudioOption
 import com.quranapp.android.components.player.rememberTimestamp
@@ -64,6 +71,12 @@ import com.quranapp.android.generated.resources.dr_icon_close
 import com.quranapp.android.generated.resources.expandedPlayerModeSpotlight
 import com.quranapp.android.generated.resources.guided_copy_chunk
 import com.quranapp.android.generated.resources.guided_dismiss_hint
+import com.quranapp.android.generated.resources.guided_echo_short
+import com.quranapp.android.generated.resources.guided_echo_start
+import com.quranapp.android.generated.resources.guided_echo_stop
+import com.quranapp.android.generated.resources.guided_ibtida_jump
+import com.quranapp.android.generated.resources.guided_ibtida_label
+import com.quranapp.android.generated.resources.guided_ibtida_safe_here
 import com.quranapp.android.generated.resources.guided_learn_rule
 import com.quranapp.android.generated.resources.guided_legend_std_jim_desc
 import com.quranapp.android.generated.resources.guided_legend_std_jim_title
@@ -88,6 +101,9 @@ import com.quranapp.android.generated.resources.guided_play_verse
 import com.quranapp.android.generated.resources.guided_play_verse_short
 import com.quranapp.android.generated.resources.guided_spotlight_open
 import com.quranapp.android.generated.resources.guided_stop_chunk
+import com.quranapp.android.generated.resources.guided_stop_preview_close
+import com.quranapp.android.generated.resources.guided_stop_preview_prompt
+import com.quranapp.android.generated.resources.guided_stop_preview_toggle
 import com.quranapp.android.generated.resources.ic_bookmark
 import com.quranapp.android.generated.resources.ic_bookmark_added
 import com.quranapp.android.generated.resources.ic_expand
@@ -97,6 +113,7 @@ import com.quranapp.android.generated.resources.ic_pause
 import com.quranapp.android.generated.resources.ic_play
 import com.quranapp.android.generated.resources.ic_recitation_flag
 import com.quranapp.android.generated.resources.ic_recitation_flag_filled
+import com.quranapp.android.generated.resources.ic_repeat
 import com.quranapp.android.generated.resources.icon_copy
 import com.quranapp.android.generated.resources.last_recitation_current_badge
 import com.quranapp.android.generated.resources.last_recitation_set_action
@@ -111,8 +128,14 @@ import com.quranapp.android.navigation.AppRoute
 import com.quranapp.android.navigation.AppRoutes
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.preferences.RecitationPreferences
+import com.quranapp.android.reader.guided.BreathRecoveryGuidance
+import com.quranapp.android.reader.guided.EchoPracticePhase
 import com.quranapp.android.reader.guided.GuidedColorVisionMode
+import com.quranapp.android.reader.guided.GuidedReadingConfig
+import com.quranapp.android.reader.guided.GuidedReadingEngine
+import com.quranapp.android.reader.guided.GuidedWord
 import com.quranapp.android.reader.guided.PacerStep
+import com.quranapp.android.reader.guided.StopEndingTreatment
 import com.quranapp.android.reader.guided.WaqafMark
 import com.quranapp.android.screens.tajweed.TajweedRouteExtras
 import com.quranapp.android.theme.alpha
@@ -143,6 +166,12 @@ internal fun GuidedUnifiedBottomDock(
     controller: RecitationController,
     chunkAudioPlayer: GuidedChunkAudioPlayer,
     practicingChunkId: String?,
+    echoPracticeChunkId: String? = null,
+    echoPracticePhase: EchoPracticePhase = EchoPracticePhase.LISTEN,
+    stopPreviewWordIndex: Int? = null,
+    arabicTextStyle: TextStyle,
+    config: GuidedReadingConfig,
+    isIndonesian: Boolean = false,
     effectivePacerSpeed: Float,
     pacerTickSoundEnabled: Boolean,
     currentPacerStep: PacerStep?,
@@ -155,6 +184,9 @@ internal fun GuidedUnifiedBottomDock(
     onBookmarkHintVerse: (ChapterVersePair) -> Unit = {},
     onSetLastRecitationVerse: (ChapterVersePair) -> Unit = {},
     onTogglePracticeChunk: (String) -> Unit,
+    onToggleEchoPractice: (ChunkHintBanner) -> Unit = {},
+    onSelectStopPreviewWord: (Int?) -> Unit = {},
+    onJumpToBreathRecovery: (String) -> Unit = {},
     onSetPacerSpeed: (Float) -> Unit,
     onTogglePacerTick: () -> Unit,
     onPlayPhrase: (ChunkHintBanner) -> Unit,
@@ -191,9 +223,15 @@ internal fun GuidedUnifiedBottomDock(
         Column(modifier = Modifier.fillMaxWidth()) {
             // 1. Focus Info section (shown whenever a chunk is focused)
             if (hint != null) {
+                val isEchoHere = echoPracticeChunkId == hint.chunkId
                 GuidedDockFocusInfoSection(
                     hint = hint,
-                    isPracticingThisHint = practicingChunkId == hint.chunkId,
+                    isPracticingThisHint = practicingChunkId == hint.chunkId || isEchoHere,
+                    echoPhase = if (isEchoHere) echoPracticePhase else null,
+                    stopPreviewWordIndex = stopPreviewWordIndex,
+                    arabicTextStyle = arabicTextStyle,
+                    config = config,
+                    isIndonesian = isIndonesian,
                     effectivePacerSpeed = effectivePacerSpeed,
                     pacerTickSoundEnabled = pacerTickSoundEnabled,
                     currentPacerStep = currentPacerStep,
@@ -205,6 +243,8 @@ internal fun GuidedUnifiedBottomDock(
                     onBookmarkVerse = { onBookmarkHintVerse(hint.verse) },
                     onSetLastRecitation = { onSetLastRecitationVerse(hint.verse) },
                     onTogglePractice = { onTogglePracticeChunk(hint.chunkId) },
+                    onSelectStopPreviewWord = onSelectStopPreviewWord,
+                    onJumpToBreathRecovery = onJumpToBreathRecovery,
                     onSetPacerSpeed = onSetPacerSpeed,
                     onTogglePacerTick = onTogglePacerTick,
                     onDismissHint = onDismissHint,
@@ -213,7 +253,7 @@ internal fun GuidedUnifiedBottomDock(
 
             // 2. Unified Audio Action / Playback section
             // When a chunk is focused and verse audio is NOT actively playing, always show the
-            // explicit chunk action row (`▶ Phrase` primary + `▶ Verse` secondary) so a stale
+            // explicit chunk action row (`▶ Phrase` primary + `Echo` + `▶ Verse`) so a stale
             // paused verse bar never hijacks Play into starting from the verse start.
             val showActiveVerseBar = showAudioBar && (hint == null || isVersePlaying || isVerseLoading)
             if (showActiveVerseBar) {
@@ -233,18 +273,23 @@ internal fun GuidedUnifiedBottomDock(
                     onDismissAudio = onDismissAudioDock,
                 )
             } else if (hint != null) {
+                val isEchoHere = echoPracticeChunkId == hint.chunkId
                 HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.45f))
                 GuidedDockIdleActionRow(
                     hint = hint,
-                    isPlayingThisChunk = chunkAudioPlayer.activeChunkId == hint.chunkId &&
+                    isPlayingThisChunk = !isEchoHere && chunkAudioPlayer.activeChunkId == hint.chunkId &&
                         (chunkAudioPlayer.isPlaying || chunkAudioPlayer.isLoading),
-                    isLoadingThisChunk = chunkAudioPlayer.activeChunkId == hint.chunkId &&
+                    isLoadingThisChunk = !isEchoHere && chunkAudioPlayer.activeChunkId == hint.chunkId &&
+                        chunkAudioPlayer.isLoading,
+                    isEchoPracticingThisChunk = isEchoHere,
+                    isEchoLoading = isEchoHere && echoPracticePhase == EchoPracticePhase.LISTEN &&
                         chunkAudioPlayer.isLoading,
                     isPlayingThisHintVerse = isVersePlaying &&
                         playingVerse.chapterNo == hint.verse.chapterNo &&
                         playingVerse.verseNo == hint.verse.verseNo,
                     isDark = isDark,
                     onPlayPhrase = { onPlayPhrase(hint) },
+                    onToggleEchoPractice = { onToggleEchoPractice(hint) },
                     onPlayVerse = { onPlayVerseFromHint(hint) },
                     onOpenSpotlight = { onOpenSpotlight(hint.verse) },
                 )
@@ -259,10 +304,16 @@ internal fun GuidedUnifiedBottomDock(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GuidedDockFocusInfoSection(
     hint: ChunkHintBanner,
     isPracticingThisHint: Boolean,
+    echoPhase: EchoPracticePhase?,
+    stopPreviewWordIndex: Int?,
+    arabicTextStyle: TextStyle,
+    config: GuidedReadingConfig,
+    isIndonesian: Boolean,
     effectivePacerSpeed: Float,
     pacerTickSoundEnabled: Boolean,
     currentPacerStep: PacerStep?,
@@ -274,6 +325,8 @@ private fun GuidedDockFocusInfoSection(
     onBookmarkVerse: () -> Unit,
     onSetLastRecitation: () -> Unit,
     onTogglePractice: () -> Unit,
+    onSelectStopPreviewWord: (Int?) -> Unit,
+    onJumpToBreathRecovery: (String) -> Unit,
     onSetPacerSpeed: (Float) -> Unit,
     onTogglePacerTick: () -> Unit,
     onDismissHint: () -> Unit,
@@ -466,36 +519,113 @@ private fun GuidedDockFocusInfoSection(
                 color = colorScheme.onSurfaceVariant,
             )
 
+            // Breath-Recovery (Ibtida') guidance on long verses when pausing mid-ayah
+            hint.breathRecovery?.let { recovery ->
+                ChunkBreathRecoveryRow(
+                    guidance = recovery,
+                    arabicFontFamily = arabicTextStyle.fontFamily,
+                    isDark = isDark,
+                    onJumpToRestart = { onJumpToBreathRecovery(recovery.restartChunkId) },
+                    modifier = Modifier.padding(top = 3.dp),
+                )
+            }
+
+            // Secondary utility chips row: Learn Tajweed Rule + "If I stop here?" Stop Preview toggle
             val lessonId = hint.relatedLessonId
             val lessonTitle = hint.relatedLessonTitle
-            if (lessonId != null && lessonTitle != null) {
-                Surface(
-                    shape = CircleShape,
-                    color = colorScheme.primary.alpha(if (isDark) 0.20f else 0.10f),
-                    border = BorderStroke(
-                        0.8.dp,
-                        colorScheme.primary.alpha(if (isDark) 0.40f else 0.26f),
-                    ),
+            val previewableWords = remember(hint.chunk.id, hint.chunk.words) {
+                hint.chunk.words.filter { it.stopEnding == StopEndingTreatment.NONE && !it.isVerseEnd }
+            }
+            val isStopPreviewOpen = stopPreviewWordIndex != null
+            if ((lessonId != null && lessonTitle != null) || previewableWords.isNotEmpty()) {
+                FlowRow(
                     modifier = Modifier
-                        .padding(top = 4.dp)
-                        .clip(CircleShape)
-                        .clickable {
-                            Platform.navigator.navigate(
-                                AppRoute.Screen(
-                                    AppRoutes.TAJWEED,
-                                    mapOf(TajweedRouteExtras.LESSON_ID to lessonId),
-                                )
-                            )
-                        },
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(
-                        text = stringResource(Res.string.guided_learn_rule, lessonTitle),
-                        style = typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
+                    if (lessonId != null && lessonTitle != null) {
+                        Surface(
+                            shape = CircleShape,
+                            color = colorScheme.primary.alpha(if (isDark) 0.20f else 0.10f),
+                            border = BorderStroke(
+                                0.8.dp,
+                                colorScheme.primary.alpha(if (isDark) 0.40f else 0.26f),
+                            ),
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable {
+                                    Platform.navigator.navigate(
+                                        AppRoute.Screen(
+                                            AppRoutes.TAJWEED,
+                                            mapOf(TajweedRouteExtras.LESSON_ID to lessonId),
+                                        )
+                                    )
+                                },
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.guided_learn_rule, lessonTitle),
+                                style = typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+
+                    if (previewableWords.isNotEmpty()) {
+                        val toggleLabel = stringResource(
+                            if (isStopPreviewOpen) Res.string.guided_stop_preview_close
+                            else Res.string.guided_stop_preview_toggle,
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = if (isStopPreviewOpen) {
+                                colorScheme.surfaceVariant.alpha(if (isDark) 0.85f else 0.95f)
+                            } else {
+                                if (isDark) colorScheme.surfaceContainerHighest else Color(0xFFF5F3EE)
+                            },
+                            border = BorderStroke(
+                                0.8.dp,
+                                if (isStopPreviewOpen) colorScheme.onSurfaceVariant.alpha(0.45f)
+                                else colorScheme.outlineVariant.alpha(0.75f),
+                            ),
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable {
+                                    if (isStopPreviewOpen) {
+                                        onSelectStopPreviewWord(null)
+                                    } else {
+                                        onSelectStopPreviewWord(previewableWords.first().wordIndexInAyah)
+                                    }
+                                },
+                        ) {
+                            Text(
+                                text = toggleLabel,
+                                style = typography.labelSmall,
+                                fontWeight = if (isStopPreviewOpen) FontWeight.SemiBold else FontWeight.Medium,
+                                color = colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
                 }
+            }
+
+            if (isStopPreviewOpen && previewableWords.isNotEmpty()) {
+                val selectedWord = previewableWords.firstOrNull { it.wordIndexInAyah == stopPreviewWordIndex }
+                    ?: previewableWords.first()
+                ChunkEmergencyStopPreviewBox(
+                    words = previewableWords,
+                    selectedWord = selectedWord,
+                    arabicTextStyle = arabicTextStyle,
+                    config = config,
+                    isDark = isDark,
+                    isIndonesian = isIndonesian,
+                    onSelectWord = { w -> onSelectStopPreviewWord(w.wordIndexInAyah) },
+                    modifier = Modifier.padding(top = 4.dp),
+                )
             }
 
             if (isPracticingThisHint) {
@@ -503,6 +633,7 @@ private fun GuidedDockFocusInfoSection(
                     speed = effectivePacerSpeed,
                     tickSoundEnabled = pacerTickSoundEnabled,
                     currentStep = currentPacerStep,
+                    echoPhase = echoPhase,
                     isDark = isDark,
                     colorVisionMode = colorVisionMode,
                     useLatinDigits = useLatinDigits,
@@ -680,13 +811,202 @@ private fun ChunkWaqafInfoRow(
 }
 
 @Composable
+private fun ChunkBreathRecoveryRow(
+    guidance: BreathRecoveryGuidance,
+    arabicFontFamily: androidx.compose.ui.text.font.FontFamily?,
+    isDark: Boolean,
+    onJumpToRestart: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val bgColor = if (isDark) colorScheme.surfaceVariant.alpha(0.45f) else Color(0xFFF6F4EE)
+    val borderColor = colorScheme.outlineVariant.alpha(if (isDark) 0.50f else 0.65f)
+
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = bgColor,
+        border = BorderStroke(0.75.dp, borderColor),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(enabled = !guidance.isCurrentChunkSafeStart, onClick = onJumpToRestart),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+            ) {
+                Text(
+                    text = if (guidance.isCurrentChunkSafeStart) {
+                        stringResource(Res.string.guided_ibtida_safe_here)
+                    } else {
+                        stringResource(Res.string.guided_ibtida_label)
+                    },
+                    style = typography.labelSmall,
+                    color = colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = "«${guidance.restartArabicPreview}»",
+                    fontFamily = arabicFontFamily,
+                    fontSize = 17.sp,
+                    lineHeight = 26.sp,
+                    color = colorScheme.onSurface,
+                )
+            }
+            if (!guidance.isCurrentChunkSafeStart) {
+                Surface(
+                    shape = CircleShape,
+                    color = if (isDark) colorScheme.surfaceContainerHighest else Color.White,
+                    border = BorderStroke(0.75.dp, borderColor),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.guided_ibtida_jump),
+                        style = typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChunkEmergencyStopPreviewBox(
+    words: List<GuidedWord>,
+    selectedWord: GuidedWord,
+    arabicTextStyle: TextStyle,
+    config: GuidedReadingConfig,
+    isDark: Boolean,
+    isIndonesian: Boolean,
+    onSelectWord: (GuidedWord) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val preview = remember(selectedWord, config) {
+        GuidedReadingEngine.analyzeWordAsEmergencyStop(selectedWord, config)
+    }
+    val previewStyle = remember(arabicTextStyle) {
+        val sp = (arabicTextStyle.fontSize.value * 0.82f).coerceIn(20f, 30f)
+        arabicTextStyle.copy(fontSize = sp.sp, lineHeight = (sp * 1.75f).sp)
+    }
+    val previewConfig = remember(config) {
+        config.copy(
+            silentDimAlpha = if (config.silentDimAlpha >= 0.99f) 0.18f else config.silentDimAlpha,
+            stopHarakahDimEnabled = true,
+            dimTaMarbutahDots = true,
+            dimTanwinMadIwad = true,
+        )
+    }
+
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = if (isDark) colorScheme.surfaceVariant.alpha(0.45f) else Color(0xFFF6F4EE),
+        border = BorderStroke(0.75.dp, colorScheme.outlineVariant.alpha(if (isDark) 0.50f else 0.70f)),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (words.size > 1) {
+                Text(
+                    text = stringResource(Res.string.guided_stop_preview_prompt),
+                    style = typography.labelSmall,
+                    color = colorScheme.onSurfaceVariant,
+                )
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.Start),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        words.forEach { w ->
+                            val isSelected = w.wordIndexInAyah == selectedWord.wordIndexInAyah
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (isSelected) {
+                                    if (isDark) Color(0xFF2B2926) else Color.White
+                                } else {
+                                    Color.Transparent
+                                },
+                                border = if (isSelected) {
+                                    BorderStroke(1.dp, colorScheme.onSurfaceVariant.alpha(0.55f))
+                                } else {
+                                    BorderStroke(0.75.dp, colorScheme.outlineVariant.alpha(0.55f))
+                                },
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { onSelectWord(w) },
+                            ) {
+                                Text(
+                                    text = w.displayText,
+                                    fontFamily = arabicTextStyle.fontFamily,
+                                    fontSize = 18.sp,
+                                    lineHeight = 28.sp,
+                                    color = colorScheme.onSurface,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Live stopped-word LPMQ preview rendered with exact GuidedWordCell shaping
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (isDark) colorScheme.surfaceContainerHigh else Color.White,
+                    border = BorderStroke(0.75.dp, colorScheme.outlineVariant.alpha(0.65f)),
+                ) {
+                    CompositionLocalProvider(
+                        LocalLayoutDirection provides LayoutDirection.Rtl,
+                        LocalPacerAnchorRegistry provides null,
+                    ) {
+                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)) {
+                            GuidedWordCell(
+                                word = preview.stoppedWord,
+                                config = previewConfig,
+                                arabicTextStyle = previewStyle,
+                                isDark = isDark,
+                                wordKey = null,
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = preview.localizedSummary(isIndonesian),
+                    style = typography.labelSmall,
+                    color = colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun GuidedDockIdleActionRow(
     hint: ChunkHintBanner,
     isPlayingThisChunk: Boolean,
     isLoadingThisChunk: Boolean,
+    isEchoPracticingThisChunk: Boolean,
+    isEchoLoading: Boolean,
     isPlayingThisHintVerse: Boolean,
     isDark: Boolean,
     onPlayPhrase: () -> Unit,
+    onToggleEchoPractice: () -> Unit,
     onPlayVerse: () -> Unit,
     onOpenSpotlight: () -> Unit,
 ) {
@@ -695,11 +1015,11 @@ private fun GuidedDockIdleActionRow(
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         // Primary: Play Phrase (filled primary button so tapping Play in chunk info always plays the chunk)
         DockActionPill(
-            isPrimaryHighlighted = true,
+            isPrimaryHighlighted = !isEchoPracticingThisChunk,
             isActiveTint = true,
             isLoading = isLoadingThisChunk,
             icon = if (isPlayingThisChunk) Res.drawable.ic_pause else Res.drawable.ic_play,
@@ -709,6 +1029,20 @@ private fun GuidedDockIdleActionRow(
             ),
             isDark = isDark,
             onClick = onPlayPhrase,
+        )
+
+        // Echo Practice ("Listen -> Your turn" loop)
+        DockActionPill(
+            isPrimaryHighlighted = isEchoPracticingThisChunk,
+            isActiveTint = isEchoPracticingThisChunk,
+            isLoading = isEchoLoading,
+            icon = if (isEchoPracticingThisChunk) Res.drawable.ic_pause else Res.drawable.ic_repeat,
+            label = stringResource(Res.string.guided_echo_short),
+            contentDescription = stringResource(
+                if (isEchoPracticingThisChunk) Res.string.guided_echo_stop else Res.string.guided_echo_start,
+            ),
+            isDark = isDark,
+            onClick = onToggleEchoPractice,
         )
 
         // Secondary: Play Verse

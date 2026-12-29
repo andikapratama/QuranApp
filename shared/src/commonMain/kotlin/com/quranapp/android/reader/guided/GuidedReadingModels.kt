@@ -504,3 +504,37 @@ data class GuidedAyah(
     val ayahNo: Int,
     val chunks: List<GuidedChunk>,
 )
+
+/**
+ * Traditional *Waqaf & Ibtida'* breath-recovery guidance for long verses: tells a reciter
+ * who ran out of breath mid-ayah which earlier *Maqta'* gives a grammatically clean restart.
+ */
+data class BreathRecoveryGuidance(
+    val restartChunkId: String,
+    val restartChunkIndex: Int,
+    val restartArabicPreview: String,
+    val restartTranslitPreview: String?,
+    val isCurrentChunkSafeStart: Boolean,
+)
+
+/**
+ * Live "If I Stop Here" (*Waqaf Idhtirari*) preview of a mid-chunk word, showing its exact
+ * Hafs 'an 'Asim stopped form (dimmed ending harakah, Ta Marbutah -> هْ, Mad 'Iwad,
+ * Qalqalah Kubra, or Mad 'Aridh Lissukun) plus a concise localized explanation.
+ */
+data class EmergencyStopPreview(
+    val stoppedWord: GuidedWord,
+    val summaryEn: String,
+    val summaryId: String,
+    val hasChange: Boolean,
+) {
+    fun localizedSummary(isIndonesian: Boolean): String = if (isIndonesian) summaryId else summaryEn
+}
+
+/**
+ * Active turn inside Echo Practice ("Listen -> My Turn").
+ */
+enum class EchoPracticePhase {
+    LISTEN,
+    YOUR_TURN,
+}

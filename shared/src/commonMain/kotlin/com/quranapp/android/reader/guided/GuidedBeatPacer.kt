@@ -1,5 +1,9 @@
 package com.quranapp.android.reader.guided
 
+import com.quranapp.android.api.models.mediaplayer.VerseSegment
+import com.quranapp.android.api.models.mediaplayer.VerseTiming
+import kotlin.math.roundToInt
+
 /**
  * Deterministic Tajweed beat timeline builder for the Guided Reading Pacer ("bouncing dot").
  *
@@ -101,6 +105,118 @@ data class PacerTimeline(
         }
         return chunkStartBeats[chunkOrder[idx - 1]]
     }
+
+    /**
+     * Builds a lookup from `(surahNo, ayahNo, wordIndexInAyah)` to `(startBeat, endBeat)` covering
+     * all non-pause steps on that MSI word so Audio-Synced Beat Pacer can interpolate smoothly
+     * through every syllable, Madd, and Ghunnah right in lockstep with the Qari's voice.
+     */
+    fun buildWordBeatRanges(
+        chunksById: Map<String, GuidedChunk>,
+    ): Map<Triple<Int, Int, Int>, Pair<Float, Float>> {
+        val out = HashMap<Triple<Int, Int, Int>, Pair<Float, Float>>()
+        for (step in steps) {
+            if (step.kind == PacerBeatKind.STOP_PAUSE || step.kind == PacerBeatKind.SAKTAH_PAUSE) continue
+            val chunk = chunksById[step.chunkId] ?: continue
+            val word = chunk.words.getOrNull(step.wordIndexInChunk) ?: continue
+            val key = Triple(word.surahNo, word.ayahNo, word.wordIndexInAyah)
+            val existing = out[key]
+            if (existing == null) {
+                out[key] = step.startBeat to step.endBeat
+            } else {
+                out[key] = minOf(existing.first, step.startBeat) to maxOf(existing.second, step.endBeat)
+            }
+        }
+        return out
+    }
+}
+
+/**
+ * Normalizes a player's `currentPositionMs` into absolute chapter-relative milliseconds matching
+ * [VerseTiming.startMs]..[VerseTiming.endMs], handling both verse-clipped playback (Android
+ * ExoPlayer `ClippingConfiguration`) and full-chapter playback (Desktop audio engine).
+ */
+internal fun normalizeChapterPositionMs(
+    rawPositionMs: Long,
+    playerDurationMs: Long,
+    verseTiming: VerseTiming,
+): Long {
+    val verseDur = (verseTiming.endMs - verseTiming.startMs).coerceAtLeast(0L)
+    val isVerseClipped = playerDurationMs > 0L && verseDur > 0L && playerDurationMs <= verseDur + 1_500L
+    return if (isVerseClipped) {
+        verseTiming.startMs + rawPositionMs.coerceAtLeast(0L)
+    } else {
+        rawPositionMs.coerceAtLeast(0L)
+    }
+}
+
+/**
+ * Maps a live reciter audio timestamp ([chapterPositionMs]) inside [verseTiming] to the exact
+ * fractional beat position in a [PacerTimeline] using proportional intra-word interpolation.
+ *
+ * When a reciter holds a 4-beat Madd or 2-beat Ghunnah, the bouncing dot rides proportionally
+ * through that word's beat steps in real time — staying locked to the Qari's actual cadence.
+ */
+internal fun computeAudioSyncedBeat(
+    chapterPositionMs: Long,
+    verseTiming: VerseTiming,
+    surahNo: Int,
+    ayahNo: Int,
+    totalMsiWords: Int,
+    wordBeatRanges: Map<Triple<Int, Int, Int>, Pair<Float, Float>>,
+): Float? {
+    val segments = verseTiming.getWordSegments()
+    if (segments.isEmpty() || totalMsiWords <= 0 || wordBeatRanges.isEmpty()) return null
+
+    val minSegIndex = segments.minOf { it.index }
+    val maxSegIndex = segments.maxOf { it.index }
+    val uthmaniWordCount = (maxSegIndex - minSegIndex + 1).coerceAtLeast(1)
+
+    fun mapSegIndexToMsiWord(segIdx: Int): Int {
+        val zeroBased = (segIdx - minSegIndex).coerceIn(0, uthmaniWordCount - 1)
+        if (uthmaniWordCount == totalMsiWords) return zeroBased
+        if (uthmaniWordCount == 1 || totalMsiWords == 1) return 0
+        // Find the MSI word whose Uthmani mapping contains zeroBased
+        for (msiIdx in 0 until totalMsiWords) {
+            val mapped = MsiQuranRepository.mapMsiRangeToUthmaniRange(
+                surahNo = surahNo,
+                ayahNo = ayahNo,
+                msiStart = msiIdx,
+                msiEnd = msiIdx,
+                msiWordCount = totalMsiWords,
+                uthmaniWordCount = uthmaniWordCount,
+            )
+            if (zeroBased in mapped) return msiIdx
+        }
+        val frac = zeroBased.toFloat() / (uthmaniWordCount - 1).toFloat()
+        return (frac * (totalMsiWords - 1)).roundToInt().coerceIn(0, totalMsiWords - 1)
+    }
+
+    // 1. Exact active segment match
+    val activeSeg: VerseSegment? = segments.firstOrNull {
+        chapterPositionMs in it.startMs..it.endMs
+    }
+    if (activeSeg != null) {
+        val msiWordIdx = mapSegIndexToMsiWord(activeSeg.index)
+        val range = wordBeatRanges[Triple(surahNo, ayahNo, msiWordIdx)] ?: return null
+        val dur = (activeSeg.endMs - activeSeg.startMs).coerceAtLeast(1L).toFloat()
+        val frac = ((chapterPositionMs - activeSeg.startMs).toFloat() / dur).coerceIn(0f, 0.999f)
+        return range.first + (range.second - range.first) * frac
+    }
+
+    // 2. Before first segment -> park at first available word beat in this verse
+    val firstSeg = segments.first()
+    if (chapterPositionMs < firstSeg.startMs) {
+        val msiWordIdx = mapSegIndexToMsiWord(firstSeg.index)
+        return wordBeatRanges[Triple(surahNo, ayahNo, msiWordIdx)]?.first
+    }
+
+    // 3. Inter-word silence gap or post-last-segment trailing pause -> hold smoothly at the
+    //    end of the most recently completed word (so the dot rests naturally during Qari breaths)
+    val prevSeg = segments.lastOrNull { it.endMs <= chapterPositionMs } ?: segments.last()
+    val msiWordIdx = mapSegIndexToMsiWord(prevSeg.index)
+    val range = wordBeatRanges[Triple(surahNo, ayahNo, msiWordIdx)] ?: return null
+    return (range.second - 0.001f).coerceAtLeast(range.first)
 }
 
 /**

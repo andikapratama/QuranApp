@@ -100,6 +100,10 @@ object GuidedReadingPreferences {
         booleanPreferencesKey("guided.pacer_show_translation"),
         false,
     )
+    val KEY_PACER_SYNC_AUDIO = PrefKey(
+        booleanPreferencesKey("guided.pacer_sync_audio"),
+        false,
+    )
 
     private fun MutablePreferences.captureCustomSnapshot(): CustomGuidedPresetSnapshot =
         CustomGuidedPresetSnapshot(
@@ -375,6 +379,13 @@ object GuidedReadingPreferences {
 
     @Composable
     fun observePacerShowTranslation(): Boolean = DataStoreManager.observe(KEY_PACER_SHOW_TRANSLATION)
+
+    suspend fun setPacerSyncAudio(enabled: Boolean) {
+        DataStoreManager.write(KEY_PACER_SYNC_AUDIO, enabled)
+    }
+
+    @Composable
+    fun observePacerSyncAudio(): Boolean = DataStoreManager.observe(KEY_PACER_SYNC_AUDIO)
 
     fun configFlow(): Flow<GuidedReadingConfig> {
         val partA = combine(

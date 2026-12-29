@@ -1372,4 +1372,73 @@ class GuidedReadingEngineTest {
         )
         assertEquals((seg12Second.startMs - 40L) to (seg13.endMs + 65L), bounds1213)
     }
+
+    @Test
+    fun breathRecoveryGuidanceIdentifiesSafeIbtidaOnLongVersesAndSkipsShortOrCleanStops() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+
+        // Short verse (1:1 Basmalah, < 4 chunks) -> no breath-recovery clutter
+        val fatihah1 = GuidedReadingEngine.analyzeAyah(1, 1, ayah(1, 1), easy)
+        for (i in fatihah1.chunks.indices) {
+            assertEquals(null, GuidedReadingEngine.findBreathRecoveryTarget(fatihah1, i))
+        }
+
+        // Long verse 4:6 (37 words, many chunks & waqafs)
+        val nisa6 = GuidedReadingEngine.analyzeAyah(4, 6, ayah(4, 6), easy)
+        assertTrue("4:6 should have >= 4 chunks", nisa6.chunks.size >= 4)
+        // Chunk 0 and verse-end chunk return null
+        assertEquals(null, GuidedReadingEngine.findBreathRecoveryTarget(nisa6, 0))
+        assertEquals(null, GuidedReadingEngine.findBreathRecoveryTarget(nisa6, nisa6.chunks.lastIndex))
+
+        // Clean waqaf stop (بِالْمَعْرُوْفِ ۗ) returns null (reader can resume on next chunk normally)
+        val bilMarufIdx = nisa6.chunks.indexOfFirst { c -> c.words.any { "بِالْمَعْرُوْفِ" in it.displayText } }
+        assertTrue(bilMarufIdx > 0)
+        assertEquals(null, GuidedReadingEngine.findBreathRecoveryTarget(nisa6, bilMarufIdx))
+
+        // A mid-ayah non-stop chunk gets valid Ibtida' guidance pointing at current or 1-2 chunks earlier
+        val midNonStopIdx = nisa6.chunks.indices.first { idx ->
+            idx > 0 && idx < nisa6.chunks.lastIndex &&
+                nisa6.chunks[idx].words.last().trailingWaqaf == null
+        }
+        val guidance = GuidedReadingEngine.findBreathRecoveryTarget(nisa6, midNonStopIdx)
+        assertNotNull("Expected breath recovery guidance on mid-ayah non-stop chunk", guidance)
+        assertTrue(guidance!!.restartChunkIndex in (midNonStopIdx - 2).coerceAtLeast(0)..midNonStopIdx)
+        assertTrue(guidance.restartArabicPreview.isNotBlank())
+    }
+
+    @Test
+    fun emergencyStopWordPreviewDemonstratesAuthenticHafsStopTransformations() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+
+        // 1. Mid-verse regular vowelized word (1:2 رَبِّ -> drop kasrah to sukun + Qalqalah Kubra on ب!)
+        val fatihah2 = GuidedReadingEngine.analyzeAyah(1, 2, ayah(1, 2), easy)
+        val rabbi = fatihah2.chunks.flatMap { it.words }.first { "رَبِّ" in it.displayText }
+        val rabbiStop = GuidedReadingEngine.analyzeWordAsEmergencyStop(rabbi, easy)
+        assertEquals(StopEndingTreatment.DROP_VOWEL_SUKUN, rabbiStop.stoppedWord.stopEnding)
+        assertTrue("Stopping on رَبِّ should trigger Qalqalah Kubra", rabbiStop.stoppedWord.hasQalqalah)
+        assertTrue(rabbiStop.hasChange)
+        assertTrue("Qalqalah Kubra" in rabbiStop.summaryEn)
+
+        // 2. Mid-verse Ta Marbutah (2:26 بَعُوْضَةً -> ة becomes soft هْ!)
+        val baqarah26 = GuidedReadingEngine.analyzeAyah(2, 26, ayah(2, 26), easy)
+        val taWord = baqarah26.chunks.flatMap { it.words }.first { it.displayText.contains('\u0629') && it.stopEnding == StopEndingTreatment.NONE }
+        val taStop = GuidedReadingEngine.analyzeWordAsEmergencyStop(taWord, easy)
+        assertEquals(StopEndingTreatment.TA_MARBUTAH_TO_HA, taStop.stoppedWord.stopEnding)
+        assertTrue("Ta Marbutah" in taStop.summaryEn)
+
+        // 3. Mid-verse Tanwin Fathah (4:1 نِسَاۤءً -> Mad 'Iwad 2 beats!)
+        val nisa1 = GuidedReadingEngine.analyzeAyah(4, 1, ayah(4, 1), easy)
+        val nisaWord = nisa1.chunks.flatMap { it.words }.first { "نِسَاۤءً" in it.displayText }
+        val nisaStop = GuidedReadingEngine.analyzeWordAsEmergencyStop(nisaWord, easy)
+        assertEquals(StopEndingTreatment.MAD_IWAD_TWO_BEAT, nisaStop.stoppedWord.stopEnding)
+        assertTrue("Mad 'Iwad" in nisaStop.summaryEn)
+
+        // 4. Mid-verse penultimate long vowel (1:1 الرَّحْمٰنِ -> Mad 'Aridh Lissukun 4 beats + sukun)
+        val fatihah1 = GuidedReadingEngine.analyzeAyah(1, 1, ayah(1, 1), easy)
+        val rahman = fatihah1.chunks.flatMap { it.words }.first { "الرَّحْمٰنِ" in it.displayText }
+        val rahmanStop = GuidedReadingEngine.analyzeWordAsEmergencyStop(rahman, easy)
+        assertEquals(StopEndingTreatment.DROP_VOWEL_SUKUN, rahmanStop.stoppedWord.stopEnding)
+        assertTrue("Mad 'Aridh" in rahmanStop.summaryEn)
+        assertTrue(rahmanStop.stoppedWord.maddBadges.any { it.label == "4" })
+    }
 }

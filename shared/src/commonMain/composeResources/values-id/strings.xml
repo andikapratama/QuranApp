@@ -1031,4 +1031,24 @@
     <string name="onboard_setup_preset_title">Pilih tingkat bantuan awal</string>
     <string name="onboard_setup_recommended">Disarankan</string>
     <string name="onboard_setup_footer_note">Semua aturan — termasuk Huruf Sederhana (pisahkan huruf bertumpuk) dan mode Penglihatan Warna — bisa diatur kapan saja lewat Bantu atau Pengaturan.</string>
+
+    <!-- Latihan Tirukan (Echo), Ibtida' Napas, Pratinjau Berhenti & Ketukan Ikuti Qari -->
+    <string name="guided_echo_short">Tirukan</string>
+    <string name="guided_echo_start">Mulai latihan Tirukan (Dengarkan lalu giliran Anda)</string>
+    <string name="guided_echo_stop">Hentikan latihan Tirukan</string>
+    <string name="guided_echo_phase_listen">Dengarkan Qari…</string>
+    <string name="guided_echo_phase_your_turn">Giliran Anda — ikuti ketukan</string>
+    <string name="guided_echo_audio_unavailable">Audio Qari belum tersedia untuk latihan Tirukan — cek koneksi atau unduh surah ini.</string>
+
+    <string name="guided_ibtida_label">Kehabisan napas? Ulangi dari</string>
+    <string name="guided_ibtida_safe_here">Titik mulai aman (Ibtida’)</string>
+    <string name="guided_ibtida_jump">Mulai sini</string>
+
+    <string name="guided_stop_preview_toggle">Jika berhenti di sini?</string>
+    <string name="guided_stop_preview_prompt">Ketuk kata untuk melihat cara bacanya jika berhenti mendadak:</string>
+    <string name="guided_stop_preview_close">Tutup pratinjau berhenti</string>
+
+    <string name="guided_pacer_sync_qari">Ikuti Qari</string>
+    <string name="guided_pacer_sync_qari_desc">Sinkronkan titik ketukan dengan bacaan Qari</string>
+    <string name="guided_pacer_sync_qari_active">Mengikuti Qari</string>
 </resources>

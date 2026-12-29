@@ -57,6 +57,8 @@ import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_chevron_left
 import com.quranapp.android.generated.resources.dr_icon_chevron_right
 import com.quranapp.android.generated.resources.dr_icon_close
+import com.quranapp.android.generated.resources.guided_echo_phase_listen
+import com.quranapp.android.generated.resources.guided_echo_phase_your_turn
 import com.quranapp.android.generated.resources.guided_pacer_beat_ghunnah
 import com.quranapp.android.generated.resources.guided_pacer_beat_madd
 import com.quranapp.android.generated.resources.guided_pacer_beat_qalqalah
@@ -73,6 +75,9 @@ import com.quranapp.android.generated.resources.guided_pacer_show_translation
 import com.quranapp.android.generated.resources.guided_pacer_show_translit
 import com.quranapp.android.generated.resources.guided_pacer_slower
 import com.quranapp.android.generated.resources.guided_pacer_speed_label
+import com.quranapp.android.generated.resources.guided_pacer_sync_qari
+import com.quranapp.android.generated.resources.guided_pacer_sync_qari_active
+import com.quranapp.android.generated.resources.guided_pacer_sync_qari_desc
 import com.quranapp.android.generated.resources.guided_pacer_tempo_fast
 import com.quranapp.android.generated.resources.guided_pacer_tempo_fast_term
 import com.quranapp.android.generated.resources.guided_pacer_tempo_normal
@@ -84,6 +89,7 @@ import com.quranapp.android.generated.resources.guided_pacer_tick_sound_on
 import com.quranapp.android.generated.resources.guided_pacer_title
 import com.quranapp.android.generated.resources.ic_pause
 import com.quranapp.android.generated.resources.ic_play
+import com.quranapp.android.reader.guided.EchoPracticePhase
 import com.quranapp.android.reader.guided.GuidedColorVisionMode
 import com.quranapp.android.reader.guided.PacerBeatKind
 import com.quranapp.android.reader.guided.PacerStep
@@ -934,6 +940,7 @@ internal fun GuidedSurahPacerBar(
     isPlaying: Boolean,
     speed: Float,
     tickSoundEnabled: Boolean,
+    syncWithAudio: Boolean = false,
     showTranslit: Boolean,
     showTranslation: Boolean,
     activeTranslitRaw: String?,
@@ -948,6 +955,7 @@ internal fun GuidedSurahPacerBar(
     onPreviewSpeed: (Float) -> Unit,
     onCommitSpeed: (Float) -> Unit,
     onToggleTickSound: () -> Unit,
+    onToggleSyncWithAudio: () -> Unit = {},
     onToggleShowTranslit: () -> Unit,
     onToggleShowTranslation: () -> Unit,
     onClose: () -> Unit,
@@ -1036,7 +1044,11 @@ internal fun GuidedSurahPacerBar(
                                 .background(statusColor),
                         )
                         Text(
-                            text = pacerStepLabel(currentStep, useLatinDigits),
+                            text = if (syncWithAudio && (currentStep == null || currentStep.kind == PacerBeatKind.SYLLABLE)) {
+                                stringResource(Res.string.guided_pacer_sync_qari_active)
+                            } else {
+                                pacerStepLabel(currentStep, useLatinDigits)
+                            },
                             style = typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = statusColor,
@@ -1045,26 +1057,28 @@ internal fun GuidedSurahPacerBar(
                     }
                 }
 
-                val tickDesc = stringResource(
-                    if (tickSoundEnabled) Res.string.guided_pacer_tick_sound_on
-                    else Res.string.guided_pacer_tick_sound_off
-                )
-                IconButton(
-                    onClick = onToggleTickSound,
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (tickSoundEnabled) colorScheme.primaryContainer
-                            else Color.Transparent
-                        )
-                        .semantics { contentDescription = tickDesc },
-                ) {
-                    TickSoundIcon(
-                        enabled = tickSoundEnabled,
-                        tint = if (tickSoundEnabled) colorScheme.primary else colorScheme.onSurfaceVariant,
-                        size = 17.dp,
+                if (!syncWithAudio) {
+                    val tickDesc = stringResource(
+                        if (tickSoundEnabled) Res.string.guided_pacer_tick_sound_on
+                        else Res.string.guided_pacer_tick_sound_off
                     )
+                    IconButton(
+                        onClick = onToggleTickSound,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (tickSoundEnabled) colorScheme.primaryContainer
+                                else Color.Transparent
+                            )
+                            .semantics { contentDescription = tickDesc },
+                    ) {
+                        TickSoundIcon(
+                            enabled = tickSoundEnabled,
+                            tint = if (tickSoundEnabled) colorScheme.primary else colorScheme.onSurfaceVariant,
+                            size = 17.dp,
+                        )
+                    }
                 }
 
                 // Prev phrase (RTL: right chevron goes earlier/rightward in Arabic)
@@ -1231,6 +1245,26 @@ internal fun GuidedSurahPacerBar(
 
                 Spacer(Modifier.weight(1f))
 
+                // Toggle Audio-Synced Pacer ("Follow the Qari")
+                val syncDesc = stringResource(Res.string.guided_pacer_sync_qari_desc)
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = if (syncWithAudio) colorScheme.primary else colorScheme.surfaceContainerHighest.alpha(0.55f),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable(onClick = onToggleSyncWithAudio)
+                        .semantics { contentDescription = syncDesc },
+                ) {
+                    Text(
+                        text = stringResource(Res.string.guided_pacer_sync_qari),
+                        style = typography.labelSmall,
+                        fontWeight = if (syncWithAudio) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (syncWithAudio) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                        maxLines = 1,
+                    )
+                }
+
                 // Toggle live transliteration in Pacer box
                 Surface(
                     shape = RoundedCornerShape(999.dp),
@@ -1279,6 +1313,7 @@ internal fun ChunkPracticePacerStrip(
     speed: Float,
     tickSoundEnabled: Boolean,
     currentStep: PacerStep?,
+    echoPhase: EchoPracticePhase? = null,
     isDark: Boolean,
     colorVisionMode: GuidedColorVisionMode,
     useLatinDigits: Boolean,
@@ -1286,13 +1321,30 @@ internal fun ChunkPracticePacerStrip(
     onToggleTickSound: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val statusColor = currentStep?.let {
-        pacerBeatColor(it.kind, isDark, colorVisionMode)
-    } ?: if (isDark) Color(0xFFD6D3D1) else Color(0xFF44403C)
+    val statusColor = when {
+        echoPhase == EchoPracticePhase.LISTEN -> colorScheme.primary
+        currentStep != null -> pacerBeatColor(currentStep.kind, isDark, colorVisionMode)
+        else -> if (isDark) Color(0xFFD6D3D1) else Color(0xFF44403C)
+    }
     val tickDesc = stringResource(
         if (tickSoundEnabled) Res.string.guided_pacer_tick_sound_on
         else Res.string.guided_pacer_tick_sound_off
     )
+    val stripLabel = when (echoPhase) {
+        EchoPracticePhase.LISTEN -> stringResource(Res.string.guided_echo_phase_listen)
+        EchoPracticePhase.YOUR_TURN -> {
+            if (currentStep != null && currentStep.kind != PacerBeatKind.SYLLABLE) {
+                "${stringResource(Res.string.guided_echo_phase_your_turn)} · ${pacerStepLabel(currentStep, useLatinDigits)}"
+            } else {
+                stringResource(Res.string.guided_echo_phase_your_turn)
+            }
+        }
+        null -> if (currentStep != null && currentStep.kind != PacerBeatKind.SYLLABLE) {
+            pacerStepLabel(currentStep, useLatinDigits)
+        } else {
+            stringResource(Res.string.guided_pacer_looping)
+        }
+    }
 
     Row(
         modifier = modifier
@@ -1311,15 +1363,12 @@ internal fun ChunkPracticePacerStrip(
                 .background(statusColor),
         )
         Text(
-            text = if (currentStep != null && currentStep.kind != PacerBeatKind.SYLLABLE) {
-                pacerStepLabel(currentStep, useLatinDigits)
-            } else {
-                stringResource(Res.string.guided_pacer_looping)
-            },
+            text = stripLabel,
             style = typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
             color = statusColor,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         Box(

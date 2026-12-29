@@ -1035,4 +1035,24 @@
     <string name="onboard_setup_preset_title">Choose your assist level</string>
     <string name="onboard_setup_recommended">Recommended</string>
     <string name="onboard_setup_footer_note">Every rule — including Simple Letters (unstacked ligatures) and Color Vision palettes — can be customized anytime from Assist or Settings.</string>
+
+    <!-- Echo Practice, Breath Recovery (Ibtida'), Stop Preview & Audio-Synced Pacer -->
+    <string name="guided_echo_short">Echo</string>
+    <string name="guided_echo_start">Start Echo practice (Listen then your turn)</string>
+    <string name="guided_echo_stop">Stop Echo practice</string>
+    <string name="guided_echo_phase_listen">Listen to Qari…</string>
+    <string name="guided_echo_phase_your_turn">Your turn — recite along</string>
+    <string name="guided_echo_audio_unavailable">Recitation audio unavailable for Echo — check connection or download this surah.</string>
+
+    <string name="guided_ibtida_label">Out of breath? Resume from</string>
+    <string name="guided_ibtida_safe_here">Safe restart point (Ibtida’)</string>
+    <string name="guided_ibtida_jump">Restart here</string>
+
+    <string name="guided_stop_preview_toggle">If I stop here?</string>
+    <string name="guided_stop_preview_prompt">Tap any word to preview its emergency-stop form:</string>
+    <string name="guided_stop_preview_close">Hide stop preview</string>
+
+    <string name="guided_pacer_sync_qari">Qari Sync</string>
+    <string name="guided_pacer_sync_qari_desc">Sync Beat Pacer dot to live Qari recitation</string>
+    <string name="guided_pacer_sync_qari_active">Following Qari</string>
 </resources>
