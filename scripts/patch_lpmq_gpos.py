@@ -39,7 +39,7 @@ import struct
 import sys
 
 STOCK_GPOS_LOOKUP_COUNT = 171
-PATCHED_GPOS_LOOKUP_COUNT = 230
+PATCHED_GPOS_LOOKUP_COUNT = 236
 
 
 def calc_checksum(data: bytes) -> int:
@@ -407,8 +407,21 @@ def patch_gpos(tables: dict) -> bytes:
             subs_tucked.append(build_chain_ctx_subtable_fmt3([[g_shaddah], other_before_tucked], [[g_kasrah]], [tucked_ya], [(0, lk_kasrah_tucked_other)]))
         add_lookup(build_chain_ctx_lookup(subs_tucked, lookup_flag=0x0000), attach_kern=True)
 
-    # 2d. حُوْبًا: narrow tooth after tail وْ before connected alif (uniFE8E) — shift BOTH
-    # tanwin fathah and single fathah identically so 2-layer Mad Iwad dimming stays 0px aligned.
+    # 2d. Narrow teeth (بـ / نـ / يـ) before connected alif (uniFE8E): shift BOTH tanwin fathah
+    # and single fathah identically so marks clear the tall alif stem (مَكْتُوْبًا, حُوْبًا,
+    # ضَرْبًا, اِحْسَانًا, اِهْدِنَا, مُنَادِيًا) while keeping 2-layer Mad Iwad dimming 0px aligned.
+    narrow_before_alif = [gid_of[n] for n in ["uniFE91", "uniFEE7", "uniFEF3"] if n in gid_of]
+    if narrow_before_alif and "uniFE8E" in gid_of:
+        lk_fathah_narrow_alif = add_mark_shift([g_tanwin_f, g_fathah], dx=150, dy=0)
+        add_lookup(
+            build_chain_ctx_fmt3(
+                [narrow_before_alif],
+                [[g_tanwin_f, g_fathah]],
+                [[gid_of["uniFE8E"]]],
+                [(0, lk_fathah_narrow_alif)],
+            ),
+            attach_kern=True,
+        )
     if "uniFEEE" in gid_of and "uniFE91" in gid_of and "uniFE8E" in gid_of:
         lk_fathah_huban = add_mark_shift([g_tanwin_f, g_fathah], dx=140, dy=0)
         add_lookup(
@@ -449,6 +462,52 @@ def patch_gpos(tables: dict) -> bytes:
         lk_fathah_after_alif_dagger = add_mark_shift([g_fathah], dx=-170, dy=0)
         add_lookup(
             build_chain_ctx_fmt3([[gid_of["uniFEDF"]], [g_dagger], [gid_of["uni0627"]]], [[g_fathah]], [], [(0, lk_fathah_after_alif_dagger)]),
+            attach_kern=True,
+        )
+
+    # 2j. Mad wave (ۤ uni06E4) on connected alif clearing tall preceding fathah or shaddah+fathah
+    # (غَاۤىِٕبِيْنَ, وَقِثَّاۤىِٕهَا, بَنَّاۤءٍ, شُرَكَاۤءَكُمُ, قَاۤىِٕمُوْنَ, فَاۤءَتْ)
+    g_madd = gid_of.get("uni06E4")
+    g_shaddah_f = gid_of.get("uniFC60")
+    conn_alifs = [gid_of[n] for n in ["uniFE8E", "alif.setelah.kaf"] if n in gid_of]
+    tall_fathah_before_madd = [
+        gid_of[n]
+        for n in ["gain.depan.2", "kaf.ketemu.alif", "uniFED3", "uniFED7", "uniFED8"]
+        if n in gid_of
+    ]
+    if g_madd is not None and conn_alifs:
+        lk_madd_clear = add_mark_shift([g_madd], dx=-110, dy=220)
+        madd_subs = []
+        if tall_fathah_before_madd:
+            madd_subs.append(
+                build_chain_ctx_subtable_fmt3(
+                    [conn_alifs, [g_fathah], tall_fathah_before_madd],
+                    [[g_madd]],
+                    [],
+                    [(0, lk_madd_clear)],
+                )
+            )
+        if g_shaddah_f is not None:
+            madd_subs.append(
+                build_chain_ctx_subtable_fmt3(
+                    [conn_alifs, [g_shaddah_f]],
+                    [[g_madd]],
+                    [],
+                    [(0, lk_madd_clear)],
+                )
+            )
+        if madd_subs:
+            add_lookup(build_chain_ctx_lookup(madd_subs, lookup_flag=0x0000), attach_kern=True)
+
+    # 2k. fatri.madwajib.2 clearing preceding fathah on نَشٰۤؤُا (11:87) & تَحٰۤضُّوْنَ (89:18)
+    g_fatri_mad = gid_of.get("fatri.madwajib.2")
+    fatri_tight_bases = [
+        gid_of[n] for n in ["syin.tengah.setelah.ba", "kha.didahului.lam"] if n in gid_of
+    ]
+    if g_fatri_mad is not None and fatri_tight_bases:
+        lk_fatri_clear = add_mark_shift([g_fatri_mad], dx=-240, dy=0)
+        add_lookup(
+            build_chain_ctx_fmt3([fatri_tight_bases], [[g_fatri_mad]], [], [(0, lk_fatri_clear)]),
             attach_kern=True,
         )
 

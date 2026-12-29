@@ -2779,14 +2779,41 @@ internal fun GuidedWordCell(
     val primaryColor = colorScheme.primary
     val resolvedArabicStyle = LocalTextStyle.current.merge(arabicTextStyle).let { style ->
         val withColor = if (style.color == Color.Unspecified) style.copy(color = baseColor) else style
-        if (renderLayers.disableStandardLigatures) {
-            // Split-color special word ligatures (اللّٰهُمَّ / فَلِلّٰهِ / فَكُلَا): turn off only
-            // ss09 (special word ligatures) on LPMQ so shaddah+harakah and other sets stay intact.
-            val current = withColor.fontFeatureSettings
-            val updated = when {
-                current == null -> "liga 0"
-                current.contains("ss09 1") -> current.replace("ss09 1", "ss09 0")
-                else -> current
+        if (renderLayers.disableDoubleMimLigature ||
+            renderLayers.disableSpecialWordLigatures ||
+            renderLayers.disableLigaFeature
+        ) {
+            var updated = withColor.fontFeatureSettings
+            if (renderLayers.disableDoubleMimLigature) {
+                // Split-color stacked Mim-Mim (`مم` -> uniFCD1, e.g. 7:160 اُمَمًا, Android وَمِمَّا):
+                // turn off ss05 so both mims separate cleanly without clip-splitting or fallback.
+                updated = when {
+                    updated == null -> "ss05 0"
+                    updated.contains("ss05 1") -> updated.replace("ss05 1", "ss05 0")
+                    !updated.contains("ss05") -> "$updated, ss05 0"
+                    else -> updated
+                }
+            }
+            if (renderLayers.disableSpecialWordLigatures) {
+                // Split-color special word ligatures (اللّٰهُمَّ / فَلِلّٰهِ / فَكُلَا):
+                // turn off only ss09 so shaddah+harakah and other sets stay intact.
+                updated = when {
+                    updated == null -> "ss09 0"
+                    updated.contains("ss09 1") -> updated.replace("ss09 1", "ss09 0")
+                    !updated.contains("ss09") -> "$updated, ss09 0"
+                    else -> updated
+                }
+            }
+            if (renderLayers.disableLigaFeature) {
+                // Sad/Dad silent tanwin dimming (`بَعْضًا`, `خَالِصًا`, `مَّرِيْضًا`): disable `liga`
+                // on both layers so LPMQ does not substitute single fathah `َ` into the 2.4x-wider
+                // `uni064E.panjang` over short dimmed `uni064B`.
+                updated = when {
+                    updated == null -> "liga 0"
+                    updated.contains("liga 1") -> updated.replace("liga 1", "liga 0")
+                    !updated.contains("liga") -> "$updated, liga 0"
+                    else -> updated
+                }
             }
             withColor.copy(fontFeatureSettings = updated)
         } else {
@@ -3532,23 +3559,34 @@ private data class GuidedWordRenderLayers(
     val baseWithoutIsolatedMarks: AnnotatedString? = null,
     val isolatedMarkOverlays: List<IsolatedMarkOverlay> = emptyList(),
     val ghostInsertPos: Int = -1,
-    val disableStandardLigatures: Boolean = false,
+    val disableDoubleMimLigature: Boolean = false,
+    val disableSpecialWordLigatures: Boolean = false,
+    val disableLigaFeature: Boolean = false,
 )
 
+private data class LpmqSplitLigatureFlags(
+    val disableDoubleMim: Boolean = false,
+    val disableSpecialWords: Boolean = false,
+) {
+    companion object {
+        val NONE = LpmqSplitLigatureFlags()
+    }
+}
+
 /**
- * LPMQ-specific safeguard: LPMQ Isep Misbah packs a handful of multi-letter words into single
- * OpenType `liga` glyphs (`مم` -> `uniFCD1`, `لله` -> `uniFDF2`, `اللهم` -> `allahumma`,
- * `فلله` -> `falillahi`, `كلا` -> `_1124`). When Guided Mode places a color boundary strictly
- * inside one of those ligatures (e.g., black `مِ` + Ghunnah-blue `مَّ` in `وَمِمَّا`), Skia
- * vertically clip-splits the single glyph and chops off floating diacritics like the shaddah.
- * Disabling `'liga' 0` ONLY on those split words preserves authentic cursive joining while
- * separating each letter into its own HarfBuzz cluster.
+ * LPMQ-specific safeguard: LPMQ Isep Misbah packs a handful of multi-letter sequences into single
+ * ligature glyphs (`مم` -> `uniFCD1` in `ss05`; `لله` -> `uniFDF2`, `اللهم` -> `allahumma`,
+ * `فلله` -> `falillahi`, `كلا` -> `_1124` in `ss09`). When Guided Mode places a color boundary
+ * strictly inside one of those ligatures (e.g., black `مَ` + dimmed `مًا` in `7:160 اُمَمًا`),
+ * Skia vertically clip-splits the single glyph and Android drops out of unbroken `TextRunShaper`.
+ * Disabling only the affected stylistic set (`ss05 0` or `ss09 0`) preserves authentic cursive
+ * joining while separating each letter into its own HarfBuzz cluster.
  */
-private fun hasColorSplitInsideLpmqLigature(
+private fun detectColorSplitInsideLpmqLigature(
     text: String,
     colorBoundaries: Set<Int>,
-): Boolean {
-    if (colorBoundaries.isEmpty() || text.length < 2) return false
+): LpmqSplitLigatureFlags {
+    if (colorBoundaries.isEmpty() || text.length < 2) return LpmqSplitLigatureFlags.NONE
     val baseChars = ArrayList<Char>(text.length)
     val baseIndices = ArrayList<Int>(text.length)
     for (i in text.indices) {
@@ -3557,7 +3595,7 @@ private fun hasColorSplitInsideLpmqLigature(
             baseIndices.add(i)
         }
     }
-    if (baseChars.size < 2) return false
+    if (baseChars.size < 2) return LpmqSplitLigatureFlags.NONE
 
     fun hasBoundaryStrictlyBetween(firstBasePos: Int, lastBasePos: Int): Boolean {
         val startCharIdx = baseIndices[firstBasePos]
@@ -3565,17 +3603,21 @@ private fun hasColorSplitInsideLpmqLigature(
         return colorBoundaries.any { it in (startCharIdx + 1)..endCharIdx }
     }
 
+    var splitDoubleMim = false
+    var splitSpecialWords = false
+
     for (i in baseChars.indices) {
-        // 1. Consecutive Mim + Mim (`مم` -> uniFCD1: وَمِمَّا, مِمَّنْ, اُمَمًا, etc.)
-        if (i + 1 < baseChars.size &&
+        // 1. Consecutive Mim + Mim (`مم` -> uniFCD1 in ss05: اُمَمًا, وَمِمَّا, مِمَّنْ, etc.)
+        if (!splitDoubleMim &&
+            i + 1 < baseChars.size &&
             baseChars[i] == '\u0645' && baseChars[i + 1] == '\u0645' &&
             hasBoundaryStrictlyBetween(i, i + 1)
         ) {
-            return true
+            splitDoubleMim = true
         }
-        // 2. Lafzul Jalalah (`لله` -> uniFDF2; with optional leading `ف` -> falillahi,
-        //    or `اللهم` -> allahumma)
-        if (i + 2 < baseChars.size &&
+        // 2. Lafzul Jalalah (`لله` -> uniFDF2, `فلله` -> falillahi, `اللهم` -> allahumma in ss09)
+        if (!splitSpecialWords &&
+            i + 2 < baseChars.size &&
             baseChars[i] == '\u0644' && baseChars[i + 1] == '\u0644' && baseChars[i + 2] == '\u0647'
         ) {
             val startPos = when {
@@ -3585,17 +3627,26 @@ private fun hasColorSplitInsideLpmqLigature(
                 else -> i
             }
             val endPos = if (i + 3 < baseChars.size && baseChars[i + 3] == '\u0645') i + 3 else i + 2
-            if (hasBoundaryStrictlyBetween(startPos, endPos)) return true
+            if (hasBoundaryStrictlyBetween(startPos, endPos)) splitSpecialWords = true
         }
-        // 3. Kaf + Lam + Alif (`كلا` -> _1124: فَكُلَا, كُلَا, وَكُلَا)
-        if (i + 2 < baseChars.size &&
+        // 3. Kaf + Lam + Alif (`كلا` -> _1124 in ss09: فَكُلَا, كُلَا, وَكُلَا)
+        if (!splitSpecialWords &&
+            i + 2 < baseChars.size &&
             baseChars[i] == '\u0643' && baseChars[i + 1] == '\u0644' && baseChars[i + 2] == '\u0627' &&
             hasBoundaryStrictlyBetween(i, i + 2)
         ) {
-            return true
+            splitSpecialWords = true
         }
+        if (splitDoubleMim && splitSpecialWords) break
     }
-    return false
+    return if (splitDoubleMim || splitSpecialWords) {
+        LpmqSplitLigatureFlags(
+            disableDoubleMim = splitDoubleMim,
+            disableSpecialWords = splitSpecialWords,
+        )
+    } else {
+        LpmqSplitLigatureFlags.NONE
+    }
 }
 
 private const val SMALL_HIGH_MADDA_CHAR = '\u06E4'
@@ -3893,7 +3944,12 @@ private fun buildGuidedWordRenderLayers(
             }
         }
     }
-    val disableStandardLigatures = hasColorSplitInsideLpmqLigature(text, activeColorBoundaries)
+    val splitLigatureFlags = detectColorSplitInsideLpmqLigature(text, activeColorBoundaries)
+    val disableLigaForSadDadTanwin = activeTanwinDim != null &&
+        activeTanwinDim.tanwinCharIndex in text.indices &&
+        text[activeTanwinDim.tanwinCharIndex] == '\u064B' &&
+        activeTanwinDim.clusterBaseIndex in text.indices &&
+        (text[activeTanwinDim.clusterBaseIndex] == '\u0635' || text[activeTanwinDim.clusterBaseIndex] == '\u0636')
 
     fun crispColorForCluster(baseStart: Int): Color {
         val hasQalqalah = config.qalqalahDotEnabled && mappedSpans.any {
@@ -3925,7 +3981,16 @@ private fun buildGuidedWordRenderLayers(
             val s = span.startIndex.coerceIn(0, text.length)
             val e = span.endIndexExclusive.coerceIn(s, text.length)
             for (i in s until e) {
-                if (text[i] == SMALL_HIGH_MADDA_CHAR) waveIndices.add(i)
+                if (text[i] == SMALL_HIGH_MADDA_CHAR) {
+                    waveIndices.add(i)
+                    // LPMQ ligates dagger alif (`ٰ` U+0670) or fathah (`َ` U+064E) + `ۤ` into
+                    // `fatri.madwajib.2` / `fathah.madwajib` (e.g. 10:51 اٰۤلْـٰٔنَ, 89:18 تَحٰۤضُّوْنَ).
+                    // Include the immediately preceding vowel mark so Layer 1 + DstOut mask strip
+                    // the whole ligature cleanly instead of leaving a duplicated black mark underneath.
+                    if (i > 0 && (text[i - 1] == '\u0670' || text[i - 1] == '\u064E')) {
+                        waveIndices.add(i - 1)
+                    }
+                }
             }
         }
         if (waveIndices.isNotEmpty()) isolatedSpecs.add(waveIndices to madd6WaveColor)
@@ -4245,7 +4310,9 @@ private fun buildGuidedWordRenderLayers(
         baseWithoutIsolatedMarks = baseWithoutIsolatedMarks,
         isolatedMarkOverlays = isolatedMarkOverlays,
         ghostInsertPos = ghostInsertPos,
-        disableStandardLigatures = disableStandardLigatures,
+        disableDoubleMimLigature = splitLigatureFlags.disableDoubleMim,
+        disableSpecialWordLigatures = splitLigatureFlags.disableSpecialWords,
+        disableLigaFeature = disableLigaForSadDadTanwin,
     )
 }
 
