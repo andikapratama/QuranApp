@@ -41,6 +41,10 @@ Never deploy the unoptimized `debug` APK for device testing — Compose debug bu
    adb shell monkey -p com.quranapp.guided.debug -c android.intent.category.LAUNCHER 1
    ```
    *(If multiple devices are connected, pass `-s <serial>`.)*
+3. **Always close emulators when done:** After finishing verification on an Android emulator, shut it down so it does not stay running in the background:
+   ```bash
+   adb -s emulator-5554 emu kill 2>/dev/null || true
+   ```
 
 ## 120Hz Frame-Time Verification on Android
 
