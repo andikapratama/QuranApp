@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -404,6 +405,11 @@ private fun ChapterInfoNativeContent(
                     fontFamily = appFontFamily,
                     fontSize = 16.sp,
                     lineHeight = 26.sp,
+                    lineHeightStyle = LineHeightStyle(
+                        alignment = LineHeightStyle.Alignment.Proportional,
+                        trim = LineHeightStyle.Trim.None,
+                        mode = LineHeightStyle.Mode.Minimum,
+                    ),
                     color = colorScheme.onSurface.alpha(0.92f),
                 )
 

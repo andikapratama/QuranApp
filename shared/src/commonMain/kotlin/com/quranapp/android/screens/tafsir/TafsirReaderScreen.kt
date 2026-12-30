@@ -529,6 +529,9 @@ private fun TafsirVersePage(
         }
     }
     // Inline Arabic quotes inside tafsir commentary should never use a page-specific KFQPC glyph font
+    val usesLpmqInlineArabic = scriptCode == QuranScripts.LPMQ_MSI ||
+        scriptCode.isKFQPCScript() ||
+        scriptCode.isQuranAtlasScript()
     val inlineArabicFontFamily = remember(scriptCode, isDark) {
         if (scriptCode.isKFQPCScript() || scriptCode.isQuranAtlasScript()) {
             FontResolver.fontFamily(QuranScripts.LPMQ_MSI, 1, isDark)
@@ -597,6 +600,7 @@ private fun TafsirVersePage(
                         langCode = tafsirLangCode,
                         textSizeMultiplier = textSizeMultiplier,
                         inlineArabicFontFamily = inlineArabicFontFamily,
+                        usesLpmqInlineArabic = usesLpmqInlineArabic,
                         arabicSizeMult = arabicSizeMult,
                         arabicFeatureSettings = arabicFeatureSettings,
                         onOpenReference = onOpenReference,
@@ -836,6 +840,7 @@ private fun TafsirBodyContent(
     langCode: String,
     textSizeMultiplier: Float,
     inlineArabicFontFamily: FontFamily,
+    usesLpmqInlineArabic: Boolean,
     arabicSizeMult: Float,
     arabicFeatureSettings: String?,
     onOpenReference: (chapterNo: Int, verses: String) -> Unit,
@@ -854,7 +859,19 @@ private fun TafsirBodyContent(
         isRtl -> 1.85f
         else -> 1.65f
     }
-    val inlineArabicSp = (baseFontSp * 1.25f * arabicSizeMult.coerceIn(0.8f, 1.5f)).coerceIn(18f, 44f)
+    // Standalone Arabic verse quote blocks follow user's Arabic size preference generously;
+    // inline Arabic inside Latin prose stays harmoniously proportioned to baseFontSp so tall
+    // harakat never collide with adjacent Latin lines.
+    val arabicBlockSp = (baseFontSp * 1.3f * arabicSizeMult.coerceIn(0.85f, 1.4f)).coerceIn(19f, 44f)
+    val inlineArabicSpanSp = (baseFontSp * 1.15f).coerceIn(15f, 34f)
+    val inlineHonorificSpanSp = (baseFontSp * 1.05f).coerceIn(14f, 30f)
+    val mixedLineHeightStyle = remember {
+        LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Proportional,
+            trim = LineHeightStyle.Trim.None,
+            mode = LineHeightStyle.Mode.Minimum,
+        )
+    }
     val linkColor = colorScheme.primary
     val primaryHeadingColor = colorScheme.primary
     val onSurfaceColor = colorScheme.onSurface
@@ -863,7 +880,9 @@ private fun TafsirBodyContent(
         tafsir.text,
         linkColor,
         inlineArabicFontFamily,
-        inlineArabicSp,
+        usesLpmqInlineArabic,
+        inlineArabicSpanSp,
+        inlineHonorificSpanSp,
         arabicFeatureSettings,
         isArabicTafsir,
     ) {
@@ -871,7 +890,10 @@ private fun TafsirBodyContent(
             rawHtml = tafsir.text,
             linkColor = linkColor,
             arabicFontFamily = inlineArabicFontFamily,
-            arabicFontSizeSp = inlineArabicSp,
+            fallbackArabicFontFamily = fontArabic,
+            usesLpmqInlineArabic = usesLpmqInlineArabic,
+            inlineArabicFontSizeSp = inlineArabicSpanSp,
+            inlineHonorificFontSizeSp = inlineHonorificSpanSp,
             arabicFeatureSettings = arabicFeatureSettings,
             stylePlainArabicRuns = !isArabicTafsir,
         )
@@ -913,12 +935,18 @@ private fun TafsirBodyContent(
                 when (block) {
                     is TafsirBlock.Heading -> {
                         val headingSp = (baseFontSp * if (block.level <= 1) 1.32f else 1.15f)
+                        val headingLineMult = when (block.arabicDensity) {
+                            TafsirInlineArabicDensity.VOWELIZED -> 1.85f
+                            TafsirInlineArabicDensity.COMPACT -> 1.65f
+                            TafsirInlineArabicDensity.NONE -> 1.45f
+                        }
                         Text(
                             text = block.text,
                             style = TextStyle(
                                 fontFamily = bodyFontFamily,
                                 fontSize = headingSp.sp,
-                                lineHeight = (headingSp * 1.45f).sp,
+                                lineHeight = (headingSp * headingLineMult).sp,
+                                lineHeightStyle = mixedLineHeightStyle,
                                 fontWeight = FontWeight.Bold,
                                 color = if (block.level <= 1) primaryHeadingColor else onSurfaceColor,
                                 textDirection = if (isRtl) TextDirection.Rtl else TextDirection.Content,
@@ -933,33 +961,52 @@ private fun TafsirBodyContent(
                         val normalizedArabic = remember(block.text) {
                             normalizeArabicWaqafSpacing(block.text)
                         }
+                        val blockFontFamily = remember(normalizedArabic, inlineArabicFontFamily, usesLpmqInlineArabic) {
+                            resolveTafsirArabicFontFamily(
+                                arabicRun = normalizedArabic,
+                                primaryFontFamily = inlineArabicFontFamily,
+                                fallbackFontFamily = fontArabic,
+                                usesLpmqPrimary = usesLpmqInlineArabic,
+                            )
+                        }
+                        val blockFeatureSettings = if (blockFontFamily == inlineArabicFontFamily) {
+                            arabicFeatureSettings
+                        } else {
+                            null
+                        }
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                             Text(
                                 text = normalizedArabic,
                                 style = TextStyle(
-                                    fontFamily = inlineArabicFontFamily,
-                                    fontSize = inlineArabicSp.sp,
-                                    lineHeight = (inlineArabicSp * 2.0f).sp,
+                                    fontFamily = blockFontFamily,
+                                    fontSize = arabicBlockSp.sp,
+                                    lineHeight = (arabicBlockSp * 2.15f).sp,
+                                    lineHeightStyle = mixedLineHeightStyle,
                                     color = onSurfaceColor,
                                     textAlign = TextAlign.Start,
                                     textDirection = TextDirection.Rtl,
-                                    fontFeatureSettings = arabicFeatureSettings,
+                                    fontFeatureSettings = blockFeatureSettings,
                                 ),
                                 overflow = TextOverflow.Visible,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                                    .padding(horizontal = 8.dp, vertical = 8.dp),
                             )
                         }
                     }
 
                     is TafsirBlock.Paragraph -> {
+                        val paraLineMult = adaptiveTafsirLineHeightMultiplier(
+                            baseMultiplier = lineHeightMult,
+                            arabicDensity = block.arabicDensity,
+                        )
                         ClickableText(
                             text = block.text,
                             style = TextStyle(
                                 fontFamily = bodyFontFamily,
                                 fontSize = baseFontSp.sp,
-                                lineHeight = (baseFontSp * lineHeightMult).sp,
+                                lineHeight = (baseFontSp * paraLineMult).sp,
+                                lineHeightStyle = mixedLineHeightStyle,
                                 color = colorScheme.onBackground,
                                 textDirection = if (isRtl) TextDirection.Rtl else TextDirection.Content,
                             ),
@@ -977,23 +1024,28 @@ private fun TafsirBodyContent(
                     }
 
                     is TafsirBlock.Quote -> {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = colorScheme.surfaceContainerLow,
-                            modifier = Modifier.fillMaxWidth(),
+                        val quoteLineMult = adaptiveTafsirLineHeightMultiplier(
+                            baseMultiplier = lineHeightMult,
+                            arabicDensity = block.arabicDensity,
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(colorScheme.surfaceContainerLow, RoundedCornerShape(10.dp)),
                         ) {
                             ClickableText(
                                 text = block.text,
                                 style = TextStyle(
                                     fontFamily = bodyFontFamily,
                                     fontSize = baseFontSp.sp,
-                                    lineHeight = (baseFontSp * lineHeightMult).sp,
+                                    lineHeight = (baseFontSp * quoteLineMult).sp,
+                                    lineHeightStyle = mixedLineHeightStyle,
                                     color = colorScheme.onSurface,
                                     textDirection = if (isRtl) TextDirection.Rtl else TextDirection.Content,
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
                                 onClick = { offset ->
                                     val ref = block.text
                                         .getStringAnnotations(TAFSIR_REF_TAG, offset, offset)
@@ -1021,11 +1073,40 @@ private fun TafsirBodyContent(
 
 private const val TAFSIR_REF_TAG = "tafsir_verse_ref"
 
-private sealed interface TafsirBlock {
-    data class Heading(val level: Int, val text: AnnotatedString) : TafsirBlock
+internal enum class TafsirInlineArabicDensity {
+    NONE,
+    COMPACT,
+    VOWELIZED,
+}
+
+internal fun adaptiveTafsirLineHeightMultiplier(
+    baseMultiplier: Float,
+    arabicDensity: TafsirInlineArabicDensity,
+): Float = when (arabicDensity) {
+    TafsirInlineArabicDensity.NONE -> baseMultiplier
+    TafsirInlineArabicDensity.COMPACT -> maxOf(baseMultiplier, 1.80f)
+    TafsirInlineArabicDensity.VOWELIZED -> maxOf(baseMultiplier, 2.00f)
+}
+
+internal sealed interface TafsirBlock {
+    data class Heading(
+        val level: Int,
+        val text: AnnotatedString,
+        val arabicDensity: TafsirInlineArabicDensity = TafsirInlineArabicDensity.NONE,
+    ) : TafsirBlock
+
     data class ArabicParagraph(val text: String) : TafsirBlock
-    data class Paragraph(val text: AnnotatedString) : TafsirBlock
-    data class Quote(val text: AnnotatedString) : TafsirBlock
+
+    data class Paragraph(
+        val text: AnnotatedString,
+        val arabicDensity: TafsirInlineArabicDensity = TafsirInlineArabicDensity.NONE,
+    ) : TafsirBlock
+
+    data class Quote(
+        val text: AnnotatedString,
+        val arabicDensity: TafsirInlineArabicDensity = TafsirInlineArabicDensity.NONE,
+    ) : TafsirBlock
+
     data object Divider : TafsirBlock
 }
 
@@ -1054,7 +1135,138 @@ private val referenceVersesAttrPattern = Regex(
     RegexOption.IGNORE_CASE,
 )
 private val tafsirInlineTagPattern = Regex("""<(/?)([a-zA-Z0-9]+)\b([^>]*)>""")
-private val tafsirArabicRunPattern = Regex("""[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF][\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\s\u0640\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]*""")
+private val tafsirArabicRunPattern = Regex(
+    """[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF][\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\s\u0640\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u200C\u200D]*""",
+)
+private val tafsirLeadingBacktickSpacePattern = Regex("""(^|[\s(\["'‘“])`\s+(?=\p{L})""")
+
+private fun isArabicLetterChar(ch: Char): Boolean {
+    val cp = ch.code
+    return cp in 0x0620..0x064A || cp in 0x066E..0x06D3 || cp in 0x0750..0x077F || cp in 0x08A0..0x08FF
+}
+
+private fun isArabicDiacriticChar(ch: Char): Boolean {
+    val cp = ch.code
+    return cp in 0x064B..0x065F || cp == 0x0670 || cp in 0x06D6..0x06ED || cp in 0x0610..0x061A
+}
+
+private fun isCompactHonorificRun(run: String): Boolean {
+    val trimmed = run.trim()
+    return trimmed == "\uFDFA" ||
+        trimmed == "\uFDFB" ||
+        trimmed == "رضي الله عنه" ||
+        trimmed == "عليه السلام" ||
+        trimmed == "رحمه الله"
+}
+
+/**
+ * Replaces standalone Unicode Arabic combining honorific marks (`Mn`, U+0610..U+0613) with
+ * spacing Arabic equivalents so HarfBuzz never zeroes their advance width and paints them
+ * across the next Latin word (e.g., `Abbas ؓ has` in Ma'arif al-Qur'an).
+ *
+ * Also normalizes raw typesetting backticks (`Sayyidna ` Abdullah` -> `Sayyidna ‘Abdullah`)
+ * in non-Arabic tafsir prose.
+ */
+internal fun normalizeTafsirInlineText(
+    input: String,
+    normalizeLatinBackticks: Boolean = true,
+): String {
+    if (input.isEmpty()) return input
+
+    var hasCombiner = false
+    var hasBacktick = false
+    for (ch in input) {
+        val cp = ch.code
+        if (cp in 0x0610..0x0613) hasCombiner = true
+        if (ch == '`') hasBacktick = true
+    }
+
+    var result = input
+    if (hasCombiner) {
+        val sb = StringBuilder(result.length + 16)
+        for (i in result.indices) {
+            val ch = result[i]
+            val prev = if (i > 0) result[i - 1] else '\u0000'
+            val isStandalone = !isArabicLetterChar(prev)
+            val replacement = if (isStandalone) {
+                when (ch) {
+                    '\u0610' -> "\uFDFA" // ﷺ (category Lo, spacing)
+                    '\u0611' -> "عليه السلام"
+                    '\u0612' -> "رحمه الله"
+                    '\u0613' -> "رضي الله عنه"
+                    else -> null
+                }
+            } else {
+                null
+            }
+            if (replacement != null) {
+                sb.append(replacement)
+            } else {
+                sb.append(ch)
+            }
+        }
+        result = sb.toString()
+    }
+
+    if (normalizeLatinBackticks && hasBacktick) {
+        result = tafsirLeadingBacktickSpacePattern.replace(result, "$1\u2018")
+            .replace('`', '\u2018')
+    }
+
+    return result
+}
+
+internal fun requiresFallbackArabicFont(
+    arabicRun: String,
+    usesLpmqPrimary: Boolean,
+): Boolean {
+    for (ch in arabicRun) {
+        val cp = ch.code
+        if (usesLpmqPrimary) {
+            // Codepoints absent from lpmq_isep_misbah.ttf (Uthmani Alif Wasla + Urdu/Persian letters)
+            if (cp == 0x0671 ||
+                cp == 0x0679 ||
+                cp == 0x067E ||
+                cp == 0x0688 ||
+                cp == 0x0691 ||
+                cp == 0x0698 ||
+                cp == 0x06A9 ||
+                cp == 0x06AF ||
+                cp == 0x06BA ||
+                cp == 0x06C1 ||
+                cp == 0x06C2 ||
+                cp == 0x06C3 ||
+                cp == 0x06CC ||
+                cp == 0x06D2 ||
+                cp == 0x06D3
+            ) {
+                return true
+            }
+        } else {
+            // Uthmanic Hafs omits ornate parentheses and ﷺ/ﷻ ligatures
+            if (cp == 0xFD3E || cp == 0xFD3F || cp == 0xFDFA || cp == 0xFDFB) {
+                return true
+            }
+        }
+    }
+    return false
+}
+
+private fun resolveTafsirArabicFontFamily(
+    arabicRun: String,
+    primaryFontFamily: FontFamily,
+    fallbackFontFamily: FontFamily,
+    usesLpmqPrimary: Boolean,
+): FontFamily = if (requiresFallbackArabicFont(arabicRun, usesLpmqPrimary)) {
+    fallbackFontFamily
+} else {
+    primaryFontFamily
+}
+
+private data class ParsedInlineTafsir(
+    val text: AnnotatedString,
+    val arabicDensity: TafsirInlineArabicDensity,
+)
 
 private fun referenceAttr(attrs: String, pattern: Regex): String? {
     val match = pattern.find(attrs) ?: return null
@@ -1074,13 +1286,16 @@ private fun isPredominantlyArabic(text: String): Boolean {
     return arabicLetters >= 2 && arabicLetters > otherLetters * 3
 }
 
-private fun parseTafsirHtmlBlocks(
+internal fun parseTafsirHtmlBlocks(
     rawHtml: String,
     linkColor: Color,
     arabicFontFamily: FontFamily,
-    arabicFontSizeSp: Float,
-    arabicFeatureSettings: String?,
-    stylePlainArabicRuns: Boolean,
+    fallbackArabicFontFamily: FontFamily = arabicFontFamily,
+    usesLpmqInlineArabic: Boolean = true,
+    inlineArabicFontSizeSp: Float = 18.4f,
+    inlineHonorificFontSizeSp: Float = 16.8f,
+    arabicFeatureSettings: String? = null,
+    stylePlainArabicRuns: Boolean = true,
 ): List<TafsirBlock> {
     val cleaned = tafsirStyleOrScriptPattern.replace(rawHtml, "").trim()
     if (cleaned.isEmpty()) return emptyList()
@@ -1088,22 +1303,27 @@ private fun parseTafsirHtmlBlocks(
     val blocks = ArrayList<TafsirBlock>()
     var cursor = 0
 
+    fun parseFragment(fragment: String): ParsedInlineTafsir = parseInlineTafsirHtml(
+        fragment = fragment,
+        linkColor = linkColor,
+        arabicFontFamily = arabicFontFamily,
+        fallbackArabicFontFamily = fallbackArabicFontFamily,
+        usesLpmqInlineArabic = usesLpmqInlineArabic,
+        inlineArabicFontSizeSp = inlineArabicFontSizeSp,
+        inlineHonorificFontSizeSp = inlineHonorificFontSizeSp,
+        arabicFeatureSettings = arabicFeatureSettings,
+        stylePlainArabicRuns = stylePlainArabicRuns,
+    )
+
     fun appendLooseText(rawFragment: String) {
         val trimmed = rawFragment.trim()
         if (trimmed.isEmpty()) return
-        val annotated = parseInlineTafsirHtml(
-            fragment = trimmed,
-            linkColor = linkColor,
-            arabicFontFamily = arabicFontFamily,
-            arabicFontSizeSp = arabicFontSizeSp,
-            arabicFeatureSettings = arabicFeatureSettings,
-            stylePlainArabicRuns = stylePlainArabicRuns,
-        )
-        if (annotated.text.isNotBlank()) {
-            if (stylePlainArabicRuns && isPredominantlyArabic(annotated.text)) {
-                blocks.add(TafsirBlock.ArabicParagraph(annotated.text.trim()))
+        val parsed = parseFragment(trimmed)
+        if (parsed.text.text.isNotBlank()) {
+            if (stylePlainArabicRuns && isPredominantlyArabic(parsed.text.text)) {
+                blocks.add(TafsirBlock.ArabicParagraph(stripBidiIsolates(parsed.text.text).trim()))
             } else {
-                blocks.add(TafsirBlock.Paragraph(annotated))
+                blocks.add(TafsirBlock.Paragraph(parsed.text, parsed.arabicDensity))
             }
         }
     }
@@ -1122,16 +1342,15 @@ private fun parseTafsirHtmlBlocks(
 
         when {
             headingLevel.isNotEmpty() -> {
-                val annotated = parseInlineTafsirHtml(
-                    fragment = headingBody,
-                    linkColor = linkColor,
-                    arabicFontFamily = arabicFontFamily,
-                    arabicFontSizeSp = arabicFontSizeSp,
-                    arabicFeatureSettings = arabicFeatureSettings,
-                    stylePlainArabicRuns = stylePlainArabicRuns,
-                )
-                if (annotated.text.isNotBlank()) {
-                    blocks.add(TafsirBlock.Heading(headingLevel.toIntOrNull() ?: 2, annotated))
+                val parsed = parseFragment(headingBody)
+                if (parsed.text.text.isNotBlank()) {
+                    blocks.add(
+                        TafsirBlock.Heading(
+                            level = headingLevel.toIntOrNull() ?: 2,
+                            text = parsed.text,
+                            arabicDensity = parsed.arabicDensity,
+                        )
+                    )
                 }
             }
 
@@ -1140,16 +1359,9 @@ private fun parseTafsirHtmlBlocks(
             }
 
             quoteBody.isNotEmpty() -> {
-                val annotated = parseInlineTafsirHtml(
-                    fragment = quoteBody,
-                    linkColor = linkColor,
-                    arabicFontFamily = arabicFontFamily,
-                    arabicFontSizeSp = arabicFontSizeSp,
-                    arabicFeatureSettings = arabicFeatureSettings,
-                    stylePlainArabicRuns = stylePlainArabicRuns,
-                )
-                if (annotated.text.isNotBlank()) {
-                    blocks.add(TafsirBlock.Quote(annotated))
+                val parsed = parseFragment(quoteBody)
+                if (parsed.text.text.isNotBlank()) {
+                    blocks.add(TafsirBlock.Quote(parsed.text, parsed.arabicDensity))
                 }
             }
 
@@ -1157,21 +1369,14 @@ private fun parseTafsirHtmlBlocks(
                 val isArabicContainer = containerAttrs.contains("arabic", ignoreCase = true) ||
                         containerAttrs.contains("uthmani", ignoreCase = true)
                 val prefix = if (containerTag == "li") "• " else ""
-                val annotated = parseInlineTafsirHtml(
-                    fragment = prefix + containerBody,
-                    linkColor = linkColor,
-                    arabicFontFamily = arabicFontFamily,
-                    arabicFontSizeSp = arabicFontSizeSp,
-                    arabicFeatureSettings = arabicFeatureSettings,
-                    stylePlainArabicRuns = stylePlainArabicRuns,
-                )
-                if (annotated.text.isNotBlank()) {
-                    if ((isArabicContainer || (stylePlainArabicRuns && isPredominantlyArabic(annotated.text))) &&
-                        annotated.getStringAnnotations(TAFSIR_REF_TAG, 0, annotated.length).isEmpty()
+                val parsed = parseFragment(prefix + containerBody)
+                if (parsed.text.text.isNotBlank()) {
+                    if ((isArabicContainer || (stylePlainArabicRuns && isPredominantlyArabic(parsed.text.text))) &&
+                        parsed.text.getStringAnnotations(TAFSIR_REF_TAG, 0, parsed.text.length).isEmpty()
                     ) {
-                        blocks.add(TafsirBlock.ArabicParagraph(annotated.text.trim()))
+                        blocks.add(TafsirBlock.ArabicParagraph(stripBidiIsolates(parsed.text.text).trim()))
                     } else {
-                        blocks.add(TafsirBlock.Paragraph(annotated))
+                        blocks.add(TafsirBlock.Paragraph(parsed.text, parsed.arabicDensity))
                     }
                 }
             }
@@ -1186,14 +1391,20 @@ private fun parseTafsirHtmlBlocks(
     return blocks
 }
 
+private fun stripBidiIsolates(text: String): String =
+    text.replace("\u2067", "").replace("\u2069", "").replace("\u2009", " ")
+
 private fun parseInlineTafsirHtml(
     fragment: String,
     linkColor: Color,
     arabicFontFamily: FontFamily,
-    arabicFontSizeSp: Float,
+    fallbackArabicFontFamily: FontFamily,
+    usesLpmqInlineArabic: Boolean,
+    inlineArabicFontSizeSp: Float,
+    inlineHonorificFontSizeSp: Float,
     arabicFeatureSettings: String?,
     stylePlainArabicRuns: Boolean,
-): AnnotatedString {
+): ParsedInlineTafsir {
     // Normalize <reference chapter="X" verses="Y">...</reference> to <a href="https://quranapp.verse.ref/X/Y">...</a>
     val normalized = tafsirReferenceTagPattern.replace(fragment) { m ->
         val attrs = m.groupValues[1]
@@ -1204,40 +1415,144 @@ private fun parseInlineTafsirHtml(
         else """<a href="https://quranapp.verse.ref/$ch/$vs">$inner</a>"""
     }
 
-    val inlineSpanSp = (arabicFontSizeSp * 0.78f).coerceIn(16f, 28f)
-    val arabicSpanStyle = SpanStyle(
-        fontFamily = arabicFontFamily,
-        fontSize = inlineSpanSp.sp,
-        fontFeatureSettings = arabicFeatureSettings,
-    )
+    var arabicDensity = TafsirInlineArabicDensity.NONE
 
-    return buildAnnotatedString {
+    fun recordArabicDensity(run: String) {
+        if (arabicDensity == TafsirInlineArabicDensity.VOWELIZED) return
+        val next = if (!isCompactHonorificRun(run) && run.any { isArabicDiacriticChar(it) }) {
+            TafsirInlineArabicDensity.VOWELIZED
+        } else {
+            TafsirInlineArabicDensity.COMPACT
+        }
+        if (next.ordinal > arabicDensity.ordinal) {
+            arabicDensity = next
+        }
+    }
+
+    fun spanStyleForArabicRun(run: String): SpanStyle {
+        val resolvedFamily = resolveTafsirArabicFontFamily(
+            arabicRun = run,
+            primaryFontFamily = arabicFontFamily,
+            fallbackFontFamily = fallbackArabicFontFamily,
+            usesLpmqPrimary = usesLpmqInlineArabic,
+        )
+        val sizeSp = if (isCompactHonorificRun(run)) inlineHonorificFontSizeSp else inlineArabicFontSizeSp
+        return SpanStyle(
+            fontFamily = resolvedFamily,
+            fontSize = sizeSp.sp,
+            fontFeatureSettings = if (resolvedFamily == arabicFontFamily) arabicFeatureSettings else null,
+        )
+    }
+
+    val annotated = buildAnnotatedString {
         var boldDepth = 0
         var italicDepth = 0
         var arabicDepth = 0
         var activeRefTarget: String? = null
         var activeRefStart = -1
 
-        fun appendStyledText(raw: String) {
-            val decoded = decodeHtmlEntities(raw)
-            if (decoded.isEmpty()) return
-            val start = length
-            append(decoded)
-            val end = length
+        fun applyInlineEmphasis(start: Int, end: Int) {
             if (boldDepth > 0) {
                 addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, end)
             }
             if (italicDepth > 0) {
                 addStyle(SpanStyle(fontStyle = FontStyle.Italic), start, end)
             }
+        }
+
+        fun appendIsolatedArabicRun(run: String, needsLeadingThinSpace: Boolean, needsTrailingThinSpace: Boolean) {
+            recordArabicDensity(run)
+            if (needsLeadingThinSpace) append('\u2009')
+            if (stylePlainArabicRuns) append('\u2067') // RLI: isolate RTL run from adjacent Latin punctuation
+            val runStart = length
+            append(run)
+            val runEnd = length
+            addStyle(spanStyleForArabicRun(run), runStart, runEnd)
+            applyInlineEmphasis(runStart, runEnd)
+            if (stylePlainArabicRuns) append('\u2069') // PDI
+            if (needsTrailingThinSpace) append('\u2009')
+        }
+
+        fun appendStyledText(raw: String) {
+            val decoded = normalizeTafsirInlineText(
+                input = decodeHtmlEntities(raw),
+                normalizeLatinBackticks = stylePlainArabicRuns,
+            )
+            if (decoded.isEmpty()) return
+
             if (arabicDepth > 0) {
-                addStyle(arabicSpanStyle, start, end)
-            } else if (stylePlainArabicRuns) {
-                for (arMatch in tafsirArabicRunPattern.findAll(decoded)) {
-                    val runStart = start + arMatch.range.first
-                    val runEnd = start + arMatch.range.last + 1
-                    addStyle(arabicSpanStyle, runStart, runEnd)
+                val trimmedStart = decoded.indexOfFirst { !it.isWhitespace() }
+                if (trimmedStart < 0) {
+                    append(decoded)
+                    return
                 }
+                val trimmedEnd = decoded.indexOfLast { !it.isWhitespace() } + 1
+                val leadingWs = decoded.substring(0, trimmedStart)
+                val core = decoded.substring(trimmedStart, trimmedEnd)
+                val trailingWs = decoded.substring(trimmedEnd)
+
+                if (leadingWs.isNotEmpty()) append(leadingWs)
+                val prevChar = toAnnotatedString().text.lastOrNull()
+                val needsLeadSpace = stylePlainArabicRuns &&
+                    leadingWs.isEmpty() &&
+                    prevChar != null &&
+                    !prevChar.isWhitespace() &&
+                    prevChar != '\u2009'
+                appendIsolatedArabicRun(
+                    run = core,
+                    needsLeadingThinSpace = needsLeadSpace,
+                    needsTrailingThinSpace = false,
+                )
+                if (trailingWs.isNotEmpty()) append(trailingWs)
+                return
+            }
+
+            if (!stylePlainArabicRuns) {
+                val start = length
+                append(decoded)
+                applyInlineEmphasis(start, length)
+                return
+            }
+
+            var pos = 0
+            for (arMatch in tafsirArabicRunPattern.findAll(decoded)) {
+                // Trim trailing whitespace from the Arabic match so following spaces stay in Latin metrics
+                var matchEnd = arMatch.range.last + 1
+                while (matchEnd > arMatch.range.first && decoded[matchEnd - 1].isWhitespace()) {
+                    matchEnd--
+                }
+                if (matchEnd <= arMatch.range.first) continue
+
+                if (arMatch.range.first > pos) {
+                    val latinChunk = decoded.substring(pos, arMatch.range.first)
+                    val s = length
+                    append(latinChunk)
+                    applyInlineEmphasis(s, length)
+                }
+
+                val run = decoded.substring(arMatch.range.first, matchEnd)
+                val prevChar = if (arMatch.range.first > 0) {
+                    decoded[arMatch.range.first - 1]
+                } else {
+                    toAnnotatedString().text.lastOrNull()
+                }
+                val nextChar = if (matchEnd < decoded.length) decoded[matchEnd] else null
+                val needsLeadSpace = prevChar != null && !prevChar.isWhitespace() && prevChar != '\u2009'
+                val needsTrailSpace = nextChar != null && !nextChar.isWhitespace() && nextChar != '\u2009'
+
+                appendIsolatedArabicRun(
+                    run = run,
+                    needsLeadingThinSpace = needsLeadSpace,
+                    needsTrailingThinSpace = needsTrailSpace,
+                )
+                pos = matchEnd
+            }
+
+            if (pos < decoded.length) {
+                val tail = decoded.substring(pos)
+                val s = length
+                append(tail)
+                applyInlineEmphasis(s, length)
             }
         }
 
@@ -1291,6 +1606,11 @@ private fun parseInlineTafsirHtml(
             appendStyledText(normalized.substring(cursor))
         }
     }
+
+    return ParsedInlineTafsir(
+        text = annotated,
+        arabicDensity = arabicDensity,
+    )
 }
 
 private fun decodeHtmlEntities(input: String): String =
@@ -1486,9 +1806,11 @@ private suspend fun shareTafsir(
     uiState: TafsirReaderUiState,
     tafsir: TafsirModel,
 ) {
-    val plain = tafsir.text.htmlToPlainText()
-        .replace('\u00A0', ' ')
-        .trim()
+    val plain = normalizeTafsirInlineText(
+        tafsir.text.htmlToPlainText()
+            .replace('\u00A0', ' ')
+            .trim(),
+    )
     if (plain.isEmpty()) return
 
     val chapterName = uiState.chapterMeta?.let { it.getCurrentName() } ?: ""

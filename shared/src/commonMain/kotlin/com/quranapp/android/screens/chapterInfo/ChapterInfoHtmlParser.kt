@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.sp
+import com.quranapp.android.screens.tafsir.normalizeTafsirInlineText
 
 internal const val CHAPTER_INFO_REF_TAG = "chapter_info_verse_ref"
 
@@ -221,7 +222,10 @@ private fun parseInlineChapterInfo(
         }
 
         fun appendStyled(raw: String) {
-            val decoded = multiWhitespaceRegex.replace(decodeEntities(raw), " ")
+            val decoded = multiWhitespaceRegex.replace(
+                normalizeTafsirInlineText(decodeEntities(raw), normalizeLatinBackticks = false),
+                " ",
+            )
             if (decoded.isEmpty()) return
             // Avoid leading spaces right at the start of a paragraph or right after a newline
             val normalized = if (length == 0 || this.toAnnotatedString().text.endsWith("\n")) {
