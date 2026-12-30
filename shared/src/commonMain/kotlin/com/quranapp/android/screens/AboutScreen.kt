@@ -37,6 +37,8 @@ import com.quranapp.android.generated.resources.strTitleHelpSupport
 import com.quranapp.android.generated.resources.strTitlePrivacyPolicy
 import com.quranapp.android.generated.resources.strTitleSendFeedback
 import com.quranapp.android.platform.Platform
+import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.utils.app.APP_VERSION_NAME
 import com.quranapp.android.utils.app.UrlsManager
 import org.jetbrains.compose.resources.DrawableResource
@@ -77,9 +79,17 @@ private fun aboutItems(openLink: (String) -> Unit): List<AboutItem> {
 @Composable
 fun AboutScreen() {
     val items = aboutItems(rememberInfoLinks())
+    val isDark = ThemeUtils.observeDarkTheme()
 
     Scaffold(
-        topBar = { AppBar(stringResource(Res.string.strTitleAboutUs)) }
+        containerColor = if (isDark) colorScheme.background else Color.White,
+        topBar = {
+            AppBar(
+                title = stringResource(Res.string.strTitleAboutUs),
+                bgColor = if (isDark) colorScheme.surfaceContainer else Color.White,
+                shadowElevation = if (isDark) 4.dp else 1.dp,
+            )
+        }
     ) {
         Column(
             modifier = Modifier

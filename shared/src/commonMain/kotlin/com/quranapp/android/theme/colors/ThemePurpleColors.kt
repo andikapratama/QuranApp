@@ -26,15 +26,15 @@ class ThemePurpleColors : BaseColors() {
             onErrorContainer = Color(0xFF410002),
             background = Color(0xFFF0F0F0),
             onBackground = Color(0xFF1F1A1D),
-            surface = Color(0xFFFFFBFF),
+            surface = Color(0xFFFFFFFF),
             onSurface = Color(0xFF1F1A1D),
             surfaceVariant = Color(0xFFEFDEE6),
             onSurfaceVariant = Color(0xFF4F444A),
             inverseOnSurface = Color(0xFFF8EEF1),
             inverseSurface = Color(0xFF342F32),
             inversePrimary = Color(0xFFFFACE7),
-            surfaceContainer = Color(0xFFFFFBFF),
-            surfaceContainerLow = Color(0xFFFFFBFF),
+            surfaceContainer = Color(0xFFFFFFFF),
+            surfaceContainerLow = Color(0xFFFFFFFF),
         )
     }
 

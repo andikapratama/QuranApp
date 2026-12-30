@@ -70,6 +70,8 @@ import com.quranapp.android.components.search.SearchHistorySuggestionStrip
 import com.quranapp.android.components.search.SurahSearchResults
 import com.quranapp.android.components.search.TextSearchResults
 import com.quranapp.android.extensions.appViewModel
+import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.clear
@@ -133,11 +135,15 @@ fun SearchScreen(
         voiceSearchFlow.collect { viewModel.onQueryChange(it) }
     }
 
+    val isDark = ThemeUtils.observeDarkTheme()
+
     Scaffold(
-        containerColor = colorScheme.background,
+        containerColor = if (isDark) colorScheme.background else Color.White,
         topBar = {
             AppBar(
-                title = stringResource(Res.string.titleGlobalSearch), actions = {
+                title = stringResource(Res.string.titleGlobalSearch),
+                bgColor = if (isDark) colorScheme.surfaceContainer else Color.White,
+                actions = {
                     if (isSearchIndexing) {
                         Box(
                             Modifier.clickable {
@@ -244,7 +250,8 @@ private fun SearchBox(viewModel: QuranSearchViewModel) {
 
     var hasFocus by remember { mutableStateOf(false) }
     var skipNextImeHideCommit by remember { mutableStateOf(false) }
-    val bgColor = colorScheme.background
+    val isDark = ThemeUtils.observeDarkTheme()
+    val bgColor = if (isDark) colorScheme.background else Color.White
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     val query by viewModel.searchQuery.collectAsState()

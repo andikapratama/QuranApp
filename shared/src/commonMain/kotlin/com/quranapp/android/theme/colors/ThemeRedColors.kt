@@ -26,15 +26,15 @@ class ThemeRedColors : BaseColors() {
             onErrorContainer = Color(0xFF410002),
             background = Color(0xFFF0F0F0),
             onBackground = Color(0xFF201A19),
-            surface = Color(0xFFFFFBFF),
+            surface = Color(0xFFFFFFFF),
             onSurface = Color(0xFF201A19),
             surfaceVariant = Color(0xFFF5DDDA),
             onSurfaceVariant = Color(0xFF534341),
             inverseOnSurface = Color(0xFFFBEEEC),
             inverseSurface = Color(0xFF362F2E),
             inversePrimary = Color(0xFFFFB4A9),
-            surfaceContainer = Color(0xFFFFFBFF),
-            surfaceContainerLow = Color(0xFFFFFBFF),
+            surfaceContainer = Color(0xFFFFFFFF),
+            surfaceContainerLow = Color(0xFFFFFFFF),
         )
     }
 

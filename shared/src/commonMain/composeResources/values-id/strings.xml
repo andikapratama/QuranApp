@@ -1069,4 +1069,7 @@
     <string name="reader_sidebar_show">Tampilkan bilah surah</string>
     <string name="reader_sidebar_hide">Sembunyikan bilah surah</string>
     <string name="reader_nav_ayah_hint">Ayat</string>
+
+    <!-- Info surah -->
+    <string name="chapter_info_source">Sumber: %1$s</string>
 </resources>

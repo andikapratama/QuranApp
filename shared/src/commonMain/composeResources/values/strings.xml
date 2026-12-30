@@ -1073,4 +1073,7 @@
     <string name="reader_sidebar_show">Show Surah sidebar</string>
     <string name="reader_sidebar_hide">Hide Surah sidebar</string>
     <string name="reader_nav_ayah_hint">Ayah</string>
+
+    <!-- Surah info -->
+    <string name="chapter_info_source">Source: %1$s</string>
 </resources>

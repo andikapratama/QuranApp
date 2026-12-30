@@ -10,6 +10,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.Color
+import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.theme.observeDarkTheme
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -160,9 +163,11 @@ fun OnboardingScreen(
         }
     }
 
+    val isDark = ThemeUtils.observeDarkTheme()
+
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = colorScheme.background,
+        color = if (isDark) colorScheme.background else Color.White,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val useTwoPane = maxWidth > maxHeight && maxWidth >= 720.dp

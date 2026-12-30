@@ -22,8 +22,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.theme.observeDarkTheme
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -132,6 +135,7 @@ private fun MainDestinationContent(
 private fun LearnHomeScreen(
     bottomBarInset: Dp,
 ) {
+    val isDark = ThemeUtils.observeDarkTheme()
     val listState = rememberLazyListState()
     val playerVisibilityState = rememberMiniPlayerVisibilityState()
     val effectiveBottomInset = bottomBarInset + if (playerVisibilityState.isVisible) MINI_PLAYER_HEIGHT else 0.dp
@@ -139,7 +143,7 @@ private fun LearnHomeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colorScheme.background),
+            .background(if (isDark) colorScheme.background else Color.White),
     ) {
         MainDestinationTopBar(title = stringResource(Res.string.nav_learn))
 
@@ -156,6 +160,7 @@ private fun LearnHomeScreen(
 private fun LibraryHomeScreen(
     bottomBarInset: Dp,
 ) {
+    val isDark = ThemeUtils.observeDarkTheme()
     val scrollState = rememberScrollState()
     val playerVisibilityState = rememberMiniPlayerVisibilityState()
     val effectiveBottomInset = bottomBarInset + if (playerVisibilityState.isVisible) MINI_PLAYER_HEIGHT else 0.dp
@@ -163,7 +168,7 @@ private fun LibraryHomeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colorScheme.background),
+            .background(if (isDark) colorScheme.background else Color.White),
     ) {
         MainDestinationTopBar(title = stringResource(Res.string.library))
 

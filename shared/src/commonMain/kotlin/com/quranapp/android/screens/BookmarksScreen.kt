@@ -62,6 +62,8 @@ import com.quranapp.android.components.common.dialogs.AlertDialogActionStyle
 import com.quranapp.android.components.common.dialogs.SimpleTooltip
 import com.quranapp.android.components.reader.dialogs.BookmarkViewerData
 import com.quranapp.android.components.reader.dialogs.BookmarkViewerSheet
+import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.db.entities.user.BookmarkEntity
 import com.quranapp.android.extensions.appViewModel
 import com.quranapp.android.extensions.withoutBottom
@@ -209,7 +211,10 @@ fun BookmarksScreen(vm: BookmarksViewModel = appViewModel()) {
         onClose = { viewerData = null },
     )
 
+    val isDark = ThemeUtils.observeDarkTheme()
+
     Scaffold(
+        containerColor = if (isDark) colorScheme.background else Color.White,
         topBar = {
             AppBar(
                 title = if (selecting) {
@@ -217,6 +222,8 @@ fun BookmarksScreen(vm: BookmarksViewModel = appViewModel()) {
                 } else {
                     stringResource(Res.string.strTitleBookmarks)
                 },
+                bgColor = if (isDark) colorScheme.surfaceContainer else Color.White,
+                shadowElevation = if (isDark) 4.dp else 1.dp,
                 actions = {
                     if (bookmarks.isNotEmpty()) {
                         val tooltip = if (selecting) {

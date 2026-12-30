@@ -427,7 +427,7 @@ internal fun OnboardingChunksPage() {
         // Interactive LIVE Sandbox
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = if (isDark) colorScheme.surfaceContainerLow else Color(0xFFFAF9F6),
+            color = if (isDark) colorScheme.surfaceContainerLow else Color.White,
             border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.75f)),
             modifier = Modifier.fillMaxWidth(),
         ) {

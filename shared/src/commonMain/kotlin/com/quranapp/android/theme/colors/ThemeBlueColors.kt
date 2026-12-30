@@ -26,15 +26,15 @@ class ThemeBlueColors : BaseColors() {
             onErrorContainer = Color(0xFF410002),
             background = Color(0xFFF0F0F0),
             onBackground = Color(0xFF1B1B1F),
-            surface = Color(0xFFFEFBFF),
+            surface = Color(0xFFFFFFFF),
             onSurface = Color(0xFF1B1B1F),
             surfaceVariant = Color(0xFFE1E2EC),
             onSurfaceVariant = Color(0xFF44464F),
             inverseOnSurface = Color(0xFFF2F0F4),
             inverseSurface = Color(0xFF303034),
             inversePrimary = Color(0xFFB0C6FF),
-            surfaceContainer = Color(0xFFFEFBFF),
-            surfaceContainerLow = Color(0xFFFEFBFF),
+            surfaceContainer = Color(0xFFFFFFFF),
+            surfaceContainerLow = Color(0xFFFFFFFF),
         )
     }
 

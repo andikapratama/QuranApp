@@ -41,6 +41,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.theme.observeDarkTheme
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -129,10 +132,15 @@ fun ReadHistoryScreen(vm: ReadHistoryViewModel = appViewModel()) {
         },
     )
 
+    val isDark = ThemeUtils.observeDarkTheme()
+
     Scaffold(
+        containerColor = if (isDark) colorScheme.background else Color.White,
         topBar = {
             AppBar(
                 title = stringResource(Res.string.strTitleReadHistory),
+                bgColor = if (isDark) colorScheme.surfaceContainer else Color.White,
+                shadowElevation = if (isDark) 4.dp else 1.dp,
                 actions = {
                     if (allHistories.itemCount > 0) {
                         SimpleTooltip(text = stringResource(Res.string.msgClearReadHistory)) {

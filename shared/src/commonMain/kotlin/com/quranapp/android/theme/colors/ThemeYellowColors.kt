@@ -31,7 +31,7 @@ class ThemeYellowColors : BaseColors() {
             background = Color(0xFFF4ECE3),
             onBackground = Color(0xFF2A211A),
 
-            surface = Color(0xFFFFF8F1),
+            surface = Color(0xFFFFFFFF),
             onSurface = Color(0xFF2A211A),
 
             surfaceVariant = Color(0xFFE2D4C5),
@@ -41,8 +41,8 @@ class ThemeYellowColors : BaseColors() {
             inverseSurface = Color(0xFF362C24),
             inversePrimary = Color(0xFFD1B08A),
 
-            surfaceContainer = Color(0xFFF8F1E8),
-            surfaceContainerLow = Color(0xFFFFF8F1),
+            surfaceContainer = Color(0xFFFFFFFF),
+            surfaceContainerLow = Color(0xFFFFFFFF),
         )
     }
 

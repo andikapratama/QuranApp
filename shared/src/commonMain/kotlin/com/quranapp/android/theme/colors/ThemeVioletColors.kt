@@ -26,15 +26,15 @@ class ThemeVioletColors : BaseColors() {
             onErrorContainer = Color(0xFF410002),
             background = Color(0xFFF0F0F0),
             onBackground = Color(0xFF2B0052),
-            surface = Color(0xFFFFFBFF),
+            surface = Color(0xFFFFFFFF),
             onSurface = Color(0xFF2B0052),
             surfaceVariant = Color(0xFFE8E0EB),
             onSurfaceVariant = Color(0xFF4A454E),
             inverseOnSurface = Color(0xFFF9ECFF),
             inverseSurface = Color(0xFF421A6C),
             inversePrimary = Color(0xFFD7BAFF),
-            surfaceContainer = Color(0xFFFFFBFF),
-            surfaceContainerLow = Color(0xFFFFFBFF),
+            surfaceContainer = Color(0xFFFFFFFF),
+            surfaceContainerLow = Color(0xFFFFFFFF),
         )
     }
 

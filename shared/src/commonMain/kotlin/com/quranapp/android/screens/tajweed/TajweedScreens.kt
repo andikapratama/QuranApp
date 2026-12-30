@@ -236,8 +236,9 @@ fun TajweedScreen(
 
     when (current) {
         is TajweedDestination.Hub -> {
+            val isDark = ThemeUtils.observeDarkTheme()
             Scaffold(
-                containerColor = colorScheme.background,
+                containerColor = if (isDark) colorScheme.background else Color.White,
                 topBar = {
                     TajweedSimpleTopBar(
                         title = stringResource(Res.string.tajweed_title),
@@ -296,11 +297,13 @@ private fun TajweedSimpleTopBar(
     onBack: () -> Unit,
     actions: @Composable () -> Unit = {},
 ) {
+    val isDark = ThemeUtils.observeDarkTheme()
+    val barColor = if (isDark) colorScheme.surfaceContainer else Color.White
     TopAppBar(
-        modifier = Modifier.shadow(3.dp),
+        modifier = Modifier.shadow(if (isDark) 3.dp else 1.dp),
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = colorScheme.surfaceContainer,
-            scrolledContainerColor = colorScheme.surfaceContainer,
+            containerColor = barColor,
+            scrolledContainerColor = barColor,
             navigationIconContentColor = colorScheme.onSurface,
             titleContentColor = colorScheme.onSurface,
         ),
@@ -838,7 +841,7 @@ private fun TajweedLessonDetailScreen(
     }
 
     Scaffold(
-        containerColor = colorScheme.background,
+        containerColor = if (isDark) colorScheme.background else Color.White,
         topBar = {
             TajweedSimpleTopBar(
                 title = lesson.title,
@@ -856,7 +859,7 @@ private fun TajweedLessonDetailScreen(
         },
         bottomBar = {
             Surface(
-                color = colorScheme.surfaceContainer,
+                color = if (isDark) colorScheme.surfaceContainer else Color.White,
                 shadowElevation = 6.dp,
             ) {
                 Row(
@@ -1481,7 +1484,7 @@ private fun TajweedQuizScreen(
     }
 
     Scaffold(
-        containerColor = colorScheme.background,
+        containerColor = if (isDark) colorScheme.background else Color.White,
         topBar = {
             TajweedSimpleTopBar(
                 title = title,

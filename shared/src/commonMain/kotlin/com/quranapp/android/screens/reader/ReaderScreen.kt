@@ -235,7 +235,7 @@ fun ReaderScreen(
                     isDark -> colorScheme.background
                     usesFlowingPages && !guidedChunkBoxesEnabled -> Color.White
                     usesFlowingPages -> Color(0xFFFAF9F6)
-                    else -> colorScheme.surface
+                    else -> Color.White
                 },
                 contentWindowInsets = WindowInsets.systemBars.only(
                     WindowInsetsSides.Horizontal + WindowInsetsSides.Top
