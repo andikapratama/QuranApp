@@ -94,7 +94,14 @@ import com.quranapp.android.components.reader.AyahEndMarker
 import com.quranapp.android.db.DatabaseProvider
 import com.quranapp.android.models.Translation
 import com.quranapp.android.extensions.verticalFadingEdge
+import com.quranapp.android.components.common.MissingResourceBanner
 import com.quranapp.android.generated.resources.Res
+import com.quranapp.android.generated.resources.dr_icon_download
+import com.quranapp.android.generated.resources.guided_audio_unavailable_short
+import com.quranapp.android.generated.resources.remedy_download_audio
+import com.quranapp.android.generated.resources.strLabelRetry
+import com.quranapp.android.navigation.SettingRoutes
+import com.quranapp.android.platform.Platform
 import com.quranapp.android.generated.resources.dr_icon_chevron_down
 import com.quranapp.android.generated.resources.dr_icon_close
 import com.quranapp.android.generated.resources.dr_icon_open
@@ -245,6 +252,7 @@ fun GuidedAudioSpotlightOverlay(
 
     var tappedChunk by remember(verse) { mutableStateOf<GuidedChunk?>(null) }
     var tappedChunkTranslit by remember(verse) { mutableStateOf<String?>(null) }
+    var spotlightAudioError by remember(verse) { mutableStateOf(false) }
 
     var showReciterSheet by rememberSaveable { mutableStateOf(false) }
     var showSpeedSheet by rememberSaveable { mutableStateOf(false) }
@@ -542,6 +550,7 @@ fun GuidedAudioSpotlightOverlay(
                                             onChunkTap = { chunkIdx, chunk ->
                                                 bumpChrome()
                                                 tappedChunk = chunk
+                                                spotlightAudioError = false
                                                 tappedChunkTranslit = data.chunkTransliterations
                                                     .getOrNull(chunkIdx)
                                                     ?.takeIf { it.isNotBlank() }
@@ -551,7 +560,7 @@ fun GuidedAudioSpotlightOverlay(
                                                 scope.launch {
                                                     val startWord = chunk.words.firstOrNull()?.wordIndexInAyah ?: 0
                                                     val endWord = chunk.words.lastOrNull()?.wordIndexInAyah ?: startWord
-                                                    chunkAudioPlayer.playChunk(
+                                                    val started = chunkAudioPlayer.playChunk(
                                                         chunkId = chunk.id,
                                                         surahNo = chunk.surahNo,
                                                         ayahNo = chunk.ayahNo,
@@ -560,6 +569,9 @@ fun GuidedAudioSpotlightOverlay(
                                                         totalWordsInAyah = data.totalWords,
                                                         settings = controller.state.value.settings,
                                                     )
+                                                    if (!started) {
+                                                        spotlightAudioError = true
+                                                    }
                                                 }
                                             },
                                         )
@@ -623,6 +635,7 @@ fun GuidedAudioSpotlightOverlay(
                                                                 chunkAudioPlayer.stop()
                                                                 tappedChunk = null
                                                                 tappedChunkTranslit = null
+                                                                spotlightAudioError = false
                                                             },
                                                             modifier = Modifier.size(30.dp),
                                                         ) {
@@ -636,6 +649,44 @@ fun GuidedAudioSpotlightOverlay(
                                                     }
                                                 }
                                             }
+                                        }
+
+                                        if (spotlightAudioError) {
+                                            MissingResourceBanner(
+                                                message = stringResource(Res.string.guided_audio_unavailable_short),
+                                                primaryActionLabel = stringResource(Res.string.remedy_download_audio),
+                                                primaryActionIcon = Res.drawable.dr_icon_download,
+                                                onPrimaryAction = {
+                                                    chunkAudioPlayer.stop()
+                                                    spotlightAudioError = false
+                                                    onClose()
+                                                    Platform.navigator.navigate(
+                                                        SettingRoutes.screen(SettingRoutes.RECITATION_DOWNLOAD)
+                                                    )
+                                                },
+                                                secondaryActionLabel = tappedChunk?.let { stringResource(Res.string.strLabelRetry) },
+                                                onSecondaryAction = tappedChunk?.let { chunk ->
+                                                    {
+                                                        spotlightAudioError = false
+                                                        scope.launch {
+                                                            val startWord = chunk.words.firstOrNull()?.wordIndexInAyah ?: 0
+                                                            val endWord = chunk.words.lastOrNull()?.wordIndexInAyah ?: startWord
+                                                            val started = chunkAudioPlayer.playChunk(
+                                                                chunkId = chunk.id,
+                                                                surahNo = chunk.surahNo,
+                                                                ayahNo = chunk.ayahNo,
+                                                                startWordIdx = startWord,
+                                                                endWordIdx = endWord,
+                                                                totalWordsInAyah = data.totalWords,
+                                                                settings = controller.state.value.settings,
+                                                                toggleIfSame = false,
+                                                            )
+                                                            if (!started) spotlightAudioError = true
+                                                        }
+                                                    }
+                                                },
+                                                onDismiss = { spotlightAudioError = false },
+                                            )
                                         }
 
                                         // Transliteration

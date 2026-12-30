@@ -59,7 +59,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quranapp.android.components.common.dialogs.BottomSheet
 import com.quranapp.android.components.reader.LocalReaderWordFlight
+import com.quranapp.android.components.common.MissingResourceBanner
 import com.quranapp.android.generated.resources.Res
+import com.quranapp.android.generated.resources.dr_icon_download
+import com.quranapp.android.generated.resources.remedy_download_audio
+import com.quranapp.android.generated.resources.strLabelRetry
+import com.quranapp.android.navigation.SettingRoutes
 import com.quranapp.android.generated.resources.dr_icon_help
 import com.quranapp.android.generated.resources.guided_legend_audio_unavailable
 import com.quranapp.android.generated.resources.guided_legend_open_tour_sub
@@ -259,6 +264,7 @@ fun GuidedLegendSheet(
     val scope = rememberCoroutineScope()
     val sampleAudioPlayer = remember { GuidedChunkAudioPlayer() }
     var audioErrorVisible by remember { mutableStateOf(false) }
+    var lastFailedSample by remember { mutableStateOf<LegendAudioSample?>(null) }
 
     DisposableEffect(sampleAudioPlayer) {
         onDispose { sampleAudioPlayer.release() }
@@ -268,11 +274,13 @@ fun GuidedLegendSheet(
         if (!isOpen) {
             sampleAudioPlayer.stop()
             audioErrorVisible = false
+            lastFailedSample = null
         }
     }
 
     val playLegendSample: (LegendAudioSample) -> Unit = { sample ->
         audioErrorVisible = false
+        lastFailedSample = null
         val isSameActive = sampleAudioPlayer.activeChunkId == sample.id &&
             (sampleAudioPlayer.isPlaying || sampleAudioPlayer.isLoading)
         if (isSameActive) {
@@ -304,6 +312,7 @@ fun GuidedLegendSheet(
                     settings = mainController.state.value.settings,
                 )
                 if (!started) {
+                    lastFailedSample = sample
                     audioErrorVisible = true
                 }
             }
@@ -430,18 +439,24 @@ fun GuidedLegendSheet(
 
                 if (audioErrorVisible) {
                     item(key = "audio_error") {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = colorScheme.errorContainer.alpha(0.75f),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                text = stringResource(Res.string.guided_legend_audio_unavailable),
-                                style = typography.labelSmall,
-                                color = colorScheme.onErrorContainer,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            )
-                        }
+                        MissingResourceBanner(
+                            message = stringResource(Res.string.guided_legend_audio_unavailable),
+                            primaryActionLabel = stringResource(Res.string.remedy_download_audio),
+                            primaryActionIcon = Res.drawable.dr_icon_download,
+                            onPrimaryAction = {
+                                sampleAudioPlayer.stop()
+                                audioErrorVisible = false
+                                onDismiss()
+                                Platform.navigator.navigate(
+                                    SettingRoutes.screen(SettingRoutes.RECITATION_DOWNLOAD)
+                                )
+                            },
+                            secondaryActionLabel = lastFailedSample?.let { stringResource(Res.string.strLabelRetry) },
+                            onSecondaryAction = lastFailedSample?.let { failed ->
+                                { playLegendSample(failed) }
+                            },
+                            onDismiss = { audioErrorVisible = false },
+                        )
                     }
                 }
 

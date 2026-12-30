@@ -83,6 +83,11 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.quranapp.android.components.common.BackButton
 import com.quranapp.android.components.common.Chip
+import com.quranapp.android.components.common.MissingResourceBanner
+import com.quranapp.android.generated.resources.dr_icon_download
+import com.quranapp.android.generated.resources.remedy_download_audio
+import com.quranapp.android.generated.resources.strLabelRetry
+import com.quranapp.android.navigation.SettingRoutes
 import com.quranapp.android.components.reader.guided.GuidedChunkAudioPlayer
 import com.quranapp.android.components.reader.guided.GuidedWordCell
 import com.quranapp.android.components.reader.guided.WaqafDividerCue
@@ -801,6 +806,7 @@ private fun TajweedLessonDetailScreen(
     val scrollState = rememberScrollState()
     val sampleAudioPlayer = remember { GuidedChunkAudioPlayer() }
     var audioErrorVisible by remember(lesson.id) { mutableStateOf(false) }
+    var lastFailedExample by remember(lesson.id) { mutableStateOf<Triple<String, TajweedExampleRef, Int>?>(null) }
 
     DisposableEffect(sampleAudioPlayer) {
         onDispose { sampleAudioPlayer.release() }
@@ -813,6 +819,7 @@ private fun TajweedLessonDetailScreen(
 
     val playExampleAudio: (String, TajweedExampleRef, Int) -> Unit = { sampleId, example, totalWords ->
         audioErrorVisible = false
+        lastFailedExample = null
         val isSameActive = sampleAudioPlayer.activeChunkId == sampleId &&
             (sampleAudioPlayer.isPlaying || sampleAudioPlayer.isLoading)
         if (isSameActive) {
@@ -838,6 +845,7 @@ private fun TajweedLessonDetailScreen(
                     settings = mainController.state.value.settings,
                 )
                 if (!started) {
+                    lastFailedExample = Triple(sampleId, example, totalWords)
                     audioErrorVisible = true
                 }
             }
@@ -1193,18 +1201,23 @@ private fun TajweedLessonDetailScreen(
             }
 
             if (audioErrorVisible) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = colorScheme.errorContainer.alpha(0.75f),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = stringResource(Res.string.guided_legend_audio_unavailable),
-                        style = typography.labelSmall,
-                        color = colorScheme.onErrorContainer,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    )
-                }
+                MissingResourceBanner(
+                    message = stringResource(Res.string.guided_legend_audio_unavailable),
+                    primaryActionLabel = stringResource(Res.string.remedy_download_audio),
+                    primaryActionIcon = Res.drawable.dr_icon_download,
+                    onPrimaryAction = {
+                        sampleAudioPlayer.stop()
+                        audioErrorVisible = false
+                        Platform.navigator.navigate(
+                            SettingRoutes.screen(SettingRoutes.RECITATION_DOWNLOAD)
+                        )
+                    },
+                    secondaryActionLabel = lastFailedExample?.let { stringResource(Res.string.strLabelRetry) },
+                    onSecondaryAction = lastFailedExample?.let { (sid, ex, count) ->
+                        { playExampleAudio(sid, ex, count) }
+                    },
+                    onDismiss = { audioErrorVisible = false },
+                )
             }
 
             lesson.examples.forEachIndexed { idx, example ->
@@ -1810,11 +1823,45 @@ private fun TajweedQuizScreen(
                         }
 
                         if (quizAudioError) {
-                            Text(
-                                text = stringResource(Res.string.guided_legend_audio_unavailable),
-                                style = typography.labelSmall,
-                                color = colorScheme.error,
-                                textAlign = TextAlign.Center,
+                            MissingResourceBanner(
+                                message = stringResource(Res.string.guided_legend_audio_unavailable),
+                                primaryActionLabel = stringResource(Res.string.remedy_download_audio),
+                                primaryActionIcon = Res.drawable.dr_icon_download,
+                                onPrimaryAction = {
+                                    quizAudioPlayer.stop()
+                                    quizAudioError = false
+                                    Platform.navigator.navigate(
+                                        SettingRoutes.screen(SettingRoutes.RECITATION_DOWNLOAD)
+                                    )
+                                },
+                                secondaryActionLabel = stringResource(Res.string.strLabelRetry),
+                                onSecondaryAction = {
+                                    quizAudioError = false
+                                    val mainController = Platform.audio.controller
+                                    if (mainController.isPlaying) {
+                                        mainController.pause()
+                                    }
+                                    scope.launch {
+                                        val clampedRange = question.example.wordRange?.takeIf { totalWordsInQuizAyah > 0 }?.let { r ->
+                                            val s = r.first.coerceIn(0, totalWordsInQuizAyah - 1)
+                                            val e = r.last.coerceIn(s, totalWordsInQuizAyah - 1)
+                                            s..e
+                                        }
+                                        val started = quizAudioPlayer.playSample(
+                                            sampleId = quizSampleId,
+                                            surahNo = question.example.surahNo,
+                                            ayahNo = question.example.ayahNo,
+                                            startWordIdx = clampedRange?.first,
+                                            endWordIdx = clampedRange?.last,
+                                            totalWordsInAyah = totalWordsInQuizAyah,
+                                            settings = mainController.state.value.settings,
+                                        )
+                                        if (!started) {
+                                            quizAudioError = true
+                                        }
+                                    }
+                                },
+                                onDismiss = { quizAudioError = false },
                             )
                         }
                     }

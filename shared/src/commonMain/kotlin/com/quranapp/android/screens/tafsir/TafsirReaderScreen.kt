@@ -99,6 +99,7 @@ import com.quranapp.android.generated.resources.dr_icon_share
 import com.quranapp.android.generated.resources.dr_icon_translations
 import com.quranapp.android.generated.resources.icon_font_size
 import com.quranapp.android.generated.resources.readingTafsirMultiVerses
+import com.quranapp.android.generated.resources.remedy_choose_tafsir
 import com.quranapp.android.generated.resources.strLabelRetry
 import com.quranapp.android.generated.resources.strLabelShare
 import com.quranapp.android.generated.resources.strLabelTop
@@ -1792,11 +1793,34 @@ private fun NoInternetContent(onRetry: () -> Unit) {
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(24.dp))
-            TextButton(onClick = onRetry) {
-                Text(
-                    text = stringResource(Res.string.strLabelRetry),
-                    style = MaterialTheme.typography.labelLarge,
-                )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = colorScheme.primary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable {
+                            Platform.navigator.navigate(
+                                SettingRoutes.screen(SettingRoutes.TAFSIR)
+                            )
+                        },
+                ) {
+                    Text(
+                        text = stringResource(Res.string.remedy_choose_tafsir),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colorScheme.onPrimary,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                    )
+                }
+                TextButton(onClick = onRetry) {
+                    Text(
+                        text = stringResource(Res.string.strLabelRetry),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
             }
         }
     }

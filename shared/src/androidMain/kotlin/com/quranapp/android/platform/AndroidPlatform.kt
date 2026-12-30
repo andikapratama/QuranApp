@@ -80,7 +80,12 @@ private class AndroidAppMessages(
 ) : AppMessages {
     private var toast: WeakReference<Toast>? = null
 
-    override fun show(text: String, long: Boolean) {
+    override fun show(
+        text: String,
+        long: Boolean,
+        actionLabel: String?,
+        onAction: (() -> Unit)?,
+    ) {
         showToast(text, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT)
     }
 

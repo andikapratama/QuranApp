@@ -64,7 +64,12 @@ interface AppLinks {
 }
 
 interface AppMessages {
-    fun show(text: String, long: Boolean = false)
+    fun show(
+        text: String,
+        long: Boolean = false,
+        actionLabel: String? = null,
+        onAction: (() -> Unit)? = null,
+    )
     fun showClipboard(text: String)
 }
 

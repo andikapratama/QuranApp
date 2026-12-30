@@ -1,11 +1,26 @@
 package com.quranapp.desktop
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -63,6 +78,7 @@ import com.quranapp.android.search.SearchIndexScheduler
 import com.quranapp.android.sync.CloudSyncManager
 import com.quranapp.android.theme.QuranAppTheme
 import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.utils.app.AppActions
 import com.quranapp.android.utils.app.DownloadSourceUtils
 import com.quranapp.android.utils.app.FeatureBadgeManager
@@ -210,13 +226,77 @@ private fun DesktopRootContent(navigator: DesktopAppNavigator) {
 
     LaunchedEffect(Unit) {
         DesktopMessageBus.messages.collect { message ->
-            snackbarHostState.showSnackbar(message)
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = message.text,
+                actionLabel = message.actionLabel,
+                duration = if (message.long || message.actionLabel != null) {
+                    SnackbarDuration.Long
+                } else {
+                    SnackbarDuration.Short
+                },
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                message.onAction?.invoke()
+            }
         }
     }
 
     QuranAppTheme {
+        val isDark = ThemeUtils.observeDarkTheme()
         Scaffold(
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    SnackbarHost(snackbarHostState) { data ->
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (isDark) {
+                                MaterialTheme.colorScheme.surfaceContainerHigh
+                            } else {
+                                Color.White
+                            },
+                            border = BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+                            ),
+                            shadowElevation = 6.dp,
+                            modifier = Modifier.widthIn(max = 520.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(
+                                    start = 16.dp,
+                                    end = if (data.visuals.actionLabel != null) 8.dp else 16.dp,
+                                    top = 10.dp,
+                                    bottom = 10.dp,
+                                ),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Text(
+                                    text = data.visuals.message,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                data.visuals.actionLabel?.let { label ->
+                                    TextButton(onClick = { data.performAction() }) {
+                                        Text(
+                                            text = label,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
         ) { innerPadding ->
             val activeEntry = navigator.currentEntry
             val activeLocaleTag = LocalAppLocale.current.languageTag

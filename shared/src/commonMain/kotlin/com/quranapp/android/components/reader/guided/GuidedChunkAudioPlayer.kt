@@ -28,6 +28,12 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withContext
 import okio.FileSystem
 
+internal enum class ChunkAudioFailureReason {
+    OFFLINE_OR_NOT_DOWNLOADED,
+    NO_WORD_TIMINGS,
+    PLAYBACK_ERROR,
+}
+
 /**
  * Plays an isolated phonetic chunk using the user's selected reciter's chapter audio and
  * word-level segment timings, keeping continuous cross-word tajweed intact.
@@ -44,6 +50,12 @@ internal class GuidedChunkAudioPlayer {
         private set
     var isPlaying by mutableStateOf(false)
         private set
+    var lastFailureReason by mutableStateOf<ChunkAudioFailureReason?>(null)
+        private set
+
+    fun clearFailure() {
+        lastFailureReason = null
+    }
 
     /**
      * Monotonic counter incremented ONLY when a chunk clip reaches natural completion
@@ -173,6 +185,7 @@ internal class GuidedChunkAudioPlayer {
         }
 
         stop()
+        lastFailureReason = null
         activeChunkId = chunkId
         isLoading = true
 
@@ -183,9 +196,20 @@ internal class GuidedChunkAudioPlayer {
             throw ce
         }
 
-        val verseTiming = track?.timingMetadata?.getVerseTiming(ayahNo)
+        if (track == null) {
+            lastFailureReason = if (!Platform.networkMonitor.isConnected) {
+                ChunkAudioFailureReason.OFFLINE_OR_NOT_DOWNLOADED
+            } else {
+                ChunkAudioFailureReason.OFFLINE_OR_NOT_DOWNLOADED
+            }
+            stop()
+            return false
+        }
+
+        val verseTiming = track.timingMetadata?.getVerseTiming(ayahNo)
         val segments = verseTiming?.getWordSegments().orEmpty()
-        if (track == null || verseTiming == null || segments.isEmpty() || totalWordsInAyah <= 0) {
+        if (verseTiming == null || segments.isEmpty() || totalWordsInAyah <= 0) {
+            lastFailureReason = ChunkAudioFailureReason.NO_WORD_TIMINGS
             stop()
             return false
         }
@@ -201,6 +225,7 @@ internal class GuidedChunkAudioPlayer {
             ayahNo = ayahNo,
         )
         if (range == null) {
+            lastFailureReason = ChunkAudioFailureReason.NO_WORD_TIMINGS
             stop()
             return false
         }
@@ -235,6 +260,7 @@ internal class GuidedChunkAudioPlayer {
             true
         } catch (t: Throwable) {
             Logger.saveError(t, "GuidedChunkAudioPlayer.playChunk.play")
+            lastFailureReason = ChunkAudioFailureReason.PLAYBACK_ERROR
             stop()
             false
         }

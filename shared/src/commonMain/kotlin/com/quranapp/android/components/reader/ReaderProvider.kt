@@ -1,6 +1,19 @@
 package com.quranapp.android.components.reader
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.quranapp.android.components.common.MissingResourceBanner
+import com.quranapp.android.generated.resources.dr_icon_download
+import com.quranapp.android.generated.resources.remedy_download_wbw_audio
+import com.quranapp.android.generated.resources.strLabelRetry
+import com.quranapp.android.navigation.SettingRoutes
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -142,8 +155,11 @@ fun ReaderProvider(
         value = wbwInfo?.langCode?.isRtlLanguageCode() ?: false
     }
 
+    var wbwAudioError by remember { mutableStateOf<Pair<String, AyahWordEntity>?>(null) }
+
     fun playWord(word: AyahWordEntity) {
         val [chapterNo, verseNo] = QuranMeta.getVerseNoFromAyahId(word.ayahId)
+        wbwAudioError = null
 
         coroutineScope.launch {
             val key = "$chapterNo:$verseNo:${word.wordIndex}"
@@ -156,22 +172,19 @@ fun ReaderProvider(
                     word.wordIndex,
                 )) {
                     WbwAudioPlayResult.Success -> Unit
-                    WbwAudioPlayResult.NoInternet -> Platform.messages.show(
-                        getString(Res.string.strMsgNoInternetLong),
-                        long = true,
-                    )
+                    WbwAudioPlayResult.NoInternet -> {
+                        wbwAudioError = getString(Res.string.strMsgNoInternetLong) to word
+                    }
 
-                    WbwAudioPlayResult.TimingsNotLoaded -> Platform.messages.show(
-                        getString(Res.string.wbwAudioTimingsCouldNotLoad),
-                        long = true,
-                    )
+                    WbwAudioPlayResult.TimingsNotLoaded -> {
+                        wbwAudioError = getString(Res.string.wbwAudioTimingsCouldNotLoad) to word
+                    }
 
                     WbwAudioPlayResult.Unknown,
                     WbwAudioPlayResult.InvalidTiming,
-                    WbwAudioPlayResult.NoChapterAudio -> Platform.messages.show(
-                        getString(Res.string.wbwAudioCouldNotPlay),
-                        long = true,
-                    )
+                    WbwAudioPlayResult.NoChapterAudio -> {
+                        wbwAudioError = getString(Res.string.wbwAudioCouldNotPlay) to word
+                    }
                 }
             } finally {
                 if (wbwWordLoadingKey == key) {
@@ -277,7 +290,31 @@ fun ReaderProvider(
         LocalOnVersePlay provides onVersePlay,
         LocalWbwState provides localWbwState,
     ) {
-        content()
+        Box(modifier = Modifier.fillMaxSize()) {
+            content()
+
+            wbwAudioError?.let { (message, failedWord) ->
+                MissingResourceBanner(
+                    message = message,
+                    primaryActionLabel = stringResource(Res.string.remedy_download_wbw_audio),
+                    primaryActionIcon = Res.drawable.dr_icon_download,
+                    onPrimaryAction = {
+                        wbwAudioError = null
+                        Platform.navigator.navigate(
+                            SettingRoutes.screen(SettingRoutes.WWB)
+                        )
+                    },
+                    secondaryActionLabel = stringResource(Res.string.strLabelRetry),
+                    onSecondaryAction = { playWord(failedWord) },
+                    onDismiss = { wbwAudioError = null },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .widthIn(max = 560.dp)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                )
+            }
+        }
 
         WaitingDialog(
             isOpen = isAtlasImporting,

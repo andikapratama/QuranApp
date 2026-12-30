@@ -49,18 +49,30 @@ import java.util.zip.ZipFile
 
 private val desktopPlatformInstalled = AtomicBoolean(false)
 
+data class DesktopAppMessage(
+    val text: String,
+    val long: Boolean = false,
+    val actionLabel: String? = null,
+    val onAction: (() -> Unit)? = null,
+)
+
 /**
  * Emits user-facing toast/snackbar messages on Desktop.
  */
 object DesktopMessageBus {
-    private val _messages = MutableSharedFlow<String>(
+    private val _messages = MutableSharedFlow<DesktopAppMessage>(
         extraBufferCapacity = 16,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
-    val messages: SharedFlow<String> = _messages.asSharedFlow()
+    val messages: SharedFlow<DesktopAppMessage> = _messages.asSharedFlow()
 
-    fun emit(text: String) {
-        _messages.tryEmit(text)
+    fun emit(
+        text: String,
+        long: Boolean = false,
+        actionLabel: String? = null,
+        onAction: (() -> Unit)? = null,
+    ) {
+        _messages.tryEmit(DesktopAppMessage(text, long, actionLabel, onAction))
     }
 }
 
@@ -315,8 +327,13 @@ private class DesktopAppLinks(
 }
 
 private class DesktopAppMessages : AppMessages {
-    override fun show(text: String, long: Boolean) {
-        DesktopMessageBus.emit(text)
+    override fun show(
+        text: String,
+        long: Boolean,
+        actionLabel: String?,
+        onAction: (() -> Unit)?,
+    ) {
+        DesktopMessageBus.emit(text, long, actionLabel, onAction)
     }
 
     override fun showClipboard(text: String) {

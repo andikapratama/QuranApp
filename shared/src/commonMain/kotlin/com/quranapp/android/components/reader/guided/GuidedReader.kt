@@ -174,7 +174,6 @@ import com.quranapp.android.generated.resources.guided_pacer_stop_practice
 import com.quranapp.android.generated.resources.guided_pause_verse
 import com.quranapp.android.generated.resources.guided_play_chunk
 import com.quranapp.android.api.models.mediaplayer.ChapterTimingMetadata
-import com.quranapp.android.generated.resources.guided_echo_audio_unavailable
 import com.quranapp.android.generated.resources.guided_play_chunk_short
 import com.quranapp.android.generated.resources.guided_play_verse
 import com.quranapp.android.generated.resources.guided_play_verse_short
@@ -418,7 +417,7 @@ fun ReaderLayoutGuided(
     val appLocale = LocalAppLocale.current
     val isIndonesian = appLocale.language == "id" || appLocale.language == "in"
     val sajdahHintText = stringResource(Res.string.guided_sajdah_label)
-    val echoUnavailableText = stringResource(Res.string.guided_echo_audio_unavailable)
+    var echoAudioErrorReason by remember { mutableStateOf<ChunkAudioFailureReason?>(null) }
     val playerState = LocalRecitation.current
     val playingVerse = playerState.playingVerseState.value
     val isAnyPlaying = playerState.isAnyPlayingState.value
@@ -991,10 +990,12 @@ fun ReaderLayoutGuided(
                 toggleIfSame = false,
             )
             if (!started) {
-                Platform.messages.show(echoUnavailableText, long = true)
+                echoAudioErrorReason = chunkAudioPlayer.lastFailureReason
+                    ?: ChunkAudioFailureReason.OFFLINE_OR_NOT_DOWNLOADED
                 echoPracticeChunkId = null
                 return@LaunchedEffect
             }
+            echoAudioErrorReason = null
             // Wait for Qari chunk audio to finish naturally
             snapshotFlow { chunkAudioPlayer.completedChunkSeq }.first { it > seqBefore }
             // Calm breath gap before switching to the user's turn
@@ -1820,6 +1821,7 @@ fun ReaderLayoutGuided(
         chunkTransl: String?,
     ) {
         activeChunkId = chunk.id
+        echoAudioErrorReason = null
         if (practicingChunkId != null) {
             practicingChunkId = chunk.id
             pacerCurrentBeat = 0f
@@ -2237,6 +2239,8 @@ fun ReaderLayoutGuided(
                 practicingChunkId = practicingChunkId,
                 echoPracticeChunkId = echoPracticeChunkId,
                 echoPracticePhase = echoPracticePhase,
+                echoAudioErrorReason = echoAudioErrorReason,
+                onDismissEchoAudioError = { echoAudioErrorReason = null },
                 stopPreviewWordIndex = stopPreviewWordIndex,
                 arabicTextStyle = arabicTextStyle,
                 config = config,
@@ -2293,6 +2297,7 @@ fun ReaderLayoutGuided(
                     }
                 },
                 onToggleEchoPractice = { hint ->
+                    echoAudioErrorReason = null
                     if (echoPracticeChunkId == hint.chunkId) {
                         chunkAudioPlayer.stop()
                         echoPracticeChunkId = null

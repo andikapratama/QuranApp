@@ -66,7 +66,16 @@ import com.quranapp.android.components.player.dialogs.ReciterSelectorSheet
 import com.quranapp.android.components.player.rememberCurrentReciterNameForAudioOption
 import com.quranapp.android.components.player.rememberTimestamp
 import com.quranapp.android.db.DatabaseProvider
+import com.quranapp.android.components.common.MissingResourceBanner
 import com.quranapp.android.generated.resources.Res
+import com.quranapp.android.generated.resources.dr_icon_download
+import com.quranapp.android.generated.resources.dr_icon_mic
+import com.quranapp.android.generated.resources.guided_echo_audio_unavailable
+import com.quranapp.android.generated.resources.guided_echo_no_word_timings
+import com.quranapp.android.generated.resources.remedy_download_audio
+import com.quranapp.android.generated.resources.remedy_switch_reciter
+import com.quranapp.android.generated.resources.strLabelRetry
+import com.quranapp.android.navigation.SettingRoutes
 import com.quranapp.android.generated.resources.copiedToClipboard
 import com.quranapp.android.generated.resources.dr_icon_chevron_left
 import com.quranapp.android.generated.resources.dr_icon_chevron_right
@@ -177,6 +186,8 @@ internal fun GuidedUnifiedBottomDock(
     practicingChunkId: String?,
     echoPracticeChunkId: String? = null,
     echoPracticePhase: EchoPracticePhase = EchoPracticePhase.LISTEN,
+    echoAudioErrorReason: ChunkAudioFailureReason? = null,
+    onDismissEchoAudioError: () -> Unit = {},
     stopPreviewWordIndex: Int? = null,
     arabicTextStyle: TextStyle,
     config: GuidedReadingConfig,
@@ -269,6 +280,59 @@ internal fun GuidedUnifiedBottomDock(
                     onTogglePacerTick = onTogglePacerTick,
                     onTogglePacerHaptic = onTogglePacerHaptic,
                     onDismissHint = onDismissHint,
+                )
+            }
+
+            // 1b. Inline actionable remedy banner when Echo audio is missing / unavailable
+            if (hint != null && echoAudioErrorReason != null) {
+                val isTimingIssue = echoAudioErrorReason == ChunkAudioFailureReason.NO_WORD_TIMINGS
+                MissingResourceBanner(
+                    message = stringResource(
+                        if (isTimingIssue) Res.string.guided_echo_no_word_timings
+                        else Res.string.guided_echo_audio_unavailable,
+                    ),
+                    primaryActionLabel = stringResource(
+                        if (isTimingIssue) Res.string.remedy_switch_reciter
+                        else Res.string.remedy_download_audio,
+                    ),
+                    primaryActionIcon = if (isTimingIssue) {
+                        Res.drawable.dr_icon_mic
+                    } else {
+                        Res.drawable.dr_icon_download
+                    },
+                    onPrimaryAction = {
+                        onDismissEchoAudioError()
+                        if (isTimingIssue) {
+                            showReciterSheet = true
+                        } else {
+                            Platform.navigator.navigate(
+                                SettingRoutes.screen(SettingRoutes.RECITATION_DOWNLOAD)
+                            )
+                        }
+                    },
+                    secondaryActionLabel = stringResource(
+                        if (isTimingIssue) Res.string.remedy_download_audio
+                        else Res.string.strLabelRetry,
+                    ),
+                    onSecondaryAction = {
+                        onDismissEchoAudioError()
+                        if (isTimingIssue) {
+                            Platform.navigator.navigate(
+                                SettingRoutes.screen(SettingRoutes.RECITATION_DOWNLOAD)
+                            )
+                        } else {
+                            onToggleEchoPractice(hint)
+                        }
+                    },
+                    tertiaryActionLabel = if (isTimingIssue) null else stringResource(Res.string.remedy_switch_reciter),
+                    onTertiaryAction = if (isTimingIssue) null else {
+                        {
+                            onDismissEchoAudioError()
+                            showReciterSheet = true
+                        }
+                    },
+                    onDismiss = onDismissEchoAudioError,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                 )
             }
 
