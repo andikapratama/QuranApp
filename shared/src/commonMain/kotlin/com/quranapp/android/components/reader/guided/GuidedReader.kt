@@ -1625,7 +1625,10 @@ fun ReaderLayoutGuided(
                             event.changes.forEach { it.consume() }
                         }
                     } else if (isPinching) {
-                        val finalScale = currentScale
+                        val finalScale = ((currentScale * 20f).roundToInt() / 20f).coerceIn(
+                            com.quranapp.android.utils.reader.ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MIN,
+                            com.quranapp.android.utils.reader.ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MAX,
+                        )
                         isPinching = false
                         pinchZoomMult = null
                         scope.launch {
@@ -1731,7 +1734,7 @@ fun ReaderLayoutGuided(
 
     val pacerPillTopPadding by animateDpAsState(
         if (isAnyPacerVisible) {
-            (22f + (baseFontSizeSp - 28f).coerceAtLeast(0f) * 0.24f).dp
+            (22f + (baseFontSizeSp - 28f).coerceAtLeast(0f) * 0.28f).dp
         } else {
             4.dp
         }
@@ -2197,6 +2200,7 @@ fun ReaderLayoutGuided(
                 isDark = isDark,
                 colorVisionMode = config.colorVisionMode,
                 useLatinDigits = config.useLatinVerseNumbers,
+                arabicFontSp = baseFontSizeSp,
             )
         }
 

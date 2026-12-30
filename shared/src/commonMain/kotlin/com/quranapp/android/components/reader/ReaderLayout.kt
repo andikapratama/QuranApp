@@ -1,10 +1,15 @@
 package com.quranapp.android.components.reader
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -30,6 +36,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -40,10 +48,12 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtMost
@@ -62,17 +72,21 @@ import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.reader.ReaderMode
 import com.quranapp.android.reader.guided.GuidedReadingPreferences
 import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.utils.reader.MUSHAF_FONT_WIDTH_DP_MAX
+import com.quranapp.android.utils.reader.ReaderTextSizeUtils
 import com.quranapp.android.viewmodel.ReaderUiState
 import com.quranapp.android.viewmodel.ReaderViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -374,50 +388,134 @@ private fun ReaderLayoutVerseMode(
         }
     }
 
-    TextStyleProvider(prepared.textStyles) {
-        LazyColumn(
-            state = listState,
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxSize()
-                .then(
-                    if (nestedScrollConnection == null) Modifier
-                    else Modifier.nestedScroll(nestedScrollConnection)
-                )
-                .readerAutoScroll(listState, readerVm),
-            contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp + bottomContentInset)
-        ) {
-            items(
-                items = items,
-                key = { item -> item.key },
-                contentType = { item -> item::class },
-            ) { item ->
-                Box(modifier = Modifier.widthIn(max = 920.dp).fillMaxWidth()) {
-                    TranslationRow(
-                        readerVm = readerVm,
-                        item = item,
-                        bookmarkedVerseKeys = bookmarkedVerseKeys,
-                        mainRecitationVerse = mainRecitation?.let {
-                            ChapterVersePair(it.chapterNo, it.fromVerseNo)
-                        },
-                        isDark = isDark,
-                        useLatinVerseNumbers = useLatinVerseNumbers,
-                        showJuzHizbDividers = showJuzHizbDividers,
-                    )
-                }
-            }
+    val scope = rememberCoroutineScope()
+    val arabicSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
+    val latestArabicSizeMult by rememberUpdatedState(arabicSizeMult)
+    var pinchZoomMult by remember { mutableStateOf<Float?>(null) }
 
-            if (uiState.viewType != null && items.isNotEmpty()) {
-                item(key = "verse_reader_nav_footer") {
-                    val viewType = uiState.viewType
+    // Live-scale Arabic text styles during a 2-finger pinch without triggering full IO rebuilds
+    // until the user lifts their fingers.
+    val effectiveTextStyles = remember(prepared.textStyles, pinchZoomMult, arabicSizeMult) {
+        val activePinch = pinchZoomMult ?: return@remember prepared.textStyles
+        val ratio = (activePinch / arabicSizeMult.coerceAtLeast(0.1f)).coerceIn(0.25f, 4.0f)
+        prepared.textStyles.mapValues { (_, style) ->
+            style.copy(
+                fontSize = style.fontSize * ratio,
+                lineHeight = style.lineHeight * ratio,
+            )
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                // 2-finger pinch-to-zoom for Arabic font size (never interferes with 1-finger scroll)
+                awaitPointerEventScope {
+                    var isPinching = false
+                    var currentScale = 1f
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val pressedCount = event.changes.count { it.pressed }
+                        if (pressedCount >= 2) {
+                            if (!isPinching) {
+                                isPinching = true
+                                currentScale = pinchZoomMult ?: latestArabicSizeMult
+                            }
+                            val zoom = event.calculateZoom()
+                            if (zoom != 1f && zoom.isFinite()) {
+                                currentScale = (currentScale * zoom).coerceIn(
+                                    ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MIN,
+                                    ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MAX,
+                                )
+                                pinchZoomMult = currentScale
+                                event.changes.forEach { it.consume() }
+                            }
+                        } else if (isPinching) {
+                            val finalScale = ((currentScale * 20f).roundToInt() / 20f).coerceIn(
+                                ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MIN,
+                                ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MAX,
+                            )
+                            isPinching = false
+                            pinchZoomMult = null
+                            scope.launch {
+                                ReaderPreferences.setArabicTextSizeMultiplier(finalScale)
+                            }
+                        }
+                    }
+                }
+            },
+    ) {
+        TextStyleProvider(effectiveTextStyles) {
+            LazyColumn(
+                state = listState,
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (nestedScrollConnection == null) Modifier
+                        else Modifier.nestedScroll(nestedScrollConnection)
+                    )
+                    .readerAutoScroll(listState, readerVm),
+                contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp + bottomContentInset)
+            ) {
+                items(
+                    items = items,
+                    key = { item -> item.key },
+                    contentType = { item -> item::class },
+                ) { item ->
                     Box(modifier = Modifier.widthIn(max = 920.dp).fillMaxWidth()) {
-                        ReaderFooterNavigator(
+                        TranslationRow(
                             readerVm = readerVm,
-                            viewType = viewType,
-                            listState = listState,
+                            item = item,
+                            bookmarkedVerseKeys = bookmarkedVerseKeys,
+                            mainRecitationVerse = mainRecitation?.let {
+                                ChapterVersePair(it.chapterNo, it.fromVerseNo)
+                            },
+                            isDark = isDark,
+                            useLatinVerseNumbers = useLatinVerseNumbers,
+                            showJuzHizbDividers = showJuzHizbDividers,
                         )
                     }
                 }
+
+                if (uiState.viewType != null && items.isNotEmpty()) {
+                    item(key = "verse_reader_nav_footer") {
+                        val viewType = uiState.viewType
+                        Box(modifier = Modifier.widthIn(max = 920.dp).fillMaxWidth()) {
+                            ReaderFooterNavigator(
+                                readerVm = readerVm,
+                                viewType = viewType,
+                                listState = listState,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Floating zoom percentage indicator while pinching
+        AnimatedVisibility(
+            visible = pinchZoomMult != null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 18.dp),
+        ) {
+            val pct = ReaderTextSizeUtils.calculateProgressText(pinchZoomMult ?: arabicSizeMult)
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.inverseSurface.alpha(0.88f),
+                shadowElevation = 4.dp,
+            ) {
+                Text(
+                    text = "$pct%",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.inverseOnSurface,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
             }
         }
     }

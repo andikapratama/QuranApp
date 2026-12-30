@@ -114,7 +114,8 @@
     <string name="textSizes">Text sizes</string>
     <string name="strTitleReaderTextSizeArabic">Arabic text size</string>
     <string name="strTitleReaderTextSizeTransl">Translation text size</string>
-    <string name="titleReaderTextSizeTafsir">Tafsir text Size</string>
+    <string name="strTitleReaderTextSizeWbw">Word-by-word text size</string>
+    <string name="titleReaderTextSizeTafsir">Tafsir text size</string>
     <string name="strTitleSettings">Settings</string>
     <string name="strTitleBookmark">Bookmark</string>
     <string name="strTitleSendFeedback">Send Feedback</string>

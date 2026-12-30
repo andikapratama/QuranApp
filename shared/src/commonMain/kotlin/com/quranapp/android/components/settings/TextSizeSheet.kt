@@ -1,6 +1,8 @@
 package com.quranapp.android.components.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -25,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -39,8 +43,8 @@ import com.quranapp.android.generated.resources.icon_font_size
 import com.quranapp.android.generated.resources.strPreviewTextTransl
 import com.quranapp.android.generated.resources.strTitleReaderTextSizeArabic
 import com.quranapp.android.generated.resources.strTitleReaderTextSizeTransl
+import com.quranapp.android.generated.resources.strTitleReaderTextSizeWbw
 import com.quranapp.android.generated.resources.textSizes
-import com.quranapp.android.generated.resources.wbwTextSize
 import com.quranapp.android.locale.LocalAppLocale
 import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.theme.ThemeUtils
@@ -136,6 +140,14 @@ private fun ArabicTextSizeSlider() {
             style = MaterialTheme.typography.labelSmall
         )
     }
+    ArabicSizePresetRow(
+        currentMultiplier = textSizeMult,
+        onSelectMultiplier = { mult ->
+            coroutineScope.launch {
+                ReaderPreferences.setArabicTextSizeMultiplier(mult)
+            }
+        },
+    )
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -143,6 +155,64 @@ private fun ArabicTextSizeSlider() {
             .padding(vertical = 12.dp, horizontal = 16.dp)
     ) {
         ArabicTextPreview(textSizeMult)
+    }
+}
+
+internal val ARABIC_SIZE_PRESET_PERCENTS = listOf(100, 150, 200, 250, 300)
+
+/**
+ * 1-tap Arabic text size preset pills (100%..300%) for effortless resizing and quick reset,
+ * especially helpful for older readers who prefer tapping over dragging a slider thumb.
+ */
+@Composable
+fun ArabicSizePresetRow(
+    currentMultiplier: Float,
+    onSelectMultiplier: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val currentPct = ReaderTextSizeUtils.calculateProgressText(currentMultiplier)
+    val colorScheme = MaterialTheme.colorScheme
+    val shapes = MaterialTheme.shapes
+    val typography = MaterialTheme.typography
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        ARABIC_SIZE_PRESET_PERCENTS.forEach { pct ->
+            val selected = currentPct == pct
+            Surface(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(shapes.small)
+                    .clickable {
+                        onSelectMultiplier(
+                            ReaderTextSizeUtils.calculateMultiplier(
+                                progress = pct,
+                                min = TEXT_SIZE_MIN_PROGRESS,
+                                max = TEXT_SIZE_MAX_PROGRESS_ARABIC,
+                            )
+                        )
+                    },
+                shape = shapes.small,
+                color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceVariant.copy(alpha = 0.48f),
+                border = if (selected) BorderStroke(1.25.dp, colorScheme.primary) else null,
+            ) {
+                Box(
+                    modifier = Modifier.padding(vertical = 7.dp, horizontal = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "$pct%",
+                        style = typography.labelSmall,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -262,8 +332,7 @@ private fun TranslationTextSizeSlider() {
 
     val min = TEXT_SIZE_MIN_PROGRESS.toFloat()
     val max = TEXT_SIZE_MAX_PROGRESS.toFloat()
-    val steps = max.toInt() - min.toInt()
-    val progress = textSizeMult * 100
+    val progress = (textSizeMult * 100f).coerceIn(min, max)
 
     ListItemCategoryLabel(stringResource(Res.string.strTitleReaderTextSizeTransl))
 
@@ -273,20 +342,21 @@ private fun TranslationTextSizeSlider() {
         Slider(
             modifier = Modifier.weight(1f),
             value = progress,
-            onValueChange = {
+            onValueChange = { raw ->
+                val snapped = ((raw / 5f).roundToInt() * 5).coerceIn(
+                    TEXT_SIZE_MIN_PROGRESS,
+                    TEXT_SIZE_MAX_PROGRESS,
+                )
                 coroutineScope.launch {
                     ReaderPreferences.setTranslationTextSizeMultiplier(
-                        ReaderTextSizeUtils.calculateMultiplier(
-                            it.toInt()
-                        )
+                        ReaderTextSizeUtils.calculateMultiplier(snapped)
                     )
                 }
             },
             valueRange = min..max,
-            steps = steps
         )
         Text(
-            text = appLocale.format("%d%%", progress.toInt()),
+            text = appLocale.format("%d%%", ReaderTextSizeUtils.calculateProgressText(textSizeMult)),
             modifier = Modifier.padding(start = 10.dp),
             style = MaterialTheme.typography.labelSmall
         )
@@ -322,10 +392,9 @@ private fun WbwTextSizeSlider() {
 
     val min = 100
     val max = 160
-    val steps = max - min
     val progress = (wbwTextMult * 100f).coerceIn(min.toFloat(), max.toFloat())
 
-    ListItemCategoryLabel(stringResource(Res.string.wbwTextSize))
+    ListItemCategoryLabel(stringResource(Res.string.strTitleReaderTextSizeWbw))
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -333,18 +402,18 @@ private fun WbwTextSizeSlider() {
         Slider(
             modifier = Modifier.weight(1f),
             value = progress,
-            onValueChange = { value ->
+            onValueChange = { raw ->
+                val snapped = ((raw / 5f).roundToInt() * 5).coerceIn(min, max)
                 coroutineScope.launch {
                     ReaderPreferences.setWbwTextSizeMultiplier(
-                        ReaderTextSizeUtils.calculateMultiplier(value.toInt(), min, max),
+                        ReaderTextSizeUtils.calculateMultiplier(snapped, min, max),
                     )
                 }
             },
             valueRange = min.toFloat()..max.toFloat(),
-            steps = steps,
         )
         Text(
-            text = appLocale.format("%d%%", progress.toInt()),
+            text = appLocale.format("%d%%", ReaderTextSizeUtils.calculateProgressText(wbwTextMult)),
             modifier = Modifier.padding(start = 10.dp),
             style = MaterialTheme.typography.labelSmall,
         )

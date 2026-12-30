@@ -610,23 +610,28 @@ internal fun GuidedBeatPacerOverlayCanvas(
     isDark: Boolean,
     colorVisionMode: GuidedColorVisionMode,
     useLatinDigits: Boolean,
+    arabicFontSp: Float = 28f,
     modifier: Modifier = Modifier,
 ) {
     val textMeasurer = rememberTextMeasurer()
-    val lightCounterStyle = remember(useLatinDigits) {
+    // Gently scale the bouncing dot & beat counter up to ~1.38x at 300% Arabic so it remains
+    // effortless to track for weaker eyesight without feeling oversized at normal sizes.
+    val pacerScale = 1f + ((arabicFontSp - 28f) / 56f).coerceIn(0f, 1f) * 0.38f
+    val counterSp = (if (useLatinDigits) 10f else 11f) * pacerScale
+    val lightCounterStyle = remember(useLatinDigits, counterSp) {
         TextStyle(
             color = Color.White,
-            fontSize = if (useLatinDigits) 10.sp else 11.sp,
+            fontSize = counterSp.sp,
             fontWeight = FontWeight.Bold,
-            lineHeight = 12.sp,
+            lineHeight = (counterSp * 1.15f).sp,
         )
     }
-    val darkCounterStyle = remember(useLatinDigits) {
+    val darkCounterStyle = remember(useLatinDigits, counterSp) {
         TextStyle(
             color = Color(0xFF111827),
-            fontSize = if (useLatinDigits) 10.sp else 11.sp,
+            fontSize = counterSp.sp,
             fontWeight = FontWeight.Bold,
-            lineHeight = 12.sp,
+            lineHeight = (counterSp * 1.15f).sp,
         )
     }
     val lightCounterLayouts = remember(textMeasurer, lightCounterStyle, useLatinDigits) {
@@ -654,14 +659,14 @@ internal fun GuidedBeatPacerOverlayCanvas(
         val step = timeline.steps[stepIdx]
 
         fun dotRadiusFor(kind: PacerBeatKind): Float = when (kind) {
-            PacerBeatKind.MADD_2, PacerBeatKind.MADD_4, PacerBeatKind.MADD_6, PacerBeatKind.GHUNNAH -> 8.5.dp.toPx()
-            PacerBeatKind.QALQALAH -> 6.5.dp.toPx()
-            PacerBeatKind.STOP_PAUSE, PacerBeatKind.SAKTAH_PAUSE -> 5.dp.toPx()
-            PacerBeatKind.SYLLABLE -> 5.5.dp.toPx()
+            PacerBeatKind.MADD_2, PacerBeatKind.MADD_4, PacerBeatKind.MADD_6, PacerBeatKind.GHUNNAH -> (8.5f * pacerScale).dp.toPx()
+            PacerBeatKind.QALQALAH -> (6.5f * pacerScale).dp.toPx()
+            PacerBeatKind.STOP_PAUSE, PacerBeatKind.SAKTAH_PAUSE -> (5f * pacerScale).dp.toPx()
+            PacerBeatKind.SYLLABLE -> (5.5f * pacerScale).dp.toPx()
         }
 
         val dotRadiusPx = dotRadiusFor(step.kind)
-        val clearancePx = 3.dp.toPx()
+        val clearancePx = (3f * pacerScale).dp.toPx()
         val startRoot = registry.resolvePoint(step.wordKey, step.startCharIndex, dotRadiusPx, clearancePx) ?: return@Canvas
         val endRoot = registry.resolvePoint(step.wordKey, step.anchorCharIndex, dotRadiusPx, clearancePx) ?: startRoot
         val containerOffset = containerRootOffsetProvider()
@@ -722,8 +727,8 @@ internal fun GuidedBeatPacerOverlayCanvas(
                 }
                 val pulsePhase = (stepProgress / glideStart).coerceIn(0f, 1f)
                 val pulse = sin(PI * pulsePhase).toFloat()
-                val ringRadius = (7.dp + (6.dp * pulse)).toPx()
-                val coreRadius = 5.dp.toPx()
+                val ringRadius = ((7f + 6f * pulse) * pacerScale).dp.toPx()
+                val coreRadius = (5f * pacerScale).dp.toPx()
                 val ringFade = if (isPlaying) (1f - pulsePhase * 0.35f) * (1f - glideT) else 0.9f
                 val coreFade = if (isPlaying) (0.76f + 0.18f * glideT) else 0.9f
 
@@ -758,9 +763,9 @@ internal fun GuidedBeatPacerOverlayCanvas(
                 val (sx, sy) = if (isPlaying) impactSquashScale(subT) else (1f to 1f)
 
                 val bounceHeightPx = when (step.kind) {
-                    PacerBeatKind.MADD_6 -> 12.dp.toPx()
-                    PacerBeatKind.MADD_4 -> 10.5.dp.toPx()
-                    else -> 9.dp.toPx()
+                    PacerBeatKind.MADD_6 -> (12f * pacerScale).dp.toPx()
+                    PacerBeatKind.MADD_4 -> (10.5f * pacerScale).dp.toPx()
+                    else -> (9f * pacerScale).dp.toPx()
                 }
                 val launchPos = computeHoldBeatAnchor(startLocal, endLocal, beatIdx, bounces)
                 val isFinalBounce = beatIdx == bounces - 1
@@ -784,7 +789,7 @@ internal fun GuidedBeatPacerOverlayCanvas(
                         y = launchPos.y + (landPos.y - launchPos.y) * subT - arc * bounceHeightPx,
                     )
                 }
-                val dotRadius = 8.5.dp.toPx()
+                val dotRadius = (8.5f * pacerScale).dp.toPx()
 
                 // Expanding beat ripple on each harakat count
                 if (isPlaying) {
@@ -823,7 +828,7 @@ internal fun GuidedBeatPacerOverlayCanvas(
 
             PacerBeatKind.QALQALAH -> {
                 val (sx, sy) = if (isPlaying) impactSquashScale(stepProgress) else (1f to 1f)
-                val bouncePx = 10.dp.toPx()
+                val bouncePx = (10f * pacerScale).dp.toPx()
                 val dotCenter = if (isPlaying && nextLocal != null) {
                     computeParabolicHopOffset(
                         from = startLocal,
@@ -832,13 +837,13 @@ internal fun GuidedBeatPacerOverlayCanvas(
                         sameLine = sameLine,
                         baseHopPx = bouncePx,
                         extraHorizontalHopCapPx = 4.5.dp.toPx(),
-                        wrapArcPx = 12.dp.toPx(),
+                        wrapArcPx = (12f * pacerScale).dp.toPx(),
                     )
                 } else {
                     val arc = if (isPlaying) gravityBounceArc(stepProgress) else 0f
                     Offset(startLocal.x, startLocal.y - arc * bouncePx)
                 }
-                val dotRadius = 6.5.dp.toPx()
+                val dotRadius = (6.5f * pacerScale).dp.toPx()
 
                 if (isPlaying) {
                     drawCircle(
@@ -876,7 +881,7 @@ internal fun GuidedBeatPacerOverlayCanvas(
                     Offset(startLocal.x, startLocal.y - hopPx)
                 }
 
-                val dotRadius = 5.5.dp.toPx()
+                val dotRadius = (5.5f * pacerScale).dp.toPx()
                 drawBouncingDot(
                     center = dotCenter,
                     radius = dotRadius,

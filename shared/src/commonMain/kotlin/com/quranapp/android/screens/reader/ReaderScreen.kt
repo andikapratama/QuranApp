@@ -25,14 +25,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.VerticalDivider
@@ -51,12 +54,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -91,8 +98,11 @@ import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.utils.reader.ComposeUiConfig
 import com.quranapp.android.utils.reader.LocalVerseActions
 import com.quranapp.android.utils.reader.ReaderLaunchParams
+import com.quranapp.android.utils.reader.ReaderTextSizeUtils
 import com.quranapp.android.viewmodel.ReaderViewModel
 import com.quranapp.android.viewmodel.RecitationPlayerViewModel
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -218,16 +228,55 @@ fun ReaderScreen(
             TopAppBarDefaults.enterAlwaysScrollBehavior(readerTopBarState)
         }
 
+        val arabicSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
+        val latestArabicSizeMult by rememberUpdatedState(arabicSizeMult)
+        var keyboardZoomToastPct by remember { mutableStateOf<Int?>(null) }
+        var keyboardZoomToastEpoch by remember { mutableStateOf(0) }
+
+        LaunchedEffect(keyboardZoomToastEpoch) {
+            if (keyboardZoomToastEpoch == 0) return@LaunchedEffect
+            delay(1100L)
+            keyboardZoomToastPct = null
+        }
+
+        fun applyKeyboardZoom(targetMult: Float) {
+            val snapped = ((targetMult * 20f).roundToInt() / 20f).coerceIn(
+                ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MIN,
+                ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MAX,
+            )
+            keyboardZoomToastPct = ReaderTextSizeUtils.calculateProgressText(snapped)
+            keyboardZoomToastEpoch++
+            scope.launch {
+                ReaderPreferences.setArabicTextSizeMultiplier(snapped)
+            }
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .onPreviewKeyEvent { event ->
-                    if (event.type == KeyEventType.KeyDown && event.key == Key.Escape && compactSidebarOpen) {
+                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    if (event.key == Key.Escape && compactSidebarOpen) {
                         compactSidebarOpen = false
-                        true
-                    } else {
-                        false
+                        return@onPreviewKeyEvent true
                     }
+                    if ((event.isMetaPressed || event.isCtrlPressed) && !event.isAltPressed) {
+                        when (event.key) {
+                            Key.Equals, Key.Plus, Key.NumPadAdd -> {
+                                applyKeyboardZoom(latestArabicSizeMult + 0.10f)
+                                return@onPreviewKeyEvent true
+                            }
+                            Key.Minus, Key.NumPadSubtract -> {
+                                applyKeyboardZoom(latestArabicSizeMult - 0.10f)
+                                return@onPreviewKeyEvent true
+                            }
+                            Key.Zero, Key.NumPad0 -> {
+                                applyKeyboardZoom(ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_DEFAULT)
+                                return@onPreviewKeyEvent true
+                            }
+                        }
+                    }
+                    false
                 },
         ) {
             Scaffold(
@@ -411,6 +460,31 @@ fun ReaderScreen(
                         }
                     },
                 )
+            }
+
+            // Brief floating zoom indicator after Desktop Cmd/Ctrl +/-/0 keyboard shortcuts
+            AnimatedVisibility(
+                visible = keyboardZoomToastPct != null,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 68.dp),
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = colorScheme.inverseSurface.alpha(0.88f),
+                    shadowElevation = 4.dp,
+                ) {
+                    Text(
+                        text = "${keyboardZoomToastPct ?: 100}%",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = colorScheme.inverseOnSurface,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    )
+                }
             }
         }
     }

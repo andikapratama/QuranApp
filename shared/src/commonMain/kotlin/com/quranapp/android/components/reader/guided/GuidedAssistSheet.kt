@@ -242,6 +242,13 @@ fun GuidedAssistSheet(
                     valueRange = ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MIN..ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MAX,
                     modifier = Modifier.fillMaxWidth(),
                 )
+
+                com.quranapp.android.components.settings.ArabicSizePresetRow(
+                    currentMultiplier = arabicSizeMult,
+                    onSelectMultiplier = { mult ->
+                        scope.launch { ReaderPreferences.setArabicTextSizeMultiplier(mult) }
+                    },
+                )
             }
 
             HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))

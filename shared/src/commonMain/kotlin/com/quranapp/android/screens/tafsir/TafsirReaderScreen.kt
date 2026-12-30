@@ -396,6 +396,10 @@ fun TafsirReaderScreen(
         onUpdateTextSize = { multiplier ->
             viewModel.onEvent(TafsirReaderEvent.UpdateTextSize(multiplier))
         },
+        arabicSizeMultiplier = arabicSizeMult,
+        onUpdateArabicSize = { multiplier ->
+            scope.launch { ReaderPreferences.setArabicTextSizeMultiplier(multiplier) }
+        },
     )
 
     QuickReference(
