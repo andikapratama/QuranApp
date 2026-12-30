@@ -3098,11 +3098,14 @@ internal fun computeArabicTextDescentTier(text: String): ChunkDescentTier {
     return tier
 }
 
+internal enum class ChunkAscentTier { SHALLOW, NORMAL, TALL }
+
 /**
- * Returns true when an LPMQ Arabic snippet has stacked upper marks (shaddah + vowel, maddah wave,
- * or dagger alif) on tall ascender letters (ا/ل/ك/ط/ظ/أ/آ), which rise above the nominal ascent box.
+ * Classifies how far above the nominal ascent box an LPMQ Arabic snippet rises so containers
+ * reserve top clearance asymmetrically (only when tall ascenders or stacked upper marks exist).
  */
-internal fun hasTallArabicAscenderStack(text: String): Boolean {
+internal fun computeArabicTextAscentTier(text: String): ChunkAscentTier {
+    var tier = ChunkAscentTier.SHALLOW
     var i = 0
     while (i < text.length) {
         val cp = text[i].code
@@ -3111,32 +3114,47 @@ internal fun hasTallArabicAscenderStack(text: String): Boolean {
                 cp == 0x0644 || cp == 0x0643 || cp == 0x0637 || cp == 0x0638
             var j = i + 1
             var hasShaddah = false
-            var hasUpperMark = false
+            var upperMarkCount = 0
             var hasMaddah = false
+            var hasDaggerAlif = false
             while (j < text.length && isArabicDiacriticForCueAnchor(text[j])) {
                 when (text[j].code) {
                     0x0651 -> hasShaddah = true
                     0x0653, 0x06E4 -> hasMaddah = true
-                    0x064B, 0x064C, 0x064E, 0x064F, 0x0652, 0x0654, 0x0670 -> hasUpperMark = true
+                    0x0670 -> {
+                        hasDaggerAlif = true
+                        upperMarkCount++
+                    }
+                    0x064B, 0x064C, 0x064E, 0x064F, 0x0652, 0x0654, 0x0657, 0x0671, 0x06E1 -> upperMarkCount++
                 }
                 j++
             }
-            if (hasMaddah || (isTallLetter && hasShaddah) || (hasShaddah && hasUpperMark)) {
-                return true
+            if (hasMaddah || (isTallLetter && (hasShaddah || upperMarkCount >= 2)) || (hasShaddah && upperMarkCount >= 1)) {
+                return ChunkAscentTier.TALL
+            }
+            if ((isTallLetter && upperMarkCount >= 1) || hasShaddah || hasDaggerAlif) {
+                tier = ChunkAscentTier.NORMAL
             }
             i = j
         } else {
             i++
         }
     }
-    return false
+    return tier
 }
+
+internal fun adaptiveArabicTopClearance(text: String, fontSizeSp: Float): Dp =
+    when (computeArabicTextAscentTier(text)) {
+        ChunkAscentTier.SHALLOW -> 2.dp
+        ChunkAscentTier.NORMAL -> (2f + fontSizeSp * 0.22f).dp
+        ChunkAscentTier.TALL -> (3f + fontSizeSp * 0.34f).dp
+    }
 
 internal fun adaptiveArabicBottomClearance(text: String, fontSizeSp: Float): Dp =
     when (computeArabicTextDescentTier(text)) {
         ChunkDescentTier.SHALLOW -> 2.dp
         ChunkDescentTier.NORMAL -> (2f + fontSizeSp * 0.14f).dp
-        ChunkDescentTier.DEEP -> (2f + fontSizeSp * 0.34f).dp
+        ChunkDescentTier.DEEP -> (2f + fontSizeSp * 0.36f).dp
     }
 
 /**

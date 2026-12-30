@@ -953,8 +953,8 @@ private fun ChunkBreathRecoveryRow(
     val bgColor = if (isDark) colorScheme.surfaceVariant.alpha(0.45f) else Color(0xFFF6F4EE)
     val borderColor = colorScheme.outlineVariant.alpha(if (isDark) 0.50f else 0.65f)
 
-    val hasTallAscender = remember(guidance.restartArabicPreview) {
-        hasTallArabicAscenderStack(guidance.restartArabicPreview)
+    val arabicTopClearance = remember(guidance.restartArabicPreview) {
+        adaptiveArabicTopClearance(guidance.restartArabicPreview, 17f)
     }
     val arabicBottomClearance = remember(guidance.restartArabicPreview) {
         adaptiveArabicBottomClearance(guidance.restartArabicPreview, 17f)
@@ -976,7 +976,7 @@ private fun ChunkBreathRecoveryRow(
         ) {
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(if (hasTallAscender) 6.dp else 2.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
                     text = if (guidance.isCurrentChunkSafeStart) {
@@ -991,10 +991,10 @@ private fun ChunkBreathRecoveryRow(
                     text = "«${guidance.restartArabicPreview}»",
                     fontFamily = arabicFontFamily,
                     fontSize = 17.sp,
-                    lineHeight = if (hasTallAscender) 32.sp else 26.sp,
+                    lineHeight = 26.sp,
                     overflow = TextOverflow.Visible,
                     color = colorScheme.onSurface,
-                    modifier = Modifier.padding(bottom = arabicBottomClearance),
+                    modifier = Modifier.padding(top = arabicTopClearance, bottom = arabicBottomClearance),
                 )
             }
             if (!guidance.isCurrentChunkSafeStart) {
@@ -1034,23 +1034,14 @@ private fun ChunkEmergencyStopPreviewBox(
     val previewFontSp = remember(arabicTextStyle) {
         (arabicTextStyle.fontSize.value * 0.82f).coerceIn(20f, 30f)
     }
-    val previewHasTallAscender = remember(preview.stoppedWord.displayText) {
-        hasTallArabicAscenderStack(preview.stoppedWord.displayText)
+    val previewStyle = remember(arabicTextStyle, previewFontSp) {
+        arabicTextStyle.copy(fontSize = previewFontSp.sp, lineHeight = (previewFontSp * 1.55f).sp)
     }
-    val previewDescentTier = remember(preview.stoppedWord.displayText) {
-        computeArabicTextDescentTier(preview.stoppedWord.displayText)
+    val previewTopClearance = remember(preview.stoppedWord.displayText, previewFontSp) {
+        adaptiveArabicTopClearance(preview.stoppedWord.displayText, previewFontSp)
     }
-    val previewLineHeightFactor = when {
-        previewDescentTier == ChunkDescentTier.DEEP || previewHasTallAscender -> 1.95f
-        previewDescentTier == ChunkDescentTier.NORMAL -> 1.75f
-        else -> 1.55f
-    }
-    val previewStyle = remember(arabicTextStyle, previewFontSp, previewLineHeightFactor) {
-        arabicTextStyle.copy(fontSize = previewFontSp.sp, lineHeight = (previewFontSp * previewLineHeightFactor).sp)
-    }
-    val previewTopClearance = if (previewHasTallAscender) 6.dp else 3.dp
     val previewBottomClearance = remember(preview.stoppedWord.displayText, previewFontSp) {
-        adaptiveArabicBottomClearance(preview.stoppedWord.displayText, previewFontSp) + 2.dp
+        adaptiveArabicBottomClearance(preview.stoppedWord.displayText, previewFontSp)
     }
     val previewConfig = remember(config) {
         config.copy(
@@ -1099,19 +1090,11 @@ private fun ChunkEmergencyStopPreviewBox(
                             } else {
                                 colorScheme.outlineVariant.alpha(0.55f)
                             }
-                            val wordTallAscender = remember(w.displayText) {
-                                hasTallArabicAscenderStack(w.displayText)
-                            }
-                            val wordDescentTier = remember(w.displayText) {
-                                computeArabicTextDescentTier(w.displayText)
+                            val wordTopClearance = remember(w.displayText) {
+                                adaptiveArabicTopClearance(w.displayText, 18f)
                             }
                             val wordBottomClearance = remember(w.displayText) {
-                                adaptiveArabicBottomClearance(w.displayText, 18f) + 1.dp
-                            }
-                            val wordLineHeight = when {
-                                wordDescentTier == ChunkDescentTier.DEEP || wordTallAscender -> 34.sp
-                                wordDescentTier == ChunkDescentTier.NORMAL -> 30.sp
-                                else -> 26.sp
+                                adaptiveArabicBottomClearance(w.displayText, 18f)
                             }
                             Box(
                                 modifier = Modifier
@@ -1121,7 +1104,7 @@ private fun ChunkEmergencyStopPreviewBox(
                                     .padding(
                                         start = 10.dp,
                                         end = 10.dp,
-                                        top = if (wordTallAscender) 5.dp else 2.dp,
+                                        top = wordTopClearance,
                                         bottom = wordBottomClearance,
                                     ),
                                 contentAlignment = Alignment.Center,
@@ -1130,7 +1113,7 @@ private fun ChunkEmergencyStopPreviewBox(
                                     text = w.displayText,
                                     fontFamily = arabicTextStyle.fontFamily,
                                     fontSize = 18.sp,
-                                    lineHeight = wordLineHeight,
+                                    lineHeight = 28.sp,
                                     overflow = TextOverflow.Visible,
                                     color = colorScheme.onSurface,
                                 )
