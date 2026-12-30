@@ -1273,8 +1273,10 @@ fun ReaderLayoutGuided(
             val idx = block.ayah.chunks.indexOfFirst { it.id == currentId }
             if (idx >= 0) {
                 val chunk = block.ayah.chunks[idx]
-                val translit = block.chunkTransliterations.getOrNull(idx)?.takeIf { it.isNotBlank() }
-                val transl = block.chunkTranslations.getOrNull(idx)?.takeIf { it.isNotBlank() }
+                val translit = block.chunkTransliterations.getOrNull(idx)
+                    ?.takeIf { it.isNotBlank() && config.transliterationMode != GuidedTransliterationMode.OFF }
+                val transl = block.chunkTranslations.getOrNull(idx)
+                    ?.takeIf { it.isNotBlank() && config.translationMode != GuidedTranslationMode.OFF }
                 activeHint = buildChunkHintBanner(
                     chunk = chunk,
                     totalWordsInAyah = block.ayah.chunks.sumOf { it.words.size },
@@ -1548,7 +1550,11 @@ fun ReaderLayoutGuided(
                         }
                         continue
                     }
-                    if (event.type == PointerEventType.Exit && !config.pointerFocusEnabled) {
+                    if (event.type == PointerEventType.Exit &&
+                        changes.any { it.type == PointerType.Stylus } &&
+                        !config.pointerFocusEnabled &&
+                        activeHint == null
+                    ) {
                         activeChunkId = null
                         continue
                     }
@@ -1661,7 +1667,8 @@ fun ReaderLayoutGuided(
                                 containerRootRef.top + c.position.y,
                             )
                             val hitChunk = chunkBounds.values.any { it.contains(rootPoint) }
-                            if (!hitChunk && (activeChunkId != null || activeHint != null || practicingChunkId != null || echoPracticeChunkId != null)) {
+                            val hitDock = hintBannerRootTop?.let { rootPoint.y >= it } == true
+                            if (!hitChunk && !hitDock && (activeChunkId != null || activeHint != null || practicingChunkId != null || echoPracticeChunkId != null)) {
                                 chunkAudioPlayer.stop()
                                 activeChunkId = null
                                 activeHint = null
@@ -1725,6 +1732,67 @@ fun ReaderLayoutGuided(
     val dimInactiveChunks = !surahPacerOpen && effectiveActiveChunkId != null
 
     val pacerPillTopPadding by animateDpAsState(if (isAnyPacerVisible) 22.dp else 4.dp)
+
+    fun showChunkHint(
+        chunk: GuidedChunk,
+        chunkTranslit: String?,
+        chunkTransl: String?,
+    ) {
+        activeChunkId = chunk.id
+        if (practicingChunkId != null) {
+            practicingChunkId = chunk.id
+            pacerCurrentBeat = 0f
+        }
+        activeHint = buildChunkHintBanner(
+            chunk = chunk,
+            totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
+            transliterationRaw = chunkTranslit?.takeIf { config.transliterationMode != GuidedTransliterationMode.OFF },
+            translationText = chunkTransl?.takeIf { config.translationMode != GuidedTranslationMode.OFF },
+            isIndonesian = isIndonesian,
+            breathRecovery = breathRecoveryByChunkId[chunk.id],
+        )
+    }
+
+    fun handleChunkTap(
+        chunk: GuidedChunk,
+        chunkTranslit: String?,
+        chunkTransl: String?,
+    ) {
+        if (surahPacerOpen) {
+            activePacerTimeline.chunkStartBeats[chunk.id]?.let { startBeat ->
+                pacerCurrentBeat = startBeat
+            }
+            if (pacerSyncAudio) {
+                seekQariToChunk(chunk)
+            }
+            return
+        }
+        if (echoPracticeChunkId != null && echoPracticeChunkId != chunk.id) {
+            chunkAudioPlayer.stop()
+            echoPracticeChunkId = null
+        }
+        if (activeChunkId == chunk.id && activeHint != null) {
+            activeChunkId = null
+            activeHint = null
+            practicingChunkId = null
+            echoPracticeChunkId = null
+            stopPreviewWordIndex = null
+            chunkAudioPlayer.stop()
+        } else {
+            showChunkHint(chunk, chunkTranslit, chunkTransl)
+        }
+    }
+
+    fun handleChunkLongPress(
+        chunk: GuidedChunk,
+        chunkTranslit: String?,
+        chunkTransl: String?,
+    ) {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        surahPacerOpen = false
+        isSurahPacerPlaying = false
+        showChunkHint(chunk, chunkTranslit, chunkTransl)
+    }
 
     CompositionLocalProvider(
         LocalPacerAnchorRegistry provides if (isAnyPacerVisible) pacerRegistry else null,
@@ -1793,9 +1861,6 @@ fun ReaderLayoutGuided(
                         val isTransientHighlighted = highlightState.verse?.chapterNo == item.ayah.surahNo &&
                                 highlightState.verse.verseNo == item.ayah.ayahNo
 
-                        val showOnFocusBanner = config.transliterationMode == GuidedTransliterationMode.ON_FOCUS ||
-                                config.translationMode == GuidedTranslationMode.ON_FOCUS
-
                         GuidedAyahView(
                             ayah = item.ayah,
                             transliterationRaw = item.transliterationRaw,
@@ -1815,99 +1880,8 @@ fun ReaderLayoutGuided(
                             transientHighlightAlpha = if (isTransientHighlighted) highlightState.alpha.value else 0f,
                             onChunkBoundsChanged = { id, rect -> chunkBounds[id] = rect },
                             onChunkBoundsDisposed = { id -> chunkBounds.remove(id) },
-                            onChunkTap = { chunk, chunkTranslit, chunkTransl ->
-                                if (surahPacerOpen) {
-                                    activePacerTimeline.chunkStartBeats[chunk.id]?.let { startBeat ->
-                                        pacerCurrentBeat = startBeat
-                                    }
-                                    if (pacerSyncAudio) {
-                                        seekQariToChunk(chunk)
-                                    }
-                                    return@GuidedAyahView
-                                }
-                                if (echoPracticeChunkId != null && echoPracticeChunkId != chunk.id) {
-                                    chunkAudioPlayer.stop()
-                                    echoPracticeChunkId = null
-                                }
-                                if (config.pointerFocusEnabled) {
-                                    if (activeChunkId == chunk.id) {
-                                        activeChunkId = null
-                                        activeHint = null
-                                        practicingChunkId = null
-                                    } else {
-                                        activeChunkId = chunk.id
-                                        if (practicingChunkId != null) {
-                                            practicingChunkId = chunk.id
-                                            pacerCurrentBeat = 0f
-                                        }
-                                        if (showOnFocusBanner) {
-                                            activeHint = buildChunkHintBanner(
-                                                chunk = chunk,
-                                                totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
-                                                transliterationRaw = chunkTranslit,
-                                                translationText = chunkTransl,
-                                                isIndonesian = isIndonesian,
-                                                breathRecovery = breathRecoveryByChunkId[chunk.id],
-                                            )
-                                        }
-                                    }
-                                } else if (chunk.trailingWaqafDisplay == WaqafDisplayStyle.SAKTAH_BADGE ||
-                                    chunk.trailingWaqafDisplay == WaqafDisplayStyle.MUANAQAH_PAIR
-                                ) {
-                                    activeChunkId = chunk.id
-                                    if (practicingChunkId != null) {
-                                        practicingChunkId = chunk.id
-                                        pacerCurrentBeat = 0f
-                                    }
-                                    activeHint = buildChunkHintBanner(
-                                        chunk = chunk,
-                                        totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
-                                        transliterationRaw = chunkTranslit,
-                                        translationText = chunkTransl,
-                                        isIndonesian = isIndonesian,
-                                        breathRecovery = breathRecoveryByChunkId[chunk.id],
-                                    )
-                                } else if (showOnFocusBanner) {
-                                    if (activeChunkId == chunk.id && activeHint != null) {
-                                        activeChunkId = null
-                                        activeHint = null
-                                        practicingChunkId = null
-                                        chunkAudioPlayer.stop()
-                                    } else {
-                                        activeChunkId = chunk.id
-                                        if (practicingChunkId != null) {
-                                            practicingChunkId = chunk.id
-                                            pacerCurrentBeat = 0f
-                                        }
-                                        activeHint = buildChunkHintBanner(
-                                            chunk = chunk,
-                                            totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
-                                            transliterationRaw = chunkTranslit,
-                                            translationText = chunkTransl,
-                                            isIndonesian = isIndonesian,
-                                            breathRecovery = breathRecoveryByChunkId[chunk.id],
-                                        )
-                                    }
-                                }
-                            },
-                            onChunkLongPress = { chunk, chunkTranslit, chunkTransl ->
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                surahPacerOpen = false
-                                isSurahPacerPlaying = false
-                                activeChunkId = chunk.id
-                                if (practicingChunkId != null) {
-                                    practicingChunkId = chunk.id
-                                    pacerCurrentBeat = 0f
-                                }
-                                activeHint = buildChunkHintBanner(
-                                    chunk = chunk,
-                                    totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
-                                    transliterationRaw = chunkTranslit,
-                                    translationText = chunkTransl,
-                                    isIndonesian = isIndonesian,
-                                    breathRecovery = breathRecoveryByChunkId[chunk.id],
-                                )
-                            },
+                            onChunkTap = ::handleChunkTap,
+                            onChunkLongPress = ::handleChunkLongPress,
                             onAyahBadgeClick = {
                                 val target = ChapterVersePair(item.ayah.surahNo, item.ayah.ayahNo)
                                 val isPlayingTarget = isAnyPlaying &&
@@ -1931,9 +1905,6 @@ fun ReaderLayoutGuided(
                     }
 
                     is GuidedListItem.FlowGroup -> {
-                        val showOnFocusBanner = config.transliterationMode == GuidedTransliterationMode.ON_FOCUS ||
-                                config.translationMode == GuidedTranslationMode.ON_FOCUS
-
                         GuidedFlowGroupView(
                             ayahBlocks = item.ayahs,
                             config = config,
@@ -1949,99 +1920,8 @@ fun ReaderLayoutGuided(
                             transientHighlightAlpha = highlightState.alpha.value,
                             onChunkBoundsChanged = { id, rect -> chunkBounds[id] = rect },
                             onChunkBoundsDisposed = { id -> chunkBounds.remove(id) },
-                            onChunkTap = { chunk, chunkTranslit, chunkTransl ->
-                                if (surahPacerOpen) {
-                                    activePacerTimeline.chunkStartBeats[chunk.id]?.let { startBeat ->
-                                        pacerCurrentBeat = startBeat
-                                    }
-                                    if (pacerSyncAudio) {
-                                        seekQariToChunk(chunk)
-                                    }
-                                    return@GuidedFlowGroupView
-                                }
-                                if (echoPracticeChunkId != null && echoPracticeChunkId != chunk.id) {
-                                    chunkAudioPlayer.stop()
-                                    echoPracticeChunkId = null
-                                }
-                                if (config.pointerFocusEnabled) {
-                                    if (activeChunkId == chunk.id) {
-                                        activeChunkId = null
-                                        activeHint = null
-                                        practicingChunkId = null
-                                    } else {
-                                        activeChunkId = chunk.id
-                                        if (practicingChunkId != null) {
-                                            practicingChunkId = chunk.id
-                                            pacerCurrentBeat = 0f
-                                        }
-                                        if (showOnFocusBanner) {
-                                            activeHint = buildChunkHintBanner(
-                                                chunk = chunk,
-                                                totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
-                                                transliterationRaw = chunkTranslit,
-                                                translationText = chunkTransl,
-                                                isIndonesian = isIndonesian,
-                                                breathRecovery = breathRecoveryByChunkId[chunk.id],
-                                            )
-                                        }
-                                    }
-                                } else if (chunk.trailingWaqafDisplay == WaqafDisplayStyle.SAKTAH_BADGE ||
-                                    chunk.trailingWaqafDisplay == WaqafDisplayStyle.MUANAQAH_PAIR
-                                ) {
-                                    activeChunkId = chunk.id
-                                    if (practicingChunkId != null) {
-                                        practicingChunkId = chunk.id
-                                        pacerCurrentBeat = 0f
-                                    }
-                                    activeHint = buildChunkHintBanner(
-                                        chunk = chunk,
-                                        totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
-                                        transliterationRaw = chunkTranslit,
-                                        translationText = chunkTransl,
-                                        isIndonesian = isIndonesian,
-                                        breathRecovery = breathRecoveryByChunkId[chunk.id],
-                                    )
-                                } else if (showOnFocusBanner) {
-                                    if (activeChunkId == chunk.id && activeHint != null) {
-                                        activeChunkId = null
-                                        activeHint = null
-                                        practicingChunkId = null
-                                        chunkAudioPlayer.stop()
-                                    } else {
-                                        activeChunkId = chunk.id
-                                        if (practicingChunkId != null) {
-                                            practicingChunkId = chunk.id
-                                            pacerCurrentBeat = 0f
-                                        }
-                                        activeHint = buildChunkHintBanner(
-                                            chunk = chunk,
-                                            totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
-                                            transliterationRaw = chunkTranslit,
-                                            translationText = chunkTransl,
-                                            isIndonesian = isIndonesian,
-                                            breathRecovery = breathRecoveryByChunkId[chunk.id],
-                                        )
-                                    }
-                                }
-                            },
-                            onChunkLongPress = { chunk, chunkTranslit, chunkTransl ->
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                surahPacerOpen = false
-                                isSurahPacerPlaying = false
-                                activeChunkId = chunk.id
-                                if (practicingChunkId != null) {
-                                    practicingChunkId = chunk.id
-                                    pacerCurrentBeat = 0f
-                                }
-                                activeHint = buildChunkHintBanner(
-                                    chunk = chunk,
-                                    totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
-                                    transliterationRaw = chunkTranslit,
-                                    translationText = chunkTransl,
-                                    isIndonesian = isIndonesian,
-                                    breathRecovery = breathRecoveryByChunkId[chunk.id],
-                                )
-                            },
+                            onChunkTap = ::handleChunkTap,
+                            onChunkLongPress = ::handleChunkLongPress,
                             onAyahBadgeClick = { surahNo, ayahNo ->
                                 val target = ChapterVersePair(surahNo, ayahNo)
                                 val isPlayingTarget = isAnyPlaying &&
@@ -2209,16 +2089,8 @@ fun ReaderLayoutGuided(
                     echoPracticeChunkId = null
                     practicingChunkId = null
                     stopPreviewWordIndex = null
-                    activeChunkId = restartChunkId
                     val meta = chunkTextMetaById[restartChunkId]
-                    activeHint = buildChunkHintBanner(
-                        chunk = restartChunk,
-                        totalWordsInAyah = totalWordsByAyah[restartChunk.surahNo to restartChunk.ayahNo] ?: 0,
-                        transliterationRaw = meta?.first,
-                        translationText = meta?.second,
-                        isIndonesian = isIndonesian,
-                        breathRecovery = breathRecoveryByChunkId[restartChunkId],
-                    )
+                    showChunkHint(restartChunk, meta?.first, meta?.second)
                     scope.launch {
                         val rect = chunkBounds[restartChunkId]
                         if (rect != null && rect.top < containerRootRef.top + with(density) { 18.dp.toPx() }) {
