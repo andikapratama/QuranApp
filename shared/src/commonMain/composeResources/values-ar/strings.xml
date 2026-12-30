@@ -166,12 +166,12 @@
     <string name="strDescAddToBookmarks">إضافة إلى الإشارات المرجعية</string>
     <string name="strDescClose">إغلاق</string>
     <string name="strMsgShareRange" formatted="false">أدخل النطاق بين %1$d - %2$d</string>
-    <string name="strMsgTranslDownloaded" formatted="false">تم التنزيل: \"%1$s\".</string>
+    <string name="strMsgTranslDownloaded" formatted="false">تم التنزيل: "%1$s".</string>
     <string name="strMsgTranslNoneSelected">لم يتم تحديد أي ترجمة. انتقل إلى الإعدادات للعثور على الترجمات.</string>
     <string name="strMsgTranslSelectionLimit" formatted="false">يمكن تحديد الحد الأقصى للترجمات %1$d مرة واحدة. الرجاء إلغاء تحديد واحد قبل اختيار آخر. هذا لتجنب فقدان الأداء.</string>
     <string name="strDescGoBack">الرجوع</string>
     <string name="strDescVerseNoWithChapter" formatted="false">سورة %1$s, الآية رقم %2$d.</string>
-    <string name="strMsgTranslFailedToDownload" formatted="false">فشل تنزيل \"%1$s\".</string>
+    <string name="strMsgTranslFailedToDownload" formatted="false">فشل تنزيل "%1$s".</string>
     <string name="strMsgEnterValidRange">الرجاء إدخال نطاق صحيح</string>
     <string name="strMsgTryLater">يرجى إعادة المحاولة لاحقًا.</string>
     <string name="strTitleSelectTafsir">اختيار تفسير</string>
@@ -187,7 +187,7 @@
     <string name="strLabelNavSearch">البحث</string>
     <string name="library">مكتبتي</string>
     <string name="strMsgBookmarkRemoved">تمت إزالة الآية من الإشارات المرجعية</string>
-    <string name="strMsgHistoryRemoved" formatted="false">تمت إزالة \"%1$s\" من السجل</string>
+    <string name="strMsgHistoryRemoved" formatted="false">تمت إزالة "%1$s" من السجل</string>
     <string name="strMsgSearchMultResultsFound" formatted="false">إجمالي النتائج التي تم العثور عليها في %1$s:%2$d</string>
     <string name="strMsgSearchNoResultsFoundIn" formatted="false">لم يتم العثور على نتائج في %1$s. يرجى التحقق من عوامل تصفية البحث أو البحث في ترجمة أخرى.</string>
     <string name="strMsgBookmarkAdded">تمت إضافة الآية إلى الإشارات المرجعية</string>
@@ -199,7 +199,7 @@
     <string name="strMsgBookmarkDeleteAll">سيتم إزالة جميع الإشارات المرجعية.</string>
     <string name="strMsgBookmarkDateToday" formatted="false">اليوم في %1$s</string>
     <string name="strMsgSearchWordPart">البحث عن جزء الكلمة</string>
-    <string name="strMsgSearchWordPartExample">على سبيل المثال: \"الإنسان\" في \"الإنسانية\"</string>
+    <string name="strMsgSearchWordPartExample">على سبيل المثال: "الإنسان" في "الإنسانية"</string>
     <string name="strMsgNoInternetLong">لا يوجد اتصال بالإنترنت. تأكد من تشغيل Wi-Fi أو البيانات الخلوية، ثم حاول مرة أخرى.</string>
     <string name="strMsgSomethingWrong">حدث خطأ ما!</string>
     <string name="strTextPleaseWait">الرجاء الإنتظار…</string>
@@ -324,7 +324,7 @@
     <string name="autoScrollSpeed">ضبط السرعة</string>
     <string name="msgExtractingFonts">استخراج الخطوط</string>
     <string name="strTitleDeleteTafsir">حذف التفسير؟</string>
-    <string name="strMsgDeleteTafsir" formatted="false">هل أنت متأكد أنك تريد حذف \"%1$s\"؟ سيؤدي هذا إلى إزالة بيانات التفسير التي تم تنزيلها من جهازك.</string>
+    <string name="strMsgDeleteTafsir" formatted="false">هل أنت متأكد أنك تريد حذف "%1$s"؟ سيؤدي هذا إلى إزالة بيانات التفسير التي تم تنزيلها من جهازك.</string>
     <string name="strTitleMajorSins">الخطايا الكبرى في القرآن الكريم</string>
     <string name="warnImportSettings">استيراد الإعدادات يستبدل إعداداتك الحالية.</string>
     <string name="labelExportSelected" formatted="false">تصدير المحدد (%1$d)</string>

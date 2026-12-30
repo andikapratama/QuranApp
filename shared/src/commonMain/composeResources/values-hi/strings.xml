@@ -2,7 +2,7 @@
 <resources>
     <string name="honorificMuhammad">ﷺ</string>
     <string name="honorificProphet">अलैहिस सलाम</string>
-    <string name="prophetAdam">\'आदम</string>
+    <string name="prophetAdam">'आदम</string>
     <string name="prophetAlyasaa">अल-यासा</string>
     <string name="prophetAyyub">अय्यूब</string>
     <string name="prophetDawud">दाऊद</string>
@@ -101,7 +101,7 @@
     <string name="strTitleTranslations">अनुवाद</string>
     <string name="strTitleDownloadTranslations">डाउनलोड</string>
     <string name="strTitleSelectReciter">क़ारी चुनें</string>
-    <string name="strTitleBookmarkDeleteAll">सभी बुकमार्क्स हटायें\?</string>
+    <string name="strTitleBookmarkDeleteAll">सभी बुकमार्क्स हटायें?</string>
     <string name="strTitleBookmarkDeleteCount" formatted="false">%1$d बुकमार्क्स हटायें?</string>
     <string name="strTitleTranslDelete">अनुवाद डिलीट करें?</string>
     <string name="strTitleShareVerse">आयत साझा करें</string>
@@ -175,7 +175,7 @@
     <string name="strMsgSearchNoResultsFound">कोई परिणाम नहीं मिला। कृपया सर्च फिलटर्स की जांच करें या किसी अन्य अनुवाद में खोजें।</string>
     <string name="strMsgSearchNoResultsFoundAbsolute">कोई परिणाम नहीं मिला। कृपया सर्च फिलटर्स की जांच करें।</string>
     <string name="strMsgSearchWordPart">शब्द भाग भी खोजें</string>
-    <string name="strMsgSearchWordPartExample">उदाहरण: \'इंसानियत\' में \'इंसान\'</string>
+    <string name="strMsgSearchWordPartExample">उदाहरण: 'इंसानियत' में 'इंसान'</string>
     <string name="strMsgShareRange" formatted="false">%1$d–%2$d के बीच का रेंज लिखे</string>
     <string name="strMsgEnterValidRange">कृपया एक मान्य रेंज दर्ज करें</string>
     <string name="strMsgTranslFailedToDownload" formatted="false">“%1$s” डाउनलोड करने में विफल।</string>
@@ -213,7 +213,7 @@
     <string name="strMsgReferenceFoundPlaces" formatted="false">%1$s से सम्बंधित आयात कुल %2$d स्थानों पर मिले।</string>
     <string name="strMsgReferenceDuas">क़ुरआन से कुछ दुआएं इकट्ठी की हैं।</string>
     <string name="strTitleRecitations">तिलावत</string>
-    <string name="titleDownloadScriptResources">इस स्क्रिप्ट के लिए संसाधन डाउनलोड करें\?</string>
+    <string name="titleDownloadScriptResources">इस स्क्रिप्ट के लिए संसाधन डाउनलोड करें?</string>
     <string name="msgDownloadKFQPCResources">इस स्क्रिप्ट का उपयोग करने से पहले निम्नलिखित संसाधनों को डाउनलोड करने की आवश्यकता है:</string>
     <string name="msgDownloadFontsSize" formatted="false">डाउनलोड आकार: ~%1$dMB\nडाउनलोड के बाद, ऐप लगभग ~%2$dMB उपयोग करेगा।</string>
     <string name="msgDownloadingFonts">फोंट्स डाउनलोड हो रही है</string>
@@ -244,8 +244,8 @@
     <string name="verseSyncOff">आयत सिंक: बंद</string>
     <string name="msgScriptCleanup" formatted="false">%1$s स्क्रिप्ट और इसके सभी डाउनलोड किए गए फ़ॉन्ट हटा दिए जाएँगे। इनका उपयोग करने के लिए आपको पुनः डाउनलोड करना होगा।</string>
     <string name="msgRecitationCleanup" formatted="false">%1$s के सभी डाउनलोड किए तिलावत हटा दिए जाएंगे। सूरह द्वारा व्यक्तिगत रूप से तिलावत को हटाने के लिए, सेटिंग्स में जाएं।</string>
-    <string name="titleRecitationCleanup">तिलावत हटाना चाहते हैं\?</string>
-    <string name="titleScriptCleanup">स्क्रिप्ट मिटाना चाहते हैं\?</string>
+    <string name="titleRecitationCleanup">तिलावत हटाना चाहते हैं?</string>
+    <string name="titleScriptCleanup">स्क्रिप्ट मिटाना चाहते हैं?</string>
     <string name="nFiles" formatted="false">%1$d फ़ाइलें</string>
     <string name="nScriptsAndFonts" formatted="false">%1$d स्क्रिप्ट और %2$d फ़ॉन्ट</string>
     <string name="nothingToCleanup">साफ करने के लिए कुछ भी नहीं है।</string>
@@ -348,7 +348,7 @@
     <string name="recitationDownloadAllComplete">सभी अध्याय डाउनलोड हो गए</string>
     <string name="recitationDownloadConfirmTitle">तिलावत डाउनलोड करें</string>
     <string name="recitationDownloadConfirmMessage">क्या आप इस कारी के सभी अध्याय डाउनलोड करना चाहते हैं? इसमें काफी स्टोरेज और डेटा इस्तेमाल हो सकता है।</string>
-    <string name="recitationDownloadSomeFailed">कुछ चैप्टर फ़ेल हो गए। छूटे हुए चैप्टर को फिर से लाइन में लगाने के लिए \'रिट्राई\' पर टैप करें।</string>
+    <string name="recitationDownloadSomeFailed">कुछ चैप्टर फ़ेल हो गए। छूटे हुए चैप्टर को फिर से लाइन में लगाने के लिए 'रिट्राई' पर टैप करें।</string>
     <string name="recitationDownloadWaitForOtherReciter">एक दूसरा कारी पहले से ही डाउनलोड हो रहा है। नया डाउनलोड शुरू करने से पहले, उसके पूरा होने का इंतज़ार करें या उसे रद्द कर दें।</string>
     <string name="recitationBulkDownloadNotifProgress" formatted="false">%1$d / %2$d अध्याय डाउनलोड किए गए</string>
     <string name="recitationBulkEnqueueNotifTitle">तिलावत की डाउनलोडिंग तैयार किए जा रहे हैं</string>

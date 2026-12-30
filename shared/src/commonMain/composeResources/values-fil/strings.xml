@@ -28,7 +28,7 @@
     <string name="prophetYusuf">Yusuf</string>
     <string name="prophetZakariyya">Zakariya</string>
     <string name="strTitleAppVersion">Bersyon ng App</string>
-    <string name="strMsgShareApp" formatted="false">QuranApp ay isang libre at open-source na app para basahin at tuklasin ang Noble Qur\'an na may mga pagsasalin. Ang app na ito ay may maganda at malinis na interface na may mga tampok tulad ng tafsir, pagbigkas, paalala at marami pa.
+    <string name="strMsgShareApp" formatted="false">QuranApp ay isang libre at open-source na app para basahin at tuklasin ang Noble Qur'an na may mga pagsasalin. Ang app na ito ay may maganda at malinis na interface na may mga tampok tulad ng tafsir, pagbigkas, paalala at marami pa.
     \n
     \nI-DOWNLOAD NA NGAYON:
     \n%1$s</string>
@@ -81,8 +81,8 @@
     <string name="strTitleAboutSurah">Tungkol sa Surat</string>
     <string name="strTitleTranslations">Mga Translation</string>
     <string name="strTitleDownloadTranslations">I-Download</string>
-    <string name="strTitleBookmarkDeleteCount" formatted="false">Aalisin ang %1$d na mga bookmarks\?</string>
-    <string name="strTitleTranslDelete">Tatanggalin ang translation\?</string>
+    <string name="strTitleBookmarkDeleteCount" formatted="false">Aalisin ang %1$d na mga bookmarks?</string>
+    <string name="strTitleTranslDelete">Tatanggalin ang translation?</string>
     <string name="strTitleShareVerse">I-share ang taludtod</string>
     <string name="strTitleVOTD">Taludtod ng Araw</string>
     <string name="strTitleProphets">Mga Prophet</string>
@@ -116,7 +116,7 @@
     <string name="strLabelIncludeFootnotes">Isama ang mga talababa</string>
     <string name="includeBookmarkNote">Isama ang tala ng bookmark (kung mayroon)</string>
     <string name="strHintSearch">Hanapin</string>
-    <string name="strHintSearchQuran">Mag-type ng termino e.g., \"Buhay\"</string>
+    <string name="strHintSearchQuran">Mag-type ng termino e.g., "Buhay"</string>
     <string name="strHintSearchProphet">Hanapin ang prophet</string>
     <string name="strHintSearchChapter">Hanapin ang surat</string>
     <string name="strHintFromVerse">Mula sa taludtod</string>
@@ -166,8 +166,8 @@
     <string name="strTitleScripts">Mga script</string>
     <string name="audioOption">Opsyon sa Audio</string>
     <string name="playbackSpeed">Bilis ng Playback</string>
-    <string name="strTitleBookmarkDeleteAll">Aalisin lahat ng bookmarks\?</string>
-    <string name="strTitleBookmarkDeleteThis">Aalisin ang bookmark na to\?</string>
+    <string name="strTitleBookmarkDeleteAll">Aalisin lahat ng bookmarks?</string>
+    <string name="strTitleBookmarkDeleteThis">Aalisin ang bookmark na to?</string>
     <string name="strTitleFeaturedQuran">Itinatampok na Pagbasa</string>
     <string name="strChapInfoSeeMore">Tingnan ang higit pang impormasyon ›</string>
     <string name="strTitleChapInfoChapterNo">Numero ng Kabanata</string>
@@ -193,10 +193,10 @@
     <string name="strMsgSearchNoResultsFound">Walang nakitang resulta. Pakisuri ang mga filter ng paghahanap o maghanap sa ibang pagsasalin.</string>
     <string name="strMsgSearchNoResultsFoundAbsolute">Walang nakitang resulta. Pakisuri ang mga filter ng paghahanap.</string>
     <string name="strMsgSearchWordPart">Maghanap ng bahagi ng salita</string>
-    <string name="strMsgSearchWordPartExample">Halimbawa: \'tao\' sa \'sangkatauhan\'</string>
+    <string name="strMsgSearchWordPartExample">Halimbawa: 'tao' sa 'sangkatauhan'</string>
     <string name="strMsgShareRange" formatted="false">Ipasok ang saklaw sa pagitan ng %1$d–%2$d</string>
-    <string name="strMsgTranslFailedToDownload" formatted="false">Nabigong i-download ang \"%1$s\".</string>
-    <string name="strMsgTranslDownloaded" formatted="false">Na-download: \"%1$s\".</string>
+    <string name="strMsgTranslFailedToDownload" formatted="false">Nabigong i-download ang "%1$s".</string>
+    <string name="strMsgTranslDownloaded" formatted="false">Na-download: "%1$s".</string>
     <string name="strDescAddToBookmarks">Idagdag sa mga bookmark</string>
     <string name="strDescGoBack">Bumalik ka</string>
     <string name="strDescVerseNoWithChapter" formatted="false">Surah %1$s, numero ng taludtod %2$d.</string>
@@ -340,7 +340,7 @@
     <string name="readingLayoutFlow">Scroll</string>
     <string name="readingLayoutPage">Pahina ng Mushaf</string>
     <string name="titleGlobalSearch">Pandaigdigang Paghahanap</string>
-    <string name="searchIndexingInProgress">Inihahanda ang paghahanap. Maaaring hindi pa lumabas ang lahat ng resulta hangga\'t hindi tapos ang pag-index.</string>
+    <string name="searchIndexingInProgress">Inihahanda ang paghahanap. Maaaring hindi pa lumabas ang lahat ng resulta hangga't hindi tapos ang pag-index.</string>
     <string name="search_match">Uri ng pagtutugma</string>
     <string name="search_match_any_words">Anumang salita</string>
     <string name="search_match_any_words_desc">Maghanap ng mga resultang naglalaman ng isa o higit pang salita mula sa iyong paghahanap.</string>

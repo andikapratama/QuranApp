@@ -68,7 +68,7 @@
     <string name="strLabelIncludeFootnotes">زانیاری سورەت</string>
     <string name="includeBookmarkNote">تێبینی دڵخوازکراوەکە بخەرە ناوەوە (ئەگەر هەبوو)</string>
     <string name="strMsgInvalidChapterNo" formatted="false">%1$d ژمارەیەکی دروستی سورەت نییە.</string>
-    <string name="strHintSearchQuran">دەستەواژەیەک بنووسە بۆ نمونە.، \"ژیان\"</string>
+    <string name="strHintSearchQuran">دەستەواژەیەک بنووسە بۆ نمونە.، "ژیان"</string>
     <string name="strHintSearchProphet">گەڕان بۆ پێغەمبەر</string>
     <string name="strHintBookmarkViewerNote">زانیاریی زیاتر لەسەر ئەم نیشانەکراوە لێرەدا بنووسە…</string>
     <string name="strHintFromVerse">لە ئایەتی</string>
@@ -178,9 +178,9 @@
     <string name="strTitleReaderJuz">جوزئەکان</string>
     <string name="strTitleVerseOptions">ڕێکخستنی ئایەت</string>
     <string name="strTitleReaderVerseInformation" formatted="false">سورەتی %1$s : %2$d</string>
-    <string name="strMsgTranslFailedToDownload" formatted="false">سەرکەوتوو نەبوو داگرتنی \"%1$s\".</string>
+    <string name="strMsgTranslFailedToDownload" formatted="false">سەرکەوتوو نەبوو داگرتنی "%1$s".</string>
     <string name="strDescAddToBookmarks">زیادکردن بۆ نیشانەکراوەکان</string>
-    <string name="strMsgTranslDownloaded" formatted="false">داگیرا: \"%1$s\".</string>
+    <string name="strMsgTranslDownloaded" formatted="false">داگیرا: "%1$s".</string>
     <string name="strDescGoBack">گەڕانەوە</string>
     <string name="strDescClose">داخستن</string>
     <string name="msgDeleteTranslation" formatted="false">%1$s
@@ -193,7 +193,7 @@
     <string name="labelFreeUpSpace">خاوێنکردنەوەی بیرگەی زیاتر</string>
     <string name="strMsgReadHistoryNoItems">مێژووی خوێندنەوە نییە</string>
     <string name="strMsgReadHistoryDeleteAll">سەرجەم مێژووی خوێندنەوەکان لادەبرێن.</string>
-    <string name="strMsgHistoryRemoved" formatted="false">\"%1$s\" لابرا لە مێژووی خوێندنەوە</string>
+    <string name="strMsgHistoryRemoved" formatted="false">"%1$s" لابرا لە مێژووی خوێندنەوە</string>
     <string name="strMsgSearchMultResultsFound" formatted="false">سەرجەم ئەنجامە دۆزراوەکان لە %1$s: %2$d</string>
     <string name="strMsgSearchNoResultsFoundAbsolute">هیچ ئەنجامێک نەدۆزرایەوە، دڵنیابەرەوە لە دروستی ناوەکە.</string>
     <string name="strMsgSearchWordPart">گەڕان بۆ بەشێکی ووشەکە</string>
@@ -221,7 +221,7 @@
     <string name="scriptCanBeFreedUp" formatted="false">%1$d فایلە دابەزێنراوەکان و فۆنتەکانیان ئەتوانرێ بسڕێتەوە.</string>
     <string name="tafseerCanBeFreedUp" formatted="false">%1$d تەفسیری هەڵگیراو ئەتوانرێ بسڕێتەوە.</string>
     <string name="strTitleReadTafsirOfVerse" formatted="false">خوێندنەوەی تەفسیری ئایەتی %1$d</string>
-    <string name="strMsgSearchWordPartExample">بۆ نمونە: \'پیاو\' لە \'مرۆڤایەتیدا\'</string>
+    <string name="strMsgSearchWordPartExample">بۆ نمونە: 'پیاو' لە 'مرۆڤایەتیدا'</string>
     <string name="strMsgNoInternetLong">ئینتەرنێت بەردەست نییە، دڵنیابەرەوە لەوەی هێڵی ئینتەرنێتەکەت چالاککراوە لەڕێی وایفای یان داتای مۆبایل، پاشان دووبارە هەوڵبدەرەوە.</string>
     <string name="strTextPleaseWait">تکایە چاوەڕوانبە…</string>
     <string name="strMsgUpdateAvailable">وەشانی نوێ بەردەستە! تکایە بەرنامەکە تازە بکەرەوە بۆ بینینی تایبەتمەندیە نوێیەکان.</string>
@@ -335,7 +335,7 @@
     <string name="strTitleMajorSins">تاوانە گەورەکانی ناو قورئان</string>
     <string name="strLabelDownloaded">داگیرا</string>
     <string name="strTitleDeleteTafsir">سڕینەوەی تەفسیر؟</string>
-    <string name="strMsgDeleteTafsir" formatted="false">ئایا دڵنیایت لە سڕینەوەی \"%1$s\"؟ ئەمە دەبێتە هۆی سڕینەوەی تەفسیری داگیراو لەناو ئامێرەکەتدا.</string>
+    <string name="strMsgDeleteTafsir" formatted="false">ئایا دڵنیایت لە سڕینەوەی "%1$s"؟ ئەمە دەبێتە هۆی سڕینەوەی تەفسیری داگیراو لەناو ئامێرەکەتدا.</string>
     <string name="titleCancelDownload">هەڵوەشاندنەوەی داگرتن؟</string>
     <string name="yesCancelDownload">بەڵێ، هەڵیبوەشێنەوە</string>
     <string name="noContinueDownload">نەخێر، بەردەوامبە</string>
@@ -373,7 +373,7 @@
     <string name="recitationDownloadAllComplete">هەموو سورەتەکان دابەزێنران</string>
     <string name="recitationDownloadConfirmTitle">دابەزاندنی خوێندنەوەکان</string>
     <string name="recitationDownloadConfirmMessage">ئایا هەموو سورەتەکان بۆ ئەم قورئانخوێنە دابەزێنرێن؟ ئەمە بڕێکی زۆر لە بیرگە و داتا بەکاردەهێنێت.</string>
-    <string name="recitationDownloadSomeFailed">هەندێک سورەت شکستی هێنا. پەنجە بنێ بە \'دووبارە هەوڵبدەرەوە\' بۆ دابەزاندنی سورەتە ماوەکان.</string>
+    <string name="recitationDownloadSomeFailed">هەندێک سورەت شکستی هێنا. پەنجە بنێ بە 'دووبارە هەوڵبدەرەوە' بۆ دابەزاندنی سورەتە ماوەکان.</string>
     <string name="recitationDownloadWaitForOtherReciter">قورئانخوێنێکی تر لە حاڵەتی دابەزاندندایە. چاوەڕێ بکە تا تەواو دەبێت یان هەڵیبوەشێنەرەوە پێش دەستپێکردنی دابەزاندنێکی نوێ.</string>
     <string name="recitationBulkDownloadNotifProgress" formatted="false">%1$d / %2$d سورەت دابەزێنران</string>
     <string name="recitationBulkEnqueueNotifTitle">ئامادەکردنی دابەزاندنی خوێندنەوەکان</string>
@@ -413,12 +413,12 @@
     <string name="quran_and_science">قورئان و زانست</string>
     <string name="topics">بابەتەکان</string>
     <string name="about_this_page">دەربارەی ئەم لاپەڕەیە</string>
-    <string name="about_quran_science_msg">ناوەڕۆکی ئەم لاپەڕەیە لە کتێبەکەی دکتۆر زاکیر نایک وەرگیراوە بە ناوی \"قورئان و زانستی نوێ: تەبا یان ناتەبا\"\n\nوێنەکان تەنها بۆ مەبەستی ڕوونکردنەوەن.</string>
+    <string name="about_quran_science_msg">ناوەڕۆکی ئەم لاپەڕەیە لە کتێبەکەی دکتۆر زاکیر نایک وەرگیراوە بە ناوی "قورئان و زانستی نوێ: تەبا یان ناتەبا"\n\nوێنەکان تەنها بۆ مەبەستی ڕوونکردنەوەن.</string>
     <string name="strLabelScienceReferences" formatted="false">%1$d سەرچاوە</string>
     <string name="once">یەک جار</string>
     <string name="twice">دوو جار</string>
     <string name="nTimes" formatted="false">%1$d جار</string>
-    <string name="msgRepeat">دیاریبکە کە هەر ئایەتێک چەند جار دووبارە ببێتەوە پێش ئەوەی بچێتە سەر ئایەتی دواتر. تەنها کاتێک بەردەستە کە \"تەنها قورئان بخوێنەوە\" لە بژاردەکانی دەنگدا چالاک کرابێت.</string>
+    <string name="msgRepeat">دیاریبکە کە هەر ئایەتێک چەند جار دووبارە ببێتەوە پێش ئەوەی بچێتە سەر ئایەتی دواتر. تەنها کاتێک بەردەستە کە "تەنها قورئان بخوێنەوە" لە بژاردەکانی دەنگدا چالاک کرابێت.</string>
     <string name="notSupported">پشتگیری ناکرێت</string>
     <string name="missingTimingData" formatted="false">Missing timing data for %1$s — cannot play.</string>
     <string name="expandedPlayerModeControls">کۆنترۆڵەکان</string>
@@ -462,7 +462,7 @@
     <string name="searchTipsTitle">ئامۆژگارییەکانی گەڕان</string>
     <string name="searchTipDirectVerse">ئایەتێک یان تەفسیرێک ڕاستەوخۆ بخوێنەرەوە</string>
     <string name="searchTipChapter">گەڕان لە سورەتەکاندا</string>
-    <string name="searchTipDirectJuz">بازدان بۆ \"سورەتی ٣٠\"، \"جوزئی ٣٠\" یان \"حیزبی ٣٠\"</string>
+    <string name="searchTipDirectJuz">بازدان بۆ "سورەتی ٣٠"، "جوزئی ٣٠" یان "حیزبی ٣٠"</string>
     <string name="searchTipTranslation">گەڕان لە وەرگێڕانەکاندا</string>
     <string name="searchTipArabic">گەڕان لە دەقی قورئاندا</string>
     <string name="enterFullscreen">پڕ بە شاشە</string>

@@ -180,7 +180,7 @@
     <string name="strLabelIncludeArabic">আরবিসহ দেখান</string>
     <string name="strLabelLater">পরে</string>
     <string name="strHintSearch">অনুসন্ধান করুন</string>
-    <string name="strHintSearchQuran">একটি শব্দ লিখুন যেমন, \"জীবন\"</string>
+    <string name="strHintSearchQuran">একটি শব্দ লিখুন যেমন, "জীবন"</string>
     <string name="strHintSearchChapter">সূরা খুঁজুন</string>
     <string name="strHintFromVerse">আয়াত থেকে</string>
     <string name="strMsgThemeDark">ডার্ক মোডে ব্যাটারি কম খরচ হয়।</string>
@@ -196,7 +196,7 @@
     <string name="strMsgSearchMultResultsFound" formatted="false">%1$s-এ মোট %2$dটি ফলাফল পাওয়া গেছে</string>
     <string name="strMsgSearchNoResultsFound">কিছু পাওয়া যায়নি। দয়া করে সার্চ ফিল্টার দেখুন বা অন্য কোনো অনুবাদে খুঁজে দেখুন।</string>
     <string name="strMsgSearchWordPart">শব্দের কিছু অংশ খুঁজুন</string>
-    <string name="strMsgSearchWordPartExample">উদাহরণস্বরূপ: \'মানবজাতি\' এর মধ্যে \'মানব\'</string>
+    <string name="strMsgSearchWordPartExample">উদাহরণস্বরূপ: 'মানবজাতি' এর মধ্যে 'মানব'</string>
     <string name="strMsgShareRange" formatted="false">%1$d–%2$d-এর মধ্যে একটি পরিসর লিখুন</string>
     <string name="strMsgEnterValidRange">অনুগ্রহ করে একটি সঠিক পরিসর লিখুন</string>
     <string name="strMsgTranslDownloaded" formatted="false">“%1$s” ডাউনলোড সম্পূর্ণ হয়েছে।</string>
@@ -264,7 +264,7 @@
     <string name="onboardDescTheme">আপনি চাইলে পরে এটি পরিবর্তন করতে পারবেন।</string>
     <string name="onboardDescLanguage">আপনার ভাষায় অ্যাপটিকে সাজিয়ে নিন। আপনি চাইলে পরে এটি পরিবর্তন করতে পারবেন।</string>
     <string name="onboardDescTranslations">আপনি চাইলে পরে এটি পরিবর্তন করতে পারবেন। আপনি সেটিংস থেকে আরও অনুবাদ ডাউনলোড করতে পারবেন।</string>
-    <string name="strMsgShareApp" formatted="false">অনুবাদসহ মহিমান্বিত আল-কুরআন অধ্যয়ন ও তিলাওয়াতের জন্য \'QuranApp\' একটি সম্পূর্ণ ফ্রি ও ওপেন সোর্স অ্যাপ্লিকেশন। অত্যন্ত দৃষ্টিনন্দন ও পরিচ্ছন্ন ইন্টারফেসের এই অ্যাপটিতে তাফসীর, অডিও তিলাওয়াত এবং রিমাইন্ডারসহ বহুবিধ প্রয়োজনীয় ফিচার যুক্ত রয়েছে।\n\nএখনই ডাউনলোড করুন:\n%1$s</string>
+    <string name="strMsgShareApp" formatted="false">অনুবাদসহ মহিমান্বিত আল-কুরআন অধ্যয়ন ও তিলাওয়াতের জন্য 'QuranApp' একটি সম্পূর্ণ ফ্রি ও ওপেন সোর্স অ্যাপ্লিকেশন। অত্যন্ত দৃষ্টিনন্দন ও পরিচ্ছন্ন ইন্টারফেসের এই অ্যাপটিতে তাফসীর, অডিও তিলাওয়াত এবং রিমাইন্ডারসহ বহুবিধ প্রয়োজনীয় ফিচার যুক্ত রয়েছে।\n\nএখনই ডাউনলোড করুন:\n%1$s</string>
     <string name="noFootnotesForThisVerse">এই আয়াতের জন্য আপনি কোনো পাদটীকা পাবেন না</string>
     <string name="strMsgDuaFor" formatted="false">%1$s-এর জন্য দোয়া</string>
     <string name="msgDownloadKFQPCResources">এই ধরনের লেখা ব্যবহারের আগে নিচের কনটেন্টগুলো ডাউনলোড করা আবশ্যক:</string>
@@ -405,12 +405,12 @@
     <string name="quran_and_science">কুরআন ও বিজ্ঞান</string>
     <string name="topics">বিষয়সমূহ</string>
     <string name="about_this_page">এই পৃষ্ঠা সম্পর্কে</string>
-    <string name="about_quran_science_msg">এই পৃষ্ঠার বিষয়বস্তু ড. জাকির নায়েকের \"দ্য কুরআন অ্যান্ড মডার্ন সায়েন্স: কম্প্যাটিবল অর ইনকম্প্যাটিবল\" বই থেকে নেওয়া হয়েছে।\n\nপ্রদর্শিত ছবিগুলো শুধুমাত্র চিত্রণমূলক উদ্দেশ্যে ব্যবহৃত।</string>
+    <string name="about_quran_science_msg">এই পৃষ্ঠার বিষয়বস্তু ড. জাকির নায়েকের "দ্য কুরআন অ্যান্ড মডার্ন সায়েন্স: কম্প্যাটিবল অর ইনকম্প্যাটিবল" বই থেকে নেওয়া হয়েছে।\n\nপ্রদর্শিত ছবিগুলো শুধুমাত্র চিত্রণমূলক উদ্দেশ্যে ব্যবহৃত।</string>
     <string name="strLabelScienceReferences" formatted="false">%1$dটি তথ্যসূত্র</string>
     <string name="once">মাত্র একবার</string>
     <string name="twice">দুইবার</string>
     <string name="nTimes" formatted="false">%1$d বার</string>
-    <string name="msgRepeat">পরের আয়াতে যাওয়ার আগে একটি আয়াত কতবার তিলাওয়াত হবে, তা সেট করে নিন। অডিও অপশনে \"শুধু কুরআন তিলাওয়াত\" অন করা থাকলেই কেবল এটি কাজ করবে।</string>
+    <string name="msgRepeat">পরের আয়াতে যাওয়ার আগে একটি আয়াত কতবার তিলাওয়াত হবে, তা সেট করে নিন। অডিও অপশনে "শুধু কুরআন তিলাওয়াত" অন করা থাকলেই কেবল এটি কাজ করবে।</string>
     <string name="notSupported">সমর্থিত নয়</string>
     <string name="missingTimingData" formatted="false">%1$s-এর জন্য টাইমিং ডেটা অনুপস্থিত — তিলাওয়াত চালু করা যাচ্ছে না।</string>
     <string name="expandedPlayerModeControls">নিয়ন্ত্রণ প্যানেল</string>

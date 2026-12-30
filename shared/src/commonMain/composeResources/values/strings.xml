@@ -28,7 +28,7 @@
     <string name="prophetYusuf">Yusuf</string>
     <string name="prophetZakariyya">Zakariyya</string>
     <string name="strTitleAppVersion">App version</string>
-    <string name="strMsgShareApp" formatted="false">QuranApp is a free and open-source app to read and explore the Noble Qur\'an with translations. This app has a nice and clean interface with features like tafsir, recitation, reminder and many more. \n\nDOWNLOAD NOW:\n%1$s</string>
+    <string name="strMsgShareApp" formatted="false">QuranApp is a free and open-source app to read and explore the Noble Qur'an with translations. This app has a nice and clean interface with features like tafsir, recitation, reminder and many more. \n\nDOWNLOAD NOW:\n%1$s</string>
     <string name="strTitleDownloadSunnahApp">Download SunnahApp</string>
     <string name="strLabelClose">Close</string>
     <string name="clear">Clear</string>
@@ -285,7 +285,7 @@
     <string name="strMsgSearchNoResultsFound">No results found. Please check the search filters or search in another translation.</string>
     <string name="strMsgSearchNoResultsFoundAbsolute">No results found. Please check the search filters.</string>
     <string name="strMsgSearchWordPart">Search for word part</string>
-    <string name="strMsgSearchWordPartExample">For example: \'man\' in \'mankind\'</string>
+    <string name="strMsgSearchWordPartExample">For example: 'man' in 'mankind'</string>
     <string name="strMsgShareRange" formatted="false">Enter range between %1$d–%2$d</string>
     <string name="strMsgEnterValidRange">Please enter a valid range</string>
     <string name="strMsgTranslFailedToDownload" formatted="false">Failed to download “%1$s”.</string>
@@ -319,7 +319,7 @@
     <string name="strMsgReferenceFoundPlaces" formatted="false">Found verses related to %1$s at total %2$d places.</string>
     <string name="strMsgPropheticDuaInQuran" formatted="false">Dua of %1$s in Quran</string>
     <string name="strMsgReferenceDuas">Gathered some duas from the Quran.</string>
-    <string name="titleDownloadScriptResources">Download resources for this script\?</string>
+    <string name="titleDownloadScriptResources">Download resources for this script?</string>
     <string name="msgDownloadKFQPCResources">Following resources need downloading before you can use this script:</string>
     <string name="msgDownloadFontsSize" formatted="false">Download size: ~%1$dMB\nAfter download, the app will use ~%2$dMB.</string>
     <string name="msgDownloadingFonts">Downloading fonts</string>
@@ -347,9 +347,9 @@
     <string name="tafseerCanBeFreedUp" formatted="false">%1$d saved tafsirs can be cleaned up.</string>
     <string name="labelFreeUpSpace">Free up space</string>
     <string name="msgDeleteTranslation" formatted="false">%1$s\n%2$s\n\nYou will need to download it again.</string>
-    <string name="titleRecitationCleanup">Delete recitation\?</string>
+    <string name="titleRecitationCleanup">Delete recitation?</string>
     <string name="msgRecitationCleanup" formatted="false">All the stored recitation from %1$s will be deleted. To individually delete recitations by surah, go to the settings.</string>
-    <string name="titleScriptCleanup">Delete script\?</string>
+    <string name="titleScriptCleanup">Delete script?</string>
     <string name="msgScriptCleanup" formatted="false">%1$s script and all its stored fonts will be deleted. You will need to re-download to use them again.</string>
     <string name="nFiles" formatted="false">%1$d files</string>
     <string name="nScriptsAndFonts" formatted="false">%1$d scripts and %2$d fonts</string>
@@ -496,7 +496,7 @@
     <string name="repeatCurrentSurah">Repeat current surah</string>
     <string name="reset">Reset</string>
     <string name="selectAll">Select all</string>
-    <string name="filterTranslationsDisabledNote">Translations aren\'t searched while Arabic search is on.</string>
+    <string name="filterTranslationsDisabledNote">Translations aren't searched while Arabic search is on.</string>
     <string name="filterTranslationsEmpty">No translations downloaded yet.</string>
     <string name="byteProgress" formatted="false">%1$s / %2$s</string>
     <string name="wbwAudioTimingsCouldNotLoad">Word timings could not be loaded. Check your connection and try again.</string>
@@ -646,9 +646,9 @@
     <string name="guided_waqaf_easy_desc">Pause symbol (⏸) at safe breaths with stop-harakah dimming; flow arrow (⏪) keeps لا flowing.</string>
     <string name="guided_waqaf_intermediate_desc">Pause (⏸) for mandatory م; ⏸ / ⏪ for optional pauses with the less-preferred side dimmed (قلى / ج / صلى); flow (⏪) for لا (including verse-end لا).</string>
     <string name="guided_waqaf_standard_desc">Displays all native LPMQ Isep Misbah waqaf abbreviations.</string>
-    <string name="guided_qiraat_title">Recitation Standard: Hafs \'an \'Asim</string>
+    <string name="guided_qiraat_title">Recitation Standard: Hafs 'an 'Asim</string>
     <string name="guided_qiraat_badge">Tariq Ash-Shatibiyyah</string>
-    <string name="guided_qiraat_desc">All rules, elongation counts (2/4/6), and special words follow Hafs \'an \'Asim via Tariq Ash-Shatibiyyah — the standard Quran recitation style used by most Muslims worldwide.</string>
+    <string name="guided_qiraat_desc">All rules, elongation counts (2/4/6), and special words follow Hafs 'an 'Asim via Tariq Ash-Shatibiyyah — the standard Quran recitation style used by most Muslims worldwide.</string>
     <string name="guided_font_size">Font Size</string>
     <string name="guided_silent_contrast">Silent Letters Contrast</string>
     <string name="guided_reading_aids">Reading Aids</string>
@@ -681,7 +681,7 @@
     <string name="guided_stop_harakah_sub">Dim ending vowels at stops &amp; mark Ta Marbutah (هْ)</string>
     <string name="guided_tanwin_idgham_title">Silent Tanwin — Idgham</string>
     <string name="guided_tanwin_idgham_sub">Dim 2nd tanwin stroke on Idgham (وَيْلٌ لِّكُلِّ, هُدًى لِّلْمُتَّقِيْنَ, لَهَبٍ وَّتَبَّ)</string>
-    <string name="guided_tanwin_madiwad_title">Silent Tanwin — Mad \'Iwad</string>
+    <string name="guided_tanwin_madiwad_title">Silent Tanwin — Mad 'Iwad</string>
     <string name="guided_tanwin_madiwad_sub">Dim 2nd fathatain stroke at stops (اَفْوَاجًا → afwaajaa)</string>
     <string name="guided_tanwin_nunwiqayah_title">Silent Tanwin — Nun Wiqayah</string>
     <string name="guided_tanwin_nunwiqayah_sub">Dim 2nd tanwin stroke before ۨ (خَيْرًا ۨالْوَصِيَّةُ)</string>
@@ -737,7 +737,7 @@
     <string name="guided_legend_madd6_title">Long Stretch · 6 beats</string>
     <string name="guided_legend_madd6_desc">Stretch the vowel for 6 full beats whenever you see the colored wave (Mad Lazim)</string>
     <string name="guided_legend_rare_title">Special Reading (Gharib)</string>
-    <string name="guided_legend_rare_desc">Rare Hafs \'an \'Asim readings (Imalah, Isymam, Tashil, صۣ) — tap the word for details</string>
+    <string name="guided_legend_rare_desc">Rare Hafs 'an 'Asim readings (Imalah, Isymam, Tashil, صۣ) — tap the word for details</string>
     <string name="guided_legend_stop_pause_title">Pause here</string>
     <string name="guided_legend_stop_pause_desc">Safe place to stop and catch your breath</string>
     <string name="guided_legend_stop_flow_title">Do not stop</string>
@@ -746,7 +746,7 @@
     <string name="guided_legend_stop_optional_desc">Either works — the brighter icon shows which choice is preferred</string>
     <string name="guided_legend_stop_saktah_title">Saktah · Pause without breath</string>
     <string name="guided_legend_stop_saktah_desc">Pause briefly (~1 second) without inhaling, then continue</string>
-    <string name="guided_legend_stop_muanaqah_title">Mu\'anaqah · Pick one</string>
+    <string name="guided_legend_stop_muanaqah_title">Mu'anaqah · Pick one</string>
     <string name="guided_legend_stop_muanaqah_desc">Appears as a pair — pause at one of the two ∴ marks, not both</string>
     <string name="guided_legend_stop_sajdah_title">Prostration Verse (Sajdah)</string>
     <string name="guided_legend_stop_sajdah_desc">Verse of Sujud Tilawah (prostration of recitation)</string>
@@ -755,26 +755,26 @@
     <string name="guided_legend_std_mim_desc">Must pause here so the meaning stays clear</string>
     <string name="guided_legend_std_qila_title">Al-Waqfu Aula (قلى)</string>
     <string name="guided_legend_std_qila_desc">Optional, pausing here is preferred</string>
-    <string name="guided_legend_std_jim_title">Waqaf Ja\'iz (ج)</string>
+    <string name="guided_legend_std_jim_title">Waqaf Ja'iz (ج)</string>
     <string name="guided_legend_std_jim_desc">Equally fine to pause or continue</string>
     <string name="guided_legend_std_shila_title">Al-Waslu Aula (صلى)</string>
     <string name="guided_legend_std_shila_desc">Optional, continuing is preferred</string>
     <string name="guided_legend_std_la_title">La Waqfa Fih (لا)</string>
     <string name="guided_legend_std_la_desc">Do not stop — continue reading smoothly</string>
-    <string name="guided_legend_std_muanaqah_title">Waqaf Mu\'anaqah (ۛ)</string>
+    <string name="guided_legend_std_muanaqah_title">Waqaf Mu'anaqah (ۛ)</string>
     <string name="guided_legend_std_muanaqah_desc">Pause at one of the two triple-dot marks, not both</string>
     <string name="guided_legend_std_saktah_title">Saktah (س)</string>
     <string name="guided_legend_std_saktah_desc">Brief pause (~1 second) without taking a breath</string>
     <string name="guided_legend_faded_letter_title">Faded letter = Silent</string>
     <string name="guided_legend_faded_letter_desc">Skip over faded letters — they are written in the script but not pronounced (Hamzatul Wasl, Lam Shamsiyyah, swallowed nun)</string>
     <string name="guided_legend_faded_stop_title">Faded end vowel &amp; dots</string>
-    <string name="guided_legend_faded_stop_desc">When stopping: drop the faded end vowel; ة with faded dots sounds like \'h\'</string>
+    <string name="guided_legend_faded_stop_desc">When stopping: drop the faded end vowel; ة with faded dots sounds like 'h'</string>
     <string name="guided_legend_faded_tanwin_title">Faded extra tanwin stroke</string>
-    <string name="guided_legend_faded_tanwin_desc">Read only the dark stroke (e.g. \'-an\' becomes long \'-aa\' at a stop, or blends smoothly)</string>
+    <string name="guided_legend_faded_tanwin_desc">Read only the dark stroke (e.g. '-an' becomes long '-aa' at a stop, or blends smoothly)</string>
     <string name="guided_legend_helper_vowel_title">Small opening vowel</string>
     <string name="guided_legend_helper_vowel_desc">Shows which vowel (a / i / u) to use when starting on a bare Alif</string>
     <string name="guided_legend_nun_wiqayah_title">Small linking نِ</string>
-    <string name="guided_legend_nun_wiqayah_desc">Nun Wiqayah: read \'-ni\' to link a tanwin smoothly into the next word</string>
+    <string name="guided_legend_nun_wiqayah_desc">Nun Wiqayah: read '-ni' to link a tanwin smoothly into the next word</string>
     <string name="guided_legend_palette_bar">Palette: %1$s</string>
     <string name="guided_legend_change_assist">Customize →</string>
     <string name="guided_legend_play_sample">Play audio sample</string>
@@ -784,7 +784,7 @@
 
     <!-- Guided Reader Hints & Controls -->
     <string name="guided_hint_saktah">Saktah (س) — pause briefly without taking a breath</string>
-    <string name="guided_hint_muanaqah">Waqaf Mu\'anaqah (∴) — stop at one of the two marks, not both</string>
+    <string name="guided_hint_muanaqah">Waqaf Mu'anaqah (∴) — stop at one of the two marks, not both</string>
     <string name="guided_learn_rule">Learn: %1$s →</string>
     <string name="guided_play_verse">Play verse</string>
     <string name="guided_pause_verse">Pause verse</string>
@@ -824,9 +824,9 @@
 
     <!-- Tajweed Learning & Quiz -->
     <string name="tajweed_title">Learn Tajweed</string>
-    <string name="tajweed_subtitle_msi">Hafs \'an \'Asim · Mushaf Standar Indonesia</string>
+    <string name="tajweed_subtitle_msi">Hafs 'an 'Asim · Mushaf Standar Indonesia</string>
     <string name="tajweed_hub_title">Practical Tajweed Guide</string>
-    <string name="tajweed_hub_subtitle">Short lessons following Hafs \'an \'Asim (Tariq Ash-Shatibiyyah) — the standard worldwide Quran recitation</string>
+    <string name="tajweed_hub_subtitle">Short lessons following Hafs 'an 'Asim (Tariq Ash-Shatibiyyah) — the standard worldwide Quran recitation</string>
     <string name="tajweed_progress_completed">%1$d of %2$d lessons completed</string>
     <string name="tajweed_quizzes_done">%1$d× quizzes completed</string>
     <string name="tajweed_quiz_random">Random Quiz</string>
@@ -915,7 +915,7 @@
     <string name="guided_saktah_pill">No breath</string>
     <string name="guided_muanaqah_pill">Pick one</string>
     <string name="guided_dim_ta_marbutah_dots_title">Ta Marbutah Stop (ة → ه)</string>
-    <string name="guided_dim_ta_marbutah_dots_sub">Dim the two dots on ة at stops so it naturally reads as soft \'h\' (ه)</string>
+    <string name="guided_dim_ta_marbutah_dots_sub">Dim the two dots on ة at stops so it naturally reads as soft 'h' (ه)</string>
     <string name="guided_dim_iqlab_nun_title">Iqlab — Dim Silent Nun (نْۢ → ۢ)</string>
     <string name="guided_dim_iqlab_nun_sub">Dim silent نْ or 2nd tanwin stroke in Iqlab and highlight only the small mim (ۢ)</string>
     <string name="guided_dim_idgham_kamil_nun_title">Idgham Kamil — Dim Swallowed Nun</string>

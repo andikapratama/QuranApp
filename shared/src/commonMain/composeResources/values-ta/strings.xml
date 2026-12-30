@@ -180,7 +180,7 @@
     <string name="strLabelQuickLinks">விரைவான இணைப்புகள்</string>
     <string name="strLabelLater">பின்னர்</string>
     <string name="strHintSearch">தேடல்</string>
-    <string name="strHintSearchQuran">எ.கா., \"வாழ்க்கை\" என்ற வார்த்தையைத் தட்டச்சு செய்க</string>
+    <string name="strHintSearchQuran">எ.கா., "வாழ்க்கை" என்ற வார்த்தையைத் தட்டச்சு செய்க</string>
     <string name="strHintSearchProphet">தீர்க்கதரிசியைத் தேடுங்கள்</string>
     <string name="strHintSearchChapter">சூராவைத் தேடுங்கள்</string>
     <string name="strHintFromVerse">வசனத்திலிருந்து</string>
@@ -200,16 +200,16 @@
     <string name="strMsgReadHistoryDeleteAll">அனைத்து வாசிப்பு வரலாறுகளும் அகற்றப்படும்.</string>
     <string name="strMsgBookmarkDateToday" formatted="false">இன்று %1$s</string>
     <string name="strMsgHistoryRemove">இந்த வரலாற்றை அகற்றவா?</string>
-    <string name="strMsgHistoryRemoved" formatted="false">\"%1$s\" வரலாற்றிலிருந்து அகற்றப்பட்டது</string>
+    <string name="strMsgHistoryRemoved" formatted="false">"%1$s" வரலாற்றிலிருந்து அகற்றப்பட்டது</string>
     <string name="strMsgSearchMultResultsFound" formatted="false">மொத்த முடிவுகள் %1$s இல் காணப்படுகின்றன: %2$d</string>
     <string name="strMsgSearchOneResultFoundIn" formatted="false">%1$s இல் 1 முடிவு மட்டுமே காணப்படுகிறது</string>
     <string name="strMsgSearchNoResultsFoundIn" formatted="false">%1$s இல் எந்த முடிவுகளும் காணப்படவில்லை. தேடல் வடிப்பான்களைச் சரிபார்க்கவும் அல்லது மற்றொரு மொழிபெயர்ப்பில் தேடவும்.</string>
     <string name="strMsgSearchNoResultsFound">முடிவுகள் எதுவும் கிடைக்கவில்லை. தேடல் வடிப்பான்களைச் சரிபார்க்கவும் அல்லது மற்றொரு மொழிபெயர்ப்பில் தேடவும்.</string>
     <string name="strMsgSearchNoResultsFoundAbsolute">முடிவுகள் எதுவும் கிடைக்கவில்லை. தேடல் வடிப்பான்களை சரிபார்க்கவும்.</string>
     <string name="strMsgSearchWordPart">சொல் பகுதியைத் தேடுங்கள்</string>
-    <string name="strMsgSearchWordPartExample">உதாரணமாக: \'மனிதகுலத்தில்\' மனிதன் \'</string>
-    <string name="strMsgTranslFailedToDownload" formatted="false">\"%1$s\" ஐ பதிவிறக்குவதில் தோல்வி.</string>
-    <string name="strMsgTranslDownloaded" formatted="false">பதிவிறக்கம்: \"%1$s\".</string>
+    <string name="strMsgSearchWordPartExample">உதாரணமாக: 'மனிதகுலத்தில்' மனிதன் '</string>
+    <string name="strMsgTranslFailedToDownload" formatted="false">"%1$s" ஐ பதிவிறக்குவதில் தோல்வி.</string>
+    <string name="strMsgTranslDownloaded" formatted="false">பதிவிறக்கம்: "%1$s".</string>
     <string name="strMsgTranslNoneSelected">மொழிபெயர்ப்பு எதுவும் தேர்ந்தெடுக்கப்படவில்லை. மொழிபெயர்ப்புகளைக் கண்டறிய அமைப்புகளுக்குச் செல்லவும்.</string>
     <string name="strMsgTranslSelectionLimit" formatted="false">அதிகபட்சம் %1$d மொழிபெயர்ப்புகளை ஒரே நேரத்தில் தேர்ந்தெடுக்கலாம். மற்றொன்றைத் தேர்ந்தெடுப்பதற்கு முன் ஒன்றைத் தேர்ந்தெடுக்கவும். செயல்திறன் இழப்பைத் தவிர்ப்பது இது.</string>
     <string name="strDescAddToBookmarks">புக்மார்க்குகளில் சேர்க்கவும்</string>

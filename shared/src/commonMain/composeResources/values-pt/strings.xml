@@ -68,7 +68,7 @@
     <string name="strTitleAddNote">Adicionar nota</string>
     <string name="strTitleRateApp">Avaliar app</string>
     <string name="strTitleDownloadTranslations">Baixar</string>
-    <string name="strTitleTranslDelete">Apagar tradução\?</string>
+    <string name="strTitleTranslDelete">Apagar tradução?</string>
     <string name="strTitlePrivacyPolicy">Política de Privacidade</string>
     <string name="strTitleSuccess">Sucesso</string>
     <string name="strTitleFailed">Falhou</string>
@@ -81,8 +81,8 @@
     <string name="strTitleNote">Nota</string>
     <string name="strTitleFilters">Filtros</string>
     <string name="strTitleMenu">Menu</string>
-    <string name="strTitleBookmarkDeleteAll">Remover todos os favoritos\?</string>
-    <string name="strTitleBookmarkDeleteThis">Remover este favorito\?</string>
+    <string name="strTitleBookmarkDeleteAll">Remover todos os favoritos?</string>
+    <string name="strTitleBookmarkDeleteThis">Remover este favorito?</string>
     <string name="strTitleShareVerse">Compartilhar versículo</string>
     <string name="strTitleTheme">Tema</string>
     <string name="strLabelBookmark">Favorito</string>
@@ -112,9 +112,9 @@
     <string name="strLabelCurrentVerse">Versículo atual</string>
     <string name="strLabelVerseRange">Intervalo de versículo</string>
     <string name="strMsgBookmarkRemoveFailed">Falha ao remover versículo dos favoritos</string>
-    <string name="strMsgTranslFailedToDownload" formatted="false">Falha ao baixar \"%1$s\".</string>
+    <string name="strMsgTranslFailedToDownload" formatted="false">Falha ao baixar "%1$s".</string>
     <string name="strMsgEnterValidRange">Por favor, insira um intervalo válido</string>
-    <string name="strMsgTranslDownloaded" formatted="false">Baixado: \"%1$s\".</string>
+    <string name="strMsgTranslDownloaded" formatted="false">Baixado: "%1$s".</string>
     <string name="strTitleReaderTextSizeArabic">Tamanho de texto árabe</string>
     <string name="strLabelSelectedCount" formatted="false">%1$d selecionado</string>
     <string name="strLabelSelectTranslations">Selecionar traduções</string>
@@ -125,7 +125,7 @@
     <string name="strLabelQuickLinks">Links rápidos</string>
     <string name="strMsgBookmarkAddedAlready">O versículo já foi adicionado aos favoritos</string>
     <string name="strMsgBookmarkRemoved">Versículo removido dos favoritos com sucesso</string>
-    <string name="strMsgHistoryRemove">Remover este histórico\?</string>
+    <string name="strMsgHistoryRemove">Remover este histórico?</string>
     <string name="strTitleFootnote">Nota de rodapé</string>
     <string name="strLabelLater">Mais tarde</string>
     <string name="strDescAddToBookmarks">Adicionar aos favoritos</string>
@@ -155,7 +155,7 @@
     <string name="strTitleFeaturedQuran">Leitura em destaque</string>
     <string name="strTitleFeaturedProphets">Profetas no Alcorão</string>
     <string name="strTitleReaderSettings">Configurações de Leitor</string>
-    <string name="strHintSearchQuran">Escreva um termo, ex: \"Vida\"</string>
+    <string name="strHintSearchQuran">Escreva um termo, ex: "Vida"</string>
     <string name="strHintSearchChapter">Procurar capítulo</string>
     <string name="strHintSearchProphet">Procurar profeta</string>
     <string name="strHintBookmarkViewerNote">Escreva uma nota adiciona para este favorito aqui…</string>
@@ -175,13 +175,13 @@
     <string name="strTitleVerseRecitation">Recitação de versículos</string>
     <string name="strTitleVerseOptions">Opções de versículo</string>
     <string name="strTitleTafsir">Tafsir</string>
-    <string name="strTitleBookmarkDeleteCount" formatted="false">Remover %1$d favoritos\?</string>
+    <string name="strTitleBookmarkDeleteCount" formatted="false">Remover %1$d favoritos?</string>
     <string name="strTitleProphets">Profetas</string>
     <string name="strTitleChapInfoJuzNo">Juz n.</string>
     <string name="strLabelMoreTranslations" formatted="false">+%1$d mais traduções</string>
     <string name="strMsgInvalidChapterNo" formatted="false">%1$d não é um número de Capítulo válido.</string>
     <string name="strMsgBookmarkDateToday" formatted="false">Hoje em %1$s</string>
-    <string name="strMsgHistoryRemoved" formatted="false">\"%1$s\" removido do histórico</string>
+    <string name="strMsgHistoryRemoved" formatted="false">"%1$s" removido do histórico</string>
     <string name="strMsgSearchNoResultsFound">Nenhum resultado encontrado. Por favor, verifique os filtros de busca ou pesquise em outra tradução.</string>
     <string name="strMsgSearchNoResultsFoundAbsolute">Sem resultados. Por favor, cheque o filtro de pesquisa.</string>
     <string name="strMsgShareRange" formatted="false">Insira um intervalo entre %1$d–%2$d</string>
@@ -238,7 +238,7 @@
     <string name="strLabelWhatsappStyling">Estilo Whatsapp</string>
     <string name="strMsgSearchNoResultsFoundIn" formatted="false">Não foram encontrados resultados em %1$s. Por favor, verifique os filtros de pesquisa ou pesquise noutra tradução.</string>
     <string name="strMsgSearchWordPart">Procurar por parte da palavra</string>
-    <string name="strMsgSearchWordPartExample">Por exemplo: \"homem\" na \"humanidade\"</string>
+    <string name="strMsgSearchWordPartExample">Por exemplo: "homem" na "humanidade"</string>
     <string name="strMsgTranslSelectionLimit" formatted="false">Podem ser selecionadas no máximo %1$d traduções de uma só vez. Por favor, anule a seleção de uma antes de selecionar outra. Isto é para evitar perdas de desempenho.</string>
     <string name="strAyatulKursi">Ayatul Kursi</string>
     <string name="strPreviewTextTransl">Em nome de Alá, o Clemente, o Misericordioso</string>
@@ -582,7 +582,7 @@
     <string name="tajweed_separated_madd">Madd separado (2/4/6)</string>
     <string name="tajweed_connected_madd">Madd conectado (4/5)</string>
     <string name="tajweed_necessary_madd">Madd necessário (6)</string>
-    <string name="tajweed_ghunna">Ghunna/ikhfa\'</string>
+    <string name="tajweed_ghunna">Ghunna/ikhfa'</string>
     <string name="tajweed_qalqala">Qalqala (eco)</string>
     <string name="tajweed_tafkhim">Tafkhim (pesado)</string>
     <string name="byteProgress" formatted="false">%1$s / %2$s</string>

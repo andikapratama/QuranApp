@@ -20,7 +20,7 @@
     <string name="prophetMusa">Musa</string>
     <string name="prophetNuh">Nuh</string>
     <string name="prophetSaleh">Saleh</string>
-    <string name="prophetShuaib">Shu\'aib</string>
+    <string name="prophetShuaib">Shu'aib</string>
     <string name="prophetSulayman">Sulayman</string>
     <string name="prophetYahya">Yahya</string>
     <string name="prophetYaqub">Yaqub</string>
@@ -28,7 +28,7 @@
     <string name="prophetYusuf">Yusuf</string>
     <string name="prophetZakariyya">Zakariyya</string>
     <string name="strTitleAppVersion">Toleo la programu</string>
-    <string name="strMsgShareApp" formatted="false">QuranApp ni programu ya bure na huria ya kusoma na kuchunguza Qur\'ani Tukufu pamoja na tafsiri. Programu hii ina muundo mzuri na safi wenye vipengele kama tafsiri, kisomo, ukumbusho na vingine vingi.\n\nPAKUA SASA:\n%1$s</string>
+    <string name="strMsgShareApp" formatted="false">QuranApp ni programu ya bure na huria ya kusoma na kuchunguza Qur'ani Tukufu pamoja na tafsiri. Programu hii ina muundo mzuri na safi wenye vipengele kama tafsiri, kisomo, ukumbusho na vingine vingi.\n\nPAKUA SASA:\n%1$s</string>
     <string name="strTitleDownloadSunnahApp">Pakua SunnahApp</string>
     <string name="strLabelClose">Funga</string>
     <string name="clear">Futa</string>
@@ -93,8 +93,8 @@
     <string name="strLabelVerseWithChapNameAndNo" formatted="false">Sura %1$s %2$d: Aya ya %3$d</string>
     <string name="strLabelVerseWithChapNameWithBar" formatted="false">Sura %1$s │ Aya ya %2$d</string>
     <string name="strLabelFeatureQuranMiniInfo" formatted="false">Sura Na. %1$d │ Aya %2$d–%3$d</string>
-    <string name="strTitleHolyQuran">Qur\'ani Tukufu</string>
-    <string name="strTitleQuran">Qur\'ani</string>
+    <string name="strTitleHolyQuran">Qur'ani Tukufu</string>
+    <string name="strTitleQuran">Qur'ani</string>
     <string name="strTitleMakki">Makka</string>
     <string name="strTitleMadani">Madina</string>
     <string name="strTitleFootnote">Tanbihi</string>
@@ -163,11 +163,11 @@
     <string name="audioOption">Chaguo la sauti</string>
     <string name="playbackSpeed">Kasi ya uchezaji</string>
     <string name="playbackCount">Idadi ya marudio</string>
-    <string name="audioOnlyArabic">Cheza Qur\'ani pekee</string>
+    <string name="audioOnlyArabic">Cheza Qur'ani pekee</string>
     <string name="audioOnlyTranslation">Cheza tafsiri pekee</string>
-    <string name="audioBothArabicTranslation">Cheza Qur\'ani na tafsiri</string>
-    <string name="titleRecitationGroupSize">Ukubwa wa Kundi la Aya za Qur\'ani</string>
-    <string name="msgRecitationGroupSize">Chagua ni aya ngapi za Qur\'ani zichezwe kabla tafsiri haijaanza. Mfano: ukichagua 3, itacheza aya 3 za Qur\'ani zikifuatiwa na tafsiri zake.</string>
+    <string name="audioBothArabicTranslation">Cheza Qur'ani na tafsiri</string>
+    <string name="titleRecitationGroupSize">Ukubwa wa Kundi la Aya za Qur'ani</string>
+    <string name="msgRecitationGroupSize">Chagua ni aya ngapi za Qur'ani zichezwe kabla tafsiri haijaanza. Mfano: ukichagua 3, itacheza aya 3 za Qur'ani zikifuatiwa na tafsiri zake.</string>
     <string name="strTitleScripts">Hati za Maandishi</string>
     <string name="strTitleBookmarkDeleteThis">Ondoa alamisho hii?</string>
     <string name="strTitleBookmarkDeleteAll">Ondoa alamisho zote?</string>
@@ -189,11 +189,11 @@
     <string name="strTitleVOTD">Aya ya Siku</string>
     <string name="labelRecommended">Inapendekezwa</string>
     <string name="strTitleProphets">Manabii</string>
-    <string name="strTitleFeaturedDuas">Dua katika Qur\'ani</string>
-    <string name="titleSolutionVerses">Suluhisho kutoka Qur\'ani</string>
-    <string name="titleEtiquetteVerses">Adabu katika Qur\'ani</string>
-    <string name="strTitleFeaturedProphets">Manabii katika Qur\'ani</string>
-    <string name="strTitleMajorSins">Dhambi Kubwa katika Qur\'ani</string>
+    <string name="strTitleFeaturedDuas">Dua katika Qur'ani</string>
+    <string name="titleSolutionVerses">Suluhisho kutoka Qur'ani</string>
+    <string name="titleEtiquetteVerses">Adabu katika Qur'ani</string>
+    <string name="strTitleFeaturedProphets">Manabii katika Qur'ani</string>
+    <string name="strTitleMajorSins">Dhambi Kubwa katika Qur'ani</string>
     <string name="strTitlePrivacyPolicy">Sera ya Faragha</string>
     <string name="strTitleFailed">Imeshindwa</string>
     <string name="strTitleSuccess">Imefanikiwa</string>
@@ -285,7 +285,7 @@
     <string name="strMsgSearchNoResultsFound">Hakuna matokeo yaliyopatikana. Tafadhali angalia vichujio vya utafutaji au tafuta katika tafsiri nyingine.</string>
     <string name="strMsgSearchNoResultsFoundAbsolute">Hakuna matokeo yaliyopatikana. Tafadhali angalia vichujio vya utafutaji.</string>
     <string name="strMsgSearchWordPart">Tafuta sehemu ya neno</string>
-    <string name="strMsgSearchWordPartExample">Kwa mfano: \'mtu\' katika \'wanadamu\'</string>
+    <string name="strMsgSearchWordPartExample">Kwa mfano: 'mtu' katika 'wanadamu'</string>
     <string name="strMsgShareRange" formatted="false">Weka mfululizo kati ya %1$d–%2$d</string>
     <string name="strMsgEnterValidRange">Tafadhali weka mfululizo sahihi</string>
     <string name="strMsgTranslFailedToDownload" formatted="false">Imeshindwa kupakua “%1$s”.</string>
@@ -315,10 +315,10 @@
     <string name="strLabelAllChapters">Sura Zote</string>
     <string name="strMsgDuaFor" formatted="false">Dua kwa ajili ya %1$s</string>
     <string name="strMsgDuaOf" formatted="false">Dua ya %1$s</string>
-    <string name="strMsgReferenceInQuran" formatted="false">%1$s katika Qur\'ani</string>
+    <string name="strMsgReferenceInQuran" formatted="false">%1$s katika Qur'ani</string>
     <string name="strMsgReferenceFoundPlaces" formatted="false">Zimepatikana aya zinazohusiana na %1$s katika jumla ya sehemu %2$d.</string>
-    <string name="strMsgPropheticDuaInQuran" formatted="false">Dua ya %1$s katika Qur\'ani</string>
-    <string name="strMsgReferenceDuas">Zimekusanywa baadhi ya dua kutoka katika Qur\'ani.</string>
+    <string name="strMsgPropheticDuaInQuran" formatted="false">Dua ya %1$s katika Qur'ani</string>
+    <string name="strMsgReferenceDuas">Zimekusanywa baadhi ya dua kutoka katika Qur'ani.</string>
     <string name="titleDownloadScriptResources">Pakua rasilimali za hati hii?</string>
     <string name="msgDownloadKFQPCResources">Rasilimali zifuatazo zinahitaji kupakuliwa kabla ya kutumia hati hii:</string>
     <string name="msgDownloadFontsSize" formatted="false">Ukubwa wa upakuaji: ~%1$dMB\nBaada ya kupakua, programu itatumia ~%2$dMB.</string>
@@ -378,7 +378,7 @@
     <string name="msgClearSearchHistory">Futa historia ya utafutaji</string>
     <string name="strMsgSearchHistoryDeleteAll">Historia yote ya utafutaji itaondolewa.</string>
     <string name="titleResourceDownloadSource">Chanzo cha kupakua rasilimali</string>
-    <string name="msgResourceDownloadSource">Tumia chaguo hili kupakua data ya Qur\'ani kutoka chanzo kingine ikiwa kimoja hakifanyi kazi</string>
+    <string name="msgResourceDownloadSource">Tumia chaguo hili kupakua data ya Qur'ani kutoka chanzo kingine ikiwa kimoja hakifanyi kazi</string>
     <string name="titleArabicTextToggle">Onyesha Maandishi ya Aya ya Kiarabu</string>
     <string name="msgArabicTextToggle">Kuzima kipengele hiki kutaficha maandishi ya aya za Kiarabu kote katika programu.</string>
     <string name="titleKeepScreenOnWhileReading">Weka skrini ikiwa imewaka wakati wa kusoma</string>
@@ -424,14 +424,14 @@
     <string name="noContinueDownload">Hapana, endelea</string>
     <string name="readingTafsirMultiVerses">Inasoma tafsiri ya aya nyingi:</string>
     <string name="donate">Tuchangie</string>
-    <string name="quran_and_science">Qur\'ani na Sayansi</string>
+    <string name="quran_and_science">Qur'ani na Sayansi</string>
     <string name="about_this_page">Kuhusu ukurasa huu</string>
     <string name="about_quran_science_msg">Maudhui kwenye ukurasa huu yamechukuliwa kutoka kwenye kitabu cha Dkt. Zakir Naik kiitwacho “The Quran and Modern Science: Compatible or Incompatible”\n\nPicha zinazoonyeshwa ni kwa madhumuni ya kielelezo pekee.</string>
     <string name="strLabelScienceReferences" formatted="false">marejeleo %1$d</string>
     <string name="once">Mara moja</string>
     <string name="twice">Mara mbili</string>
     <string name="nTimes" formatted="false">Mara %1$d</string>
-    <string name="msgRepeat">Weka mara ngapi kila aya ichezwe kabla ya kuendelea na inayofuata. Inapatikana tu wakati “Cheza Qur\'ani pekee” imewashwa katika Chaguo za Sauti.</string>
+    <string name="msgRepeat">Weka mara ngapi kila aya ichezwe kabla ya kuendelea na inayofuata. Inapatikana tu wakati “Cheza Qur'ani pekee” imewashwa katika Chaguo za Sauti.</string>
     <string name="notSupported">Haitumiki</string>
     <string name="missingTimingData" formatted="false">Data ya muda inakosekana kwa %1$s — haiwezi kucheza.</string>
     <string name="expandedPlayerModeControls">Vidhibiti</string>
@@ -472,13 +472,13 @@
     <string name="results">Matokeo</string>
     <string name="topics">Mada</string>
     <string name="titleRecentSearches">Utafutaji wa hivi karibuni</string>
-    <string name="searchInQuran">Tafuta katika Qur\'ani</string>
+    <string name="searchInQuran">Tafuta katika Qur'ani</string>
     <string name="searchTipsTitle">Vidokezo vya utafutaji</string>
     <string name="searchTipDirectVerse">Soma aya au tafsiri moja kwa moja</string>
     <string name="searchTipChapter">Tafuta sura</string>
     <string name="searchTipDirectJuz">Ruka hadi “Sura ya 30”, “Juzuu ya 30” au “Hizbu ya 30”</string>
     <string name="searchTipTranslation">Tafuta katika tafsiri</string>
-    <string name="searchTipArabic">Tafuta katika maandishi ya Qur\'ani</string>
+    <string name="searchTipArabic">Tafuta katika maandishi ya Qur'ani</string>
     <string name="enterFullscreen">Ingia skrini nzima</string>
     <string name="exitFullscreen">Toka skrini nzima</string>
     <string name="belowWord">Chini ya neno</string>
@@ -511,9 +511,9 @@
     <string name="thematicTopics">Mada kwa Muktadha</string>
     <string name="englishContentOnly">Maudhui kwenye ukurasa huu yanapatikana kwa Kiingereza pekee.</string>
     <string name="estimatedSize" formatted="false">Ukubwa wa makadirio: %1$s</string>
-    <string name="msgPreparingPrebuiltAtlas">Inaandaa hati ya Qur\'ani kwa mara ya kwanza. Hii itachukua sekunde chache.</string>
+    <string name="msgPreparingPrebuiltAtlas">Inaandaa hati ya Qur'ani kwa mara ya kwanza. Hii itachukua sekunde chache.</string>
     <string name="recitationPlayer">Kicheza Kisomo</string>
-    <string name="desc_recitation_player_widget">Dhibiti kisomo cha Qur\'ani kutoka skrini yako ya nyumbani</string>
+    <string name="desc_recitation_player_widget">Dhibiti kisomo cha Qur'ani kutoka skrini yako ya nyumbani</string>
     <string name="my_collections">Mikusanyiko Yangu</string>
     <string name="add_to_collection">Ongeza kwenye Mkusanyiko</string>
     <string name="remove_from_collection">Ondoa kwenye Mkusanyiko</string>

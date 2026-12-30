@@ -130,7 +130,7 @@
     <string name="strMsgReadShowupHere">Ваша история чтения будет показана здесь.</string>
     <string name="strTitleReadHistory">История чтения</string>
     <string name="strMsgSearchWordPart">Искать часть слова</string>
-    <string name="strMsgSearchWordPartExample">Например: \"вер\" в слове \"верующие\"</string>
+    <string name="strMsgSearchWordPartExample">Например: "вер" в слове "верующие"</string>
     <string name="strDescVerseNoWithChapter" formatted="false">Сура %1$s, аят номер %2$d.</string>
     <string name="strMsgNoInternet">Пожалуйста, проверьте подключение.</string>
     <string name="strMsgPropheticDuaInQuran" formatted="false">Дуа для %1$s в Коране</string>
@@ -198,7 +198,7 @@
     <string name="strLabelQuickLinks">Быстрый переход</string>
     <string name="strLabelLater">Позже</string>
     <string name="strHintSearch">Поиск</string>
-    <string name="strHintSearchQuran">Введите запрос, например: \"Жизнь\"</string>
+    <string name="strHintSearchQuran">Введите запрос, например: "Жизнь"</string>
     <string name="strHintSearchProphet">Искать пророка</string>
     <string name="strHintSearchChapter">Искать суру</string>
     <string name="strHintFromVerse">От аята</string>
@@ -218,7 +218,7 @@
     <string name="strMsgBookmarkDate" formatted="false">%1$s в %2$s</string>
     <string name="strMsgBookmarkDateToday" formatted="false">Сегодня в %1$s</string>
     <string name="strMsgHistoryRemove">Удалить эту историю?</string>
-    <string name="strMsgHistoryRemoved" formatted="false">\"%1$s\" удалена из истории</string>
+    <string name="strMsgHistoryRemoved" formatted="false">"%1$s" удалена из истории</string>
     <string name="strMsgSearchMultResultsFound" formatted="false">Всего совпадений найдено в %1$s: %2$d</string>
     <string name="strMsgSearchOneResultFoundIn" formatted="false">Только 1 совпадение найдено в %1$s</string>
     <string name="strMsgSearchNoResultsFoundIn" formatted="false">Не найдено совпадений в %1$s. Пожалуйста, проверьте фильтры поиска или поищите в другом переводе.</string>
@@ -226,8 +226,8 @@
     <string name="strMsgSearchNoResultsFoundAbsolute">Не найдено совпадений. Пожалуйста, проверьте фильтры поиска.</string>
     <string name="strMsgShareRange" formatted="false">Введите диапазон между %1$d–%2$d</string>
     <string name="strMsgEnterValidRange">Пожалуйста, введите допустимый диапазон</string>
-    <string name="strMsgTranslFailedToDownload" formatted="false">Не удалось загрузить \"%1$s\".</string>
-    <string name="strMsgTranslDownloaded" formatted="false">Загружено: \"%1$s\".</string>
+    <string name="strMsgTranslFailedToDownload" formatted="false">Не удалось загрузить "%1$s".</string>
+    <string name="strMsgTranslDownloaded" formatted="false">Загружено: "%1$s".</string>
     <string name="strMsgTranslNoneSelected">Не выбран ни один перевод. Перейдите в настройки, чтобы найти перевод.</string>
     <string name="strMsgTranslSelectionLimit" formatted="false">Максимум %1$d переводов может быть выбрано за раз. Во избежание падения производительности, пожалуйста, отмените выбор перевода прежде чем выбрать другой.</string>
     <string name="strDescAddToBookmarks">Добавить в закладки</string>
@@ -339,7 +339,7 @@
     <string name="msgExtractingFonts">Извлечение шрифтов</string>
     <string name="strLabelDownloaded">Скачано</string>
     <string name="strTitleDeleteTafsir">Удалить Тафсир?</string>
-    <string name="strMsgDeleteTafsir" formatted="false">Вы уверены что хотите удалить \"%1$s\"? Это удалит скачанные на ваше устройство данные тафсира.</string>
+    <string name="strMsgDeleteTafsir" formatted="false">Вы уверены что хотите удалить "%1$s"? Это удалит скачанные на ваше устройство данные тафсира.</string>
     <string name="strTitleMajorSins">Тяжкие Грехи в Коране</string>
     <string name="titleCancelDownload">Отменить загрузку?</string>
     <string name="yesCancelDownload">Да, отменить</string>

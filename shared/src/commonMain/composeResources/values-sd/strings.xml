@@ -153,7 +153,7 @@
     <string name="strLabelQuickLinks">تڪڙيون ڳنڍڻيون</string>
     <string name="strLabelLater">پوءِ</string>
     <string name="strHintSearch">کوجنا</string>
-    <string name="strHintSearchQuran">هڪ اصطلاح لکو مثال طور، \"Life\"</string>
+    <string name="strHintSearchQuran">هڪ اصطلاح لکو مثال طور، "Life"</string>
     <string name="strHintSearchProphet">نبي جي کوجنا ڪريو</string>
     <string name="strHintSearchChapter">سورة ڳوليو</string>
     <string name="strHintToVerse">آيت ڏانهن</string>
@@ -174,15 +174,15 @@
     <string name="strMsgBookmarkDate" formatted="false">%2$s تي %1$s</string>
     <string name="strMsgBookmarkDateToday" formatted="false">اڄ %1$s تي</string>
     <string name="strMsgHistoryRemove">هي پڙهيل هٽائي؟</string>
-    <string name="strMsgHistoryRemoved" formatted="false">\"%1$s\" پڙهيل مان هٽايو ويو</string>
+    <string name="strMsgHistoryRemoved" formatted="false">"%1$s" پڙهيل مان هٽايو ويو</string>
     <string name="strMsgSearchOneResultFoundIn" formatted="false">%1$s ۾ صرف 1 نتيجو مليو</string>
     <string name="strMsgSearchNoResultsFoundIn" formatted="false">%1$s ۾ ڪو به نتيجو نه مليو. مھرباني ڪري ڳولا فلٽر چيڪ ڪريو يا ٻئي ترجمي ۾ ڳولا ڪريو.</string>
     <string name="strMsgSearchNoResultsFoundAbsolute">ڪي به نتيجا نه مليا. مھرباني ڪري ڳولا فلٽر چيڪ ڪريو.</string>
     <string name="strMsgSearchWordPart">لفظ جي حصي جي ڳولا ڪريو</string>
-    <string name="strMsgSearchWordPartExample">مثال طور: \'man\' ۾ \'mankind\'</string>
+    <string name="strMsgSearchWordPartExample">مثال طور: 'man' ۾ 'mankind'</string>
     <string name="strMsgShareRange" formatted="false">%1$d–%2$d جي وچ حد داخل ڪريو</string>
     <string name="strMsgEnterValidRange">مھرباني ڪري ھڪ صحيح حد داخل ڪريو</string>
-    <string name="strMsgTranslDownloaded" formatted="false">ڊائون لوڊ ٿيل: \"%1$s\".</string>
+    <string name="strMsgTranslDownloaded" formatted="false">ڊائون لوڊ ٿيل: "%1$s".</string>
     <string name="strMsgTranslNoneSelected">ڪو به ترجمو نه چونڊيو ويو آهي. ترجما ڳولڻ لاءِ سيٽنگز ڏانهن وڃو.</string>
     <string name="strMsgTranslSelectionLimit" formatted="false">وڌ ۾ وڌ %1$d ترجما هڪ ڀيرو چونڊي سگھجن ٿا. مھرباني ڪري ٻيو چونڊڻ کان اڳ ھڪ کي غير منتخب ڪريو. ھي پرفارمينس جي نقصان کان بچڻ لاءِ آھي.</string>
     <string name="strDescAddToBookmarks">بُڪ مارڪ ۾ شامل ڪريو</string>
@@ -300,7 +300,7 @@
     <string name="strPreviewTextTransl">الله ٻاجهاري مھربان جي نالي سان ( شروع )</string>
     <string name="strLabelIncludeArabic">عربي شامل ڪريو</string>
     <string name="strTitleReaderTextSizeTransl">ترجمي جي متن جي سائيز</string>
-    <string name="strMsgTranslFailedToDownload" formatted="false">\"%1$s\" ڊائون لوڊ ڪرڻ ۾ ناڪام ٿيو.</string>
+    <string name="strMsgTranslFailedToDownload" formatted="false">"%1$s" ڊائون لوڊ ڪرڻ ۾ ناڪام ٿيو.</string>
     <string name="titleDownloadScriptResources">هن اسڪرپٽ لاءِ وسيلا ڊائون لوڊ ڪريو؟</string>
     <string name="strTitleReadVerseRange" formatted="false">آيتون پڙهو %1$d - %2$d</string>
     <string name="strTitleReadTafsirOfVerse" formatted="false">آيت %1$d جي تفسير پڙهو</string>
@@ -325,7 +325,7 @@
     <string name="strTextPleaseWait">مهرباني ڪري انتظار ڪريو…</string>
     <string name="strMsgUpdateAvailable">اپڊيٽ موجود آهي! تازيون خاصيتون حاصل ڪرڻ لاءِ مهرباني ڪري ايپ کي اپڊيٽ ڪريو.</string>
     <string name="msgDownloadKFQPCResources">هن اسڪرپٽ کي استعمال ڪرڻ کان اڳ هيٺ ڏنل وسيلن کي ڊائون لوڊ ڪرڻ جي ضرورت آهي:</string>
-    <string name="about_quran_science_msg">هن صفحي تي موجود مواد ڊاڪٽر ذاڪر نائڪ جي ڪتاب \"قرآن ۽ جديد سائنس: مطابقت يا غير مطابقت\" مان ورتو ويو آهي.\\n\\nڏيکاريل تصويرون صرف مثال طور آهن.</string>
+    <string name="about_quran_science_msg">هن صفحي تي موجود مواد ڊاڪٽر ذاڪر نائڪ جي ڪتاب "قرآن ۽ جديد سائنس: مطابقت يا غير مطابقت" مان ورتو ويو آهي.\n\nڏيکاريل تصويرون صرف مثال طور آهن.</string>
     <string name="about_this_page">هن صفحي جي باري ۾</string>
     <string name="alphabetically">الفابيٽ مطابق</string>
     <string name="any">ڪو به</string>
@@ -360,7 +360,7 @@
     <string name="readingLayoutPage">مصحف جو صفحو</string>
     <string name="modeVerseByVerse">آيت به آيت موڊ</string>
     <string name="msgRecitationGroupSize">چونڊيو ته ترجمو شروع ٿيڻ کان اڳ ڪيتريون قرآني آيتون هلن. مثال طور: جيڪڏهن توهان 3 چونڊيندا آهيو، ته اها 3 قرآني آيتون هلائيندي ۽ پوءِ انهن جا ترجما.</string>
-    <string name="msgRepeat">سيٽ ڪريو ته هر آيت ايندڙ آيت ڏانهن وڃڻ کان اڳ ڪيترا ڀيرا هلڻ گهرجي. صرف تڏهن دستياب هوندو جڏهن آڊيو آپشنز ۾ \"صرف قرآن هلايو\" فعال هجي.</string>
+    <string name="msgRepeat">سيٽ ڪريو ته هر آيت ايندڙ آيت ڏانهن وڃڻ کان اڳ ڪيترا ڀيرا هلڻ گهرجي. صرف تڏهن دستياب هوندو جڏهن آڊيو آپشنز ۾ "صرف قرآن هلايو" فعال هجي.</string>
     <string name="nTimes" formatted="false">%1$d ڀيرا</string>
     <string name="nextChapter">اڳين سورت</string>
     <string name="nextHizb">اڳيون حزب</string>
@@ -402,7 +402,7 @@
     <string name="belowWord">لفظ جي هيٺان</string>
     <string name="inTooltip">ٽول ٽپ ۾</string>
     <string name="searchTipChapter">سورتون ڳوليو</string>
-    <string name="searchTipDirectJuz">وڃو \"سورت 30\"، \"جُز 30\" يا \"حزب 30\"</string>
+    <string name="searchTipDirectJuz">وڃو "سورت 30"، "جُز 30" يا "حزب 30"</string>
     <string name="searchTipDirectVerse">هڪ آيت يا تفسير سڌو سنئون پڙهو</string>
     <string name="searchTipTranslation">ترجمن ۾ ڳولا ڪريو</string>
     <string name="searchTipsTitle">ڳولا جا ٽوٽڪا</string>
@@ -417,7 +417,7 @@
     <string name="strLabelPrevious">پوئتي</string>
     <string name="strLabelRukuNo" formatted="false">رڪوع %1$d</string>
     <string name="strLabelScienceReferences" formatted="false">%1$d حوالا</string>
-    <string name="strMsgDeleteTafsir" formatted="false">ڇا توھان واقعي \"%1$s\" ڊليٽ ڪرڻ چاھيو ٿا؟ هي توهان جي ڊوائيس مان ڊائون لوڊ ٿيل تفسير ڊيٽا کي ختم ڪري ڇڏيندو.</string>
+    <string name="strMsgDeleteTafsir" formatted="false">ڇا توھان واقعي "%1$s" ڊليٽ ڪرڻ چاھيو ٿا؟ هي توهان جي ڊوائيس مان ڊائون لوڊ ٿيل تفسير ڊيٽا کي ختم ڪري ڇڏيندو.</string>
     <string name="strMsgNoVerseTiming">بغير آيت جي هم وقت سازي جي مڪمل سورت جو آڊيو هلائي رهيا آهيون</string>
     <string name="strMsgReciterDownloadHint">آف لائن ٻڌڻ ۽ بهتر پلي بڪ لاءِ تلاوت آڊيو ڊائون لوڊ ڪريو.</string>
     <string name="strMsgSearchHistoryDeleteAll">سڄي ڳولا جي تاريخ ختم ڪئي ويندي.</string>

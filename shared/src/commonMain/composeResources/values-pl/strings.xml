@@ -12,7 +12,7 @@
     <string name="strLabelDelete">Usuń</string>
     <string name="strLabelDownloaded">Pobrano</string>
     <string name="strTitleDeleteTafsir">Usunąć tafsir?</string>
-    <string name="strMsgDeleteTafsir" formatted="false">Czy na pewno chcesz usunąć \"%1$s\"? Spowoduje to usunięcie pobranych danych tafsiru z Twojego urządzenia.</string>
+    <string name="strMsgDeleteTafsir" formatted="false">Czy na pewno chcesz usunąć "%1$s"? Spowoduje to usunięcie pobranych danych tafsiru z Twojego urządzenia.</string>
     <string name="strLabelRemoveAll">Usuń wszystko</string>
     <string name="strLabelCopy">Kopiuj</string>
     <string name="strLabelBack">Wstecz</string>
@@ -257,8 +257,8 @@
     <string name="strMsgDuaOf" formatted="false">Du'a %1$s</string>
     <string name="strMsgReferenceInQuran" formatted="false">%1$s w Koranie</string>
     <string name="strMsgReferenceFoundPlaces" formatted="false">Znaleziono %2$d miejsc w Koranie zawierających wersety związane z: %1$s.</string>
-    <string name="strMsgPropheticDuaInQuran" formatted="false">Du\'a od %1$s w Koranie</string>
-    <string name="strMsgReferenceDuas">Zebrano kilka du\'a z Koranu.</string>
+    <string name="strMsgPropheticDuaInQuran" formatted="false">Du'a od %1$s w Koranie</string>
+    <string name="strMsgReferenceDuas">Zebrano kilka du'a z Koranu.</string>
     <string name="titleDownloadScriptResources">Pobrać zasoby dla tego pisma?</string>
     <string name="msgDownloadKFQPCResources">Przed użyciem tego pisma należy pobrać następujące zasoby:</string>
     <string name="msgDownloadFontsSize" formatted="false">Rozmiar pobierania: ok. %1$d MB\nPo pobraniu aplikacja będzie zajmować ok. %2$d MB.</string>

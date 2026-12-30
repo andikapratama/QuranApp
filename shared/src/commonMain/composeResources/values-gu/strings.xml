@@ -97,7 +97,7 @@
     <string name="strLabelIncludeArabic">અરબી શામેલ કરો</string>
     <string name="strLabelLater">બાદમાં</string>
     <string name="strHintSearch">શોધો</string>
-    <string name="strHintSearchQuran">એક શબ્દ લખો દા.ત., \"જીવન\"</string>
+    <string name="strHintSearchQuran">એક શબ્દ લખો દા.ત., "જીવન"</string>
     <string name="strHintSearchChapter">સૂરા શોધો</string>
     <string name="strHintToVerse">આયત માટે</string>
     <string name="strMsgThemeDark">ડાર્ક મોડ પાવર વપરાશ ઘટાડે છે.</string>
@@ -116,7 +116,7 @@
     <string name="strMsgReadHistoryNoItems">વાંચનનો ઇતિહાસ નથી</string>
     <string name="strMsgReadHistoryDeleteAll">બધા વાંચેલા ઇતિહાસ દૂર કરવામાં આવશે.</string>
     <string name="strMsgBookmarkDateToday" formatted="false">આજે %1$s વાગ્યે</string>
-    <string name="strMsgHistoryRemove">આ ઇતિહાસ કાઢી નાખીએ\?</string>
+    <string name="strMsgHistoryRemove">આ ઇતિહાસ કાઢી નાખીએ?</string>
     <string name="strMsgSearchNoResultsFoundIn" formatted="false">%1$s માં કોઈ પરિણામો મળ્યા નથી. કૃપા કરીને શોધ ફિલ્ટર્સ તપાસો અથવા અન્ય અનુવાદમાં શોધો.</string>
     <string name="strMsgSearchNoResultsFoundAbsolute">કોઈ પરિણામો મળ્યા નથી. કૃપા કરીને શોધ ફિલ્ટર્સ તપાસો.</string>
     <string name="strMsgSearchWordPart">શબ્દ ભાગ માટે શોધો</string>
@@ -139,12 +139,12 @@
     <string name="strHintBookmarkViewerNote">આ બુકમાર્ક પર વધારાની નોંધ અહીં લખો…</string>
     <string name="strHintFromVerse">આયત માંથી</string>
     <string name="strTitleReadHistory">ઇતિહાસ વાંચો</string>
-    <string name="strMsgHistoryRemoved" formatted="false">ઇતિહાસમાંથી \"%1$s\" દૂર કર્યું</string>
+    <string name="strMsgHistoryRemoved" formatted="false">ઇતિહાસમાંથી "%1$s" દૂર કર્યું</string>
     <string name="strMsgSearchMultResultsFound" formatted="false">%1$s માં કુલ પરિણામો મળ્યા: %2$d</string>
     <string name="strMsgSearchOneResultFoundIn" formatted="false">%1$s માં માત્ર 1 પરિણામ મળ્યું</string>
     <string name="strMsgSearchNoResultsFound">કોઈ પરિણામો મળ્યા નથી. કૃપા કરીને શોધ ફિલ્ટર્સ તપાસો અથવા અન્ય અનુવાદમાં શોધો.</string>
-    <string name="strMsgSearchWordPartExample">ઉદાહરણ માટે: \'માણસ\' માં \'માનવજાત\'</string>
-    <string name="titleScriptCleanup">સ્ક્રિપ્ટ કાઢી નાખીએ\?</string>
+    <string name="strMsgSearchWordPartExample">ઉદાહરણ માટે: 'માણસ' માં 'માનવજાત'</string>
+    <string name="titleScriptCleanup">સ્ક્રિપ્ટ કાઢી નાખીએ?</string>
     <string name="msgScriptCleanup" formatted="false">%1$s સ્ક્રિપ્ટ અને તેના બધા સંગ્રહિત ફોન્ટ્સ કાઢી નાખવામાં આવશે. તેનો ઉપયોગ કરવા માટે તમારે ફરીથી ડાઉનલોડ કરવાની જરૂર પડશે.</string>
     <string name="onboardDescTranslations">તમે આને પછીથી હંમેશા બદલી શકો છો. તમે સેટિંગ્સમાંથી વધુ અનુવાદો ડાઉનલોડ કરી શકો છો.</string>
     <string name="inPlacesMore" formatted="false">%1$s અને %2$d વધુ માં</string>
@@ -153,11 +153,11 @@
     <string name="labelArabic">અરબી</string>
     <string name="labelTranslation">અનુવાદ</string>
     <string name="msgNoFavouriteChapters">અહીં જોવા માટે મનપસંદમાં એક પ્રકરણ ઉમેરો.</string>
-    <string name="strTitleBookmarkDeleteAll">બધા બુકમાર્ક્સ દૂર કરીએ\?</string>
+    <string name="strTitleBookmarkDeleteAll">બધા બુકમાર્ક્સ દૂર કરીએ?</string>
     <string name="strTitleScripts">સ્ક્રિપ્ટો</string>
     <string name="audioOnlyArabic">ફક્ત અરબી રમો</string>
     <string name="audioOnlyTranslation">ફક્ત અનુવાદ ચલાવો</string>
-    <string name="strTitleBookmarkDeleteCount" formatted="false">%1$d બુકમાર્ક્સ દૂર કરીએ\?</string>
+    <string name="strTitleBookmarkDeleteCount" formatted="false">%1$d બુકમાર્ક્સ દૂર કરીએ?</string>
     <string name="strMsgChapInfoFailedLoad">સુરાહ માહિતી લોડ કરવામાં નિષ્ફળ. પછીથી ફરી પ્રયત્ન કરો.</string>
     <string name="strTitleFeaturedDuas">કુરાનમાં દુઆઓ</string>
     <string name="strTitlePrivacyPolicy">ગોપનીયતા નીતિ</string>
@@ -166,12 +166,12 @@
     <string name="strTitleChapInfoRukus">રુકૂઅ</string>
     <string name="strTitleAppLanguage">એપ્લિકેશન ભાષા</string>
     <string name="strTitleNoInternet">ઇન્ટરનેટ નથી</string>
-    <string name="strMsgTranslDownloaded" formatted="false">ડાઉનલોડ કરેલ: \"%1$s\".</string>
+    <string name="strMsgTranslDownloaded" formatted="false">ડાઉનલોડ કરેલ: "%1$s".</string>
     <string name="strMsgTranslNoneSelected">કોઈ અનુવાદ પસંદ કરેલ નથી. અનુવાદો શોધવા માટે સેટિંગ્સ પર જાઓ.</string>
     <string name="strLabelShare">શેર કરો</string>
     <string name="strLabelBookmark">બુકમાર્ક</string>
     <string name="strLabelRemoveBookmark">બુકમાર્ક દૂર કરો</string>
-    <string name="strMsgTranslFailedToDownload" formatted="false">\"%1$s\" ડાઉનલોડ કરવામાં નિષ્ફળ.</string>
+    <string name="strMsgTranslFailedToDownload" formatted="false">"%1$s" ડાઉનલોડ કરવામાં નિષ્ફળ.</string>
     <string name="strMsgTranslSelectionLimit" formatted="false">મહત્તમ %1$d અનુવાદો એકવારમાં પસંદ કરી શકાય છે. કૃપા કરીને બીજું પસંદ કરતા પહેલા એકને નાપસંદ કરો. આ કામગીરીના નુકસાનને ટાળવા માટે છે.</string>
     <string name="strDescVerseNoWithChapter" formatted="false">સૂરહ %1$s, આયત નંબર %2$d.</string>
     <string name="strMsgNoInternetLong">ઇન્ટરનેટ કનેક્શન નથી. ખાતરી કરો કે વાઇ-ફાઇ અથવા સેલ્યુલર ડેટા ચાલુ છે, પછી ફરી પ્રયાસ કરો.</string>
@@ -221,8 +221,8 @@
     <string name="audioOption">ઓડિયો વિકલ્પ</string>
     <string name="playbackSpeed">પ્લેબેક ઝડપ</string>
     <string name="audioBothArabicTranslation">અરબી અને અનુવાદ બંને ચલાવો</string>
-    <string name="strTitleBookmarkDeleteThis">આ બુકમાર્ક દૂર કરીએ\?</string>
-    <string name="strTitleTranslDelete">અનુવાદ કાઢી નાખીએ\?</string>
+    <string name="strTitleBookmarkDeleteThis">આ બુકમાર્ક દૂર કરીએ?</string>
+    <string name="strTitleTranslDelete">અનુવાદ કાઢી નાખીએ?</string>
     <string name="strTitleShareVerse">આયત શેર કરો</string>
     <string name="strTitleFeaturedQuran">ફીચર્ડ વાંચન</string>
     <string name="strTitleVOTD">દિવસનો આયત</string>
@@ -262,7 +262,7 @@
     \nચાલુ રાખવા માટે કૃપા કરીને એપ્લિકેશન અપડેટ કરો.</string>
     <string name="strMsgReferenceInQuran" formatted="false">કુરાનમાં %1$s</string>
     <string name="strMsgReferenceFoundPlaces" formatted="false">કુલ %2$d સ્થાનો પર %1$s થી સંબંધિત આયત મળ્યા.</string>
-    <string name="titleDownloadScriptResources">આ સ્ક્રિપ્ટ માટે સંસાધનો ડાઉનલોડ કરીએ\?</string>
+    <string name="titleDownloadScriptResources">આ સ્ક્રિપ્ટ માટે સંસાધનો ડાઉનલોડ કરીએ?</string>
     <string name="msgDownloadingFonts">ફોન્ટ ડાઉનલોડ કરી રહ્યું છે</string>
     <string name="textDownloading">ડાઉનલોડ કરી રહ્યું છે…</string>
     <string name="lastCrashLog">છેલ્લો ક્રેશ લોગ</string>
@@ -275,7 +275,7 @@
     \n%2$s
     \n
     \nતમારે તેને ફરીથી ડાઉનલોડ કરવાની જરૂર પડશે.</string>
-    <string name="titleRecitationCleanup">પઠન ડિલીટ કરીએ\?</string>
+    <string name="titleRecitationCleanup">પઠન ડિલીટ કરીએ?</string>
     <string name="msgChapterAddedToFavourites">મનપસંદમાં સૂરા ઉમેરાઈ.</string>
     <string name="msgChapterRemovedFromFavourites">મનપસંદમાંથી સૂરા દૂર કરી.</string>
     <string name="textNoLogsFound">કોઈ લોગ મળ્યા નથી</string>
