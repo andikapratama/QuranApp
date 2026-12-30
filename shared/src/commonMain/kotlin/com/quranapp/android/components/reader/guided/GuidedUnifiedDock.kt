@@ -928,13 +928,13 @@ private fun ChunkBreathRecoveryRow(
             .clickable(enabled = !guidance.isCurrentChunkSafeStart, onClick = onJumpToRestart),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
                     text = if (guidance.isCurrentChunkSafeStart) {
@@ -949,8 +949,10 @@ private fun ChunkBreathRecoveryRow(
                     text = "«${guidance.restartArabicPreview}»",
                     fontFamily = arabicFontFamily,
                     fontSize = 17.sp,
-                    lineHeight = 26.sp,
+                    lineHeight = 34.sp,
+                    overflow = TextOverflow.Visible,
                     color = colorScheme.onSurface,
+                    modifier = Modifier.padding(vertical = 2.dp),
                 )
             }
             if (!guidance.isCurrentChunkSafeStart) {
@@ -1046,9 +1048,10 @@ private fun ChunkEmergencyStopPreviewBox(
                                     text = w.displayText,
                                     fontFamily = arabicTextStyle.fontFamily,
                                     fontSize = 18.sp,
-                                    lineHeight = 28.sp,
+                                    lineHeight = 36.sp,
+                                    overflow = TextOverflow.Visible,
                                     color = colorScheme.onSurface,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                 )
                             }
                         }
