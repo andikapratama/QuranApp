@@ -3039,30 +3039,27 @@ private fun GuidedChunkCell(
     }
 }
 
-private enum class ChunkDescentTier { SHALLOW, NORMAL, DEEP }
+internal enum class ChunkDescentTier { SHALLOW, NORMAL, DEEP }
 
 /**
- * Classifies how far below the Arabic baseline a chunk's ink descends (tuned empirically against
- * LPMQ Isep Misbah glyph bounds) so each visual line reserves only the bottom padding it needs,
- * while keeping every chunk pill on the same line 100% uniform in height.
+ * Classifies how far below the Arabic baseline a single word or short phrase descends (tuned
+ * empirically against LPMQ Isep Misbah glyph bounds) so containers reserve only the bottom
+ * clearance the actual glyphs need.
  */
-private fun computeChunkDescentTier(chunk: GuidedChunk): ChunkDescentTier {
+internal fun computeArabicTextDescentTier(text: String): ChunkDescentTier {
     var tier = ChunkDescentTier.SHALLOW
-    for (word in chunk.words) {
-        if (word.hasMidVerseNunWiqayah) {
-            return ChunkDescentTier.DEEP
-        }
-        val text = word.displayText
+    for (token in text.split(' ')) {
+        if (token.isEmpty()) continue
         var lastBaseIdx = -1
-        for (i in text.indices) {
-            val c = text[i]
+        for (i in token.indices) {
+            val c = token[i]
             if (!isArabicDiacriticForCueAnchor(c) && c.code in 0x0621..0x064A) {
                 lastBaseIdx = i
             }
         }
         var i = 0
-        while (i < text.length) {
-            val ch = text[i]
+        while (i < token.length) {
+            val ch = token[i]
             if (isArabicDiacriticForCueAnchor(ch) || ch.code !in 0x0621..0x064A) {
                 i++
                 continue
@@ -3071,8 +3068,8 @@ private fun computeChunkDescentTier(chunk: GuidedChunk): ChunkDescentTier {
             var j = i + 1
             var hasLowMark = false
             var hasDeepMark = false
-            while (j < text.length && isArabicDiacriticForCueAnchor(text[j])) {
-                when (text[j].code) {
+            while (j < token.length && isArabicDiacriticForCueAnchor(token[j])) {
+                when (token[j].code) {
                     0x0650, 0x0655 -> hasLowMark = true // kasra, hamza below
                     0x064D, 0x0656, 0x06EA, 0x06E3 -> { // kasratan, subscript alif, imalah, low sin
                         hasLowMark = true
@@ -3097,6 +3094,65 @@ private fun computeChunkDescentTier(chunk: GuidedChunk): ChunkDescentTier {
             }
             i = j
         }
+    }
+    return tier
+}
+
+/**
+ * Returns true when an LPMQ Arabic snippet has stacked upper marks (shaddah + vowel, maddah wave,
+ * or dagger alif) on tall ascender letters (ا/ل/ك/ط/ظ/أ/آ), which rise above the nominal ascent box.
+ */
+internal fun hasTallArabicAscenderStack(text: String): Boolean {
+    var i = 0
+    while (i < text.length) {
+        val cp = text[i].code
+        if (cp in 0x0621..0x064A) {
+            val isTallLetter = cp == 0x0627 || cp == 0x0622 || cp == 0x0623 || cp == 0x0625 ||
+                cp == 0x0644 || cp == 0x0643 || cp == 0x0637 || cp == 0x0638
+            var j = i + 1
+            var hasShaddah = false
+            var hasUpperMark = false
+            var hasMaddah = false
+            while (j < text.length && isArabicDiacriticForCueAnchor(text[j])) {
+                when (text[j].code) {
+                    0x0651 -> hasShaddah = true
+                    0x0653, 0x06E4 -> hasMaddah = true
+                    0x064B, 0x064C, 0x064E, 0x064F, 0x0652, 0x0654, 0x0670 -> hasUpperMark = true
+                }
+                j++
+            }
+            if (hasMaddah || (isTallLetter && hasShaddah) || (hasShaddah && hasUpperMark)) {
+                return true
+            }
+            i = j
+        } else {
+            i++
+        }
+    }
+    return false
+}
+
+internal fun adaptiveArabicBottomClearance(text: String, fontSizeSp: Float): Dp =
+    when (computeArabicTextDescentTier(text)) {
+        ChunkDescentTier.SHALLOW -> 2.dp
+        ChunkDescentTier.NORMAL -> (2f + fontSizeSp * 0.14f).dp
+        ChunkDescentTier.DEEP -> (2f + fontSizeSp * 0.34f).dp
+    }
+
+/**
+ * Classifies how far below the Arabic baseline a chunk's ink descends (tuned empirically against
+ * LPMQ Isep Misbah glyph bounds) so each visual line reserves only the bottom padding it needs,
+ * while keeping every chunk pill on the same line 100% uniform in height.
+ */
+private fun computeChunkDescentTier(chunk: GuidedChunk): ChunkDescentTier {
+    var tier = ChunkDescentTier.SHALLOW
+    for (word in chunk.words) {
+        if (word.hasMidVerseNunWiqayah) {
+            return ChunkDescentTier.DEEP
+        }
+        val wordTier = computeArabicTextDescentTier(word.displayText)
+        if (wordTier == ChunkDescentTier.DEEP) return ChunkDescentTier.DEEP
+        if (wordTier == ChunkDescentTier.NORMAL) tier = ChunkDescentTier.NORMAL
     }
     return tier
 }

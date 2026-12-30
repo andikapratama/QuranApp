@@ -31,13 +31,16 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.quranapp.android.db.DatabaseProvider
 import com.quranapp.android.db.createDesktopDatabaseBuilders
 import com.quranapp.android.extensions.appViewModel
+import com.quranapp.android.locale.LOCALE_DEFAULT
 import com.quranapp.android.locale.LocalAppLocale
+import com.quranapp.android.locale.appLocale
 import com.quranapp.android.locale.appPlatformLocale
 import com.quranapp.android.locale.refreshAppLocale
 import com.quranapp.android.navigation.AppRoute
 import com.quranapp.android.navigation.AppRoutes
 import com.quranapp.android.platform.DesktopMessageBus
 import com.quranapp.android.platform.LocalDesktopBackInvoker
+import com.quranapp.android.platform.Platform
 import com.quranapp.android.platform.installDesktopPlatform
 import com.quranapp.android.preferences.AppActionsPreferences
 import com.quranapp.android.preferences.DataStoreManager
@@ -109,6 +112,10 @@ fun main() {
     FeatureBadgeManager.init(isUpgradeInstall = false)
     ReaderPreferences.onTafsirSelected = { TafsirManager.setSavedTafsirKey(it) }
     refreshAppLocale()
+    val savedLocale = appLocale()
+    if (savedLocale.storedTag != LOCALE_DEFAULT) {
+        Platform.environment.applyLanguage(savedLocale.languageTag)
+    }
     DownloadSourceUtils.resetDownloadSourceBaseUrl()
     ThemeUtils.applyNightMode()
     AppActions.scheduleActions()

@@ -3,6 +3,7 @@ package com.quranapp.android.components.reader.guided
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -918,6 +919,13 @@ private fun ChunkBreathRecoveryRow(
     val bgColor = if (isDark) colorScheme.surfaceVariant.alpha(0.45f) else Color(0xFFF6F4EE)
     val borderColor = colorScheme.outlineVariant.alpha(if (isDark) 0.50f else 0.65f)
 
+    val hasTallAscender = remember(guidance.restartArabicPreview) {
+        hasTallArabicAscenderStack(guidance.restartArabicPreview)
+    }
+    val arabicBottomClearance = remember(guidance.restartArabicPreview) {
+        adaptiveArabicBottomClearance(guidance.restartArabicPreview, 17f)
+    }
+
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = bgColor,
@@ -928,13 +936,13 @@ private fun ChunkBreathRecoveryRow(
             .clickable(enabled = !guidance.isCurrentChunkSafeStart, onClick = onJumpToRestart),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(if (hasTallAscender) 6.dp else 2.dp),
             ) {
                 Text(
                     text = if (guidance.isCurrentChunkSafeStart) {
@@ -949,10 +957,10 @@ private fun ChunkBreathRecoveryRow(
                     text = "«${guidance.restartArabicPreview}»",
                     fontFamily = arabicFontFamily,
                     fontSize = 17.sp,
-                    lineHeight = 34.sp,
+                    lineHeight = if (hasTallAscender) 32.sp else 26.sp,
                     overflow = TextOverflow.Visible,
                     color = colorScheme.onSurface,
-                    modifier = Modifier.padding(vertical = 2.dp),
+                    modifier = Modifier.padding(bottom = arabicBottomClearance),
                 )
             }
             if (!guidance.isCurrentChunkSafeStart) {
@@ -989,9 +997,26 @@ private fun ChunkEmergencyStopPreviewBox(
     val preview = remember(selectedWord, config) {
         GuidedReadingEngine.analyzeWordAsEmergencyStop(selectedWord, config)
     }
-    val previewStyle = remember(arabicTextStyle) {
-        val sp = (arabicTextStyle.fontSize.value * 0.82f).coerceIn(20f, 30f)
-        arabicTextStyle.copy(fontSize = sp.sp, lineHeight = (sp * 1.75f).sp)
+    val previewFontSp = remember(arabicTextStyle) {
+        (arabicTextStyle.fontSize.value * 0.82f).coerceIn(20f, 30f)
+    }
+    val previewHasTallAscender = remember(preview.stoppedWord.displayText) {
+        hasTallArabicAscenderStack(preview.stoppedWord.displayText)
+    }
+    val previewDescentTier = remember(preview.stoppedWord.displayText) {
+        computeArabicTextDescentTier(preview.stoppedWord.displayText)
+    }
+    val previewLineHeightFactor = when {
+        previewDescentTier == ChunkDescentTier.DEEP || previewHasTallAscender -> 1.95f
+        previewDescentTier == ChunkDescentTier.NORMAL -> 1.75f
+        else -> 1.55f
+    }
+    val previewStyle = remember(arabicTextStyle, previewFontSp, previewLineHeightFactor) {
+        arabicTextStyle.copy(fontSize = previewFontSp.sp, lineHeight = (previewFontSp * previewLineHeightFactor).sp)
+    }
+    val previewTopClearance = if (previewHasTallAscender) 6.dp else 3.dp
+    val previewBottomClearance = remember(preview.stoppedWord.displayText, previewFontSp) {
+        adaptiveArabicBottomClearance(preview.stoppedWord.displayText, previewFontSp) + 2.dp
     }
     val previewConfig = remember(config) {
         config.copy(
@@ -1025,33 +1050,55 @@ private fun ChunkEmergencyStopPreviewBox(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.Start),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
                         words.forEach { w ->
                             val isSelected = w.wordIndexInAyah == selectedWord.wordIndexInAyah
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (isSelected) {
-                                    if (isDark) Color(0xFF2B2926) else Color.White
-                                } else {
-                                    Color.Transparent
-                                },
-                                border = if (isSelected) {
-                                    BorderStroke(1.dp, colorScheme.onSurfaceVariant.alpha(0.55f))
-                                } else {
-                                    BorderStroke(0.75.dp, colorScheme.outlineVariant.alpha(0.55f))
-                                },
+                            val pillShape = RoundedCornerShape(8.dp)
+                            val pillBg = if (isSelected) {
+                                if (isDark) Color(0xFF2B2926) else Color.White
+                            } else {
+                                Color.Transparent
+                            }
+                            val pillBorderColor = if (isSelected) {
+                                colorScheme.onSurfaceVariant.alpha(0.55f)
+                            } else {
+                                colorScheme.outlineVariant.alpha(0.55f)
+                            }
+                            val wordTallAscender = remember(w.displayText) {
+                                hasTallArabicAscenderStack(w.displayText)
+                            }
+                            val wordDescentTier = remember(w.displayText) {
+                                computeArabicTextDescentTier(w.displayText)
+                            }
+                            val wordBottomClearance = remember(w.displayText) {
+                                adaptiveArabicBottomClearance(w.displayText, 18f) + 1.dp
+                            }
+                            val wordLineHeight = when {
+                                wordDescentTier == ChunkDescentTier.DEEP || wordTallAscender -> 34.sp
+                                wordDescentTier == ChunkDescentTier.NORMAL -> 30.sp
+                                else -> 26.sp
+                            }
+                            Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable { onSelectWord(w) },
+                                    .background(pillBg, pillShape)
+                                    .border(if (isSelected) 1.dp else 0.75.dp, pillBorderColor, pillShape)
+                                    .clickable { onSelectWord(w) }
+                                    .padding(
+                                        start = 10.dp,
+                                        end = 10.dp,
+                                        top = if (wordTallAscender) 5.dp else 2.dp,
+                                        bottom = wordBottomClearance,
+                                    ),
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Text(
                                     text = w.displayText,
                                     fontFamily = arabicTextStyle.fontFamily,
                                     fontSize = 18.sp,
-                                    lineHeight = 36.sp,
+                                    lineHeight = wordLineHeight,
                                     overflow = TextOverflow.Visible,
                                     color = colorScheme.onSurface,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                 )
                             }
                         }
@@ -1065,24 +1112,36 @@ private fun ChunkEmergencyStopPreviewBox(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = if (isDark) colorScheme.surfaceContainerLowest else Color.White,
-                    border = BorderStroke(0.75.dp, colorScheme.outlineVariant.alpha(0.65f)),
+                val previewCardShape = RoundedCornerShape(8.dp)
+                Box(
+                    modifier = Modifier
+                        .background(
+                            if (isDark) colorScheme.surfaceContainerLowest else Color.White,
+                            previewCardShape,
+                        )
+                        .border(
+                            0.75.dp,
+                            colorScheme.outlineVariant.alpha(0.65f),
+                            previewCardShape,
+                        )
+                        .padding(
+                            start = 12.dp,
+                            end = 12.dp,
+                            top = previewTopClearance,
+                            bottom = previewBottomClearance,
+                        ),
                 ) {
                     CompositionLocalProvider(
                         LocalLayoutDirection provides LayoutDirection.Rtl,
                         LocalPacerAnchorRegistry provides null,
                     ) {
-                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)) {
-                            GuidedWordCell(
-                                word = preview.stoppedWord,
-                                config = previewConfig,
-                                arabicTextStyle = previewStyle,
-                                isDark = isDark,
-                                wordKey = null,
-                            )
-                        }
+                        GuidedWordCell(
+                            word = preview.stoppedWord,
+                            config = previewConfig,
+                            arabicTextStyle = previewStyle,
+                            isDark = isDark,
+                            wordKey = null,
+                        )
                     }
                 }
                 Text(

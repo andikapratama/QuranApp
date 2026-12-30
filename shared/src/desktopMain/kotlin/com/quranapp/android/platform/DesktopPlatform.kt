@@ -419,12 +419,16 @@ private class DesktopSystemEnvironment : SystemEnvironment {
             )
         }
 
+    private val initialJvmLocale: Locale = Locale.getDefault()
+
     override fun applyThemeMode(mode: AppThemeMode) {
         currentThemeMode = mode
     }
 
     override fun applyLanguage(languageTag: String?) {
-        if (!languageTag.isNullOrBlank()) {
+        if (languageTag.isNullOrBlank()) {
+            runCatching { Locale.setDefault(initialJvmLocale) }
+        } else {
             runCatching { Locale.setDefault(Locale.forLanguageTag(languageTag)) }
         }
     }
