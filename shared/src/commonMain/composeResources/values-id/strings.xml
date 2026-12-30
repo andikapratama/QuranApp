@@ -983,7 +983,7 @@
     <string name="onboard_step_welcome_title">Selamat Datang di Quran Lancar</string>
     <string name="onboard_step_welcome_desc">Dirancang agar tilawah lebih mengalir, satu tarikan napas demi satu.</string>
     <string name="onboard_step_chunks_title">Maqta‘ (Potongan Fonetik)</string>
-    <string name="onboard_step_chunks_desc">Berakar dari Waṣl &amp; Waqaf (مَقْطَع) — kata tersambung mengalir dalam satu tarikan napas.</string>
+    <string name="onboard_step_chunks_desc">Kata-kata yang bunyinya menyatu saat dibaca dikelompokkan jadi satu potongan.</string>
     <string name="onboard_step_cues_title">Petunjuk Visual Sekilas Pandang</string>
     <string name="onboard_step_cues_desc">Tanda redup tidak dibaca. Setiap warna memiliki tepat satu arti.</string>
     <string name="onboard_step_tools_title">Alat Bantu yang Tumbuh Bersamamu</string>
@@ -991,21 +991,21 @@
     <string name="onboard_step_setup_title">Atur Gaya Baca Awal</string>
     <string name="onboard_step_setup_desc">Pilih tingkat bantuan, gaya huruf, dan transliterasi — bisa diubah kapan saja.</string>
 
-    <string name="onboard_welcome_hafs_title">Berakar pada Tradisi · Rasm Utuh</string>
-    <string name="onboard_welcome_hafs_body">Para ulama terdahulu menambahkan titik dan harakat pada mushaf awal agar semua orang dapat membaca dengan benar tanpa mengubah satu huruf pun. Petunjuk visual ini meneruskan tradisi yang mubah tersebut — menjaga rasm Ḥafṣ ‘an ‘Āṣim (Mushaf Standar Indonesia) tetap utuh agar tajwid mengalir alami dan hati fokus merenungi makna.</string>
+    <string name="onboard_welcome_hafs_title">Berakar pada Tradisi · Tulisan Utuh</string>
+    <string name="onboard_welcome_hafs_body">Para ulama dahulu menambahkan titik dan tanda baca pada Al-Qur’an agar siapa pun bisa membaca dengan tepat tanpa mengubah satu huruf pun. Petunjuk visual ini meneruskan tradisi yang dibolehkan itu — tulisan asli Al-Qur’an (Ḥafṣ ‘an ‘Āṣim · Mushaf Standar Indonesia) tetap utuh, supaya bacaan mengalir lancar dan hati fokus pada maknanya.</string>
     <string name="onboard_welcome_lang_title">Bahasa Aplikasi</string>
     <string name="onboard_welcome_theme_title">Tampilan</string>
 
-    <string name="onboard_chunks_why_title">Kenapa Maqta‘ (Potongan Fonetik)?</string>
-    <string name="onboard_chunks_why_body">Pada mushaf biasa, jarak antar kata seragam sehingga pembaca mudah berhenti di tengah frasa Waṣl (sambungan tajwid seperti Idgham atau Hamzah Washal). Berakar dari Ilmu Waqaf wal-Ibtidā’, tiap Maqta‘ (مَقْطَع) mengelompokkan kata yang dibaca dalam satu tarikan napas.</string>
+    <string name="onboard_chunks_why_title">Kenapa kata dikelompokkan jadi Maqta‘ (Potongan)?</string>
+    <string name="onboard_chunks_why_body">Di Al-Qur’an biasa, semua jarak antar kata dibuat sama — padahal banyak kata yang bunyinya harus dibaca menyambung tanpa berhenti di tengahnya. Tiap Maqta‘ (مَقْطَع) mengelompokkan kata yang dibaca menyatu, supaya Anda langsung tahu mana yang dibaca nyambung dan di mana aman mengambil napas.</string>
     <string name="onboard_chunks_mode_standard">Mushaf Biasa</string>
     <string name="onboard_chunks_mode_guided">Maqta‘ (Potongan)</string>
-    <string name="onboard_chunks_demo_caption">Perhatikan bahwa spasi seragam tidak memberi petunjuk di mana Waṣl tersambung atau jeda. Pindah ke Maqta‘ (Potongan Fonetik) untuk melihat dan mengetuk tiap frasa.</string>
+    <string name="onboard_chunks_demo_caption">Dengan jarak yang seragam, sulit melihat kata mana yang dibaca menyambung dan di mana boleh berhenti. Pindah ke Maqta‘ (Potongan) untuk melihat alurnya.</string>
     <string name="onboard_chunks_tap_prompt">Ketuk Maqta‘ mana saja</string>
     <string name="onboard_chunks_how_title">Cara memakai Maqta‘ (Potongan Fonetik)</string>
-    <string name="onboard_chunks_how_tap">Ketuk Maqta‘ untuk melihat transliterasi, arti, dan catatan tajwidnya.</string>
+    <string name="onboard_chunks_how_tap">Ketuk Maqta‘ untuk melihat cara baca, arti, dan catatan singkatnya.</string>
     <string name="onboard_chunks_how_longpress">Tekan lama Maqta‘ untuk memutar audio atau melatih frasa tersebut.</string>
-    <string name="onboard_chunks_how_boxes">Kotak Maqta‘ bisa disembunyikan kapan saja di Pengaturan Bantu untuk jarak mushaf yang lebih rapat.</string>
+    <string name="onboard_chunks_how_boxes">Suka tampilan lebih bersih? Sembunyikan kotak Maqta‘ kapan saja di menu Bantu sambil tetap menjaga jarak bacanya.</string>
 
     <string name="onboard_cues_toggle_plain">Teks Polos</string>
     <string name="onboard_cues_toggle_guided">Dengan Petunjuk</string>
@@ -1028,7 +1028,7 @@
 
     <string name="onboard_tools_pacer_title">Ketukan (Pemadu Tempo)</string>
     <string name="onboard_tools_pacer_verse_ref">An-Nazi‘at 79:34</string>
-    <string name="onboard_tools_pacer_desc">Lihat titik mengikuti panjang tajwid asli — Mad 2, Mad 4, Mad 6, Ghunnah, Qalqalah, hingga huruf yang tidak dibaca — dengan tempo yang bisa diatur dan suara ketukan lembut.</string>
+    <string name="onboard_tools_pacer_desc">Lihat titik mengikuti irama bacaan secara langsung — dari ketukan biasa, bacaan panjang (2, 4, atau 6 ketukan), dengung, hingga pantulan — dengan kecepatan yang bisa diatur dan suara ketukan lembut.</string>
     <string name="onboard_tools_modes_title">Mode Terpandu ↔ Per Ayat</string>
     <string name="onboard_tools_modes_desc">Beralih instan di bilah atas antara bacaan Terpandu dan mode Per Ayat lengkap dengan terjemahan, arti per kata, serta Tafsir geser seperti tab.</string>
     <string name="onboard_tools_bookmarks_title">Bacaan Terakhir &amp; Penanda Pintar</string>

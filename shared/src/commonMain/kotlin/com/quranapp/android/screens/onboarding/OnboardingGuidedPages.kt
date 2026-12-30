@@ -410,32 +410,32 @@ internal fun OnboardingChunksPage() {
                 joined.contains("ذٰلِكَ") -> ChunkDemoExplanation(
                     translitId = "żālikal-kitābu",
                     translitEn = "dhālikal-kitābu",
-                    whyEn = "Grouped together because Hamzatul Wasl (ا) connects both words into one continuous phrase — never pause between them.",
-                    whyId = "Digabung karena Hamzah Washal (ا) menyambung kedua kata jadi satu tarikan — jangan berhenti di tengahnya.",
+                    whyEn = "Read these two words together as one sound (“dhālikal-kitābu”) — the faded letter connects them, so don’t stop in the middle.",
+                    whyId = "Baca dua kata ini menyambung jadi satu bunyi (“żālikal-kitābu”) — huruf yang redup menyambungkannya, jadi jangan berhenti di tengahnya.",
                 )
                 joined.contains("هُدًى") -> ChunkDemoExplanation(
                     translitId = "hudal lil-muttaqīn",
                     translitEn = "hudal lil-muttaqīn",
-                    whyEn = "Grouped together because Idgham merges the tanwin directly into لّ — read as one connected sound (“hudal lil-muttaqīn”).",
-                    whyId = "Digabung karena Idgham melebur tanwin langsung ke لّ — dibaca satu kesatuan (“hudal lil-muttaqīn”).",
+                    whyEn = "The ending of the first word blends smoothly into the “l” of the next — read them together as “hudal lil-muttaqīn”.",
+                    whyId = "Akhiran kata pertama langsung melebur ke bunyi “l” di kata berikutnya — baca menyatu sebagai “hudal lil-muttaqīn”.",
                 )
                 joined.contains("فِيْهِ") -> ChunkDemoExplanation(
                     translitId = "fīh",
                     translitEn = "fīh",
-                    whyEn = "Separated at the Mu‘anaqah stop (ۛ) — you may pause at one of the two pairs of dots, not both.",
-                    whyId = "Dipisah pada tanda Waqaf Mu‘anaqah (ۛ) — boleh berhenti di salah satu pasangan titik tiga, tidak keduanya.",
+                    whyEn = "A natural breathing spot — the paired dots mean you may pause at either this spot or the earlier one, not both.",
+                    whyId = "Titik jeda alami — tanda titik tiga berpasangan berarti Anda boleh berhenti di sini atau di tanda sebelumnya, pilih salah satu.",
                 )
                 joined.contains("رَيْبَ") -> ChunkDemoExplanation(
                     translitId = "raiba",
                     translitEn = "rayba",
-                    whyEn = "A clean pause point (ۛ) separates this phrase so you can take a breath without breaking Tajweed.",
-                    whyId = "Titik jeda alami (ۛ) agar Anda bisa mengatur napas tanpa memutus hukum tajwid.",
+                    whyEn = "A safe spot to pause and take a breath without breaking the flow of the verse.",
+                    whyId = "Titik aman untuk berhenti dan mengambil napas tanpa memutus alur ayat.",
                 )
                 else -> ChunkDemoExplanation(
                     translitId = "lā",
                     translitEn = "lā",
-                    whyEn = "Standalone word between connected phrases — flows smoothly into the next word.",
-                    whyId = "Kata mandiri di antara frasa sambung — mengalir halus ke kata berikutnya.",
+                    whyEn = "A single short word that flows cleanly into the word after it.",
+                    whyId = "Satu kata singkat yang mengalir halus ke kata berikutnya.",
                 )
             }
         }

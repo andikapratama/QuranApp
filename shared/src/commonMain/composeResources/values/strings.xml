@@ -987,7 +987,7 @@
     <string name="onboard_step_welcome_title">Welcome to Smooth Quran</string>
     <string name="onboard_step_welcome_desc">Designed to help you recite smoothly, one natural breath at a time.</string>
     <string name="onboard_step_chunks_title">Maqta‘ (Phonetic Chunks)</string>
-    <string name="onboard_step_chunks_desc">Rooted in Waṣl &amp; Waqf (مَقْطَع) — connected words flow in one natural breath.</string>
+    <string name="onboard_step_chunks_desc">Words that blend together when spoken are grouped into one smooth phrase.</string>
     <string name="onboard_step_cues_title">Visual Cues at a Glance</string>
     <string name="onboard_step_cues_desc">Dimmed marks stay silent. Every color has strictly one meaning.</string>
     <string name="onboard_step_tools_title">Tools That Grow With You</string>
@@ -995,21 +995,21 @@
     <string name="onboard_step_setup_title">Pick Your Starting Setup</string>
     <string name="onboard_step_setup_desc">Choose your assist level, letter style, and transliteration — adjust anytime.</string>
 
-    <string name="onboard_welcome_hafs_title">Rooted in Tradition · Mushaf Intact</string>
-    <string name="onboard_welcome_hafs_body">Early scholars added dots and vowel marks (ḥarakāt) to the original script so everyone could recite accurately without altering a single letter. Our visual cues follow that same permissible tradition — keeping authentic Ḥafṣ ‘an ‘Āṣim (Kemenag MSI) script untouched so Tajweed flows naturally and your heart stays on meaning.</string>
+    <string name="onboard_welcome_hafs_title">Rooted in Tradition · Script Intact</string>
+    <string name="onboard_welcome_hafs_body">Early scholars added dots and vowel marks to the original Qur’an so anyone could recite accurately without changing a single letter. Our visual guides follow that same permissible tradition — keeping the authentic script (Ḥafṣ ‘an ‘Āṣim · Kemenag MSI) completely untouched so you can recite smoothly and focus on the meaning.</string>
     <string name="onboard_welcome_lang_title">App Language</string>
     <string name="onboard_welcome_theme_title">Appearance</string>
 
-    <string name="onboard_chunks_why_title">Why Maqta‘ (Phonetic Chunks)?</string>
-    <string name="onboard_chunks_why_body">Standard mushafs space every word evenly, making it easy to pause in the wrong spot and break Waṣl (connected Tajweed like Idgham or Hamzatul Wasl). Rooted in ‘Ilm al-Waqf wal-Ibtidā’, each Maqta‘ (مَقْطَع) groups words that belong in one continuous breath.</string>
+    <string name="onboard_chunks_why_title">Why group words into Maqta‘ (Phonetic Chunks)?</string>
+    <string name="onboard_chunks_why_body">In a regular Qur’an, every word has the same gap — even when two words are meant to be spoken together in one breath. Each Maqta‘ (مَقْطَع) groups words whose sounds flow into each other, so you see right away what to read smoothly together and where it’s safe to pause.</string>
     <string name="onboard_chunks_mode_standard">Standard Mushaf</string>
     <string name="onboard_chunks_mode_guided">Maqta‘ (Chunks)</string>
-    <string name="onboard_chunks_demo_caption">Notice how evenly spaced words give no hint where Waṣl connects or where to pause. Switch to Maqta‘ (Phonetic Chunks) to see and tap each breath-unit.</string>
+    <string name="onboard_chunks_demo_caption">With even spacing, it’s hard to tell which words blend together and where you can pause. Switch to Maqta‘ (Chunks) to see the natural flow.</string>
     <string name="onboard_chunks_tap_prompt">Tap any Maqta‘</string>
     <string name="onboard_chunks_how_title">How to use Maqta‘ (Phonetic Chunks)</string>
-    <string name="onboard_chunks_how_tap">Tap a Maqta‘ to inspect its transliteration, meaning, and Tajweed tip.</string>
+    <string name="onboard_chunks_how_tap">Tap a Maqta‘ to see how it sounds, its meaning, and a quick reading tip.</string>
     <string name="onboard_chunks_how_longpress">Long-press a Maqta‘ to play audio or practice that exact phrase.</string>
-    <string name="onboard_chunks_how_boxes">Hide Maqta‘ boxes anytime in Assist settings for clean, mushaf-style spacing.</string>
+    <string name="onboard_chunks_how_boxes">Prefer a cleaner page? Hide the Maqta‘ boxes anytime in Assist settings while keeping the helpful spacing.</string>
 
     <string name="onboard_cues_toggle_plain">Plain Script</string>
     <string name="onboard_cues_toggle_guided">With Guided Cues</string>
@@ -1032,7 +1032,7 @@
 
     <string name="onboard_tools_pacer_title">Beat Pacer (Rhythm Guide)</string>
     <string name="onboard_tools_pacer_verse_ref">An-Nazi‘at 79:34</string>
-    <string name="onboard_tools_pacer_desc">Watch the dot ride real Tajweed lengths — 2-beat Madd, 4-beat Madd, 6-beat Madd, Ghunnah, Qalqalah, and silent letters — with adjustable tempo and optional subtle tick.</string>
+    <string name="onboard_tools_pacer_desc">Watch the dot glide over each word in rhythm — showing short syllables, longer stretches (2, 4, or 6 beats), nasal holds, and crisp bounces — with adjustable speed and an optional soft tick.</string>
     <string name="onboard_tools_modes_title">Guided Mode ↔ Study Mode</string>
     <string name="onboard_tools_modes_desc">Switch seamlessly at the top bar between Guided recitation and Per-Ayah study with translations, word-by-word meanings, and swipeable Tafsir.</string>
     <string name="onboard_tools_bookmarks_title">Last Recitation &amp; Smart Bookmarks</string>
