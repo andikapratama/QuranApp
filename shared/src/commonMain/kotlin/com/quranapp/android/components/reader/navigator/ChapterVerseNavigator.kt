@@ -30,6 +30,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -43,7 +44,9 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.quranapp.android.components.common.Loader
 import com.quranapp.android.db.entities.quran.SurahEntity
@@ -51,9 +54,8 @@ import com.quranapp.android.db.relations.SurahWithLocalizations
 import com.quranapp.android.extensions.appViewModel
 import com.quranapp.android.extensions.verticalFadingEdge
 import com.quranapp.android.generated.resources.Res
-import com.quranapp.android.generated.resources.strHintSearch
+import com.quranapp.android.generated.resources.reader_nav_ayah_hint
 import com.quranapp.android.generated.resources.strHintSearchChapter
-import com.quranapp.android.generated.resources.strLabelVerseNo
 
 import com.quranapp.android.repository.QuranRepository
 import com.quranapp.android.theme.alpha
@@ -286,14 +288,14 @@ private fun VerseSelectList(
         }
     }
 
-    Column(modifier = Modifier.width(110.dp)) {
+    Column(modifier = Modifier.width(76.dp)) {
         Box(
             modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
         ) {
             FilterField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                hint = stringResource(Res.string.strHintSearch),
+                hint = stringResource(Res.string.reader_nav_ayah_hint),
                 keyboardType = KeyboardType.Number,
                 showLeading = false,
             )
@@ -318,21 +320,25 @@ private fun VerseSelectList(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(8.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = colorScheme.surface,
+                            containerColor = if (selected) colorScheme.primary else colorScheme.surface,
                         ),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                         border = BorderStroke(
                             width = 1.dp,
                             color = if (selected) colorScheme.primary
-                            else colorScheme.outlineVariant.alpha(0.5f),
+                            else colorScheme.outlineVariant.alpha(0.4f),
                         ),
                     ) {
                         Text(
-                            stringResource(Res.string.strLabelVerseNo, verseNo),
+                            text = verseNo.toString(),
                             modifier = Modifier
+                                .fillMaxWidth()
                                 .clickable { onToggleVerse(verseNo) }
-                                .padding(10.dp),
-                            color = if (selected) colorScheme.primary else colorScheme.onSurface,
+                                .padding(vertical = 10.dp),
+                            style = typography.bodyMedium,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (selected) colorScheme.onPrimary else colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }
