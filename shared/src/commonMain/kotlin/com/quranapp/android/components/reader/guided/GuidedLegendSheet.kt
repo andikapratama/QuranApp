@@ -387,13 +387,11 @@ fun GuidedLegendSheet(
                 }
 
                 item(key = "tour_banner") {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = colorScheme.primaryContainer.alpha(0.55f),
-                        border = BorderStroke(1.dp, colorScheme.primary.alpha(0.35f)),
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
+                            .background(colorScheme.primaryContainer.alpha(if (isDark) 0.35f else 0.48f))
                             .clickable {
                                 sampleAudioPlayer.stop()
                                 onDismiss()
@@ -402,37 +400,32 @@ fun GuidedLegendSheet(
                                         com.quranapp.android.navigation.SettingRoutes.ONBOARDING
                                     )
                                 )
-                            },
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                painter = org.jetbrains.compose.resources.painterResource(Res.drawable.dr_icon_help),
-                                contentDescription = null,
-                                tint = colorScheme.primary,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(Res.string.guided_legend_open_tour_title),
-                                    style = typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colorScheme.onPrimaryContainer,
-                                )
-                                Text(
-                                    text = stringResource(Res.string.guided_legend_open_tour_sub),
-                                    style = typography.labelSmall,
-                                    color = colorScheme.onPrimaryContainer.alpha(0.85f),
-                                )
                             }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            painter = org.jetbrains.compose.resources.painterResource(Res.drawable.dr_icon_help),
+                            contentDescription = null,
+                            tint = colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.guided_legend_open_tour_title),
+                                style = typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.onPrimaryContainer,
+                            )
+                            Text(
+                                text = stringResource(Res.string.guided_legend_open_tour_sub),
+                                style = typography.labelSmall,
+                                color = colorScheme.onPrimaryContainer.alpha(0.85f),
+                            )
                         }
                     }
                 }
@@ -465,6 +458,7 @@ fun GuidedLegendSheet(
                     LegendColorSummaryCard(
                         palette = palette,
                         colorVisionName = colorVisionModeTitle(config.colorVisionMode),
+                        isDark = isDark,
                         onOpenAssist = {
                             sampleAudioPlayer.stop()
                             onDismiss()
@@ -488,23 +482,21 @@ fun GuidedLegendSheet(
                         )
                         filters.forEach { (filter, label) ->
                             val active = selectedFilter == filter
-                            Surface(
+                            Box(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .clickable { selectedFilter = filter },
-                                shape = CircleShape,
-                                color = if (active) colorScheme.primaryContainer else colorScheme.surfaceContainer,
-                                border = BorderStroke(
-                                    width = 1.dp,
-                                    color = if (active) colorScheme.primary else colorScheme.outlineVariant.alpha(0.6f),
-                                ),
+                                    .background(
+                                        if (active) colorScheme.primaryContainer
+                                        else colorScheme.surfaceVariant.alpha(if (isDark) 0.42f else 0.55f)
+                                    )
+                                    .clickable { selectedFilter = filter }
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
                             ) {
                                 Text(
                                     text = label,
                                     style = typography.labelMedium,
                                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                                     color = if (active) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                 )
                             }
                         }
@@ -817,35 +809,36 @@ fun GuidedLegendSheet(
                             }
                         }
 
-                        item(key = "stop_muanaqah") {
-                            LegendRowCard(
-                                title = stringResource(Res.string.guided_legend_stop_muanaqah_title),
-                                description = stringResource(Res.string.guided_legend_stop_muanaqah_desc),
-                                swatchColor = Color(palette.pauseArgb),
-                                audioSample = LegendAudioSamples.STOP_MUANAQAH,
-                                audioPlayer = sampleAudioPlayer,
-                                onPlaySample = playLegendSample,
-                                footerContent = {
-                                    LegendFollowAlongAyahStrip(
-                                        sample = LegendAudioSamples.STOP_MUANAQAH,
-                                        config = config,
-                                        arabicTextStyle = previewArabicStyle,
-                                        isDark = isDark,
-                                        isActive = sampleAudioPlayer.activeChunkId == LegendAudioSamples.STOP_MUANAQAH.id,
-                                        onClick = { playLegendSample(LegendAudioSamples.STOP_MUANAQAH) },
-                                    )
-                                },
-                            ) {
-                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                    WaqafDividerCue(
-                                        displayStyle = WaqafDisplayStyle.MUANAQAH_PAIR,
-                                        nativeWaqaf = "",
-                                        muanaqahIndex = 1,
-                                        arabicTextStyle = previewArabicStyle,
-                                        isDark = isDark,
-                                        colorVisionMode = config.colorVisionMode,
-                                        onClick = { playLegendSample(LegendAudioSamples.STOP_MUANAQAH) },
-                                    )
+                        if (config.waqafLevel == WaqafLevel.INTERMEDIATE) {
+                            item(key = "stop_muanaqah") {
+                                LegendRowCard(
+                                    title = stringResource(Res.string.guided_legend_stop_muanaqah_title),
+                                    description = stringResource(Res.string.guided_legend_stop_muanaqah_desc),
+                                    swatchColor = Color(palette.pauseArgb),
+                                    audioSample = LegendAudioSamples.STOP_MUANAQAH,
+                                    audioPlayer = sampleAudioPlayer,
+                                    onPlaySample = playLegendSample,
+                                    footerContent = {
+                                        LegendFollowAlongAyahStrip(
+                                            sample = LegendAudioSamples.STOP_MUANAQAH,
+                                            config = config,
+                                            arabicTextStyle = previewArabicStyle,
+                                            isDark = isDark,
+                                            onClick = { playLegendSample(LegendAudioSamples.STOP_MUANAQAH) },
+                                        )
+                                    },
+                                ) {
+                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                        WaqafDividerCue(
+                                            displayStyle = WaqafDisplayStyle.MUANAQAH_PAIR,
+                                            nativeWaqaf = "",
+                                            muanaqahIndex = 1,
+                                            arabicTextStyle = previewArabicStyle,
+                                            isDark = isDark,
+                                            colorVisionMode = config.colorVisionMode,
+                                            onClick = { playLegendSample(LegendAudioSamples.STOP_MUANAQAH) },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1009,46 +1002,39 @@ fun GuidedLegendSheet(
                 }
 
                 item(key = "tajweed_banner") {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = colorScheme.primaryContainer.alpha(0.55f),
-                        border = BorderStroke(1.dp, colorScheme.primary.alpha(0.25f)),
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
+                            .background(colorScheme.primaryContainer.alpha(if (isDark) 0.35f else 0.48f))
                             .clickable {
                                 sampleAudioPlayer.stop()
                                 onDismiss()
                                 Platform.navigator.navigate(AppRoute.Screen(AppRoutes.TAJWEED))
-                            },
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(Res.string.guided_tajweed_banner_title),
-                                    style = typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colorScheme.primary,
-                                )
-                                Text(
-                                    text = stringResource(Res.string.guided_tajweed_banner_sub),
-                                    style = typography.bodySmall,
-                                    color = colorScheme.onSurfaceVariant,
-                                )
                             }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = stringResource(Res.string.guided_open_arrow),
-                                style = typography.labelMedium,
+                                text = stringResource(Res.string.guided_tajweed_banner_title),
+                                style = typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colorScheme.primary,
                             )
+                            Text(
+                                text = stringResource(Res.string.guided_tajweed_banner_sub),
+                                style = typography.bodySmall,
+                                color = colorScheme.onSurfaceVariant,
+                            )
                         }
+                        Text(
+                            text = stringResource(Res.string.guided_open_arrow),
+                            style = typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colorScheme.primary,
+                        )
                     }
                 }
 
@@ -1065,90 +1051,83 @@ fun GuidedLegendSheet(
 private fun LegendColorSummaryCard(
     palette: GuidedSemanticPalette,
     colorVisionName: String,
+    isDark: Boolean,
     onOpenAssist: () -> Unit,
 ) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.6f)),
-        modifier = Modifier.fillMaxWidth(),
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            Text(
+                text = stringResource(Res.string.guided_legend_color_key_title),
+                style = typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.onSurface,
+            )
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(onClick = onOpenAssist)
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = stringResource(Res.string.guided_legend_color_key_title),
-                    style = typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colorScheme.onSurface,
+                    text = stringResource(Res.string.guided_legend_palette_bar, colorVisionName),
+                    style = typography.labelSmall,
+                    color = colorScheme.onSurfaceVariant,
                 )
+                Text(
+                    text = stringResource(Res.string.guided_legend_change_assist),
+                    style = typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.primary,
+                )
+            }
+        }
+
+        val roles = listOf(
+            Color(palette.pauseArgb) to stringResource(Res.string.guided_legend_key_pause),
+            Color(palette.flowArgb) to stringResource(Res.string.guided_legend_key_flow),
+            Color(palette.ghunnahArgb) to stringResource(Res.string.guided_legend_key_ghunnah),
+            Color(palette.qalqalahArgb) to stringResource(Res.string.guided_legend_key_qalqalah),
+            Color(palette.madd6Argb) to stringResource(Res.string.guided_legend_key_madd6),
+            Color(palette.rareCueArgb) to stringResource(Res.string.guided_legend_key_rare),
+        )
+
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            roles.forEach { (color, label) ->
                 Row(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .clickable(onClick = onOpenAssist)
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        .background(colorScheme.surfaceVariant.alpha(if (isDark) 0.40f else 0.50f))
+                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = stringResource(Res.string.guided_legend_palette_bar, colorVisionName),
-                        style = typography.labelSmall,
-                        color = colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = stringResource(Res.string.guided_legend_change_assist),
-                        style = typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colorScheme.primary,
-                    )
-                }
-            }
-
-            val roles = listOf(
-                Color(palette.pauseArgb) to stringResource(Res.string.guided_legend_key_pause),
-                Color(palette.flowArgb) to stringResource(Res.string.guided_legend_key_flow),
-                Color(palette.ghunnahArgb) to stringResource(Res.string.guided_legend_key_ghunnah),
-                Color(palette.qalqalahArgb) to stringResource(Res.string.guided_legend_key_qalqalah),
-                Color(palette.madd6Argb) to stringResource(Res.string.guided_legend_key_madd6),
-                Color(palette.rareCueArgb) to stringResource(Res.string.guided_legend_key_rare),
-            )
-
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                roles.forEach { (color, label) ->
-                    Row(
+                    Box(
                         modifier = Modifier
+                            .size(8.dp)
                             .clip(CircleShape)
-                            .background(colorScheme.surface)
-                            .border(0.75.dp, colorScheme.outlineVariant.alpha(0.55f), CircleShape)
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(9.dp)
-                                .clip(CircleShape)
-                                .background(color),
-                        )
-                        Text(
-                            text = label,
-                            style = typography.labelSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = colorScheme.onSurface,
-                        )
-                    }
+                            .background(color),
+                    )
+                    Text(
+                        text = label,
+                        style = typography.labelSmall,
+                        fontWeight = FontWeight.Medium,
+                        color = colorScheme.onSurface,
+                    )
                 }
             }
         }
@@ -1177,154 +1156,151 @@ private fun LegendRowCard(
     footerContent: (@Composable () -> Unit)? = null,
     visualSample: @Composable () -> Unit,
 ) {
+    val isDark = ThemeUtils.observeDarkTheme()
     val isThisActive = audioSample != null && audioPlayer?.activeChunkId == audioSample.id
     val isThisLoading = isThisActive && (audioPlayer?.isLoading == true)
     val isThisPlaying = isThisActive && (audioPlayer?.isPlaying == true)
+    val cardShape = RoundedCornerShape(14.dp)
+    val cardBg = if (isDark) {
+        colorScheme.surfaceContainerLow
+    } else {
+        Color.White
+    }
 
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = colorScheme.surfaceContainerLow,
-        border = BorderStroke(
-            width = if (isThisActive) 1.25.dp else 1.dp,
-            color = if (isThisActive) colorScheme.primary.alpha(0.65f) else colorScheme.outlineVariant.alpha(0.5f),
-        ),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val sampleBoxShape = shapes.medium
-                Box(
-                    modifier = Modifier
-                        .width(126.dp)
-                        .heightIn(min = 56.dp)
-                        .background(colorScheme.surface, sampleBoxShape)
-                        .border(1.dp, colorScheme.outlineVariant.alpha(0.55f), sampleBoxShape)
-                        .then(
-                            if (audioSample != null && onPlaySample != null) {
-                                Modifier.clickable { onPlaySample(audioSample) }
-                            } else {
-                                Modifier
-                            }
-                        )
-                        .padding(horizontal = 8.dp, vertical = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    visualSample()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(cardBg, cardShape)
+            .then(
+                when {
+                    isThisActive -> Modifier.border(1.25.dp, colorScheme.primary.alpha(0.65f), cardShape)
+                    !isDark -> Modifier.border(0.75.dp, colorScheme.outlineVariant.alpha(0.45f), cardShape)
+                    else -> Modifier
                 }
+            )
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(114.dp)
+                    .heightIn(min = 48.dp)
+                    .then(
+                        if (audioSample != null && onPlaySample != null) {
+                            Modifier.clickable { onPlaySample(audioSample) }
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                visualSample()
+            }
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.Top,
                 ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        if (swatchColor != null) {
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = 5.dp)
-                                    .size(10.dp)
-                                    .clip(CircleShape)
-                                    .background(swatchColor),
+                    if (swatchColor != null) {
+                        Box(
+                            modifier = Modifier
+                                .padding(top = 5.dp)
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(swatchColor),
+                        )
+                    }
+                    Text(
+                        text = title,
+                        style = typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.onSurface,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (!isEnabledInSettings) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(colorScheme.surfaceContainerHigh)
+                                .padding(horizontal = 5.dp, vertical = 1.dp),
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.guided_legend_off_badge),
+                                style = typography.labelSmall,
+                                color = colorScheme.onSurfaceVariant,
                             )
                         }
-                        Text(
-                            text = title,
-                            style = typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colorScheme.onSurface,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        if (!isEnabledInSettings) {
-                            Surface(
-                                shape = RoundedCornerShape(5.dp),
-                                color = colorScheme.surfaceContainerHigh,
-                            ) {
-                                Text(
-                                    text = stringResource(Res.string.guided_legend_off_badge),
-                                    style = typography.labelSmall,
-                                    color = colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
-                                )
+                    }
+                }
+                Text(
+                    text = description,
+                    style = typography.bodySmall,
+                    color = colorScheme.onSurfaceVariant,
+                )
+            }
+
+            if (audioSample != null && onPlaySample != null) {
+                val actionDesc = stringResource(
+                    if (isThisPlaying || isThisLoading) Res.string.guided_legend_stop_sample
+                    else Res.string.guided_legend_play_sample,
+                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isThisPlaying || isThisLoading) colorScheme.primary
+                                else colorScheme.primary.alpha(if (isDark) 0.16f else 0.10f)
+                            )
+                            .semantics {
+                                role = Role.Button
+                                contentDescription = "$actionDesc (${audioSample.refLabel})"
                             }
+                            .clickable { onPlaySample(audioSample) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (isThisLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(15.dp),
+                                strokeWidth = 2.dp,
+                                color = colorScheme.onPrimary,
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(
+                                    if (isThisPlaying) Res.drawable.ic_pause else Res.drawable.ic_play
+                                ),
+                                contentDescription = null,
+                                tint = if (isThisPlaying) colorScheme.onPrimary else colorScheme.primary,
+                                modifier = Modifier.size(15.dp),
+                            )
                         }
                     }
                     Text(
-                        text = description,
-                        style = typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant,
+                        text = audioSample.refLabel,
+                        style = typography.labelSmall,
+                        fontSize = 10.sp,
+                        color = if (isThisActive) colorScheme.primary else colorScheme.onSurfaceVariant,
                     )
-                }
-
-                if (audioSample != null && onPlaySample != null) {
-                    val actionDesc = stringResource(
-                        if (isThisPlaying || isThisLoading) Res.string.guided_legend_stop_sample
-                        else Res.string.guided_legend_play_sample,
-                    )
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (isThisPlaying || isThisLoading) colorScheme.primary
-                                    else colorScheme.surface
-                                )
-                                .border(
-                                    width = 1.dp,
-                                    color = if (isThisPlaying || isThisLoading) colorScheme.primary
-                                    else colorScheme.outlineVariant.alpha(0.75f),
-                                    shape = CircleShape,
-                                )
-                                .semantics {
-                                    role = Role.Button
-                                    contentDescription = "$actionDesc (${audioSample.refLabel})"
-                                }
-                                .clickable { onPlaySample(audioSample) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (isThisLoading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(15.dp),
-                                    strokeWidth = 2.dp,
-                                    color = colorScheme.onPrimary,
-                                )
-                            } else {
-                                Icon(
-                                    painter = painterResource(
-                                        if (isThisPlaying) Res.drawable.ic_pause else Res.drawable.ic_play
-                                    ),
-                                    contentDescription = null,
-                                    tint = if (isThisPlaying) colorScheme.onPrimary else colorScheme.primary,
-                                    modifier = Modifier.size(15.dp),
-                                )
-                            }
-                        }
-                        Text(
-                            text = audioSample.refLabel,
-                            style = typography.labelSmall,
-                            fontSize = 10.sp,
-                            color = if (isThisActive) colorScheme.primary else colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
             }
-
-            footerContent?.invoke()
         }
+
+        footerContent?.invoke()
     }
 }
 
@@ -1339,7 +1315,7 @@ private fun LegendFollowAlongAyahStrip(
     config: GuidedReadingConfig,
     arabicTextStyle: TextStyle,
     isDark: Boolean,
-    isActive: Boolean,
+    isActive: Boolean = false,
     onClick: () -> Unit,
 ) {
     val followConfig = config
@@ -1370,23 +1346,20 @@ private fun LegendFollowAlongAyahStrip(
 
     val ayah = analyzedAyah ?: return
 
-    val stripShape = shapes.medium
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colorScheme.surface, stripShape)
-            .border(
-                width = if (isActive) 1.dp else 0.75.dp,
-                color = if (isActive) colorScheme.primary.alpha(0.55f) else colorScheme.outlineVariant.alpha(0.45f),
-                shape = stripShape,
-            )
             .clickable(onClick = onClick),
     ) {
+        HorizontalDivider(
+            color = if (isActive) colorScheme.primary.alpha(0.35f)
+            else colorScheme.outlineVariant.alpha(if (isDark) 0.28f else 0.35f),
+        )
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                    .padding(top = 10.dp, bottom = 2.dp, start = 4.dp, end = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
             ) {
