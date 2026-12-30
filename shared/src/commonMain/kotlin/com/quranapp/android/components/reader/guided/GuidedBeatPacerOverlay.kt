@@ -116,6 +116,7 @@ internal data class PacerWordAnchor(
     val textLayoutResult: TextLayoutResult,
     val ghostInsertPos: Int,
     val fontSizePx: Float,
+    val scale: Float = 1f,
 )
 
 /**
@@ -338,7 +339,7 @@ internal class PacerAnchorRegistry {
 
     fun resolveBaselineY(wordKey: String): Float? {
         val anchor = anchors[wordKey] ?: return null
-        return anchor.rootTopLeft.y + anchor.textOffset.y + anchor.textLayoutResult.firstBaseline
+        return anchor.rootTopLeft.y + (anchor.textOffset.y + anchor.textLayoutResult.firstBaseline) * anchor.scale
     }
 
     fun resolvePoint(
@@ -359,14 +360,15 @@ internal class PacerAnchorRegistry {
         val clamped = mapped.coerceIn(0, textLen - 1)
         val box = runCatching { anchor.textLayoutResult.getBoundingBox(clamped) }.getOrNull()
             ?: return null
+        val scale = anchor.scale
         val centerX = (box.left + box.right) * 0.5f
         val clusterTopEm = estimateClusterTopEm(text, clamped)
-        val glyphTopY = anchor.textLayoutResult.firstBaseline - anchor.fontSizePx * clusterTopEm
+        val glyphTopY = (anchor.textLayoutResult.firstBaseline - anchor.fontSizePx * clusterTopEm) * scale
         // Position the dot center so its bottom edge rests right at (glyphTopY - clearanceAboveGlyphPx)
         val restCenterY = glyphTopY - clearanceAboveGlyphPx - dotRadiusPx
         return Offset(
-            x = anchor.rootTopLeft.x + anchor.textOffset.x + centerX,
-            y = anchor.rootTopLeft.y + anchor.textOffset.y + restCenterY,
+            x = anchor.rootTopLeft.x + (anchor.textOffset.x + centerX) * scale,
+            y = anchor.rootTopLeft.y + anchor.textOffset.y * scale + restCenterY,
         )
     }
 }

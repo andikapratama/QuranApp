@@ -468,11 +468,13 @@ private fun ArabicWordCard(
                         modifier = Modifier.weight(1f),
                         contentAlignment = Alignment.Center,
                     ) {
+                        val wbwWordSp = textStyle.fontSize.value.coerceIn(36f, 56f)
                         QuranWordText(
                             word = word,
                             atlasPlacements = atlasPlacements,
                             style = textStyle.copy(
-                                fontSize = 40.sp
+                                fontSize = wbwWordSp.sp,
+                                lineHeight = (wbwWordSp * 2.0f).sp,
                             ),
                         )
                     }

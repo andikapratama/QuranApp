@@ -88,6 +88,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -365,6 +366,7 @@ private class GuidedWordAnchorRef {
     var layout: TextLayoutResult? = null
     var crispLayout: TextLayoutResult? = null
     var offset: Offset = Offset.Zero
+    var scale: Float = 1f
 }
 
 /**
@@ -434,7 +436,10 @@ fun ReaderLayoutGuided(
 
     val lpmqFontFamily = com.quranapp.android.theme.rememberLpmqFontFamily()
     val sharedTextMeasurer = rememberTextMeasurer(cacheSize = 256)
-    val baseFontSizeSp = (28f * effectiveArabicSizeMult).coerceIn(16f, 58f)
+    val baseFontSizeSp = (28f * effectiveArabicSizeMult).coerceIn(
+        16f,
+        com.quranapp.android.utils.reader.ReaderTextSizeUtils.ARABIC_FONT_MAX_SP,
+    )
     val arabicTextStyle = remember(lpmqFontFamily, baseFontSizeSp, ligatureConfig) {
         TextStyle(
             fontFamily = lpmqFontFamily,
@@ -1612,7 +1617,10 @@ fun ReaderLayoutGuided(
                         }
                         val zoom = event.calculateZoom()
                         if (zoom != 1f && zoom.isFinite()) {
-                            currentScale = (currentScale * zoom).coerceIn(0.5f, 2.0f)
+                            currentScale = (currentScale * zoom).coerceIn(
+                                com.quranapp.android.utils.reader.ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MIN,
+                                com.quranapp.android.utils.reader.ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MAX,
+                            )
                             pinchZoomMult = currentScale
                             event.changes.forEach { it.consume() }
                         }
@@ -1721,7 +1729,13 @@ fun ReaderLayoutGuided(
         else -> activeChunkId
     }
 
-    val pacerPillTopPadding by animateDpAsState(if (isAnyPacerVisible) 22.dp else 4.dp)
+    val pacerPillTopPadding by animateDpAsState(
+        if (isAnyPacerVisible) {
+            (22f + (baseFontSizeSp - 28f).coerceAtLeast(0f) * 0.24f).dp
+        } else {
+            4.dp
+        }
+    )
 
     fun dismissFocusAndPractice() {
         chunkAudioPlayer.stop()
@@ -2052,6 +2066,7 @@ fun ReaderLayoutGuided(
                         surahNo = item.surahNo,
                         arabicFontFamily = arabicTextStyle.fontFamily,
                         arabicFontFeatureSettings = arabicTextStyle.fontFeatureSettings,
+                        arabicSizeMult = effectiveArabicSizeMult,
                     )
                     is GuidedListItem.DivisionMarker -> com.quranapp.android.components.reader.JuzHizbDivider(
                         juzNo = item.juzNo,
@@ -2546,7 +2561,11 @@ private fun GuidedAyahView(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalGap = effectiveHorizontalGap,
                 // Vertical spacing reserves overhead pacer lane when active
-                verticalGap = if (isPacerActive) 14.dp else 10.dp,
+                verticalGap = if (isPacerActive) {
+                    (14f + (arabicTextStyle.fontSize.value - 28f).coerceAtLeast(0f) * 0.14f).dp
+                } else {
+                    10.dp
+                },
             ) {
                 ayah.chunks.forEachIndexed { chunkIdx, chunk ->
                     val isThisActive = activeChunkId == chunk.id
@@ -2667,7 +2686,11 @@ private fun GuidedFlowGroupView(
             GuidedChunkFlowLayout(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalGap = effectiveHorizontalGap,
-                verticalGap = if (isPacerActive) 14.dp else 10.dp,
+                verticalGap = if (isPacerActive) {
+                    (14f + (arabicTextStyle.fontSize.value - 28f).coerceAtLeast(0f) * 0.14f).dp
+                } else {
+                    10.dp
+                },
             ) {
                 ayahBlocks.forEach { block ->
                     val isPlayingThisAyah = playingVerse != null &&
@@ -2884,9 +2907,15 @@ private fun GuidedChunkCell(
         // Fused linked words sit closer together (1dp + 2dp cell padding each = 5dp total)
         // so connected pairs read naturally as one breath-unit via whitespace alone.
         val isVerseEndFlowCue = chunk.endsVerse && chunk.trailingWaqafDisplay == WaqafDisplayStyle.NO_STOP_FLOW
+        val extraFontSp = (arabicFontSp - 28f).coerceAtLeast(0f)
+        val innerRowVerticalGap = if (isPacerActive) {
+            (22f + extraFontSp * 0.32f).dp
+        } else {
+            (4f + extraFontSp * 0.28f).dp
+        }
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(1.dp, Alignment.Start),
-            verticalArrangement = Arrangement.spacedBy(if (isPacerActive) 22.dp else 4.dp),
+            verticalArrangement = Arrangement.spacedBy(innerRowVerticalGap),
         ) {
             chunk.words.forEachIndexed { wordIdx, word ->
                 val isPreviewingStop = previewStopWordIndexInAyah != null &&
@@ -2957,6 +2986,7 @@ private fun GuidedChunkCell(
                 SajdahProstrationBadge(
                     isDark = isDark,
                     colorVisionMode = config.colorVisionMode,
+                    arabicFontSp = arabicFontSp,
                     modifier = Modifier
                         .alignBy { measured ->
                             measured.measuredHeight / 2 + (arabicFontSizePx * 0.24f).roundToInt()
@@ -3167,7 +3197,7 @@ internal fun adaptiveArabicBottomClearance(text: String, fontSizeSp: Float): Dp 
  * LPMQ Isep Misbah glyph bounds) so each visual line reserves only the bottom padding it needs,
  * while keeping every chunk pill on the same line 100% uniform in height.
  */
-private fun computeChunkDescentTier(chunk: GuidedChunk): ChunkDescentTier {
+internal fun computeChunkDescentTier(chunk: GuidedChunk): ChunkDescentTier {
     var tier = ChunkDescentTier.SHALLOW
     for (word in chunk.words) {
         if (word.hasMidVerseNunWiqayah) {
@@ -3406,8 +3436,8 @@ internal fun GuidedWordCell(
     }
 
     val arabicFontSp = arabicTextStyle.fontSize.value
-    val cueArabicFontSp = (arabicFontSp * 0.44f).coerceIn(11f, 24f)
-    val cueLabelFontSp = (arabicFontSp * 0.34f).coerceIn(9.5f, 17f)
+    val cueArabicFontSp = (arabicFontSp * 0.44f).coerceIn(11f, 34f)
+    val cueLabelFontSp = (arabicFontSp * 0.34f).coerceIn(9.5f, 24f)
     val pacerRegistry = LocalPacerAnchorRegistry.current
     val flightController = LocalReaderWordFlight.current
     val flightKey = remember(word.surahNo, word.ayahNo, word.wordIndexInAyah) {
@@ -3489,6 +3519,7 @@ internal fun GuidedWordCell(
                     textLayoutResult = layout,
                     ghostInsertPos = renderLayers.ghostInsertPos,
                     fontSizePx = fontSizePx,
+                    scale = anchorRef.scale,
                 )
             )
         }
@@ -3689,7 +3720,7 @@ internal fun GuidedWordCell(
             // Kemenag Mushaf Standar Indonesia placement, with no pill box or Latin clutter.
             if (showNunWiqayahCue) {
                 val nunColor = baseColor.alpha(if (isDark) 0.80f else 0.76f)
-                val nunArabicSp = (arabicFontSp * 0.46f).coerceIn(11f, 24f)
+                val nunArabicSp = (arabicFontSp * 0.46f).coerceIn(11f, 36f)
                 Text(
                     text = "نِ",
                     fontFamily = arabicTextStyle.fontFamily,
@@ -3707,7 +3738,30 @@ internal fun GuidedWordCell(
         val badgeMeasurable = measurables.firstOrNull { it.layoutId == "overhead" }
         val nunMeasurable = measurables.firstOrNull { it.layoutId == "nun_wiqayah" }
 
-        val wordPlaceable = wordMeasurable.measure(constraints)
+        // Measure the word at its natural single-line width so extra-long words at 300% on compact
+        // phones never truncate; smoothly downscale only when wider than constraints.maxWidth.
+        val wordPlaceable = wordMeasurable.measure(
+            constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity)
+        )
+        val maxAvailableWidth = if (constraints.hasBoundedWidth && constraints.maxWidth > 0) {
+            constraints.maxWidth
+        } else {
+            Int.MAX_VALUE
+        }
+        val wordScale = if (wordPlaceable.width > maxAvailableWidth) {
+            maxAvailableWidth.toFloat() / wordPlaceable.width.toFloat()
+        } else {
+            1f
+        }
+        anchorRef.scale = wordScale
+        val effectiveWordWidth = if (wordScale < 1f) maxAvailableWidth else wordPlaceable.width
+        val effectiveWordHeight = if (wordScale < 1f) {
+            (wordPlaceable.height * wordScale).roundToInt().coerceAtLeast(1)
+        } else {
+            wordPlaceable.height
+        }
+        val effectiveFontSizePx = fontSizePx * wordScale
+
         val badgePlaceable = badgeMeasurable?.measure(
             constraints.copy(minWidth = 0, minHeight = 0)
         )
@@ -3715,17 +3769,22 @@ internal fun GuidedWordCell(
             constraints.copy(minWidth = 0, minHeight = 0)
         )
         val width = maxOf(
-            wordPlaceable.width,
+            effectiveWordWidth,
             badgePlaceable?.width ?: 0,
             nunPlaceable?.width ?: 0,
         )
-        val wordBaseline = wordPlaceable[FirstBaseline]
+        val rawWordBaseline = wordPlaceable[FirstBaseline]
+        val wordBaseline = if (rawWordBaseline != AlignmentLine.Unspecified) {
+            if (wordScale < 1f) (rawWordBaseline * wordScale).roundToInt() else rawWordBaseline
+        } else {
+            AlignmentLine.Unspecified
+        }
         // Trim unused excess descent below baseline so shallow lines stay compact; deep descenders
         // draw unclipped into the pill's per-line descent padding supplied by GuidedChunkFlowLayout.
         val height = if (wordBaseline != AlignmentLine.Unspecified) {
-            (wordBaseline + fontSizePx * 0.44f).roundToInt().coerceAtMost(wordPlaceable.height)
+            (wordBaseline + effectiveFontSizePx * 0.44f).roundToInt().coerceAtMost(effectiveWordHeight)
         } else {
-            wordPlaceable.height
+            effectiveWordHeight
         }
         val alignmentLines: Map<AlignmentLine, Int> = if (wordBaseline != AlignmentLine.Unspecified) {
             mapOf(FirstBaseline to wordBaseline)
@@ -3734,18 +3793,26 @@ internal fun GuidedWordCell(
         }
         layout(width, height, alignmentLines) {
             val wordX = if (layoutDirection == LayoutDirection.Rtl) {
-                width - wordPlaceable.width
+                width - effectiveWordWidth
             } else {
                 0
             }
-            wordPlaceable.place(wordX, 0)
+            if (wordScale < 1f) {
+                wordPlaceable.placeWithLayer(wordX, 0) {
+                    scaleX = wordScale
+                    scaleY = wordScale
+                    transformOrigin = TransformOrigin(0f, 0f)
+                }
+            } else {
+                wordPlaceable.place(wordX, 0)
+            }
             if (badgePlaceable != null) {
                 val anchoredX = cueAnchorCharIndex?.let { idx ->
                     val tl = cueLayoutState ?: anchorRef.layout
                     if (tl != null && idx in 0 until tl.layoutInput.text.length) {
                         val box = tl.getBoundingBox(idx)
                         if (box.width > 0f) {
-                            val targetCenterX = wordX + anchorRef.offset.x + (box.left + box.right) / 2f
+                            val targetCenterX = wordX + (anchorRef.offset.x + (box.left + box.right) / 2f) * wordScale
                             (targetCenterX - badgePlaceable.width / 2f)
                                 .roundToInt()
                                 .coerceIn(0, (width - badgePlaceable.width).coerceAtLeast(0))
@@ -3756,18 +3823,18 @@ internal fun GuidedWordCell(
                     OverheadCueAlign.END -> if (layoutDirection == LayoutDirection.Rtl) {
                         wordX.coerceIn(0, (width - badgePlaceable.width).coerceAtLeast(0))
                     } else {
-                        (wordX + wordPlaceable.width - badgePlaceable.width)
+                        (wordX + effectiveWordWidth - badgePlaceable.width)
                             .coerceIn(0, (width - badgePlaceable.width).coerceAtLeast(0))
                     }
 
                     OverheadCueAlign.START -> if (layoutDirection == LayoutDirection.Rtl) {
-                        (wordX + wordPlaceable.width - badgePlaceable.width)
+                        (wordX + effectiveWordWidth - badgePlaceable.width)
                             .coerceIn(0, (width - badgePlaceable.width).coerceAtLeast(0))
                     } else {
                         wordX.coerceIn(0, (width - badgePlaceable.width).coerceAtLeast(0))
                     }
 
-                    OverheadCueAlign.CENTER -> (wordX + (wordPlaceable.width - badgePlaceable.width) / 2)
+                    OverheadCueAlign.CENTER -> (wordX + (effectiveWordWidth - badgePlaceable.width) / 2)
                         .coerceIn(0, (width - badgePlaceable.width).coerceAtLeast(0))
                 }
                 badgePlaceable.place(badgeX, 0)
@@ -3777,7 +3844,7 @@ internal fun GuidedWordCell(
                     if (tl.layoutInput.text.isNotEmpty()) {
                         val box = tl.getBoundingBox(0)
                         if (box.width > 0f) {
-                            val targetCenterX = wordX + anchorRef.offset.x + (box.left + box.right) / 2f
+                            val targetCenterX = wordX + (anchorRef.offset.x + (box.left + box.right) / 2f) * wordScale
                             (targetCenterX - nunPlaceable.width / 2f)
                                 .roundToInt()
                                 .coerceIn(0, (width - nunPlaceable.width).coerceAtLeast(0))
@@ -3791,11 +3858,11 @@ internal fun GuidedWordCell(
                 }
                 val nunBaseline = nunPlaceable[FirstBaseline]
                 val nunY = if (wordBaseline != AlignmentLine.Unspecified) {
-                    val targetSubBaselineY = wordBaseline + fontSizePx * 0.42f
+                    val targetSubBaselineY = wordBaseline + effectiveFontSizePx * 0.42f
                     if (nunBaseline != AlignmentLine.Unspecified) {
                         (targetSubBaselineY - nunBaseline).roundToInt()
                     } else {
-                        (wordBaseline + fontSizePx * 0.08f).roundToInt()
+                        (wordBaseline + effectiveFontSizePx * 0.08f).roundToInt()
                     }
                 } else {
                     (height - nunPlaceable.height).coerceAtLeast(0)
@@ -4158,6 +4225,7 @@ private fun GuidedSurahSeparator(
     surahNo: Int,
     arabicFontFamily: FontFamily?,
     arabicFontFeatureSettings: String?,
+    arabicSizeMult: Float = 1f,
 ) {
     val surahMeta by produceState<SurahWithLocalizations?>(null, surahNo) {
         value = withContext(Dispatchers.IO) {
@@ -4287,20 +4355,22 @@ private fun GuidedSurahSeparator(
 
         val resolvedBismillah = bismillahText
         if (!resolvedBismillah.isNullOrBlank()) {
+            val bismillahSp = (26f * arabicSizeMult).coerceIn(20f, 68f)
+            val bismillahTopPadding = (10f + (bismillahSp - 26f).coerceAtLeast(0f) * 0.35f).dp
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 Text(
                     text = resolvedBismillah,
                     style = TextStyle(
                         fontFamily = arabicFontFamily,
-                        fontSize = 26.sp,
-                        lineHeight = 52.sp,
+                        fontSize = bismillahSp.sp,
+                        lineHeight = (bismillahSp * 1.96f).sp,
                         color = colorScheme.onBackground,
                         fontFeatureSettings = arabicFontFeatureSettings,
                         textAlign = TextAlign.Center,
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 10.dp, bottom = 2.dp),
+                        .padding(top = bismillahTopPadding, bottom = 4.dp),
                 )
             }
         }
@@ -5087,31 +5157,37 @@ internal fun WaqafDividerCue(
     val palette = colorVisionMode.palette(isDark)
     val pauseColor = Color(palette.pauseArgb)
     val flowColor = Color(palette.flowArgb)
+    val arabicFontSp = arabicTextStyle.fontSize.value
+    // Scale compact Waqaf icons generously with large Arabic sizes (up to 1.85x at 300%)
+    // and scale text pills more gently (up to 1.45x) so elderly readers see cues effortlessly
+    // without overflowing compact phone widths.
+    val iconScale = (arabicFontSp / 28f).coerceIn(0.85f, 1.85f)
+    val pillScale = 1f + ((arabicFontSp - 28f) / 56f).coerceIn(0f, 1f) * 0.45f
     when (displayStyle) {
         WaqafDisplayStyle.SOLID_STOP -> {
             // Pause symbol (⏸) in dedicated pause color
             Box(
                 modifier = modifier
-                    .padding(horizontal = 6.dp)
-                    .size(20.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .padding(horizontal = (6f * iconScale.coerceAtMost(1.4f)).dp)
+                    .size((20f * iconScale).dp)
+                    .clip(RoundedCornerShape((6f * iconScale).dp))
                     .background(pauseColor.alpha(if (isDark) 0.18f else 0.12f))
                     .clickable(onClick = onClick),
                 contentAlignment = Alignment.Center,
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(2.2.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy((2.2f * iconScale).dp)) {
                     Box(
                         modifier = Modifier
-                            .width(2.6.dp)
-                            .height(9.5.dp)
-                            .clip(RoundedCornerShape(1.dp))
+                            .width((2.6f * iconScale).dp)
+                            .height((9.5f * iconScale).dp)
+                            .clip(RoundedCornerShape((1f * iconScale).dp))
                             .background(pauseColor.alpha(0.90f)),
                     )
                     Box(
                         modifier = Modifier
-                            .width(2.6.dp)
-                            .height(9.5.dp)
-                            .clip(RoundedCornerShape(1.dp))
+                            .width((2.6f * iconScale).dp)
+                            .height((9.5f * iconScale).dp)
+                            .clip(RoundedCornerShape((1f * iconScale).dp))
                             .background(pauseColor.alpha(0.90f)),
                     )
                 }
@@ -5125,6 +5201,7 @@ internal fun WaqafDividerCue(
                 pauseColor = pauseColor,
                 flowColor = flowColor,
                 isDark = isDark,
+                iconScale = iconScale,
                 modifier = modifier,
                 onClick = onClick,
             )
@@ -5137,6 +5214,7 @@ internal fun WaqafDividerCue(
                 pauseColor = pauseColor,
                 flowColor = flowColor,
                 isDark = isDark,
+                iconScale = iconScale,
                 modifier = modifier,
                 onClick = onClick,
             )
@@ -5149,6 +5227,7 @@ internal fun WaqafDividerCue(
                 pauseColor = pauseColor,
                 flowColor = flowColor,
                 isDark = isDark,
+                iconScale = iconScale,
                 modifier = modifier,
                 onClick = onClick,
             )
@@ -5158,16 +5237,16 @@ internal fun WaqafDividerCue(
             // RTL flow double chevron pointing LEFT (⏪ — keep reading!)
             Box(
                 modifier = modifier
-                    .padding(horizontal = 4.dp)
-                    .size(20.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .padding(horizontal = (4f * iconScale.coerceAtMost(1.4f)).dp)
+                    .size((20f * iconScale).dp)
+                    .clip(RoundedCornerShape((6f * iconScale).dp))
                     .background(flowColor.alpha(if (isDark) 0.16f else 0.12f))
                     .clickable(onClick = onClick),
                 contentAlignment = Alignment.Center,
             ) {
-                Canvas(modifier = Modifier.size(12.dp)) {
+                Canvas(modifier = Modifier.size((12f * iconScale).dp)) {
                     val stroke = Stroke(
-                        width = 1.6.dp.toPx(),
+                        width = (1.6f * iconScale).dp.toPx(),
                         cap = StrokeCap.Round,
                         join = StrokeJoin.Round,
                     )
@@ -5196,6 +5275,7 @@ internal fun WaqafDividerCue(
             val pillText = stringResource(Res.string.guided_muanaqah_pill)
             val bg = colorScheme.surfaceVariant.alpha(if (isDark) 0.55f else 0.70f)
             val border = colorScheme.outlineVariant.alpha(if (isDark) 0.55f else 0.60f)
+            val labelSp = (typography.labelSmall.fontSize.value * pillScale).sp
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Row(
                     modifier = modifier
@@ -5204,12 +5284,12 @@ internal fun WaqafDividerCue(
                         .background(bg)
                         .border(0.75.dp, border, CircleShape)
                         .clickable(onClick = onClick)
-                        .padding(horizontal = 8.dp, vertical = 3.5.dp),
+                        .padding(horizontal = (8f * pillScale).dp, vertical = (3.5f * pillScale).dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy((5f * pillScale).dp),
                 ) {
                     // Authentic 3-dot triangle (∴) matching Mushaf Mu'anaqah sign
-                    Canvas(modifier = Modifier.size(width = 10.dp, height = 9.dp)) {
+                    Canvas(modifier = Modifier.size(width = (10f * pillScale).dp, height = (9f * pillScale).dp)) {
                         val r = size.height * 0.18f
                         drawCircle(color = pauseColor, radius = r, center = Offset(size.width * 0.50f, size.height * 0.22f))
                         drawCircle(color = pauseColor, radius = r, center = Offset(size.width * 0.22f, size.height * 0.78f))
@@ -5217,7 +5297,7 @@ internal fun WaqafDividerCue(
                     }
                     Text(
                         text = pillText,
-                        style = typography.labelSmall,
+                        style = typography.labelSmall.copy(fontSize = labelSp, lineHeight = labelSp * 1.25f),
                         fontWeight = FontWeight.SemiBold,
                         color = colorScheme.onSurface,
                         maxLines = 1,
@@ -5232,6 +5312,7 @@ internal fun WaqafDividerCue(
             val pillText = stringResource(Res.string.guided_saktah_pill)
             val bg = pauseColor.alpha(if (isDark) 0.18f else 0.12f)
             val border = pauseColor.alpha(if (isDark) 0.38f else 0.28f)
+            val labelSp = (typography.labelSmall.fontSize.value * pillScale).sp
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Row(
                     modifier = modifier
@@ -5240,29 +5321,29 @@ internal fun WaqafDividerCue(
                         .background(bg)
                         .border(1.dp, border, CircleShape)
                         .clickable(onClick = onClick)
-                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                        .padding(horizontal = (9f * pillScale).dp, vertical = (4f * pillScale).dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy((5f * pillScale).dp),
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy((2f * pillScale).dp)) {
                         Box(
                             modifier = Modifier
-                                .width(2.2.dp)
-                                .height(9.dp)
+                                .width((2.2f * pillScale).dp)
+                                .height((9f * pillScale).dp)
                                 .clip(RoundedCornerShape(1.dp))
                                 .background(pauseColor),
                         )
                         Box(
                             modifier = Modifier
-                                .width(2.2.dp)
-                                .height(9.dp)
+                                .width((2.2f * pillScale).dp)
+                                .height((9f * pillScale).dp)
                                 .clip(RoundedCornerShape(1.dp))
                                 .background(pauseColor),
                         )
                     }
                     Text(
                         text = pillText,
-                        style = typography.labelSmall,
+                        style = typography.labelSmall.copy(fontSize = labelSp, lineHeight = labelSp * 1.25f),
                         fontWeight = FontWeight.SemiBold,
                         color = pauseColor,
                         maxLines = 1,
@@ -5299,76 +5380,78 @@ private fun OptionalStopFlowCue(
     pauseColor: Color,
     flowColor: Color,
     isDark: Boolean,
+    iconScale: Float = 1f,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     // Keep both options crisp and undimmed (especially clear in dark mode); convey
     // preference unambiguously by making the preferred symbol noticeably larger.
     val iconAlpha = 0.94f
-    val pauseBarWidth = when (emphasis) {
-        OptionalWaqafEmphasis.PREFER_STOP -> 3.0.dp
-        OptionalWaqafEmphasis.EQUAL -> 2.3.dp
-        OptionalWaqafEmphasis.PREFER_CONTINUE -> 1.7.dp
-    }
-    val pauseBarHeight = when (emphasis) {
-        OptionalWaqafEmphasis.PREFER_STOP -> 13.0.dp
-        OptionalWaqafEmphasis.EQUAL -> 9.5.dp
-        OptionalWaqafEmphasis.PREFER_CONTINUE -> 6.8.dp
-    }
-    val pauseBarGap = when (emphasis) {
-        OptionalWaqafEmphasis.PREFER_STOP -> 2.4.dp
-        OptionalWaqafEmphasis.EQUAL -> 2.0.dp
-        OptionalWaqafEmphasis.PREFER_CONTINUE -> 1.4.dp
-    }
-    val flowCanvasSize = when (emphasis) {
-        OptionalWaqafEmphasis.PREFER_STOP -> 8.0.dp
-        OptionalWaqafEmphasis.EQUAL -> 11.0.dp
-        OptionalWaqafEmphasis.PREFER_CONTINUE -> 15.5.dp
-    }
-    val flowStrokeWidth = when (emphasis) {
-        OptionalWaqafEmphasis.PREFER_STOP -> 1.25.dp
-        OptionalWaqafEmphasis.EQUAL -> 1.55.dp
-        OptionalWaqafEmphasis.PREFER_CONTINUE -> 2.0.dp
-    }
+    val pauseBarWidth = (when (emphasis) {
+        OptionalWaqafEmphasis.PREFER_STOP -> 3.0f
+        OptionalWaqafEmphasis.EQUAL -> 2.3f
+        OptionalWaqafEmphasis.PREFER_CONTINUE -> 1.7f
+    } * iconScale).dp
+    val pauseBarHeight = (when (emphasis) {
+        OptionalWaqafEmphasis.PREFER_STOP -> 13.0f
+        OptionalWaqafEmphasis.EQUAL -> 9.5f
+        OptionalWaqafEmphasis.PREFER_CONTINUE -> 6.8f
+    } * iconScale).dp
+    val pauseBarGap = (when (emphasis) {
+        OptionalWaqafEmphasis.PREFER_STOP -> 2.4f
+        OptionalWaqafEmphasis.EQUAL -> 2.0f
+        OptionalWaqafEmphasis.PREFER_CONTINUE -> 1.4f
+    } * iconScale).dp
+    val flowCanvasSize = (when (emphasis) {
+        OptionalWaqafEmphasis.PREFER_STOP -> 8.0f
+        OptionalWaqafEmphasis.EQUAL -> 11.0f
+        OptionalWaqafEmphasis.PREFER_CONTINUE -> 15.5f
+    } * iconScale).dp
+    val flowStrokeWidth = (when (emphasis) {
+        OptionalWaqafEmphasis.PREFER_STOP -> 1.25f
+        OptionalWaqafEmphasis.EQUAL -> 1.55f
+        OptionalWaqafEmphasis.PREFER_CONTINUE -> 2.0f
+    } * iconScale).dp
 
     val slashColor = colorScheme.onSurfaceVariant.alpha(if (isDark) 0.55f else 0.45f)
     val bg = colorScheme.surfaceVariant.alpha(if (isDark) 0.55f else 0.70f)
     val border = colorScheme.outlineVariant.alpha(if (isDark) 0.55f else 0.60f)
+    val cueRadius = (6f * iconScale).dp
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
             modifier = modifier
-                .padding(horizontal = 5.dp)
-                .height(22.dp)
-                .clip(RoundedCornerShape(6.dp))
+                .padding(horizontal = (5f * iconScale.coerceAtMost(1.4f)).dp)
+                .height((22f * iconScale).dp)
+                .clip(RoundedCornerShape(cueRadius))
                 .background(bg)
-                .border(0.75.dp, border, RoundedCornerShape(6.dp))
+                .border(0.75.dp, border, RoundedCornerShape(cueRadius))
                 .clickable(onClick = onClick)
-                .padding(horizontal = 6.dp),
+                .padding(horizontal = (6f * iconScale).dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.5.dp),
+            horizontalArrangement = Arrangement.spacedBy((3.5f * iconScale).dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(pauseBarGap)) {
                 Box(
                     modifier = Modifier
                         .width(pauseBarWidth)
                         .height(pauseBarHeight)
-                        .clip(RoundedCornerShape(0.9.dp))
+                        .clip(RoundedCornerShape((0.9f * iconScale).dp))
                         .background(pauseColor.alpha(iconAlpha)),
                 )
                 Box(
                     modifier = Modifier
                         .width(pauseBarWidth)
                         .height(pauseBarHeight)
-                        .clip(RoundedCornerShape(0.9.dp))
+                        .clip(RoundedCornerShape((0.9f * iconScale).dp))
                         .background(pauseColor.alpha(iconAlpha)),
                 )
             }
-            Canvas(modifier = Modifier.size(width = 4.5.dp, height = 10.dp)) {
+            Canvas(modifier = Modifier.size(width = (4.5f * iconScale).dp, height = (10f * iconScale).dp)) {
                 drawLine(
                     color = slashColor,
                     start = Offset(size.width * 0.85f, size.height * 0.12f),
                     end = Offset(size.width * 0.15f, size.height * 0.88f),
-                    strokeWidth = 1.3.dp.toPx(),
+                    strokeWidth = (1.3f * iconScale).dp.toPx(),
                     cap = StrokeCap.Round,
                 )
             }
@@ -5401,6 +5484,7 @@ private fun OptionalStopFlowCue(
 internal fun SajdahProstrationBadge(
     isDark: Boolean,
     colorVisionMode: GuidedColorVisionMode = GuidedColorVisionMode.DEFAULT,
+    arabicFontSp: Float = 28f,
     modifier: Modifier = Modifier.padding(start = 6.dp),
     onClick: () -> Unit,
 ) {
@@ -5409,6 +5493,8 @@ internal fun SajdahProstrationBadge(
     val tint = Color(colorVisionMode.palette(isDark).rareCueArgb)
     val bg = tint.alpha(if (isDark) 0.18f else 0.13f)
     val border = tint.alpha(if (isDark) 0.38f else 0.30f)
+    val pillScale = 1f + ((arabicFontSp - 28f) / 56f).coerceIn(0f, 1f) * 0.45f
+    val labelSp = (typography.labelSmall.fontSize.value * pillScale).sp
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
@@ -5417,13 +5503,13 @@ internal fun SajdahProstrationBadge(
                 .background(bg)
                 .border(1.dp, border, CircleShape)
                 .clickable(onClick = onClick)
-                .padding(horizontal = 9.dp, vertical = 4.dp)
+                .padding(horizontal = (9f * pillScale).dp, vertical = (4f * pillScale).dp)
                 .semantics { contentDescription = label },
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy((5f * pillScale).dp),
         ) {
             // Clean geometric filled prostration (sujud) silhouette
-            Canvas(modifier = Modifier.size(width = 30.dp, height = 18.dp)) {
+            Canvas(modifier = Modifier.size(width = (30f * pillScale).dp, height = (18f * pillScale).dp)) {
                 val w = size.width
                 val h = size.height
                 val floorY = h * 0.90f
@@ -5480,7 +5566,7 @@ internal fun SajdahProstrationBadge(
 
             Text(
                 text = pillText,
-                style = typography.labelSmall,
+                style = typography.labelSmall.copy(fontSize = labelSp, lineHeight = labelSp * 1.25f),
                 fontWeight = FontWeight.SemiBold,
                 color = tint,
                 maxLines = 1,
@@ -5539,11 +5625,12 @@ private fun AyahEndBadge(
             flightSurahNo = surahNo,
         )
         if (isLastRecitation) {
+            val flagSizeDp = (13f * (arabicTextStyle.fontSize.value / 28f).coerceIn(0.9f, 1.7f)).dp
             Icon(
                 painter = painterResource(Res.drawable.ic_recitation_flag_filled),
                 contentDescription = stringResource(Res.string.last_recitation_current_badge),
                 tint = colorScheme.onBackground.alpha(0.75f),
-                modifier = Modifier.size(13.dp),
+                modifier = Modifier.size(flagSizeDp),
             )
         }
     }

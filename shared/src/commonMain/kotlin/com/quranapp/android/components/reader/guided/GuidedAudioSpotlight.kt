@@ -311,7 +311,10 @@ fun GuidedAudioSpotlightOverlay(
         else -> Color.White
     }
     val lpmqFontFamily = com.quranapp.android.theme.rememberLpmqFontFamily()
-    val spotlightFontSp = (34f * arabicSizeMult).coerceIn(22f, 58f)
+    val spotlightFontSp = (34f * arabicSizeMult).coerceIn(
+        22f,
+        com.quranapp.android.utils.reader.ReaderTextSizeUtils.ARABIC_FONT_MAX_SP,
+    )
     val arabicTextStyle = remember(lpmqFontFamily, spotlightFontSp, ligatureConfig) {
         TextStyle(
             fontFamily = lpmqFontFamily,
@@ -890,25 +893,35 @@ private fun GuidedSpotlightArabicStage(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
+                    val arabicFontSp = arabicTextStyle.fontSize.value
+                    val descentTier = remember(chunk.id, chunk.words) { computeChunkDescentTier(chunk) }
+                    val bottomClearance = when (descentTier) {
+                        ChunkDescentTier.SHALLOW -> 6.dp
+                        ChunkDescentTier.NORMAL -> (6f + arabicFontSp * 0.14f).dp
+                        ChunkDescentTier.DEEP -> (6f + arabicFontSp * 0.34f).dp
+                    }
+                    val pillShape = RoundedCornerShape(14.dp)
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(pillBg)
+                            .background(pillBg, pillShape)
                             .then(
-                                if (pillBorder != null) Modifier.border(pillBorder, RoundedCornerShape(14.dp))
+                                if (pillBorder != null) Modifier.border(pillBorder, pillShape)
                                 else Modifier
                             )
                             .clickable { onChunkTap(chunkIdx, chunk) }
                             .padding(
-                                horizontal = if (config.chunkBoxesEnabled || isSpotlighted) 14.dp else 6.dp,
-                                vertical = 6.dp,
+                                start = if (config.chunkBoxesEnabled || isSpotlighted) 14.dp else 6.dp,
+                                end = if (config.chunkBoxesEnabled || isSpotlighted) 14.dp else 6.dp,
+                                top = 6.dp,
+                                bottom = bottomClearance,
                             ),
                     ) {
                         val arabicFontSizePx = with(LocalDensity.current) { arabicTextStyle.fontSize.toPx() }
                         val isVerseEndFlowCue = chunk.endsVerse && chunk.trailingWaqafDisplay == WaqafDisplayStyle.NO_STOP_FLOW
+                        val innerRowVerticalGap = (4f + (arabicFontSp - 28f).coerceAtLeast(0f) * 0.28f).dp
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(innerRowVerticalGap),
                         ) {
                             val waqafInlineModifier = if (chunk.trailingWaqafDisplay == WaqafDisplayStyle.NATIVE_GLYPH) {
                                 Modifier.alignByBaseline()
@@ -969,6 +982,7 @@ private fun GuidedSpotlightArabicStage(
                                 SajdahProstrationBadge(
                                     isDark = isDark,
                                     colorVisionMode = config.colorVisionMode,
+                                    arabicFontSp = arabicFontSp,
                                     modifier = Modifier
                                         .alignBy { measured ->
                                             measured.measuredHeight / 2 + (arabicFontSizePx * 0.24f).roundToInt()

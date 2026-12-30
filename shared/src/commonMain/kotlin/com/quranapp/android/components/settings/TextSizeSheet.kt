@@ -48,7 +48,9 @@ import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.utils.reader.FontResolver
 import com.quranapp.android.utils.reader.ReaderTextSizeUtils
 import com.quranapp.android.utils.reader.ReaderTextSizeUtils.TEXT_SIZE_MAX_PROGRESS
+import com.quranapp.android.utils.reader.ReaderTextSizeUtils.TEXT_SIZE_MAX_PROGRESS_ARABIC
 import com.quranapp.android.utils.reader.ReaderTextSizeUtils.TEXT_SIZE_MIN_PROGRESS
+import kotlin.math.roundToInt
 import com.quranapp.android.utils.reader.atlas.AtlasGlyphPlacement
 import com.quranapp.android.utils.reader.atlas.LocalQuranAtlasBundle
 import com.quranapp.android.utils.reader.atlas.getForWord
@@ -100,9 +102,8 @@ private fun ArabicTextSizeSlider() {
     val textSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
 
     val min = TEXT_SIZE_MIN_PROGRESS.toFloat()
-    val max = TEXT_SIZE_MAX_PROGRESS.toFloat()
-    val steps = max.toInt() - min.toInt()
-    val progress = textSizeMult * 100
+    val max = TEXT_SIZE_MAX_PROGRESS_ARABIC.toFloat()
+    val progress = (textSizeMult * 100f).coerceIn(min, max)
 
     ListItemCategoryLabel(stringResource(Res.string.strTitleReaderTextSizeArabic))
 
@@ -112,18 +113,25 @@ private fun ArabicTextSizeSlider() {
         Slider(
             modifier = Modifier.weight(1f),
             value = progress,
-            onValueChange = {
+            onValueChange = { raw ->
+                val snapped = ((raw / 5f).roundToInt() * 5).coerceIn(
+                    TEXT_SIZE_MIN_PROGRESS,
+                    TEXT_SIZE_MAX_PROGRESS_ARABIC,
+                )
                 coroutineScope.launch {
                     ReaderPreferences.setArabicTextSizeMultiplier(
-                        ReaderTextSizeUtils.calculateMultiplier(it.toInt())
+                        ReaderTextSizeUtils.calculateMultiplier(
+                            progress = snapped,
+                            min = TEXT_SIZE_MIN_PROGRESS,
+                            max = TEXT_SIZE_MAX_PROGRESS_ARABIC,
+                        )
                     )
                 }
             },
             valueRange = min..max,
-            steps = steps
         )
         Text(
-            text = appLocale.format("%d%%", progress.toInt()),
+            text = appLocale.format("%d%%", ReaderTextSizeUtils.calculateProgressText(textSizeMult)),
             modifier = Modifier.padding(start = 10.dp),
             style = MaterialTheme.typography.labelSmall
         )
@@ -131,8 +139,7 @@ private fun ArabicTextSizeSlider() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.background)
+            .background(MaterialTheme.colorScheme.background, MaterialTheme.shapes.small)
             .padding(vertical = 12.dp, horizontal = 16.dp)
     ) {
         ArabicTextPreview(textSizeMult)

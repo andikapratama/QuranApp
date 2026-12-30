@@ -231,12 +231,15 @@ fun GuidedAssistSheet(
                 }
 
                 Slider(
-                    value = arabicSizeMult.coerceIn(0.5f, 2.0f),
+                    value = arabicSizeMult.coerceIn(
+                        ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MIN,
+                        ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MAX,
+                    ),
                     onValueChange = { value ->
                         val snapped = (value * 20f).roundToInt() / 20f
                         scope.launch { ReaderPreferences.setArabicTextSizeMultiplier(snapped) }
                     },
-                    valueRange = 0.5f..2.0f,
+                    valueRange = ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MIN..ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MAX,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

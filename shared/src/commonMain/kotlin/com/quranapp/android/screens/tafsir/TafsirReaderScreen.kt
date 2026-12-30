@@ -14,6 +14,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -73,6 +74,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -128,6 +130,7 @@ import com.quranapp.android.utils.miscellenous.isRtlLanguageCode
 import com.quranapp.android.utils.quran.parser.ParserUtils.compressVerseRefsByChapter
 import com.quranapp.android.utils.reader.FontResolver
 import com.quranapp.android.utils.reader.QuranScripts
+import com.quranapp.android.utils.reader.ReaderTextSizeUtils
 import com.quranapp.android.utils.reader.arabicFontFeatureSettings
 import com.quranapp.android.utils.reader.buildTranslationAnnotatedString
 import com.quranapp.android.utils.reader.factory.ReaderFactory
@@ -536,7 +539,10 @@ private fun TafsirVersePage(
     val arabicBaseSp = remember(scriptCode) {
         scriptCode.getQuranScriptVerseTextSizeMediumSp()
     }
-    val arabicFontSizeSp = (arabicBaseSp * arabicSizeMult).coerceIn(16f, 56f)
+    val arabicFontSizeSp = (arabicBaseSp * arabicSizeMult).coerceIn(
+        16f,
+        arabicBaseSp * ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MAX,
+    )
 
     SelectionContainer(modifier = Modifier.fillMaxSize()) {
         Box(
@@ -752,14 +758,33 @@ private fun TafsirVerseCard(
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut(),
             ) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    Text(
-                        text = displayArabic,
-                        style = TextStyle(
+                val textMeasurer = rememberTextMeasurer()
+                val widestCandidates = remember(displayArabic) {
+                    displayArabic
+                        .split(' ')
+                        .asSequence()
+                        .filter { it.isNotEmpty() }
+                        .sortedByDescending { it.length }
+                        .take(3)
+                        .toList()
+                }
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 14.dp),
+                ) {
+                    val onSurfaceColor = colorScheme.onSurface
+                    val baseVerseStyle = remember(
+                        arabicFontFamily,
+                        arabicFontSizeSp,
+                        arabicFeatureSettings,
+                        onSurfaceColor,
+                    ) {
+                        TextStyle(
                             fontFamily = arabicFontFamily,
                             fontSize = arabicFontSizeSp.sp,
-                            lineHeight = (arabicFontSizeSp * 2.1f).sp,
-                            color = colorScheme.onSurface,
+                            lineHeight = (arabicFontSizeSp * 2.24f).sp,
+                            color = onSurfaceColor,
                             textAlign = TextAlign.Start,
                             textDirection = TextDirection.Rtl,
                             fontFeatureSettings = arabicFeatureSettings,
@@ -767,12 +792,42 @@ private fun TafsirVerseCard(
                                 alignment = LineHeightStyle.Alignment.Center,
                                 trim = LineHeightStyle.Trim.None,
                             ),
-                        ),
-                        overflow = TextOverflow.Visible,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 14.dp),
-                    )
+                        )
+                    }
+                    // Ensure an extra-long single Arabic word at 300% never breaks mid-word on narrow phones.
+                    val fittedVerseStyle = remember(widestCandidates, baseVerseStyle, constraints.maxWidth) {
+                        val maxW = constraints.maxWidth
+                        if (maxW <= 0 || widestCandidates.isEmpty() || arabicFontSizeSp <= 44f) {
+                            baseVerseStyle
+                        } else {
+                            val maxTokenWidth = widestCandidates.maxOf { token ->
+                                textMeasurer.measure(
+                                    text = token,
+                                    style = baseVerseStyle,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                ).size.width
+                            }
+                            val budget = (maxW * 0.96f).coerceAtLeast(1f)
+                            if (maxTokenWidth <= budget) {
+                                baseVerseStyle
+                            } else {
+                                val sp = (arabicFontSizeSp * (budget / maxTokenWidth)).coerceIn(16f, arabicFontSizeSp)
+                                baseVerseStyle.copy(
+                                    fontSize = sp.sp,
+                                    lineHeight = (sp * 2.24f).sp,
+                                )
+                            }
+                        }
+                    }
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        Text(
+                            text = displayArabic,
+                            style = fittedVerseStyle,
+                            overflow = TextOverflow.Visible,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         }
@@ -862,7 +917,7 @@ private fun TafsirBodyContent(
     // Standalone Arabic verse quote blocks follow user's Arabic size preference generously;
     // inline Arabic inside Latin prose stays harmoniously proportioned to baseFontSp so tall
     // harakat never collide with adjacent Latin lines.
-    val arabicBlockSp = (baseFontSp * 1.3f * arabicSizeMult.coerceIn(0.85f, 1.4f)).coerceIn(19f, 44f)
+    val arabicBlockSp = (baseFontSp * 1.3f * arabicSizeMult.coerceIn(0.85f, 2.2f)).coerceIn(19f, 64f)
     val inlineArabicSpanSp = (baseFontSp * 1.15f).coerceIn(15f, 34f)
     val inlineHonorificSpanSp = (baseFontSp * 1.05f).coerceIn(14f, 30f)
     val mixedLineHeightStyle = remember {

@@ -1067,7 +1067,7 @@ private fun ChunkEmergencyStopPreviewBox(
         GuidedReadingEngine.analyzeWordAsEmergencyStop(selectedWord, config)
     }
     val previewFontSp = remember(arabicTextStyle) {
-        (arabicTextStyle.fontSize.value * 0.82f).coerceIn(20f, 30f)
+        (arabicTextStyle.fontSize.value * 0.82f).coerceIn(20f, 36f)
     }
     val previewStyle = remember(arabicTextStyle, previewFontSp) {
         arabicTextStyle.copy(fontSize = previewFontSp.sp, lineHeight = (previewFontSp * 1.55f).sp)

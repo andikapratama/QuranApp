@@ -401,29 +401,32 @@ internal fun WaqafLevelLivePreviewStrip(
                 horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
             ) {
+                val previewCueStyle = remember(arabicTextStyle) {
+                    val cappedSp = arabicTextStyle.fontSize.value.coerceIn(18f, 28f)
+                    arabicTextStyle.copy(
+                        fontSize = cappedSp.sp,
+                        lineHeight = (cappedSp * 1.45f).sp,
+                    )
+                }
                 when (level) {
                     WaqafLevel.EASY -> {
-                        WaqafDividerCue(WaqafDisplayStyle.SOLID_STOP, "", null, arabicTextStyle, isDark, colorVisionMode) {}
-                        WaqafDividerCue(WaqafDisplayStyle.NO_STOP_FLOW, "", null, arabicTextStyle, isDark, colorVisionMode) {}
-                        WaqafDividerCue(WaqafDisplayStyle.SAKTAH_BADGE, "", null, arabicTextStyle, isDark, colorVisionMode) {}
+                        WaqafDividerCue(WaqafDisplayStyle.SOLID_STOP, "", null, previewCueStyle, isDark, colorVisionMode) {}
+                        WaqafDividerCue(WaqafDisplayStyle.NO_STOP_FLOW, "", null, previewCueStyle, isDark, colorVisionMode) {}
+                        WaqafDividerCue(WaqafDisplayStyle.SAKTAH_BADGE, "", null, previewCueStyle, isDark, colorVisionMode) {}
                     }
 
                     WaqafLevel.INTERMEDIATE -> {
-                        WaqafDividerCue(WaqafDisplayStyle.SOLID_STOP, "", null, arabicTextStyle, isDark, colorVisionMode) {}
-                        WaqafDividerCue(WaqafDisplayStyle.OPTIONAL_PREFER_STOP, "", null, arabicTextStyle, isDark, colorVisionMode) {}
-                        WaqafDividerCue(WaqafDisplayStyle.DASHED_OPTIONAL, "", null, arabicTextStyle, isDark, colorVisionMode) {}
-                        WaqafDividerCue(WaqafDisplayStyle.OPTIONAL_PREFER_CONTINUE, "", null, arabicTextStyle, isDark, colorVisionMode) {}
-                        WaqafDividerCue(WaqafDisplayStyle.NO_STOP_FLOW, "", null, arabicTextStyle, isDark, colorVisionMode) {}
-                        WaqafDividerCue(WaqafDisplayStyle.MUANAQAH_PAIR, "", 1, arabicTextStyle, isDark, colorVisionMode) {}
+                        WaqafDividerCue(WaqafDisplayStyle.SOLID_STOP, "", null, previewCueStyle, isDark, colorVisionMode) {}
+                        WaqafDividerCue(WaqafDisplayStyle.OPTIONAL_PREFER_STOP, "", null, previewCueStyle, isDark, colorVisionMode) {}
+                        WaqafDividerCue(WaqafDisplayStyle.DASHED_OPTIONAL, "", null, previewCueStyle, isDark, colorVisionMode) {}
+                        WaqafDividerCue(WaqafDisplayStyle.OPTIONAL_PREFER_CONTINUE, "", null, previewCueStyle, isDark, colorVisionMode) {}
+                        WaqafDividerCue(WaqafDisplayStyle.NO_STOP_FLOW, "", null, previewCueStyle, isDark, colorVisionMode) {}
+                        WaqafDividerCue(WaqafDisplayStyle.MUANAQAH_PAIR, "", 1, previewCueStyle, isDark, colorVisionMode) {}
                     }
 
                     WaqafLevel.STANDARD -> {
-                        val nativeStyle = arabicTextStyle.copy(
-                            fontSize = arabicTextStyle.fontSize.value.coerceIn(18f, 28f).sp,
-                            lineHeight = (arabicTextStyle.fontSize.value.coerceIn(18f, 28f) * 1.45f).sp,
-                        )
                         listOf("ۘ", "ۗ", "ۚ", "ۖ", "ۙ", "ۛ", "ۜ").forEach { sign ->
-                            WaqafDividerCue(WaqafDisplayStyle.NATIVE_GLYPH, sign, null, nativeStyle, isDark, colorVisionMode) {}
+                            WaqafDividerCue(WaqafDisplayStyle.NATIVE_GLYPH, sign, null, previewCueStyle, isDark, colorVisionMode) {}
                         }
                     }
                 }
