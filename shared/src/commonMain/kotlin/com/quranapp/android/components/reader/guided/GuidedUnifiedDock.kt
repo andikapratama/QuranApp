@@ -67,6 +67,8 @@ import com.quranapp.android.components.player.rememberTimestamp
 import com.quranapp.android.db.DatabaseProvider
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.copiedToClipboard
+import com.quranapp.android.generated.resources.dr_icon_chevron_left
+import com.quranapp.android.generated.resources.dr_icon_chevron_right
 import com.quranapp.android.generated.resources.dr_icon_close
 import com.quranapp.android.generated.resources.expandedPlayerModeSpotlight
 import com.quranapp.android.generated.resources.guided_copy_chunk
@@ -92,7 +94,9 @@ import com.quranapp.android.generated.resources.guided_legend_std_saktah_desc
 import com.quranapp.android.generated.resources.guided_legend_std_saktah_title
 import com.quranapp.android.generated.resources.guided_legend_std_shila_desc
 import com.quranapp.android.generated.resources.guided_legend_std_shila_title
+import com.quranapp.android.generated.resources.guided_pacer_next_chunk
 import com.quranapp.android.generated.resources.guided_pacer_practice_chunk
+import com.quranapp.android.generated.resources.guided_pacer_prev_chunk
 import com.quranapp.android.generated.resources.guided_pacer_stop_practice
 import com.quranapp.android.generated.resources.guided_pause_verse
 import com.quranapp.android.generated.resources.guided_play_chunk
@@ -104,6 +108,8 @@ import com.quranapp.android.generated.resources.guided_stop_chunk
 import com.quranapp.android.generated.resources.guided_stop_preview_close
 import com.quranapp.android.generated.resources.guided_stop_preview_prompt
 import com.quranapp.android.generated.resources.guided_stop_preview_toggle
+import com.quranapp.android.generated.resources.guided_surah_header_tafsir
+import com.quranapp.android.generated.resources.ic_book_open_text
 import com.quranapp.android.generated.resources.ic_bookmark
 import com.quranapp.android.generated.resources.ic_bookmark_added
 import com.quranapp.android.generated.resources.ic_expand
@@ -182,8 +188,13 @@ internal fun GuidedUnifiedBottomDock(
     useLatinDigits: Boolean,
     isHintVerseBookmarked: Boolean = false,
     isHintVerseLastRecitation: Boolean = false,
+    canStepPrevChunk: Boolean = false,
+    canStepNextChunk: Boolean = false,
     onTopMeasured: (Float) -> Unit,
+    onStepPrevChunk: () -> Unit = {},
+    onStepNextChunk: () -> Unit = {},
     onBookmarkHintVerse: (ChapterVersePair) -> Unit = {},
+    onOpenTafsir: (ChapterVersePair) -> Unit = {},
     onSetLastRecitationVerse: (ChapterVersePair) -> Unit = {},
     onTogglePracticeChunk: (String) -> Unit,
     onToggleEchoPractice: (ChunkHintBanner) -> Unit = {},
@@ -241,7 +252,12 @@ internal fun GuidedUnifiedBottomDock(
                     useLatinDigits = useLatinDigits,
                     isVerseBookmarked = isHintVerseBookmarked,
                     isVerseLastRecitation = isHintVerseLastRecitation,
+                    canStepPrevChunk = canStepPrevChunk,
+                    canStepNextChunk = canStepNextChunk,
+                    onStepPrevChunk = onStepPrevChunk,
+                    onStepNextChunk = onStepNextChunk,
                     onBookmarkVerse = { onBookmarkHintVerse(hint.verse) },
+                    onOpenTafsir = { onOpenTafsir(hint.verse) },
                     onSetLastRecitation = { onSetLastRecitationVerse(hint.verse) },
                     onTogglePractice = { onTogglePracticeChunk(hint.chunkId) },
                     onSelectStopPreviewWord = onSelectStopPreviewWord,
@@ -326,7 +342,12 @@ private fun GuidedDockFocusInfoSection(
     useLatinDigits: Boolean,
     isVerseBookmarked: Boolean,
     isVerseLastRecitation: Boolean,
+    canStepPrevChunk: Boolean,
+    canStepNextChunk: Boolean,
+    onStepPrevChunk: () -> Unit,
+    onStepNextChunk: () -> Unit,
     onBookmarkVerse: () -> Unit,
+    onOpenTafsir: () -> Unit,
     onSetLastRecitation: () -> Unit,
     onTogglePractice: () -> Unit,
     onSelectStopPreviewWord: (Int?) -> Unit,
@@ -342,27 +363,58 @@ private fun GuidedDockFocusInfoSection(
             .padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        // Top utility bar: verse reference on the left + compact action icons on the right so
-        // the transliteration, translation, and tajweed notes below get the full card width.
+        // Top utility bar: RTL chunk stepper + verse reference on the left + compact action icons
+        // on the right so transliteration, translation, and tajweed notes below get the full card width.
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Surface(
-                shape = CircleShape,
-                color = colorScheme.surfaceVariant.alpha(if (isDark) 0.55f else 0.70f),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text(
-                    text = "${hint.verse.chapterNo}:${hint.verse.verseNo}",
-                    style = typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                )
+                IconButton(
+                    onClick = onStepNextChunk,
+                    enabled = canStepNextChunk,
+                    modifier = Modifier.size(26.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.dr_icon_chevron_left),
+                        contentDescription = stringResource(Res.string.guided_pacer_next_chunk),
+                        tint = colorScheme.onSurfaceVariant.alpha(if (canStepNextChunk) 0.9f else 0.30f),
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = colorScheme.surfaceVariant.alpha(if (isDark) 0.55f else 0.70f),
+                ) {
+                    Text(
+                        text = "${hint.verse.chapterNo}:${hint.verse.verseNo}",
+                        style = typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
+
+                IconButton(
+                    onClick = onStepPrevChunk,
+                    enabled = canStepPrevChunk,
+                    modifier = Modifier.size(26.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.dr_icon_chevron_right),
+                        contentDescription = stringResource(Res.string.guided_pacer_prev_chunk),
+                        tint = colorScheme.onSurfaceVariant.alpha(if (canStepPrevChunk) 0.9f else 0.30f),
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
             }
 
-            // Compact utility actions (Last Recitation · Bookmark · Copy · Beat Pacer · Close Focus)
+            // Compact utility actions (Last Recitation · Bookmark · Tafsir · Copy · Beat Pacer · Close Focus)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -374,7 +426,7 @@ private fun GuidedDockFocusInfoSection(
                 IconButton(
                     onClick = onSetLastRecitation,
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(30.dp)
                         .clip(CircleShape)
                         .background(
                             if (isVerseLastRecitation) colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
@@ -397,7 +449,7 @@ private fun GuidedDockFocusInfoSection(
                 IconButton(
                     onClick = onBookmarkVerse,
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(30.dp)
                         .clip(CircleShape)
                         .background(
                             if (isVerseBookmarked) colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
@@ -416,6 +468,22 @@ private fun GuidedDockFocusInfoSection(
                     )
                 }
 
+                val tafsirDesc = stringResource(Res.string.guided_surah_header_tafsir)
+                IconButton(
+                    onClick = onOpenTafsir,
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .semantics { contentDescription = tafsirDesc },
+                ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.ic_book_open_text),
+                        contentDescription = tafsirDesc,
+                        tint = colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+
                 val copyChunkDesc = stringResource(Res.string.guided_copy_chunk)
                 val copiedMsg = stringResource(Res.string.copiedToClipboard)
                 IconButton(
@@ -425,7 +493,7 @@ private fun GuidedDockFocusInfoSection(
                         Platform.messages.showClipboard(copiedMsg)
                     },
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(30.dp)
                         .clip(CircleShape)
                         .semantics { contentDescription = copyChunkDesc },
                 ) {
@@ -444,7 +512,7 @@ private fun GuidedDockFocusInfoSection(
                 IconButton(
                     onClick = onTogglePractice,
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(30.dp)
                         .clip(CircleShape)
                         .background(
                             if (isPracticingThisHint) colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
@@ -454,13 +522,13 @@ private fun GuidedDockFocusInfoSection(
                 ) {
                     BeatPacerIcon(
                         tint = if (isPracticingThisHint) colorScheme.primary else colorScheme.onSurfaceVariant,
-                        size = 17.dp,
+                        size = 16.dp,
                     )
                 }
 
                 IconButton(
                     onClick = onDismissHint,
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(30.dp),
                 ) {
                     Icon(
                         painter = painterResource(Res.drawable.dr_icon_close),

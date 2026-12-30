@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.scrollBy
@@ -71,6 +72,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -85,6 +88,14 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -126,6 +137,9 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.quranapp.android.components.common.Loader
 import com.quranapp.android.components.common.dialogs.SimpleTooltip
 import com.quranapp.android.components.reader.LocalOnVersePlay
@@ -707,6 +721,13 @@ fun ReaderLayoutGuided(
             }
         }
         map
+    }
+    val allChunkIds = remember(allChunksById) { allChunksById.keys.toList() }
+    val readerFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        if (Platform.environment.isDesktop) {
+            runCatching { readerFocusRequester.requestFocus() }
+        }
     }
 
     val chunkTextMetaById = remember(listItems) {
@@ -1668,6 +1689,98 @@ fun ReaderLayoutGuided(
 
     val pacerPillTopPadding by animateDpAsState(if (isAnyPacerVisible) 22.dp else 4.dp)
 
+    fun dismissFocusAndPractice() {
+        chunkAudioPlayer.stop()
+        activeHint = null
+        activeChunkId = null
+        practicingChunkId = null
+        echoPracticeChunkId = null
+        stopPreviewWordIndex = null
+        if (!audioDockVisible) {
+            hintBannerRootTop = null
+        }
+    }
+
+    fun closeSurahPacer() {
+        if (pacerSyncAudio && isAnyPlaying) {
+            playerState.controller.pause()
+        }
+        surahPacerOpen = false
+        isSurahPacerPlaying = false
+    }
+
+    fun toggleSurahPacerPlay() {
+        if (pacerSyncAudio) {
+            if (isAnyPlaying) {
+                playerState.controller.pause()
+            } else {
+                val targetChunk = (currentPacedChunkId ?: activePacerTimeline.chunkOrder.firstOrNull())
+                    ?.let { allChunksById[it] }
+                if (targetChunk != null) {
+                    seekQariToChunk(targetChunk)
+                } else {
+                    playerState.controller.playPause()
+                }
+            }
+        } else {
+            if (!isSurahPacerPlaying && activePacerTimeline.totalBeats > 0f && pacerCurrentBeat >= activePacerTimeline.totalBeats) {
+                pacerCurrentBeat = 0f
+            }
+            isSurahPacerPlaying = !isSurahPacerPlaying
+        }
+    }
+
+    fun stepSurahPacer(forward: Boolean) {
+        val currentId = currentPacedChunkId ?: activePacerTimeline.chunkOrder.firstOrNull() ?: return
+        val beat = if (forward) {
+            activePacerTimeline.nextChunkStartBeat(currentId)
+        } else {
+            activePacerTimeline.prevChunkStartBeat(currentId, pacerCurrentBeat)
+        } ?: return
+        pacerCurrentBeat = beat
+        if (pacerSyncAudio) {
+            val targetId = activePacerTimeline.stepAtBeat(beat)?.chunkId
+            targetId?.let { allChunksById[it] }?.let(::seekQariToChunk)
+        }
+    }
+
+    fun togglePlayPhrase(hint: ChunkHintBanner) {
+        if (echoPracticeChunkId != null) {
+            echoPracticeChunkId = null
+        }
+        val isPlayingThisChunk = chunkAudioPlayer.activeChunkId == hint.chunkId &&
+            (chunkAudioPlayer.isPlaying || chunkAudioPlayer.isLoading)
+        if (isPlayingThisChunk) {
+            chunkAudioPlayer.stop()
+        } else {
+            if (isAnyPlaying) {
+                playerState.controller.pause()
+            }
+            scope.launch {
+                val started = chunkAudioPlayer.playChunk(
+                    chunkId = hint.chunkId,
+                    surahNo = hint.verse.chapterNo,
+                    ayahNo = hint.verse.verseNo,
+                    startWordIdx = hint.startWordIdx,
+                    endWordIdx = hint.endWordIdx,
+                    totalWordsInAyah = hint.totalWordsInAyah,
+                    settings = playerState.controller.state.value.settings,
+                )
+                if (started) {
+                    scrollVerseToTop(
+                        loaded = loadedItems,
+                        verse = hint.verse,
+                        keepChunkVisibleId = hint.chunkId,
+                    )
+                } else {
+                    pendingPlayVerse = hint.verse
+                    onVersePlay?.invoke()
+                    playerState.controller.start(hint.verse)
+                }
+            }
+        }
+    }
+
     fun showChunkHint(
         chunk: GuidedChunk,
         chunkTranslit: String?,
@@ -1688,11 +1801,53 @@ fun ReaderLayoutGuided(
         )
     }
 
+    fun stepFocusedChunk(delta: Int) {
+        val currentId = activeHint?.chunkId ?: activeChunkId ?: return
+        val currentIdx = allChunkIds.indexOf(currentId)
+        if (currentIdx < 0) return
+        val nextIdx = (currentIdx + delta).coerceIn(0, allChunkIds.lastIndex)
+        if (nextIdx == currentIdx) return
+        val targetId = allChunkIds[nextIdx]
+        val targetChunk = allChunksById[targetId] ?: return
+        chunkAudioPlayer.stop()
+        echoPracticeChunkId = null
+        stopPreviewWordIndex = null
+        val meta = chunkTextMetaById[targetId]
+        showChunkHint(targetChunk, meta?.first, meta?.second)
+        scope.launch {
+            var rect = chunkBounds[targetId]
+            if (rect == null) {
+                val itemIdx = loadedItems.indexOfFirst { item ->
+                    when (item) {
+                        is GuidedListItem.AyahBlock -> item.ayah.chunks.any { it.id == targetId }
+                        is GuidedListItem.FlowGroup -> item.ayahs.any { b -> b.ayah.chunks.any { it.id == targetId } }
+                        else -> false
+                    }
+                }
+                if (itemIdx >= 0) {
+                    listState.animateScrollToItem(itemIdx)
+                    withFrameNanos {}
+                    withFrameNanos {}
+                    rect = chunkBounds[targetId]
+                }
+            }
+            if (rect != null) {
+                val topClearance = containerRootRef.top + with(density) { 18.dp.toPx() }
+                if (rect.top < topClearance) {
+                    listState.animateScrollBy(rect.top - (containerRootRef.top + with(density) { 80.dp.toPx() }))
+                }
+            }
+        }
+    }
+
     fun handleChunkTap(
         chunk: GuidedChunk,
         chunkTranslit: String?,
         chunkTransl: String?,
     ) {
+        if (Platform.environment.isDesktop) {
+            runCatching { readerFocusRequester.requestFocus() }
+        }
         if (surahPacerOpen) {
             activePacerTimeline.chunkStartBeats[chunk.id]?.let { startBeat ->
                 pacerCurrentBeat = startBeat
@@ -1707,12 +1862,7 @@ fun ReaderLayoutGuided(
             echoPracticeChunkId = null
         }
         if (activeChunkId == chunk.id && activeHint != null) {
-            activeChunkId = null
-            activeHint = null
-            practicingChunkId = null
-            echoPracticeChunkId = null
-            stopPreviewWordIndex = null
-            chunkAudioPlayer.stop()
+            dismissFocusAndPractice()
         } else {
             showChunkHint(chunk, chunkTranslit, chunkTransl)
         }
@@ -1723,10 +1873,30 @@ fun ReaderLayoutGuided(
         chunkTranslit: String?,
         chunkTransl: String?,
     ) {
+        if (Platform.environment.isDesktop) {
+            runCatching { readerFocusRequester.requestFocus() }
+        }
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         surahPacerOpen = false
         isSurahPacerPlaying = false
         showChunkHint(chunk, chunkTranslit, chunkTransl)
+    }
+
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = surahPacerOpen || activeHint != null || activeChunkId != null ||
+            practicingChunkId != null || echoPracticeChunkId != null,
+    ) {
+        if (surahPacerOpen) {
+            closeSurahPacer()
+        } else {
+            dismissFocusAndPractice()
+        }
+    }
+
+    val activeChunkOrderIndex = remember(activeHint, activeChunkId, allChunkIds) {
+        val id = activeHint?.chunkId ?: activeChunkId ?: return@remember -1
+        allChunkIds.indexOf(id)
     }
 
     CompositionLocalProvider(
@@ -1739,6 +1909,78 @@ fun ReaderLayoutGuided(
         modifier = Modifier
             .fillMaxSize()
             .background(pageBackgroundColor)
+            .focusRequester(readerFocusRequester)
+            .focusable()
+            .onKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown || event.isAltPressed || event.isCtrlPressed || event.isMetaPressed) {
+                    return@onKeyEvent false
+                }
+                when (event.key) {
+                    Key.Escape -> {
+                        when {
+                            surahPacerOpen -> {
+                                closeSurahPacer()
+                                true
+                            }
+                            activeHint != null || activeChunkId != null || practicingChunkId != null || echoPracticeChunkId != null -> {
+                                dismissFocusAndPractice()
+                                true
+                            }
+                            audioDockVisible && !isVerseAudioActive -> {
+                                audioDockVisible = false
+                                true
+                            }
+                            else -> false
+                        }
+                    }
+                    Key.DirectionLeft -> {
+                        // RTL Arabic reading direction: Left arrow advances to the next chunk
+                        when {
+                            surahPacerOpen -> {
+                                stepSurahPacer(forward = true)
+                                true
+                            }
+                            activeHint != null || activeChunkId != null -> {
+                                stepFocusedChunk(delta = 1)
+                                true
+                            }
+                            else -> false
+                        }
+                    }
+                    Key.DirectionRight -> {
+                        // RTL Arabic reading direction: Right arrow steps to the previous chunk
+                        when {
+                            surahPacerOpen -> {
+                                stepSurahPacer(forward = false)
+                                true
+                            }
+                            activeHint != null || activeChunkId != null -> {
+                                stepFocusedChunk(delta = -1)
+                                true
+                            }
+                            else -> false
+                        }
+                    }
+                    Key.Spacebar -> {
+                        when {
+                            surahPacerOpen -> {
+                                toggleSurahPacerPlay()
+                                true
+                            }
+                            activeHint != null -> {
+                                activeHint?.let(::togglePlayPhrase)
+                                true
+                            }
+                            audioDockVisible || isAnyPlaying -> {
+                                playerState.controller.playPause()
+                                true
+                            }
+                            else -> false
+                        }
+                    }
+                    else -> false
+                }
+            }
             .then(pointerTrackingModifier),
     ) {
         val listBottomPadding by animateDpAsState(
@@ -1934,6 +2176,7 @@ fun ReaderLayoutGuided(
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .widthIn(max = 680.dp)
                 .padding(horizontal = 14.dp)
                 .padding(bottom = 14.dp + bottomContentInset),
         ) {
@@ -1963,11 +2206,26 @@ fun ReaderLayoutGuided(
                 useLatinDigits = config.useLatinVerseNumbers,
                 isHintVerseBookmarked = activeHint?.verse in bookmarkedVersePairs,
                 isHintVerseLastRecitation = activeHint?.verse != null && activeHint?.verse == lastRecitationVerse,
+                canStepPrevChunk = activeChunkOrderIndex > 0,
+                canStepNextChunk = activeChunkOrderIndex in 0 until allChunkIds.lastIndex,
                 onTopMeasured = { top -> hintBannerRootTop = top },
+                onStepPrevChunk = { stepFocusedChunk(delta = -1) },
+                onStepNextChunk = { stepFocusedChunk(delta = 1) },
                 onBookmarkHintVerse = { verse ->
                     verseActions.onBookmarkRequest?.invoke(
                         verse.chapterNo,
                         verse.verseNo..verse.verseNo,
+                    )
+                },
+                onOpenTafsir = { verse ->
+                    Platform.navigator.navigate(
+                        AppRoute.Screen(
+                            screen = AppRoutes.TAFSIR,
+                            extras = mapOf(
+                                Keys.READER_KEY_CHAPTER_NO to verse.chapterNo,
+                                Keys.READER_KEY_VERSE_NO to verse.verseNo,
+                            ),
+                        )
                     )
                 },
                 onSetLastRecitationVerse = { verse ->
@@ -2042,42 +2300,7 @@ fun ReaderLayoutGuided(
                         GuidedReadingPreferences.setPacerHapticEnabled(next)
                     }
                 },
-                onPlayPhrase = { hint ->
-                    if (echoPracticeChunkId != null) {
-                        echoPracticeChunkId = null
-                    }
-                    val isPlayingThisChunk = chunkAudioPlayer.activeChunkId == hint.chunkId &&
-                        (chunkAudioPlayer.isPlaying || chunkAudioPlayer.isLoading)
-                    if (isPlayingThisChunk) {
-                        chunkAudioPlayer.stop()
-                    } else {
-                        if (isAnyPlaying) {
-                            playerState.controller.pause()
-                        }
-                        scope.launch {
-                            val started = chunkAudioPlayer.playChunk(
-                                chunkId = hint.chunkId,
-                                surahNo = hint.verse.chapterNo,
-                                ayahNo = hint.verse.verseNo,
-                                startWordIdx = hint.startWordIdx,
-                                endWordIdx = hint.endWordIdx,
-                                totalWordsInAyah = hint.totalWordsInAyah,
-                                settings = playerState.controller.state.value.settings,
-                            )
-                            if (started) {
-                                scrollVerseToTop(
-                                    loaded = loadedItems,
-                                    verse = hint.verse,
-                                    keepChunkVisibleId = hint.chunkId,
-                                )
-                            } else {
-                                pendingPlayVerse = hint.verse
-                                onVersePlay?.invoke()
-                                playerState.controller.start(hint.verse)
-                            }
-                        }
-                    }
-                },
+                onPlayPhrase = ::togglePlayPhrase,
                 onPlayVerseFromHint = { hint ->
                     chunkAudioPlayer.stop()
                     echoPracticeChunkId = null
@@ -2093,17 +2316,7 @@ fun ReaderLayoutGuided(
                         playerState.controller.start(hint.verse)
                     }
                 },
-                onDismissHint = {
-                    chunkAudioPlayer.stop()
-                    activeHint = null
-                    activeChunkId = null
-                    practicingChunkId = null
-                    echoPracticeChunkId = null
-                    stopPreviewWordIndex = null
-                    if (!audioDockVisible) {
-                        hintBannerRootTop = null
-                    }
-                },
+                onDismissHint = ::dismissFocusAndPractice,
                 onDismissAudioDock = {
                     if (isAnyPlaying || isRecitationLoading) {
                         playerState.controller.pause()
@@ -2139,6 +2352,7 @@ fun ReaderLayoutGuided(
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .widthIn(max = 680.dp)
                 .padding(horizontal = 14.dp)
                 .padding(bottom = 14.dp + bottomContentInset),
         ) {
@@ -2163,50 +2377,9 @@ fun ReaderLayoutGuided(
                 isDark = isDark,
                 colorVisionMode = config.colorVisionMode,
                 useLatinDigits = config.useLatinVerseNumbers,
-                onTogglePlay = {
-                    if (pacerSyncAudio) {
-                        if (isAnyPlaying) {
-                            playerState.controller.pause()
-                        } else {
-                            val targetChunk = (currentPacedChunkId ?: activePacerTimeline.chunkOrder.firstOrNull())
-                                ?.let { allChunksById[it] }
-                            if (targetChunk != null) {
-                                seekQariToChunk(targetChunk)
-                            } else {
-                                playerState.controller.playPause()
-                            }
-                        }
-                    } else {
-                        if (!isSurahPacerPlaying && activePacerTimeline.totalBeats > 0f && pacerCurrentBeat >= activePacerTimeline.totalBeats) {
-                            pacerCurrentBeat = 0f
-                        }
-                        isSurahPacerPlaying = !isSurahPacerPlaying
-                    }
-                },
-                onPrevChunk = {
-                    val currentId = currentPacedChunkId ?: activePacerTimeline.chunkOrder.firstOrNull()
-                    if (currentId != null) {
-                        activePacerTimeline.prevChunkStartBeat(currentId, pacerCurrentBeat)?.let { beat ->
-                            pacerCurrentBeat = beat
-                            if (pacerSyncAudio) {
-                                val targetId = activePacerTimeline.stepAtBeat(beat)?.chunkId
-                                targetId?.let { allChunksById[it] }?.let(::seekQariToChunk)
-                            }
-                        }
-                    }
-                },
-                onNextChunk = {
-                    val currentId = currentPacedChunkId ?: activePacerTimeline.chunkOrder.firstOrNull()
-                    if (currentId != null) {
-                        activePacerTimeline.nextChunkStartBeat(currentId)?.let { beat ->
-                            pacerCurrentBeat = beat
-                            if (pacerSyncAudio) {
-                                val targetId = activePacerTimeline.stepAtBeat(beat)?.chunkId
-                                targetId?.let { allChunksById[it] }?.let(::seekQariToChunk)
-                            }
-                        }
-                    }
-                },
+                onTogglePlay = ::toggleSurahPacerPlay,
+                onPrevChunk = { stepSurahPacer(forward = false) },
+                onNextChunk = { stepSurahPacer(forward = true) },
                 onPreviewSpeed = { newSpeed ->
                     livePacerSpeedPreview = newSpeed
                 },
@@ -2263,13 +2436,7 @@ fun ReaderLayoutGuided(
                         GuidedReadingPreferences.setPacerShowTranslation(!pacerShowTranslation)
                     }
                 },
-                onClose = {
-                    if (pacerSyncAudio && isAnyPlaying) {
-                        playerState.controller.pause()
-                    }
-                    surahPacerOpen = false
-                    isSurahPacerPlaying = false
-                },
+                onClose = ::closeSurahPacer,
                 modifier = Modifier.onGloballyPositioned { coords ->
                     if (coords.isAttached) {
                         pacerBarRootTopRef.top = coords.boundsInRoot().top
@@ -2609,10 +2776,12 @@ private fun GuidedChunkCell(
             .drawBehind {
                 val drawH = maxOf(size.height, pillLayoutData.rowPillHeightPx.toFloat())
                 val radius = 12.dp.toPx()
-                val pillSize = Size(size.width, drawH)
+                val hOutset = if (!showBox && (isActive || isVerseHighlighted)) 5.dp.toPx() else 0f
+                val pillSize = Size(size.width + hOutset * 2f, drawH)
                 if (pillBg.alpha > 0f) {
                     drawRoundRect(
                         color = pillBg,
+                        topLeft = Offset(-hOutset, 0f),
                         size = pillSize,
                         cornerRadius = CornerRadius(radius, radius),
                     )
@@ -2622,9 +2791,9 @@ private fun GuidedChunkCell(
                     val half = strokePx * 0.5f
                     drawRoundRect(
                         brush = pillBorderBrush,
-                        topLeft = Offset(half, half),
+                        topLeft = Offset(-hOutset + half, half),
                         size = Size(
-                            (size.width - strokePx).coerceAtLeast(0f),
+                            (pillSize.width - strokePx).coerceAtLeast(0f),
                             (drawH - strokePx).coerceAtLeast(0f),
                         ),
                         cornerRadius = CornerRadius(radius, radius),
