@@ -85,9 +85,7 @@ internal fun GuidedTogglePreviewCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(colorScheme.surfaceContainerLow)
-            .padding(12.dp),
+            .padding(vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
@@ -164,15 +162,14 @@ private fun GuidedPreviewOptionTile(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val tileBg = if (selected) colorScheme.surface else colorScheme.surfaceContainer
+    val tileBg = if (selected) colorScheme.primaryContainer.alpha(0.32f) else colorScheme.surfaceVariant.alpha(0.45f)
     val tileShape = shapes.medium
     Column(
         modifier = modifier
             .background(tileBg, tileShape)
-            .border(
-                width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) colorScheme.primary else colorScheme.outlineVariant.copy(alpha = 0.6f),
-                shape = tileShape,
+            .then(
+                if (selected) Modifier.border(1.5.dp, colorScheme.primary, tileShape)
+                else Modifier
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),
@@ -315,11 +312,8 @@ internal fun ColorVisionModeSelector(
                     .clip(shapes.medium)
                     .clickable { onSelect(mode) },
                 shape = shapes.medium,
-                color = if (isSelected) colorScheme.surface else colorScheme.surfaceContainerLow,
-                border = BorderStroke(
-                    width = if (isSelected) 1.5.dp else 1.dp,
-                    color = if (isSelected) colorScheme.primary else colorScheme.outlineVariant.copy(alpha = 0.6f),
-                ),
+                color = if (isSelected) colorScheme.primaryContainer.alpha(0.35f) else colorScheme.surfaceVariant.alpha(0.45f),
+                border = if (isSelected) BorderStroke(1.5.dp, colorScheme.primary) else null,
             ) {
                 Row(
                     modifier = Modifier
@@ -353,8 +347,7 @@ internal fun ColorVisionModeSelector(
                                 modifier = Modifier
                                     .size(14.dp)
                                     .clip(CircleShape)
-                                    .background(Color(argb))
-                                    .border(0.75.dp, colorScheme.outlineVariant.copy(alpha = 0.45f), CircleShape),
+                                    .background(Color(argb)),
                             )
                         }
                     }
@@ -391,11 +384,10 @@ internal fun WaqafLevelLivePreviewStrip(
     isDark: Boolean,
     colorVisionMode: GuidedColorVisionMode = GuidedColorVisionMode.DEFAULT,
 ) {
-    Surface(
-        shape = shapes.medium,
-        color = colorScheme.surface,
-        border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.6f)),
-        modifier = Modifier.fillMaxWidth(),
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colorScheme.surfaceVariant.alpha(0.42f), shapes.medium),
     ) {
         CompositionLocalProvider(
             LocalLayoutDirection provides LayoutDirection.Ltr,
@@ -465,31 +457,25 @@ internal fun SilentContrastLivePreview(
             boldMadd6WaveEnabled = false,
         )
     }
-    Surface(
-        shape = shapes.medium,
-        color = colorScheme.surface,
-        border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.6f)),
-        modifier = Modifier.fillMaxWidth(),
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colorScheme.surfaceVariant.alpha(0.42f), shapes.medium)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        contentAlignment = Alignment.Center,
     ) {
         CompositionLocalProvider(
             LocalReaderWordFlight provides null,
             LocalPacerAnchorRegistry provides null,
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                LiveGuidedWordsPreview(
-                    surahNo = 1,
-                    ayahNo = 6,
-                    sampleMsiText = "اِهْدِنَا الصِّرَاطَ",
-                    previewConfig = previewConfig,
-                    arabicTextStyle = arabicTextStyle,
-                    isDark = isDark,
-                )
-            }
+            LiveGuidedWordsPreview(
+                surahNo = 1,
+                ayahNo = 6,
+                sampleMsiText = "اِهْدِنَا الصِّرَاطَ",
+                previewConfig = previewConfig,
+                arabicTextStyle = arabicTextStyle,
+                isDark = isDark,
+            )
         }
     }
 }

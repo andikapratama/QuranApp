@@ -241,6 +241,8 @@ fun GuidedAssistSheet(
                 )
             }
 
+            HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
+
             // 4. Transliteration & Translation display modes
             GuidedTransliterationModeCard(
                 mode = config.transliterationMode,
@@ -249,10 +251,14 @@ fun GuidedAssistSheet(
                 onSelectStyle = { scope.launch { GuidedReadingPreferences.setTransliterationStyle(it) } },
             )
 
+            HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
+
             GuidedTranslationModeCard(
                 mode = config.translationMode,
                 onSelect = { scope.launch { GuidedReadingPreferences.setTranslationMode(it) } },
             )
+
+            HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
 
             // 5. Quick Layout Toggles
             GuidedTogglePreviewCard(
@@ -266,15 +272,16 @@ fun GuidedAssistSheet(
                 onPreview = { ChunkBoxesMiniPreview(boxed = true, arabicTextStyle = previewArabicStyle, isDark = isDark) },
             )
 
+            HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(colorScheme.surfaceContainerLow)
+                    .clip(RoundedCornerShape(10.dp))
                     .clickable {
                         scope.launch { ReaderPreferences.setShowJuzHizbDividers(!showJuzHizbDividers) }
                     }
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -391,11 +398,8 @@ internal fun GuidedPresetSelector(
                             .clip(shapes.medium)
                             .clickable { onSelectPreset(preset) },
                         shape = shapes.medium,
-                        color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainer,
-                        border = BorderStroke(
-                            1.dp,
-                            if (selected) colorScheme.primary else colorScheme.outlineVariant,
-                        ),
+                        color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceVariant.copy(alpha = 0.48f),
+                        border = if (selected) BorderStroke(1.25.dp, colorScheme.primary) else null,
                     ) {
                         Box(
                             modifier = Modifier.padding(vertical = 9.dp, horizontal = 8.dp),
@@ -485,11 +489,7 @@ internal fun GuidedTransliterationModeCard(
     val styleInternational = stringResource(Res.string.guided_translit_style_international)
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(colorScheme.surfaceContainerLow)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -534,11 +534,8 @@ internal fun GuidedTransliterationModeCard(
                             .clip(shapes.medium)
                             .clickable { onSelect(option) },
                         shape = shapes.medium,
-                        color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainer,
-                        border = BorderStroke(
-                            1.dp,
-                            if (selected) colorScheme.primary else colorScheme.outlineVariant,
-                        ),
+                        color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceVariant.copy(alpha = 0.48f),
+                        border = if (selected) BorderStroke(1.25.dp, colorScheme.primary) else null,
                     ) {
                         Box(
                             modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp),
@@ -557,9 +554,10 @@ internal fun GuidedTransliterationModeCard(
         }
 
         if (mode != GuidedTransliterationMode.OFF) {
-            HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                modifier = Modifier.padding(top = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Text(
                     text = styleLabel,
                     style = typography.labelSmall,
@@ -581,11 +579,8 @@ internal fun GuidedTransliterationModeCard(
                                 .clip(shapes.medium)
                                 .clickable { onSelectStyle(option) },
                             shape = shapes.medium,
-                            color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainer,
-                            border = BorderStroke(
-                                1.dp,
-                                if (selected) colorScheme.primary else colorScheme.outlineVariant,
-                            ),
+                            color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceVariant.copy(alpha = 0.48f),
+                            border = if (selected) BorderStroke(1.25.dp, colorScheme.primary) else null,
                         ) {
                             Box(
                                 modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp),
@@ -627,9 +622,7 @@ internal fun GuidedTransliterationModeCard(
                     color = colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(colorScheme.surface)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
                     textAlign = TextAlign.Center,
                 )
             }
@@ -648,11 +641,7 @@ internal fun GuidedTranslationModeCard(
     val modePerAyah = stringResource(Res.string.guided_mode_per_ayah)
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(colorScheme.surfaceContainerLow)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -697,11 +686,8 @@ internal fun GuidedTranslationModeCard(
                             .clip(shapes.medium)
                             .clickable { onSelect(option) },
                         shape = shapes.medium,
-                        color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainer,
-                        border = BorderStroke(
-                            1.dp,
-                            if (selected) colorScheme.primary else colorScheme.outlineVariant,
-                        ),
+                        color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceVariant.copy(alpha = 0.48f),
+                        border = if (selected) BorderStroke(1.25.dp, colorScheme.primary) else null,
                     ) {
                         Box(
                             modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp),

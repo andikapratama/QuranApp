@@ -418,8 +418,7 @@ fun TajweedHubContent(
             item(key = "tajweed_hero") {
                 Surface(
                     shape = shapes.large,
-                    color = colorScheme.primaryContainer.alpha(0.55f),
-                    border = BorderStroke(1.dp, colorScheme.primary.alpha(0.22f)),
+                    color = colorScheme.primaryContainer.alpha(0.50f),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
@@ -671,11 +670,8 @@ private fun TajweedLessonCard(
     Surface(
         modifier = modifier,
         shape = shapes.medium,
-        color = colorScheme.surfaceContainer,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isCompleted) colorScheme.primary.alpha(0.35f) else colorScheme.outlineVariant.alpha(0.45f),
-        ),
+        color = if (isDark) colorScheme.surfaceContainerLow else Color(0xFFF7F7F5),
+        border = if (isCompleted) BorderStroke(1.dp, colorScheme.primary.alpha(0.32f)) else null,
         onClick = onClick,
     ) {
         Column(
@@ -954,8 +950,7 @@ private fun TajweedLessonDetailScreen(
             }
         },
     ) { innerPadding ->
-        val cardSurface = if (isDark) colorScheme.surfaceContainer else Color.White
-        val cardBorder = colorScheme.outlineVariant.alpha(if (isDark) 0.45f else 0.55f)
+        val tonalCardBg = if (isDark) colorScheme.surfaceContainerLow else Color(0xFFF7F7F5)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -968,100 +963,95 @@ private fun TajweedLessonDetailScreen(
                 .widthIn(max = 760.dp)
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            // --- Hero Summary Card ---
-            Surface(
-                shape = shapes.large,
-                color = cardSurface,
-                border = BorderStroke(1.dp, cueColor.alpha(0.3f)),
-                modifier = Modifier.fillMaxWidth(),
+            // --- Hero Summary Header (single borderless tonal card; borderless letter chips inside) ---
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(tonalCardBg, shapes.large)
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (lesson.beatCount != null) {
-                            Surface(
-                                shape = CircleShape,
-                                color = cueColor.alpha(0.14f),
-                            ) {
-                                Text(
-                                    text = lesson.beatCount,
-                                    style = typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = cueColor,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                                )
-                            }
-                        }
-                        val detailLigatures = arabicFontFeatureSettings(ReaderPreferences.observeArabicLigatureConfig())
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    if (lesson.beatCount != null) {
+                        Surface(
+                            shape = CircleShape,
+                            color = cueColor.alpha(0.14f),
+                        ) {
                             Text(
-                                text = lesson.arabicTitle,
-                                style = TextStyle(
-                                    fontFamily = lpmqFontFamily,
-                                    fontSize = 24.sp,
-                                    lineHeight = 44.sp,
-                                    lineHeightStyle = LineHeightStyle(
-                                        alignment = LineHeightStyle.Alignment.Center,
-                                        trim = LineHeightStyle.Trim.None,
-                                    ),
-                                    fontFeatureSettings = detailLigatures,
-                                ),
+                                text = lesson.beatCount,
+                                style = typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
                                 color = cueColor,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                             )
                         }
                     }
-
-                    Text(
-                        text = lesson.shortSummary,
-                        style = typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                        color = colorScheme.onSurface,
-                    )
-
-                    if (lesson.letters.isNotEmpty()) {
-                        HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.4f))
+                    val detailLigatures = arabicFontFeatureSettings(ReaderPreferences.observeArabicLigatureConfig())
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                         Text(
-                            text = stringResource(Res.string.tajweed_trigger_letters),
-                            style = typography.labelMedium,
-                            color = colorScheme.onSurfaceVariant,
+                            text = lesson.arabicTitle,
+                            style = TextStyle(
+                                fontFamily = lpmqFontFamily,
+                                fontSize = 24.sp,
+                                lineHeight = 44.sp,
+                                lineHeightStyle = LineHeightStyle(
+                                    alignment = LineHeightStyle.Alignment.Center,
+                                    trim = LineHeightStyle.Trim.None,
+                                ),
+                                fontFeatureSettings = detailLigatures,
+                            ),
+                            color = cueColor,
                         )
-                        val letterBoxBg = if (isDark) colorScheme.surfaceContainerHigh else Color(0xFFF6F7F9)
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                lesson.letters.forEach { letter ->
-                                    Box(
-                                        modifier = Modifier
-                                            .background(letterBoxBg, shapes.small)
-                                            .border(1.dp, cueColor.alpha(0.28f), shapes.small)
-                                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(
-                                            text = letter,
-                                            style = TextStyle(
-                                                fontFamily = lpmqFontFamily,
-                                                fontSize = 20.sp,
-                                                lineHeight = 42.sp,
-                                                lineHeightStyle = LineHeightStyle(
-                                                    alignment = LineHeightStyle.Alignment.Center,
-                                                    trim = LineHeightStyle.Trim.None,
-                                                ),
+                    }
+                }
+
+                Text(
+                    text = lesson.shortSummary,
+                    style = typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = colorScheme.onSurface,
+                )
+
+                if (lesson.letters.isNotEmpty()) {
+                    HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.35f))
+                    Text(
+                        text = stringResource(Res.string.tajweed_trigger_letters),
+                        style = typography.labelMedium,
+                        color = colorScheme.onSurfaceVariant,
+                    )
+                    val letterBoxBg = if (isDark) colorScheme.surfaceContainerHigh else Color.White
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            lesson.letters.forEach { letter ->
+                                Box(
+                                    modifier = Modifier
+                                        .background(letterBoxBg, shapes.small)
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = letter,
+                                        style = TextStyle(
+                                            fontFamily = lpmqFontFamily,
+                                            fontSize = 20.sp,
+                                            lineHeight = 42.sp,
+                                            lineHeightStyle = LineHeightStyle(
+                                                alignment = LineHeightStyle.Alignment.Center,
+                                                trim = LineHeightStyle.Trim.None,
                                             ),
-                                            color = colorScheme.onSurface,
-                                            overflow = TextOverflow.Visible,
-                                        )
-                                    }
+                                        ),
+                                        color = colorScheme.onSurface,
+                                        overflow = TextOverflow.Visible,
+                                    )
                                 }
                             }
                         }
@@ -1069,98 +1059,85 @@ private fun TajweedLessonDetailScreen(
                 }
             }
 
-            // --- How to Read ---
-            Surface(
-                shape = shapes.medium,
-                color = cardSurface,
-                border = BorderStroke(1.dp, cardBorder),
+            // --- How to Read (clean editorial prose directly on canvas — no box) ---
+            Column(
                 modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                Text(
+                    text = stringResource(Res.string.tajweed_how_to_read),
+                    style = typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = colorScheme.onSurface,
+                )
+                Text(
+                    text = lesson.howToRead,
+                    style = typography.bodyMedium,
+                    color = colorScheme.onSurface.alpha(0.88f),
+                    lineHeight = 22.sp,
+                )
+            }
+
+            // --- Beginner Tip / Common Mistake (borderless soft tonal callout) ---
+            if (!lesson.commonMistake.isNullOrBlank()) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colorScheme.secondaryContainer.alpha(0.45f), shapes.medium)
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = stringResource(Res.string.tajweed_how_to_read),
-                        style = typography.titleSmall,
+                        text = stringResource(Res.string.tajweed_beginner_tip),
+                        style = typography.labelLarge,
                         fontWeight = FontWeight.Bold,
+                        color = colorScheme.secondary,
+                    )
+                    Text(
+                        text = lesson.commonMistake,
+                        style = typography.bodySmall,
+                        color = colorScheme.onSurface,
+                        lineHeight = 19.sp,
+                    )
+                }
+            }
+
+            // --- Guided Mode Visual Legend (borderless soft tonal row) ---
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(tonalCardBg, shapes.medium)
+                    .padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .padding(top = 4.dp)
+                        .size(12.dp)
+                        .clip(CircleShape)
+                        .background(cueColor),
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = stringResource(
+                            Res.string.tajweed_in_guided_mode,
+                            lesson.visualCue.localizedLegendLabel(isIndonesian),
+                        ),
+                        style = typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
                         color = colorScheme.onSurface,
                     )
                     Text(
-                        text = lesson.howToRead,
-                        style = typography.bodyMedium,
-                        color = colorScheme.onSurface.alpha(0.88f),
-                        lineHeight = 22.sp,
+                        text = lesson.guidedCueNote,
+                        style = typography.bodySmall,
+                        color = colorScheme.onSurfaceVariant,
+                        lineHeight = 18.sp,
                     )
                 }
             }
 
-            // --- Beginner Tip / Common Mistake ---
-            if (!lesson.commonMistake.isNullOrBlank()) {
-                Surface(
-                    shape = shapes.medium,
-                    color = colorScheme.secondaryContainer.alpha(0.45f),
-                    border = BorderStroke(1.dp, colorScheme.secondary.alpha(0.25f)),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.tajweed_beginner_tip),
-                            style = typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = colorScheme.secondary,
-                        )
-                        Text(
-                            text = lesson.commonMistake,
-                            style = typography.bodySmall,
-                            color = colorScheme.onSurface,
-                            lineHeight = 19.sp,
-                        )
-                    }
-                }
-            }
-
-            // --- Guided Mode Visual Legend ---
-            Surface(
-                shape = shapes.medium,
-                color = colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.5f)),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .padding(top = 4.dp)
-                            .size(12.dp)
-                            .clip(CircleShape)
-                            .background(cueColor),
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(
-                            text = stringResource(
-                                Res.string.tajweed_in_guided_mode,
-                                lesson.visualCue.localizedLegendLabel(isIndonesian),
-                            ),
-                            style = typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colorScheme.onSurface,
-                        )
-                        Text(
-                            text = lesson.guidedCueNote,
-                            style = typography.bodySmall,
-                            color = colorScheme.onSurfaceVariant,
-                            lineHeight = 18.sp,
-                        )
-                    }
-                }
-            }
+            HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.35f))
 
             // --- Live Quran Examples Header + Guided Toggle ---
             Row(
@@ -1310,108 +1287,99 @@ private fun TajweedLiveExampleCard(
         )
     }
 
-    val cardBg = if (isDark) colorScheme.surfaceContainer else Color.White
-    val snippetBg = if (isDark) colorScheme.background else Color(0xFFF6F7F9)
+    val cardBg = if (isDark) colorScheme.surfaceContainerLow else Color(0xFFF7F7F5)
 
-    Surface(
-        shape = shapes.medium,
-        color = cardBg,
-        border = BorderStroke(
-            width = if (isThisActive) 1.25.dp else 1.dp,
-            color = if (isThisActive) colorScheme.primary.alpha(0.65f) else colorScheme.outlineVariant.alpha(0.55f),
-        ),
-        modifier = Modifier.fillMaxWidth(),
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(cardBg, shapes.medium)
+            .then(
+                if (isThisActive) Modifier.border(1.25.dp, colorScheme.primary.alpha(0.65f), shapes.medium)
+                else Modifier
+            )
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            Text(
+                text = "${example.surahName} ${example.surahNo}:${example.ayahNo}",
+                style = typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.primary,
+            )
+
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = colorScheme.primaryContainer.alpha(0.6f),
+                TajweedAudioSamplePill(
+                    isLoading = isThisLoading,
+                    isPlaying = isThisPlaying,
+                    onClick = { onPlayAudio(totalWordsInAyah) },
+                )
+
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(onClick = onOpenInQuran)
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.dr_icon_read_quran),
+                        contentDescription = null,
+                        tint = colorScheme.primary,
+                        modifier = Modifier.size(14.dp),
+                    )
                     Text(
-                        text = "${example.surahName} ${example.surahNo}:${example.ayahNo}",
+                        text = stringResource(Res.string.tajweed_open_verse),
                         style = typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     )
                 }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    TajweedAudioSamplePill(
-                        isLoading = isThisLoading,
-                        isPlaying = isThisPlaying,
-                        onClick = { onPlayAudio(totalWordsInAyah) },
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .clickable(onClick = onOpenInQuran)
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(Res.drawable.dr_icon_read_quran),
-                            contentDescription = null,
-                            tint = colorScheme.primary,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Text(
-                            text = stringResource(Res.string.tajweed_open_verse),
-                            style = typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colorScheme.primary,
-                        )
-                    }
-                }
             }
+        }
 
-            // Live Guided MSI Arabic Snippet (tap to listen) — non-clipping background
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(snippetBg, shapes.medium)
-                    .clickable { onPlayAudio(totalWordsInAyah) }
-                    .padding(horizontal = 14.dp, vertical = 14.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                GuidedArabicSnippet(
-                    ayah = analyzedAyah,
-                    wordRange = example.wordRange,
-                    config = config,
-                    arabicTextStyle = arabicTextStyle,
-                    isDark = isDark,
-                )
-            }
-
-            Text(
-                text = example.transliteration,
-                style = typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = colorScheme.primary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Text(
-                text = example.explanation,
-                style = typography.bodySmall,
-                color = colorScheme.onSurfaceVariant,
-                lineHeight = 18.sp,
+        // Live Guided MSI Arabic Snippet directly in card (tap to listen — no nested inner box)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onPlayAudio(totalWordsInAyah) }
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            GuidedArabicSnippet(
+                ayah = analyzedAyah,
+                wordRange = example.wordRange,
+                config = config,
+                arabicTextStyle = arabicTextStyle,
+                isDark = isDark,
             )
         }
+
+        Text(
+            text = example.transliteration,
+            style = typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = colorScheme.primary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.30f))
+
+        Text(
+            text = example.explanation,
+            style = typography.bodySmall,
+            color = colorScheme.onSurfaceVariant,
+            lineHeight = 18.sp,
+        )
     }
 }
 
@@ -1667,8 +1635,7 @@ private fun TajweedQuizScreen(
             )
         }
 
-        val quizCardBg = if (isDark) colorScheme.surfaceContainer else Color.White
-        val quizSnippetBg = if (isDark) colorScheme.background else Color(0xFFF6F7F9)
+        val quizCardBg = if (isDark) colorScheme.surfaceContainerLow else Color(0xFFF7F7F5)
 
         Box(
             modifier = Modifier
@@ -1701,142 +1668,95 @@ private fun TajweedQuizScreen(
                 drawStopIndicator = {},
             )
 
-            // --- Question Prompt Card ---
-            Surface(
-                shape = shapes.large,
-                color = quizCardBg,
-                border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.55f)),
-                modifier = Modifier.fillMaxWidth(),
+            // --- Question Prompt Stage (single borderless tonal card — no inner box) ---
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(quizCardBg, shapes.large)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "${question.example.surahName} ${question.example.surahNo}:${question.example.ayahNo}",
-                            style = typography.labelMedium,
-                            color = colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-
-                        if (!isAnswered) {
-                            Surface(
-                                shape = CircleShape,
-                                color = if (showHintColor) colorScheme.primaryContainer else colorScheme.surfaceContainerHigh,
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable { showHintColor = !showHintColor },
-                            ) {
-                                Text(
-                                    text = stringResource(
-                                        if (showHintColor) Res.string.tajweed_quiz_hide_hint
-                                        else Res.string.tajweed_quiz_show_hint,
-                                    ),
-                                    style = typography.labelSmall,
-                                    color = if (showHintColor) colorScheme.primary else colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                )
-                            }
-                        }
-                    }
-
                     Text(
-                        text = stringResource(Res.string.tajweed_quiz_question),
-                        style = typography.bodyMedium,
-                        color = colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
+                        text = "${question.example.surahName} ${question.example.surahNo}:${question.example.ayahNo}",
+                        style = typography.labelMedium,
+                        color = colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
                     )
 
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(quizSnippetBg, shapes.medium)
-                            .padding(horizontal = 16.dp, vertical = 18.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        GuidedArabicSnippet(
-                            ayah = analyzedAyah,
-                            wordRange = question.example.wordRange,
-                            config = config,
-                            arabicTextStyle = arabicTextStyle,
-                            isDark = isDark,
-                        )
-                    }
-
-                    if (isAnswered) {
-                        val quizSampleId = "quiz_${quizSeed}_${currentIndex}"
-                        val totalWordsInQuizAyah = analyzedAyah?.chunks?.sumOf { it.words.size } ?: 0
-                        val isQuizPlaying = quizAudioPlayer.activeChunkId == quizSampleId && quizAudioPlayer.isPlaying
-                        val isQuizLoading = quizAudioPlayer.activeChunkId == quizSampleId && quizAudioPlayer.isLoading
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    if (!isAnswered) {
+                        Surface(
+                            shape = CircleShape,
+                            color = if (showHintColor) colorScheme.primaryContainer else colorScheme.surfaceContainerHigh,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable { showHintColor = !showHintColor },
                         ) {
                             Text(
-                                text = question.example.transliteration,
-                                style = typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colorScheme.primary,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                            TajweedAudioSamplePill(
-                                isLoading = isQuizLoading,
-                                isPlaying = isQuizPlaying,
-                                onClick = {
-                                    quizAudioError = false
-                                    if (isQuizPlaying || isQuizLoading) {
-                                        quizAudioPlayer.stop()
-                                    } else {
-                                        val mainController = Platform.audio.controller
-                                        if (mainController.isPlaying) {
-                                            mainController.pause()
-                                        }
-                                        scope.launch {
-                                            val clampedRange = question.example.wordRange?.takeIf { totalWordsInQuizAyah > 0 }?.let { r ->
-                                                val s = r.first.coerceIn(0, totalWordsInQuizAyah - 1)
-                                                val e = r.last.coerceIn(s, totalWordsInQuizAyah - 1)
-                                                s..e
-                                            }
-                                            val started = quizAudioPlayer.playSample(
-                                                sampleId = quizSampleId,
-                                                surahNo = question.example.surahNo,
-                                                ayahNo = question.example.ayahNo,
-                                                startWordIdx = clampedRange?.first,
-                                                endWordIdx = clampedRange?.last,
-                                                totalWordsInAyah = totalWordsInQuizAyah,
-                                                settings = mainController.state.value.settings,
-                                            )
-                                            if (!started) {
-                                                quizAudioError = true
-                                            }
-                                        }
-                                    }
-                                },
+                                text = stringResource(
+                                    if (showHintColor) Res.string.tajweed_quiz_hide_hint
+                                    else Res.string.tajweed_quiz_show_hint,
+                                ),
+                                style = typography.labelSmall,
+                                color = if (showHintColor) colorScheme.primary else colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             )
                         }
+                    }
+                }
 
-                        if (quizAudioError) {
-                            MissingResourceBanner(
-                                message = stringResource(Res.string.guided_legend_audio_unavailable),
-                                primaryActionLabel = stringResource(Res.string.remedy_download_audio),
-                                primaryActionIcon = Res.drawable.dr_icon_download,
-                                onPrimaryAction = {
+                Text(
+                    text = stringResource(Res.string.tajweed_quiz_question),
+                    style = typography.bodyMedium,
+                    color = colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 14.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    GuidedArabicSnippet(
+                        ayah = analyzedAyah,
+                        wordRange = question.example.wordRange,
+                        config = config,
+                        arabicTextStyle = arabicTextStyle,
+                        isDark = isDark,
+                    )
+                }
+
+                if (isAnswered) {
+                    val quizSampleId = "quiz_${quizSeed}_${currentIndex}"
+                    val totalWordsInQuizAyah = analyzedAyah?.chunks?.sumOf { it.words.size } ?: 0
+                    val isQuizPlaying = quizAudioPlayer.activeChunkId == quizSampleId && quizAudioPlayer.isPlaying
+                    val isQuizLoading = quizAudioPlayer.activeChunkId == quizSampleId && quizAudioPlayer.isLoading
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = question.example.transliteration,
+                            style = typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colorScheme.primary,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        TajweedAudioSamplePill(
+                            isLoading = isQuizLoading,
+                            isPlaying = isQuizPlaying,
+                            onClick = {
+                                quizAudioError = false
+                                if (isQuizPlaying || isQuizLoading) {
                                     quizAudioPlayer.stop()
-                                    quizAudioError = false
-                                    Platform.navigator.navigate(
-                                        SettingRoutes.screen(SettingRoutes.RECITATION_DOWNLOAD)
-                                    )
-                                },
-                                secondaryActionLabel = stringResource(Res.string.strLabelRetry),
-                                onSecondaryAction = {
-                                    quizAudioError = false
+                                } else {
                                     val mainController = Platform.audio.controller
                                     if (mainController.isPlaying) {
                                         mainController.pause()
@@ -1860,10 +1780,52 @@ private fun TajweedQuizScreen(
                                             quizAudioError = true
                                         }
                                     }
-                                },
-                                onDismiss = { quizAudioError = false },
-                            )
-                        }
+                                }
+                            },
+                        )
+                    }
+
+                    if (quizAudioError) {
+                        MissingResourceBanner(
+                            message = stringResource(Res.string.guided_legend_audio_unavailable),
+                            primaryActionLabel = stringResource(Res.string.remedy_download_audio),
+                            primaryActionIcon = Res.drawable.dr_icon_download,
+                            onPrimaryAction = {
+                                quizAudioPlayer.stop()
+                                quizAudioError = false
+                                Platform.navigator.navigate(
+                                    SettingRoutes.screen(SettingRoutes.RECITATION_DOWNLOAD)
+                                )
+                            },
+                            secondaryActionLabel = stringResource(Res.string.strLabelRetry),
+                            onSecondaryAction = {
+                                quizAudioError = false
+                                val mainController = Platform.audio.controller
+                                if (mainController.isPlaying) {
+                                    mainController.pause()
+                                }
+                                scope.launch {
+                                    val clampedRange = question.example.wordRange?.takeIf { totalWordsInQuizAyah > 0 }?.let { r ->
+                                        val s = r.first.coerceIn(0, totalWordsInQuizAyah - 1)
+                                        val e = r.last.coerceIn(s, totalWordsInQuizAyah - 1)
+                                        s..e
+                                    }
+                                    val started = quizAudioPlayer.playSample(
+                                        sampleId = quizSampleId,
+                                        surahNo = question.example.surahNo,
+                                        ayahNo = question.example.ayahNo,
+                                        startWordIdx = clampedRange?.first,
+                                        endWordIdx = clampedRange?.last,
+                                        totalWordsInAyah = totalWordsInQuizAyah,
+                                        settings = mainController.state.value.settings,
+                                    )
+                                    if (!started) {
+                                        quizAudioError = true
+                                    }
+                                }
+                            },
+                            onDismiss = { quizAudioError = false },
+                        )
                     }
                 }
             }
@@ -1874,23 +1836,22 @@ private fun TajweedQuizScreen(
                     val isPicked = selectedLessonId == option.id
                     val isRightOption = option.id == question.correctLesson.id
 
-                    val borderColor = when {
-                        !isAnswered -> colorScheme.outlineVariant.alpha(0.6f)
-                        isRightOption -> colorScheme.primary
-                        isPicked -> colorScheme.error
-                        else -> colorScheme.outlineVariant.alpha(0.35f)
+                    val borderStroke = when {
+                        isAnswered && isRightOption -> BorderStroke(1.5.dp, colorScheme.primary)
+                        isAnswered && isPicked -> BorderStroke(1.5.dp, colorScheme.error)
+                        else -> null
                     }
                     val bgColor = when {
-                        !isAnswered -> colorScheme.surfaceContainer
+                        !isAnswered -> quizCardBg
                         isRightOption -> colorScheme.primaryContainer.alpha(0.65f)
                         isPicked -> colorScheme.errorContainer.alpha(0.55f)
-                        else -> colorScheme.surfaceContainer.alpha(0.55f)
+                        else -> quizCardBg.alpha(0.55f)
                     }
 
                     Surface(
                         shape = shapes.medium,
                         color = bgColor,
-                        border = BorderStroke(if (isAnswered && (isRightOption || isPicked)) 1.5.dp else 1.dp, borderColor),
+                        border = borderStroke,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(shapes.medium)
@@ -1951,10 +1912,6 @@ private fun TajweedQuizScreen(
                     } else {
                         colorScheme.errorContainer.alpha(0.35f)
                     },
-                    border = BorderStroke(
-                        1.dp,
-                        if (isCorrect) colorScheme.primary.alpha(0.4f) else colorScheme.error.alpha(0.4f),
-                    ),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
@@ -2032,11 +1989,7 @@ private fun TajweedAudioSamplePill(
     val active = isLoading || isPlaying
     Surface(
         shape = CircleShape,
-        color = if (active) colorScheme.primary else colorScheme.surface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (active) colorScheme.primary else colorScheme.primary.alpha(0.35f),
-        ),
+        color = if (active) colorScheme.primary else colorScheme.primary.alpha(0.12f),
         modifier = Modifier
             .clip(CircleShape)
             .clickable(onClick = onClick),

@@ -199,11 +199,7 @@ private fun CompactQuickLinkCard(
             .clip(shape)
             .clickable(onClick = onClick),
         shape = shape,
-        color = colorScheme.surfaceContainerHigh,
-        border = BorderStroke(
-            width = 1.dp,
-            color = colorScheme.outlineVariant.alpha(0.45f),
-        ),
+        color = colorScheme.surfaceVariant.alpha(0.48f),
     ) {
         Text(
             text = label,

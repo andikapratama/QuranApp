@@ -13,7 +13,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.ui.graphics.Color
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.observeDarkTheme
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -350,25 +349,17 @@ private fun OnboardingTwoPaneLayout(
                 .fillMaxHeight()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(16.dp),
+                .padding(horizontal = 24.dp, vertical = 12.dp),
             contentAlignment = Alignment.TopCenter,
         ) {
-            Surface(
+            HorizontalPager(
+                state = pagerState,
                 modifier = Modifier
                     .fillMaxHeight()
                     .widthIn(max = 680.dp),
-                shape = RoundedCornerShape(20.dp),
-                color = if (isDark) colorScheme.background else Color.White,
-                border = if (isDark) BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.35f)) else null,
-                shadowElevation = if (isDark) 0.dp else 2.dp,
-            ) {
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.fillMaxSize(),
-                    userScrollEnabled = true,
-                    verticalAlignment = Alignment.Top,
-                ) { OnboardingPage(pageIndex = it, isCurrentPage = pagerState.currentPage == it) }
-            }
+                userScrollEnabled = true,
+                verticalAlignment = Alignment.Top,
+            ) { OnboardingPage(pageIndex = it, isCurrentPage = pagerState.currentPage == it) }
         }
     }
 }

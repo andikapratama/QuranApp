@@ -365,8 +365,7 @@ private fun ChapterInfoNativeContent(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Compact Metadata Strip
-                val chipBg = if (isDark) colorScheme.surfaceContainerLow else Color.White
-                val chipBorder = colorScheme.outlineVariant.alpha(if (isDark) 0.45f else 0.55f)
+                val chipBg = if (isDark) colorScheme.surfaceContainerLow else Color(0xFFF6F6F4)
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -376,7 +375,6 @@ private fun ChapterInfoNativeContent(
                         Column(
                             modifier = Modifier
                                 .background(chipBg, RoundedCornerShape(10.dp))
-                                .border(1.dp, chipBorder, RoundedCornerShape(10.dp))
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {

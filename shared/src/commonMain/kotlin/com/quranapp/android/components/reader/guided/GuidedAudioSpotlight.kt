@@ -585,11 +585,7 @@ fun GuidedAudioSpotlightOverlay(
                                             tappedChunk?.let { focused ->
                                                 Surface(
                                                     shape = shapes.medium,
-                                                    color = if (isDark) colorScheme.surfaceContainerHigh else Color.White,
-                                                    border = BorderStroke(
-                                                        1.dp,
-                                                        colorScheme.outlineVariant.alpha(0.7f),
-                                                    ),
+                                                    color = if (isDark) colorScheme.surfaceContainerHigh else Color(0xFFF6F6F4),
                                                     modifier = Modifier.fillMaxWidth(),
                                                 ) {
                                                     Row(
@@ -1249,11 +1245,7 @@ private fun SpotlightQuickChip(
 ) {
     Surface(
         shape = CircleShape,
-        color = if (isDark) colorScheme.surfaceContainerHighest else Color(0xFFF6F4EF),
-        border = BorderStroke(
-            0.8.dp,
-            colorScheme.outlineVariant.alpha(if (isDark) 0.45f else 0.7f),
-        ),
+        color = if (isDark) colorScheme.surfaceContainerHighest else Color(0xFFF3F2EE),
         modifier = Modifier
             .clip(CircleShape)
             .clickable(onClick = onClick),

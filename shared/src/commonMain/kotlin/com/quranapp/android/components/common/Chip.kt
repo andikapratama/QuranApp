@@ -21,13 +21,11 @@ fun Chip(
         onClick = onClick,
         label = label,
         colors = FilterChipDefaults.filterChipColors(
+            containerColor = colorScheme.surfaceVariant.copy(alpha = 0.48f),
+            labelColor = colorScheme.onSurface,
             selectedContainerColor = colorScheme.primary,
             selectedLabelColor = colorScheme.onPrimary,
         ),
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = enabled,
-            selected = selected,
-            borderColor = colorScheme.outlineVariant,
-        ),
+        border = null,
     )
 }

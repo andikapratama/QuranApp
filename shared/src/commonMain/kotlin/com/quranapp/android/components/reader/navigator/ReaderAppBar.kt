@@ -406,11 +406,6 @@ private fun ModeTabs(
                         .background(
                             if (isSelected) colorScheme.surfaceContainer else Color.Transparent,
                         )
-                        .border(
-                            1.dp,
-                            if (isSelected) colorScheme.outline.alpha(0.14f) else Color.Transparent,
-                            RoundedCornerShape(999.dp)
-                        )
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -531,7 +526,6 @@ private fun StickyHeaderModeGuided(
                 modifier = Modifier
                     .clip(shapes.extraLarge)
                     .background(colorScheme.surfaceContainerHigh.alpha(0.85f))
-                    .border(1.dp, colorScheme.outlineVariant.alpha(0.65f), shapes.extraLarge)
                     .clickable { showLegendSheet = true }
                     .padding(horizontal = if (isWideScreen) 10.dp else 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,

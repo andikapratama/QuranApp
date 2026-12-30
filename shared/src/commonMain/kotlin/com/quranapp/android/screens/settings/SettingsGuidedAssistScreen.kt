@@ -318,12 +318,11 @@ fun SettingsGuidedAssistScreen() {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(colorScheme.surfaceContainerLow)
+                            .clip(RoundedCornerShape(10.dp))
                             .clickable {
                                 scope.launch { ReaderPreferences.setShowJuzHizbDividers(!showJuzHizbDividers) }
                             }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -868,8 +867,7 @@ fun SettingsGuidedAssistScreen() {
                 item(key = "qiraat_card") {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.65f)),
+                        color = colorScheme.surfaceVariant.copy(alpha = 0.42f),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
@@ -914,8 +912,7 @@ fun SettingsGuidedAssistScreen() {
                 item(key = "tajweed_banner") {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = colorScheme.primaryContainer.copy(alpha = 0.55f),
-                        border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.25f)),
+                        color = colorScheme.primaryContainer.copy(alpha = 0.50f),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))

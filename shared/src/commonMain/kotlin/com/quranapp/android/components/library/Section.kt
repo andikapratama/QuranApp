@@ -1,7 +1,6 @@
 package com.quranapp.android.components.library
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -97,10 +96,9 @@ private fun LibraryPreviewSurface(
     content: @Composable () -> Unit,
 ) {
     Surface(
-        modifier = modifier
-            .clip(shapes.medium)
-            .border(1.dp, colorScheme.outlineVariant.alpha(0.3f), shapes.medium),
-        color = colorScheme.surfaceContainer.alpha(0.5f),
+        modifier = modifier.clip(shapes.medium),
+        shape = shapes.medium,
+        color = colorScheme.surfaceVariant.alpha(0.38f),
         content = content,
     )
 }
@@ -144,7 +142,7 @@ fun SectionEmptyMessage(
     Box(
         modifier = Modifier
             .padding(horizontal = horizontalPadding)
-            .border(1.dp, colorScheme.outlineVariant.alpha(0.6f), shapes.medium)
+            .background(colorScheme.surfaceVariant.alpha(0.38f), shapes.medium)
             .padding(20.dp)
             .fillMaxWidth(),
         contentAlignment = Alignment.Center,
@@ -167,11 +165,7 @@ fun SectionHeaderActionButton(
     TextButton(
         onClick = onClick,
         colors = ButtonDefaults.textButtonColors(
-            contentColor = colorScheme.onBackground.alpha(0.85f),
-        ),
-        border = BorderStroke(
-            width = 1.dp,
-            color = colorScheme.outline.alpha(0.25f),
+            contentColor = colorScheme.primary,
         ),
         shape = shapes.small,
         modifier = Modifier.height(28.dp),
@@ -206,11 +200,7 @@ fun SectionHeaderViewAll(
     TextButton(
         onClick = onClick,
         colors = ButtonDefaults.textButtonColors(
-            contentColor = colorScheme.onBackground.alpha(0.85f),
-        ),
-        border = BorderStroke(
-            width = 1.dp,
-            color = colorScheme.outline.alpha(0.25f),
+            contentColor = colorScheme.primary,
         ),
         shape = shapes.small,
         modifier = Modifier.height(28.dp),

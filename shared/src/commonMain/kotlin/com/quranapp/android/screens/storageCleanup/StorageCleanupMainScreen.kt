@@ -164,13 +164,9 @@ private fun CleanupHubCard(
         modifier = Modifier.fillMaxWidth(),
         shape = shapes.medium,
         colors = CardDefaults.cardColors(
-            containerColor = colorScheme.surfaceContainerLow,
+            containerColor = colorScheme.surfaceVariant.alpha(0.40f),
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = BorderStroke(
-            width = 1.dp,
-            color = colorScheme.outlineVariant.alpha(0.4f),
-        ),
     ) {
         Column(
             modifier = Modifier

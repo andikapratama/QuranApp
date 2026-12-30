@@ -449,16 +449,8 @@ private fun TafsirAyahTabRow(
                         color = when {
                             isSelected -> colorScheme.primary
                             isInActiveGroup -> colorScheme.primaryContainer.alpha(0.55f)
-                            else -> colorScheme.surfaceContainerLow
+                            else -> colorScheme.surfaceVariant.alpha(0.48f)
                         },
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = when {
-                                isSelected -> colorScheme.primary
-                                isInActiveGroup -> colorScheme.primary.alpha(0.45f)
-                                else -> colorScheme.outlineVariant.alpha(0.6f)
-                            },
-                        ),
                         modifier = Modifier
                             .clip(RoundedCornerShape(20.dp))
                             .clickable { onSelectVerse(verseNo) },

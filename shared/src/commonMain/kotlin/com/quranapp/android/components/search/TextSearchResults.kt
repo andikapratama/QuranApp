@@ -153,10 +153,9 @@ private fun TextSearchResultCard(result: SearchResult, onClick: (SearchResult) -
     Surface(
         modifier = Modifier
             .fillMaxWidth(),
-        color = if (isDark) colorScheme.surfaceContainerLow else Color.White,
+        color = if (isDark) colorScheme.surfaceContainerLow else Color(0xFFF7F7F5),
         tonalElevation = 0.dp,
-        shape = shapes.small,
-        border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.75f)),
+        shape = shapes.medium,
         onClick = {
             onClick(result)
         }

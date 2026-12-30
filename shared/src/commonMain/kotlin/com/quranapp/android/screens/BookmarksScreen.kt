@@ -372,11 +372,8 @@ private fun BookmarkFilterChip(
 ) {
     Surface(
         shape = CircleShape,
-        color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainerLow,
-        border = BorderStroke(
-            width = if (selected) 1.2.dp else 1.dp,
-            color = if (selected) colorScheme.primary else colorScheme.outlineVariant.alpha(0.6f),
-        ),
+        color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceVariant.alpha(0.48f),
+        border = if (selected) BorderStroke(1.2.dp, colorScheme.primary) else null,
         modifier = Modifier
             .clip(CircleShape)
             .clickable(onClick = onClick),
@@ -467,10 +464,8 @@ private fun BookmarkItemCard(
                 onClick = onClick,
                 onLongClick = onLongClick,
             ),
-        border = BorderStroke(
-            width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) colorScheme.primary else colorScheme.outline.alpha(0.3f),
-        ),
+        color = if (selected) colorScheme.primaryContainer.alpha(0.32f) else colorScheme.surfaceVariant.alpha(0.40f),
+        border = if (selected) BorderStroke(1.5.dp, colorScheme.primary) else null,
         shape = MaterialTheme.shapes.medium,
     ) {
         Column {
@@ -543,7 +538,6 @@ private fun BookmarkItemCard(
                         Surface(
                             shape = CircleShape,
                             color = colorScheme.primaryContainer.alpha(0.55f),
-                            border = BorderStroke(0.8.dp, colorScheme.primary.alpha(0.25f)),
                         ) {
                             Text(
                                 text = tag,

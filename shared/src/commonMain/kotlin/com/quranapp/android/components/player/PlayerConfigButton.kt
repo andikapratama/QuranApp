@@ -38,13 +38,9 @@ fun PlayerConfigButton(
         onClick = onClick,
         enabled = enabled,
         shape = RoundedCornerShape(12.dp),
-        color = Color.White.copy(alpha = 0.06f),
+        color = Color.White.copy(alpha = 0.10f),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
-        border = BorderStroke(
-            width = 1.dp,
-            color = Color.White.copy(alpha = 0.10f)
-        ),
         modifier = modifier.heightIn(min = 48.dp)
     ) {
         Row(

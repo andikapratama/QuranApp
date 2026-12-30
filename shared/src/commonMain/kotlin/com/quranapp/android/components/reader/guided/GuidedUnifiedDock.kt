@@ -701,10 +701,6 @@ private fun GuidedDockFocusInfoSection(
                         Surface(
                             shape = CircleShape,
                             color = colorScheme.primary.alpha(if (isDark) 0.20f else 0.10f),
-                            border = BorderStroke(
-                                0.8.dp,
-                                colorScheme.primary.alpha(if (isDark) 0.40f else 0.26f),
-                            ),
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .clickable {
@@ -734,15 +730,10 @@ private fun GuidedDockFocusInfoSection(
                         Surface(
                             shape = CircleShape,
                             color = if (isBreathRecoveryOpen) {
-                                colorScheme.surfaceVariant.alpha(if (isDark) 0.85f else 0.95f)
+                                colorScheme.primaryContainer.alpha(if (isDark) 0.70f else 0.85f)
                             } else {
-                                if (isDark) colorScheme.surfaceContainerHighest else Color(0xFFF5F3EE)
+                                if (isDark) colorScheme.surfaceContainerHighest else Color(0xFFF3F2EE)
                             },
-                            border = BorderStroke(
-                                0.8.dp,
-                                if (isBreathRecoveryOpen) colorScheme.onSurfaceVariant.alpha(0.45f)
-                                else colorScheme.outlineVariant.alpha(0.75f),
-                            ),
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .clickable { isBreathRecoveryOpen = !isBreathRecoveryOpen },
@@ -751,7 +742,7 @@ private fun GuidedDockFocusInfoSection(
                                 text = ibtidaToggleLabel,
                                 style = typography.labelSmall,
                                 fontWeight = if (isBreathRecoveryOpen) FontWeight.SemiBold else FontWeight.Medium,
-                                color = colorScheme.onSurface,
+                                color = if (isBreathRecoveryOpen) colorScheme.onPrimaryContainer else colorScheme.onSurface,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             )
                         }
@@ -765,15 +756,10 @@ private fun GuidedDockFocusInfoSection(
                         Surface(
                             shape = CircleShape,
                             color = if (isStopPreviewOpen) {
-                                colorScheme.surfaceVariant.alpha(if (isDark) 0.85f else 0.95f)
+                                colorScheme.primaryContainer.alpha(if (isDark) 0.70f else 0.85f)
                             } else {
-                                if (isDark) colorScheme.surfaceContainerHighest else Color(0xFFF5F3EE)
+                                if (isDark) colorScheme.surfaceContainerHighest else Color(0xFFF3F2EE)
                             },
-                            border = BorderStroke(
-                                0.8.dp,
-                                if (isStopPreviewOpen) colorScheme.onSurfaceVariant.alpha(0.45f)
-                                else colorScheme.outlineVariant.alpha(0.75f),
-                            ),
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .clickable {
@@ -788,7 +774,7 @@ private fun GuidedDockFocusInfoSection(
                                 text = toggleLabel,
                                 style = typography.labelSmall,
                                 fontWeight = if (isStopPreviewOpen) FontWeight.SemiBold else FontWeight.Medium,
-                                color = colorScheme.onSurface,
+                                color = if (isStopPreviewOpen) colorScheme.onPrimaryContainer else colorScheme.onSurface,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             )
                         }
@@ -888,16 +874,9 @@ private fun ChunkWaqafInfoRow(
     } else {
         accentColor.alpha(if (isDark) 0.16f else 0.09f)
     }
-    val borderColor = if (useNeutralSurface) {
-        colorScheme.outlineVariant.alpha(if (isDark) 0.50f else 0.55f)
-    } else {
-        accentColor.alpha(if (isDark) 0.34f else 0.24f)
-    }
-
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = bgColor,
-        border = BorderStroke(0.75.dp, borderColor),
         modifier = modifier,
     ) {
         Row(
@@ -1014,8 +993,7 @@ private fun ChunkBreathRecoveryRow(
     onJumpToRestart: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val bgColor = if (isDark) colorScheme.surfaceVariant.alpha(0.45f) else Color(0xFFF6F4EE)
-    val borderColor = colorScheme.outlineVariant.alpha(if (isDark) 0.50f else 0.65f)
+    val bgColor = if (isDark) colorScheme.surfaceVariant.alpha(0.42f) else Color(0xFFF5F4F0)
 
     val arabicTopClearance = remember(guidance.restartArabicPreview) {
         adaptiveArabicTopClearance(guidance.restartArabicPreview, 17f)
@@ -1024,57 +1002,50 @@ private fun ChunkBreathRecoveryRow(
         adaptiveArabicBottomClearance(guidance.restartArabicPreview, 17f)
     }
 
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = bgColor,
-        border = BorderStroke(0.75.dp, borderColor),
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(enabled = !guidance.isCurrentChunkSafeStart, onClick = onJumpToRestart),
+            .background(bgColor, RoundedCornerShape(10.dp))
+            .clickable(enabled = !guidance.isCurrentChunkSafeStart, onClick = onJumpToRestart)
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+            Text(
+                text = if (guidance.isCurrentChunkSafeStart) {
+                    stringResource(Res.string.guided_ibtida_safe_here)
+                } else {
+                    stringResource(Res.string.guided_ibtida_label)
+                },
+                style = typography.labelSmall,
+                color = colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = "«${guidance.restartArabicPreview}»",
+                fontFamily = arabicFontFamily,
+                fontSize = 17.sp,
+                lineHeight = 26.sp,
+                overflow = TextOverflow.Visible,
+                color = colorScheme.onSurface,
+                modifier = Modifier.padding(top = arabicTopClearance, bottom = arabicBottomClearance),
+            )
+        }
+        if (!guidance.isCurrentChunkSafeStart) {
+            Surface(
+                shape = CircleShape,
+                color = colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f),
             ) {
                 Text(
-                    text = if (guidance.isCurrentChunkSafeStart) {
-                        stringResource(Res.string.guided_ibtida_safe_here)
-                    } else {
-                        stringResource(Res.string.guided_ibtida_label)
-                    },
+                    text = stringResource(Res.string.guided_ibtida_jump),
                     style = typography.labelSmall,
-                    color = colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                 )
-                Text(
-                    text = "«${guidance.restartArabicPreview}»",
-                    fontFamily = arabicFontFamily,
-                    fontSize = 17.sp,
-                    lineHeight = 26.sp,
-                    overflow = TextOverflow.Visible,
-                    color = colorScheme.onSurface,
-                    modifier = Modifier.padding(top = arabicTopClearance, bottom = arabicBottomClearance),
-                )
-            }
-            if (!guidance.isCurrentChunkSafeStart) {
-                Surface(
-                    shape = CircleShape,
-                    color = if (isDark) colorScheme.surfaceContainerHighest else Color.White,
-                    border = BorderStroke(0.75.dp, borderColor),
-                ) {
-                    Text(
-                        text = stringResource(Res.string.guided_ibtida_jump),
-                        style = typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                    )
-                }
             }
         }
     }
@@ -1116,122 +1087,112 @@ private fun ChunkEmergencyStopPreviewBox(
         )
     }
 
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = if (isDark) colorScheme.surfaceVariant.alpha(0.45f) else Color(0xFFF6F4EE),
-        border = BorderStroke(0.75.dp, colorScheme.outlineVariant.alpha(if (isDark) 0.50f else 0.70f)),
-        modifier = modifier.fillMaxWidth(),
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(
+                color = if (isDark) colorScheme.surfaceVariant.alpha(0.42f) else Color(0xFFF5F4F0),
+                shape = RoundedCornerShape(10.dp),
+            )
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            if (words.size > 1) {
-                Text(
-                    text = stringResource(Res.string.guided_stop_preview_prompt),
-                    style = typography.labelSmall,
-                    color = colorScheme.onSurfaceVariant,
-                )
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.Start),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        words.forEach { w ->
-                            val isSelected = w.wordIndexInAyah == selectedWord.wordIndexInAyah
-                            val pillShape = RoundedCornerShape(8.dp)
-                            val pillBg = if (isSelected) {
-                                if (isDark) Color(0xFF2B2926) else Color.White
-                            } else {
-                                Color.Transparent
-                            }
-                            val pillBorderColor = if (isSelected) {
-                                colorScheme.onSurfaceVariant.alpha(0.55f)
-                            } else {
-                                colorScheme.outlineVariant.alpha(0.55f)
-                            }
-                            val wordTopClearance = remember(w.displayText) {
-                                adaptiveArabicTopClearance(w.displayText, 18f)
-                            }
-                            val wordBottomClearance = remember(w.displayText) {
-                                adaptiveArabicBottomClearance(w.displayText, 18f)
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .background(pillBg, pillShape)
-                                    .border(if (isSelected) 1.dp else 0.75.dp, pillBorderColor, pillShape)
-                                    .clickable { onSelectWord(w) }
-                                    .padding(
-                                        start = 10.dp,
-                                        end = 10.dp,
-                                        top = wordTopClearance,
-                                        bottom = wordBottomClearance,
-                                    ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = w.displayText,
-                                    fontFamily = arabicTextStyle.fontFamily,
-                                    fontSize = 18.sp,
-                                    lineHeight = 28.sp,
-                                    overflow = TextOverflow.Visible,
-                                    color = colorScheme.onSurface,
+        if (words.size > 1) {
+            Text(
+                text = stringResource(Res.string.guided_stop_preview_prompt),
+                style = typography.labelSmall,
+                color = colorScheme.onSurfaceVariant,
+            )
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.Start),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    words.forEach { w ->
+                        val isSelected = w.wordIndexInAyah == selectedWord.wordIndexInAyah
+                        val pillShape = RoundedCornerShape(8.dp)
+                        val pillBg = if (isSelected) {
+                            if (isDark) colorScheme.primaryContainer.alpha(0.55f) else Color.White
+                        } else {
+                            Color.Transparent
+                        }
+                        val wordTopClearance = remember(w.displayText) {
+                            adaptiveArabicTopClearance(w.displayText, 18f)
+                        }
+                        val wordBottomClearance = remember(w.displayText) {
+                            adaptiveArabicBottomClearance(w.displayText, 18f)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .background(pillBg, pillShape)
+                                .then(
+                                    if (isSelected) Modifier.border(1.dp, colorScheme.primary.alpha(0.7f), pillShape)
+                                    else Modifier
                                 )
-                            }
+                                .clickable { onSelectWord(w) }
+                                .padding(
+                                    start = 10.dp,
+                                    end = 10.dp,
+                                    top = wordTopClearance,
+                                    bottom = wordBottomClearance,
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = w.displayText,
+                                fontFamily = arabicTextStyle.fontFamily,
+                                fontSize = 18.sp,
+                                lineHeight = 28.sp,
+                                overflow = TextOverflow.Visible,
+                                color = colorScheme.onSurface,
+                            )
                         }
                     }
                 }
             }
+        }
 
-            // Live stopped-word LPMQ preview rendered with exact GuidedWordCell shaping
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+        // Live stopped-word LPMQ preview rendered with exact GuidedWordCell shaping
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            val previewCardShape = RoundedCornerShape(8.dp)
+            Box(
+                modifier = Modifier
+                    .background(
+                        if (isDark) colorScheme.surfaceContainerLowest else Color.White,
+                        previewCardShape,
+                    )
+                    .padding(
+                        start = 12.dp,
+                        end = 12.dp,
+                        top = previewTopClearance,
+                        bottom = previewBottomClearance,
+                    ),
             ) {
-                val previewCardShape = RoundedCornerShape(8.dp)
-                Box(
-                    modifier = Modifier
-                        .background(
-                            if (isDark) colorScheme.surfaceContainerLowest else Color.White,
-                            previewCardShape,
-                        )
-                        .border(
-                            0.75.dp,
-                            colorScheme.outlineVariant.alpha(0.65f),
-                            previewCardShape,
-                        )
-                        .padding(
-                            start = 12.dp,
-                            end = 12.dp,
-                            top = previewTopClearance,
-                            bottom = previewBottomClearance,
-                        ),
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides LayoutDirection.Rtl,
+                    LocalPacerAnchorRegistry provides null,
                 ) {
-                    CompositionLocalProvider(
-                        LocalLayoutDirection provides LayoutDirection.Rtl,
-                        LocalPacerAnchorRegistry provides null,
-                    ) {
-                        GuidedWordCell(
-                            word = preview.stoppedWord,
-                            config = previewConfig,
-                            arabicTextStyle = previewStyle,
-                            isDark = isDark,
-                            wordKey = null,
-                        )
-                    }
+                    GuidedWordCell(
+                        word = preview.stoppedWord,
+                        config = previewConfig,
+                        arabicTextStyle = previewStyle,
+                        isDark = isDark,
+                        wordKey = null,
+                    )
                 }
-                Text(
-                    text = preview.localizedSummary(isIndonesian),
-                    style = typography.labelSmall,
-                    color = colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
             }
+            Text(
+                text = preview.localizedSummary(isIndonesian),
+                style = typography.labelSmall,
+                color = colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
@@ -1427,8 +1388,7 @@ private fun GuidedDockActiveAudioSection(
             // Spotlight button (1-tap into Guided Audio Spotlight)
             Surface(
                 shape = CircleShape,
-                color = if (isDark) colorScheme.surfaceContainerHighest else Color(0xFFF5F3EE),
-                border = BorderStroke(0.8.dp, colorScheme.outlineVariant.alpha(0.7f)),
+                color = if (isDark) colorScheme.surfaceContainerHighest else Color(0xFFF3F2EE),
                 modifier = Modifier
                     .clip(CircleShape)
                     .clickable(onClick = onOpenSpotlight),
@@ -1547,12 +1507,7 @@ private fun DockActionPill(
         isPrimaryHighlighted -> colorScheme.primary
         isActiveTint -> colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
         isDark -> colorScheme.surfaceContainerHighest
-        else -> Color(0xFFF5F3EE)
-    }
-    val border = when {
-        isPrimaryHighlighted -> null
-        isActiveTint -> BorderStroke(0.8.dp, colorScheme.primary.alpha(if (isDark) 0.42f else 0.28f))
-        else -> BorderStroke(0.8.dp, colorScheme.outlineVariant.alpha(0.72f))
+        else -> Color(0xFFF3F2EE)
     }
     val fg = when {
         isPrimaryHighlighted -> colorScheme.onPrimary
@@ -1563,7 +1518,6 @@ private fun DockActionPill(
     Surface(
         shape = CircleShape,
         color = bg,
-        border = border,
         modifier = Modifier
             .clip(CircleShape)
             .clickable(onClick = onClick),

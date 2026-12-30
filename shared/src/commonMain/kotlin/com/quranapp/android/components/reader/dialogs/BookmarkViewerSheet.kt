@@ -543,11 +543,8 @@ private fun BookmarkTagsAndNoteTab(
                     val isSelected = BookmarkTagCatalog.containsTag(selectedTags, emoji)
                     Surface(
                         shape = CircleShape,
-                        color = if (isSelected) colorScheme.primaryContainer else colorScheme.surfaceContainerLow,
-                        border = BorderStroke(
-                            width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) colorScheme.primary else colorScheme.outlineVariant.alpha(0.6f),
-                        ),
+                        color = if (isSelected) colorScheme.primaryContainer else colorScheme.surfaceVariant.alpha(0.48f),
+                        border = if (isSelected) BorderStroke(1.5.dp, colorScheme.primary) else null,
                         modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
@@ -603,8 +600,7 @@ private fun BookmarkTagsAndNoteTab(
 
                 Surface(
                     shape = CircleShape,
-                    color = if (showCustomInput) colorScheme.secondaryContainer else colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, colorScheme.primary.alpha(0.45f)),
+                    color = if (showCustomInput) colorScheme.secondaryContainer else colorScheme.primary.alpha(0.12f),
                     modifier = Modifier
                         .clip(CircleShape)
                         .clickable { showCustomInput = !showCustomInput },
@@ -640,10 +636,7 @@ private fun BookmarkTagsAndNoteTab(
                             Surface(
                                 shape = CircleShape,
                                 color = if (picked) colorScheme.primaryContainer else colorScheme.surface,
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (picked) colorScheme.primary else colorScheme.outlineVariant.alpha(0.45f),
-                                ),
+                                border = if (picked) BorderStroke(1.2.dp, colorScheme.primary) else null,
                                 modifier = Modifier
                                     .size(32.dp)
                                     .clip(CircleShape)
@@ -747,11 +740,8 @@ private fun BookmarkSelectableChip(
 ) {
     Surface(
         shape = CircleShape,
-        color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainerLow,
-        border = BorderStroke(
-            width = if (selected) 1.2.dp else 1.dp,
-            color = if (selected) colorScheme.primary else colorScheme.outlineVariant.alpha(0.65f),
-        ),
+        color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceVariant.alpha(0.48f),
+        border = if (selected) BorderStroke(1.2.dp, colorScheme.primary) else null,
         modifier = Modifier
             .clip(CircleShape)
             .clickable(onClick = onClick),

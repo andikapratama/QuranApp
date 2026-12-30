@@ -283,16 +283,10 @@ private fun LanguageGroupCard(
     )
 
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(
-                width = 1.dp,
-                color = colorScheme.outlineVariant.copy(alpha = 0.4f),
-                shape = RoundedCornerShape(12.dp)
-            ),
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(
-            containerColor = colorScheme.surfaceContainerLow
+            containerColor = colorScheme.surfaceVariant.copy(alpha = 0.40f)
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {

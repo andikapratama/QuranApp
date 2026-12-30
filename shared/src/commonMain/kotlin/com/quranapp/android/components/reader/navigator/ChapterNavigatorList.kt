@@ -244,12 +244,7 @@ private fun CompactChapterRow(
     val bgColor = if (isCurrent) {
         colorScheme.primaryContainer.alpha(0.55f)
     } else {
-        colorScheme.surface
-    }
-    val borderColor = if (isCurrent) {
-        colorScheme.primary
-    } else {
-        colorScheme.outlineVariant.alpha(0.35f)
+        colorScheme.surfaceVariant.alpha(0.42f)
     }
 
     Row(
@@ -257,7 +252,10 @@ private fun CompactChapterRow(
             .fillMaxWidth()
             .clip(shape)
             .background(bgColor, shape)
-            .border(1.dp, borderColor, shape)
+            .then(
+                if (isCurrent) Modifier.border(1.25.dp, colorScheme.primary, shape)
+                else Modifier
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -396,12 +394,7 @@ private fun ChapterVerseList(
                             .fillMaxWidth()
                             .clip(chipShape)
                             .background(
-                                color = if (isActive) colorScheme.primary else colorScheme.surface,
-                                shape = chipShape,
-                            )
-                            .border(
-                                width = 1.dp,
-                                color = if (isActive) colorScheme.primary else colorScheme.outlineVariant.alpha(0.35f),
+                                color = if (isActive) colorScheme.primary else colorScheme.surfaceVariant.alpha(0.42f),
                                 shape = chipShape,
                             )
                             .clickable {

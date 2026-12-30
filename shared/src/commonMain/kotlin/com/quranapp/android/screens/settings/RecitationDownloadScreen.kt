@@ -585,13 +585,8 @@ private fun ReciterDownloadCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shapes.medium)
-            .background(colorScheme.surfaceContainerLow)
-            .clickable(onClick = onOpenChapters)
-            .border(
-                width = 1.dp,
-                color = colorScheme.outlineVariant.copy(alpha = 0.5f),
-                shape = shapes.medium,
-            ),
+            .background(colorScheme.surfaceVariant.copy(alpha = 0.40f))
+            .clickable(onClick = onOpenChapters),
     ) {
         Column(
             Modifier

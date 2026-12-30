@@ -50,13 +50,11 @@ fun ChapterCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(
-            containerColor = colorScheme.surface
+            containerColor = if (isCurrent) colorScheme.primaryContainer.copy(alpha = 0.35f)
+            else colorScheme.surfaceContainerLow
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isCurrent) colorScheme.primary else colorScheme.outlineVariant.copy(alpha = 0.4f)
-        )
+        border = if (isCurrent) BorderStroke(1.25.dp, colorScheme.primary) else null
     ) {
         Row(
             modifier = Modifier

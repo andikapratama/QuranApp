@@ -320,14 +320,9 @@ private fun VerseSelectList(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(8.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = if (selected) colorScheme.primary else colorScheme.surface,
+                            containerColor = if (selected) colorScheme.primary else colorScheme.surfaceVariant.alpha(0.42f),
                         ),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = if (selected) colorScheme.primary
-                            else colorScheme.outlineVariant.alpha(0.4f),
-                        ),
                     ) {
                         Text(
                             text = verseNo.toString(),

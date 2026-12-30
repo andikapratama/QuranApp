@@ -161,11 +161,8 @@ fun SettingsAppearanceScreen() {
                                 }
                             },
                         shape = shapes.medium,
-                        color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainer,
-                        border = BorderStroke(
-                            1.dp,
-                            if (selected) colorScheme.primary else colorScheme.outlineVariant,
-                        ),
+                        color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceVariant.copy(alpha = 0.48f),
+                        border = if (selected) BorderStroke(1.25.dp, colorScheme.primary) else null,
                     ) {
                         Box(
                             modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),

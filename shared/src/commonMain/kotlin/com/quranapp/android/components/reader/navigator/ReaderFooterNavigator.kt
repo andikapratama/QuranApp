@@ -188,14 +188,6 @@ fun ReaderFooterNavigator(
                 } else {
                     colorScheme.surfaceContainer
                 },
-                border = BorderStroke(
-                    1.dp,
-                    if (isEndingVersePinned) {
-                        colorScheme.primary.alpha(0.38f)
-                    } else {
-                        colorScheme.outlineVariant.alpha(0.65f)
-                    },
-                ),
                 modifier = Modifier
                     .clip(CircleShape)
                     .clickable(enabled = !isEndingVersePinned) {

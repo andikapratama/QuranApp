@@ -184,12 +184,8 @@ fun CloudSyncScreen() {
                 color = if (connected) {
                     colorScheme.primaryContainer.alpha(0.5f)
                 } else {
-                    colorScheme.surfaceContainer
+                    colorScheme.surfaceVariant.alpha(0.42f)
                 },
-                border = BorderStroke(
-                    1.dp,
-                    if (connected) colorScheme.primary.alpha(0.28f) else colorScheme.outlineVariant.alpha(0.5f),
-                ),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -321,7 +317,6 @@ fun CloudSyncScreen() {
                 Surface(
                     shape = shapes.medium,
                     color = colorScheme.errorContainer.alpha(0.55f),
-                    border = BorderStroke(1.dp, colorScheme.error.alpha(0.35f)),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(

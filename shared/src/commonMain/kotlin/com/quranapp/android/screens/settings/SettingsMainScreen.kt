@@ -427,9 +427,7 @@ private fun VerseNumberStyleInlineSelector(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(colorScheme.surfaceContainerLow)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 4.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -462,11 +460,8 @@ private fun VerseNumberStyleInlineSelector(
                         .clip(shapes.medium)
                         .clickable { onSelect(isLatin) },
                     shape = shapes.medium,
-                    color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainer,
-                    border = BorderStroke(
-                        1.dp,
-                        if (selected) colorScheme.primary else colorScheme.outlineVariant,
-                    ),
+                    color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceVariant.copy(alpha = 0.48f),
+                    border = if (selected) BorderStroke(1.25.dp, colorScheme.primary) else null,
                 ) {
                     Box(
                         modifier = Modifier.padding(vertical = 8.dp, horizontal = 8.dp),

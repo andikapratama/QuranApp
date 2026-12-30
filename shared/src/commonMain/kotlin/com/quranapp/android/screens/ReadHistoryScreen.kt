@@ -444,9 +444,9 @@ private fun ReadHistoryCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, colorScheme.outlineVariant.alpha(0.45f), shapes.medium)
+            .clip(shapes.medium)
             .clickable(onClick = onOpen),
-        color = colorScheme.surfaceContainer,
+        color = colorScheme.surfaceVariant.alpha(0.40f),
         shape = shapes.medium,
     ) {
         Row(

@@ -182,7 +182,7 @@ fun SimpleLettersControls(
 
         HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
 
-        ArabicLigatureGroup.entries.forEach { group ->
+        ArabicLigatureGroup.entries.forEachIndexed { idx, group ->
             val isUnstacked = ligatureConfig.isUnstacked(group)
             LigatureGroupPreviewCard(
                 group = group,
@@ -195,6 +195,9 @@ fun SimpleLettersControls(
                     }
                 },
             )
+            if (idx < ArabicLigatureGroup.entries.lastIndex) {
+                HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.35f))
+            }
         }
     }
 }
@@ -244,9 +247,7 @@ private fun LigatureGroupPreviewCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(colorScheme.surfaceContainerLow)
-            .padding(12.dp),
+            .padding(vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
@@ -324,13 +325,12 @@ private fun LigaturePreviewTile(
     Column(
         modifier = modifier
             .background(
-                color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainer,
+                color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceVariant.copy(alpha = 0.45f),
                 shape = tileShape,
             )
-            .border(
-                width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) colorScheme.primary else colorScheme.outlineVariant.copy(alpha = 0.6f),
-                shape = tileShape,
+            .then(
+                if (selected) Modifier.border(1.5.dp, colorScheme.primary, tileShape)
+                else Modifier
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),

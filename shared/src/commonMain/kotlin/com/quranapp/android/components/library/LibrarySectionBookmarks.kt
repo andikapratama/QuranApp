@@ -187,7 +187,6 @@ private fun BookmarkCard(
                     Surface(
                         shape = CircleShape,
                         color = colorScheme.primaryContainer.alpha(0.55f),
-                        border = BorderStroke(0.8.dp, colorScheme.primary.alpha(0.25f)),
                     ) {
                         Text(
                             text = tag,

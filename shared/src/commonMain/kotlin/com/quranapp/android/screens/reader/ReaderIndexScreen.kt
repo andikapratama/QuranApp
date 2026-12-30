@@ -376,8 +376,7 @@ private fun HomeLastReadShortcutCard(
         Surface(
             modifier = modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
-            color = colorScheme.primaryContainer.alpha(0.55f),
-            border = BorderStroke(1.dp, colorScheme.primary.alpha(0.22f)),
+            color = colorScheme.primaryContainer.alpha(0.50f),
             onClick = {
                 Platform.navigator.navigate(
                     AppRoute.Reader(
@@ -540,8 +539,7 @@ private fun HomeLastReadShortcutCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = colorScheme.primaryContainer.alpha(0.55f),
-        border = BorderStroke(1.dp, colorScheme.primary.alpha(0.24f)),
+        color = colorScheme.primaryContainer.alpha(0.50f),
         onClick = {
             ReaderFactory.fromHistory(lastRead)?.let {
                 Platform.navigator.navigate(AppRoute.Reader(it))
@@ -882,8 +880,7 @@ private fun DivisionQuickJumpCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
-        color = colorScheme.primaryContainer.alpha(0.55f),
-        border = BorderStroke(1.dp, colorScheme.primary.alpha(0.28f)),
+        color = colorScheme.primaryContainer.alpha(0.50f),
         onClick = onClick,
     ) {
         Row(

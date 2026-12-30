@@ -211,12 +211,12 @@ private fun rememberOnboardingArabicStyle(
 }
 
 @Composable
-private fun onboardingCardColor(isDark: Boolean): Color =
-    if (isDark) colorScheme.surfaceContainerLow else Color.White
+private fun onboardingTonalSurfaceColor(isDark: Boolean): Color =
+    if (isDark) colorScheme.surfaceContainerLow else Color(0xFFF6F6F4)
 
 @Composable
-private fun onboardingNestedSurfaceColor(isDark: Boolean): Color =
-    if (isDark) colorScheme.surfaceVariant.alpha(0.42f) else Color(0xFFF6F6F4)
+private fun onboardingElevatedTileColor(isDark: Boolean): Color =
+    if (isDark) colorScheme.surfaceContainerHigh else Color.White
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Page 0: Welcome, Language & Theme
@@ -242,114 +242,98 @@ internal fun OnboardingWelcomePage() {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        // Hafs & MSI identity card
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = onboardingCardColor(isDark),
-            border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.7f)),
-            modifier = Modifier.fillMaxWidth(),
+        // Hafs & MSI identity callout (single borderless tonal surface)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(onboardingTonalSurfaceColor(isDark), RoundedCornerShape(16.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = stringResource(Res.string.onboard_welcome_hafs_title),
-                    style = typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colorScheme.primary,
-                )
-                Text(
-                    text = stringResource(Res.string.onboard_welcome_hafs_body),
-                    style = typography.bodyMedium,
-                    color = colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                text = stringResource(Res.string.onboard_welcome_hafs_title),
+                style = typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.primary,
+            )
+            Text(
+                text = stringResource(Res.string.onboard_welcome_hafs_body),
+                style = typography.bodyMedium,
+                color = colorScheme.onSurfaceVariant,
+            )
         }
 
-        // Quick Language Picker
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = onboardingCardColor(isDark),
-            border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.7f)),
+        // Quick Language Picker (flat section — no redundant outer box)
+        Column(
             modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+            Text(
+                text = stringResource(Res.string.onboard_welcome_lang_title),
+                style = typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.onSurface,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = stringResource(Res.string.onboard_welcome_lang_title),
-                    style = typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colorScheme.onSurface,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    quickLangOptions.forEach { option ->
-                        val selected = option.tag == appLocale.storedTag
-                        val label = if (option.systemDefault) systemDefaultLabel else option.nativeName
-                        OnboardingChoicePill(
-                            label = label,
-                            selected = selected,
-                            onClick = {
-                                if (!selected) {
-                                    val langCode = if (option.tag == LOCALE_DEFAULT) "" else languageCodeOf(option.tag)
-                                    val defaultNumeral = numeralSystemsForLanguage(langCode).firstOrNull()?.first
-                                    val applied = appLocaleForLanguageChange(option.tag, defaultNumeral)
-                                    scope.launch { setAppLocale(applied) }
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                quickLangOptions.forEach { option ->
+                    val selected = option.tag == appLocale.storedTag
+                    val label = if (option.systemDefault) systemDefaultLabel else option.nativeName
+                    OnboardingChoicePill(
+                        label = label,
+                        selected = selected,
+                        onClick = {
+                            if (!selected) {
+                                val langCode = if (option.tag == LOCALE_DEFAULT) "" else languageCodeOf(option.tag)
+                                val defaultNumeral = numeralSystemsForLanguage(langCode).firstOrNull()?.first
+                                val applied = appLocaleForLanguageChange(option.tag, defaultNumeral)
+                                scope.launch { setAppLocale(applied) }
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }
 
-        // Quick Theme Picker
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = onboardingCardColor(isDark),
-            border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.7f)),
+        HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.35f))
+
+        // Quick Theme Picker (flat section — no redundant outer box)
+        Column(
             modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+            Text(
+                text = stringResource(Res.string.onboard_welcome_theme_title),
+                style = typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.onSurface,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = stringResource(Res.string.onboard_welcome_theme_title),
-                    style = typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colorScheme.onSurface,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    listOf(
-                        AppThemeMode.System to stringResource(Res.string.strLabelSystemDefault),
-                        AppThemeMode.Light to stringResource(Res.string.strLabelThemeLight),
-                        AppThemeMode.Dark to stringResource(Res.string.strLabelThemeDark),
-                    ).forEach { (mode, label) ->
-                        OnboardingChoicePill(
-                            label = label,
-                            selected = themeMode == mode,
-                            onClick = {
-                                scope.launch {
-                                    ThemeUtils.setThemeMode(mode)
-                                    ThemeUtils.applyNightMode(mode)
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                listOf(
+                    AppThemeMode.System to stringResource(Res.string.strLabelSystemDefault),
+                    AppThemeMode.Light to stringResource(Res.string.strLabelThemeLight),
+                    AppThemeMode.Dark to stringResource(Res.string.strLabelThemeDark),
+                ).forEach { (mode, label) ->
+                    OnboardingChoicePill(
+                        label = label,
+                        selected = themeMode == mode,
+                        onClick = {
+                            scope.launch {
+                                ThemeUtils.setThemeMode(mode)
+                                ThemeUtils.applyNightMode(mode)
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }
@@ -445,174 +429,105 @@ internal fun OnboardingChunksPage() {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // WHY box
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = onboardingCardColor(isDark),
-            border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.7f)),
+        // WHY explanation (flat typography on canvas — no box clutter)
+        Column(
             modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    text = stringResource(Res.string.onboard_chunks_why_title),
-                    style = typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colorScheme.primary,
-                )
-                Text(
-                    text = stringResource(Res.string.onboard_chunks_why_body),
-                    style = typography.bodySmall,
-                    color = colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                text = stringResource(Res.string.onboard_chunks_why_title),
+                style = typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.primary,
+            )
+            Text(
+                text = stringResource(Res.string.onboard_chunks_why_body),
+                style = typography.bodySmall,
+                color = colorScheme.onSurfaceVariant,
+            )
         }
 
-        // Interactive LIVE Sandbox
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = if (isDark) colorScheme.surfaceContainerLow else Color.White,
-            border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.75f)),
+        // Mode toggle: Standard Mushaf vs Phonetic Chunks
+        Row(
             modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                // Mode toggle: Standard Mushaf vs Phonetic Chunks
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    OnboardingChoicePill(
-                        label = stringResource(Res.string.onboard_chunks_mode_standard),
-                        selected = !showChunksMode,
-                        onClick = { showChunksMode = false },
-                        modifier = Modifier.weight(1f),
-                    )
-                    OnboardingChoicePill(
-                        label = stringResource(Res.string.onboard_chunks_mode_guided),
-                        selected = showChunksMode,
-                        onClick = { showChunksMode = true },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+            OnboardingChoicePill(
+                label = stringResource(Res.string.onboard_chunks_mode_standard),
+                selected = !showChunksMode,
+                onClick = { showChunksMode = false },
+                modifier = Modifier.weight(1f),
+            )
+            OnboardingChoicePill(
+                label = stringResource(Res.string.onboard_chunks_mode_guided),
+                selected = showChunksMode,
+                onClick = { showChunksMode = true },
+                modifier = Modifier.weight(1f),
+            )
+        }
 
-                // Live Arabic Verse Preview (Al-Baqarah 2:2)
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    if (!showChunksMode) {
-                        FlowRow(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(onboardingCardColor(isDark), RoundedCornerShape(12.dp))
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            analyzedStd.chunks.flatMap { it.words }.forEach { word ->
-                                GuidedWordCell(
-                                    word = word,
-                                    config = standardConfig,
-                                    arabicTextStyle = arabicStyle,
-                                    isDark = isDark,
-                                )
-                            }
-                        }
-                    } else {
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            analyzedEasy.chunks.forEachIndexed { idx, chunk ->
-                                val isSelected = idx == selectedChunkIdx
-                                val pillBg = when {
-                                    isSelected -> if (isDark) Color(0xFF2B2926) else Color(0xFFF3EFE6)
-                                    else -> onboardingCardColor(isDark)
-                                }
-                                val pillBorderColor = if (isSelected) {
-                                    colorScheme.primary
-                                } else {
-                                    colorScheme.outlineVariant.alpha(0.55f)
-                                }
-                                val pillShape = RoundedCornerShape(12.dp)
-                                Row(
-                                    modifier = Modifier
-                                        .background(pillBg, pillShape)
-                                        .border(if (isSelected) 1.5.dp else 1.dp, pillBorderColor, pillShape)
-                                        .clickable { selectedChunkIdx = idx }
-                                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    chunk.words.forEach { word ->
-                                        GuidedWordCell(
-                                            word = word,
-                                            config = easyConfig,
-                                            arabicTextStyle = arabicStyle,
-                                            isDark = isDark,
-                                            isInFocusedChunk = isSelected,
-                                        )
-                                    }
-                                }
-                            }
+        // Interactive LIVE Sandbox (single borderless tonal stage, hairline divider above explanation)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(onboardingTonalSurfaceColor(isDark), RoundedCornerShape(16.dp))
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // Live Arabic Verse Preview (Al-Baqarah 2:2)
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                if (!showChunksMode) {
+                    FlowRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        analyzedStd.chunks.flatMap { it.words }.forEach { word ->
+                            GuidedWordCell(
+                                word = word,
+                                config = standardConfig,
+                                arabicTextStyle = arabicStyle,
+                                isDark = isDark,
+                            )
                         }
                     }
-                }
-
-                // Live explanation card for tapped chunk
-                AnimatedContent(
-                    targetState = if (showChunksMode) selectedChunkIdx else -1,
-                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
-                    label = "chunkDemoExplain",
-                ) { idx ->
-                    if (idx < 0) {
-                        Text(
-                            text = stringResource(Res.string.onboard_chunks_demo_caption),
-                            style = typography.bodySmall,
-                            color = colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    } else {
-                        val note = chunkNotes.getOrNull(idx)
-                        if (note != null) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = onboardingCardColor(isDark),
-                                border = BorderStroke(1.dp, colorScheme.primary.alpha(0.35f)),
-                                modifier = Modifier.fillMaxWidth(),
+                } else {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        analyzedEasy.chunks.forEachIndexed { idx, chunk ->
+                            val isSelected = idx == selectedChunkIdx
+                            val pillBg = when {
+                                isSelected -> if (isDark) Color(0xFF2B2926) else Color(0xFFF3EFE6)
+                                else -> onboardingElevatedTileColor(isDark)
+                            }
+                            val pillShape = RoundedCornerShape(12.dp)
+                            Row(
+                                modifier = Modifier
+                                    .background(pillBg, pillShape)
+                                    .then(
+                                        if (isSelected) Modifier.border(1.5.dp, colorScheme.primary, pillShape)
+                                        else Modifier
+                                    )
+                                    .clickable { selectedChunkIdx = idx }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            text = if (useIdTranslit) note.translitId else note.translitEn,
-                                            style = typography.bodyMedium,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = colorScheme.onSurface,
-                                        )
-                                        Text(
-                                            text = stringResource(Res.string.onboard_chunks_tap_prompt),
-                                            style = typography.labelSmall,
-                                            color = colorScheme.primary,
-                                        )
-                                    }
-                                    Text(
-                                        text = if (isIndonesian) note.whyId else note.whyEn,
-                                        style = typography.bodySmall,
-                                        color = colorScheme.onSurfaceVariant,
+                                chunk.words.forEach { word ->
+                                    GuidedWordCell(
+                                        word = word,
+                                        config = easyConfig,
+                                        arabicTextStyle = arabicStyle,
+                                        isDark = isDark,
+                                        isInFocusedChunk = isSelected,
                                     )
                                 }
                             }
@@ -620,29 +535,72 @@ internal fun OnboardingChunksPage() {
                     }
                 }
             }
+
+            HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.35f))
+
+            // Live explanation for tapped chunk (flat inside the sandbox — no inner bordered box)
+            AnimatedContent(
+                targetState = if (showChunksMode) selectedChunkIdx else -1,
+                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+                label = "chunkDemoExplain",
+            ) { idx ->
+                if (idx < 0) {
+                    Text(
+                        text = stringResource(Res.string.onboard_chunks_demo_caption),
+                        style = typography.bodySmall,
+                        color = colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    val note = chunkNotes.getOrNull(idx)
+                    if (note != null) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = if (useIdTranslit) note.translitId else note.translitEn,
+                                    style = typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = stringResource(Res.string.onboard_chunks_tap_prompt),
+                                    style = typography.labelSmall,
+                                    color = colorScheme.primary,
+                                )
+                            }
+                            Text(
+                                text = if (isIndonesian) note.whyId else note.whyEn,
+                                style = typography.bodySmall,
+                                color = colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
         }
 
-        // HOW to use chunks (3 concise bullets)
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = onboardingCardColor(isDark),
-            border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.7f)),
+        // HOW to use chunks (3 concise bullets directly on canvas)
+        Column(
             modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = stringResource(Res.string.onboard_chunks_how_title),
-                    style = typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colorScheme.onSurface,
-                )
-                OnboardingBulletRow("1", stringResource(Res.string.onboard_chunks_how_tap))
-                OnboardingBulletRow("2", stringResource(Res.string.onboard_chunks_how_longpress))
-                OnboardingBulletRow("3", stringResource(Res.string.onboard_chunks_how_boxes))
-            }
+            Text(
+                text = stringResource(Res.string.onboard_chunks_how_title),
+                style = typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.onSurface,
+            )
+            OnboardingBulletRow("1", stringResource(Res.string.onboard_chunks_how_tap))
+            OnboardingBulletRow("2", stringResource(Res.string.onboard_chunks_how_longpress))
+            OnboardingBulletRow("3", stringResource(Res.string.onboard_chunks_how_boxes))
         }
     }
 }
@@ -763,240 +721,228 @@ internal fun OnboardingVisualCuesPage(
             )
         }
 
-        // Dimmed silent marks card
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = onboardingCardColor(isDark),
-            border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.7f)),
+        // Dimmed silent marks section (flat header + single-level borderless tonal sample tiles)
+        Column(
             modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+            Text(
+                text = stringResource(Res.string.onboard_cues_dim_title),
+                style = typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.onSurface,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(
-                    text = stringResource(Res.string.onboard_cues_dim_title),
-                    style = typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colorScheme.onSurface,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(onboardingTonalSurfaceColor(isDark), RoundedCornerShape(14.dp))
+                        .padding(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .background(onboardingNestedSurfaceColor(isDark), RoundedCornerShape(12.dp))
-                            .padding(10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        LiveGuidedWordsPreview(
-                            surahNo = 1,
-                            ayahNo = 1,
-                            sampleMsiText = "بِسْمِ اللّٰهِ",
-                            previewConfig = previewConfig,
-                            arabicTextStyle = arabicStyle,
-                            isDark = isDark,
-                        )
-                        Text(
-                            text = stringResource(Res.string.onboard_cues_dim_allah_desc),
-                            style = typography.labelSmall,
-                            color = colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .background(onboardingNestedSurfaceColor(isDark), RoundedCornerShape(12.dp))
-                            .padding(10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        LiveGuidedWordsPreview(
-                            surahNo = 104,
-                            ayahNo = 8,
-                            sampleMsiText = "مُؤْصَدَةٌ",
-                            previewConfig = previewConfig,
-                            arabicTextStyle = arabicStyle,
-                            isDark = isDark,
-                        )
-                        Text(
-                            text = stringResource(Res.string.onboard_cues_dim_ta_desc),
-                            style = typography.labelSmall,
-                            color = colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
+                    LiveGuidedWordsPreview(
+                        surahNo = 1,
+                        ayahNo = 1,
+                        sampleMsiText = "بِسْمِ اللّٰهِ",
+                        previewConfig = previewConfig,
+                        arabicTextStyle = arabicStyle,
+                        isDark = isDark,
+                    )
+                    Text(
+                        text = stringResource(Res.string.onboard_cues_dim_allah_desc),
+                        style = typography.labelSmall,
+                        color = colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(onboardingTonalSurfaceColor(isDark), RoundedCornerShape(14.dp))
+                        .padding(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    LiveGuidedWordsPreview(
+                        surahNo = 104,
+                        ayahNo = 8,
+                        sampleMsiText = "مُؤْصَدَةٌ",
+                        previewConfig = previewConfig,
+                        arabicTextStyle = arabicStyle,
+                        isDark = isDark,
+                    )
+                    Text(
+                        text = stringResource(Res.string.onboard_cues_dim_ta_desc),
+                        style = typography.labelSmall,
+                        color = colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
         }
 
-        // Strict 1-Color = 1-Meaning card (with playable Qari audio samples & real Waqaf signs)
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = onboardingCardColor(isDark),
-            border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.7f)),
+        HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.35f))
+
+        // Strict 1-Color = 1-Meaning section (flat directly on canvas, clean dividers)
+        Column(
             modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = stringResource(Res.string.onboard_cues_colors_title),
-                        style = typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(Res.string.onboard_cues_tap_listen),
-                        style = typography.labelSmall,
-                        color = colorScheme.onSurfaceVariant,
-                    )
-                }
-
-                if (audioErrorVisible) {
-                    MissingResourceBanner(
-                        message = stringResource(Res.string.guided_audio_unavailable_short),
-                        primaryActionLabel = stringResource(Res.string.remedy_download_audio),
-                        primaryActionIcon = Res.drawable.dr_icon_download,
-                        onPrimaryAction = {
-                            sampleAudioPlayer.stop()
-                            audioErrorVisible = false
-                            Platform.navigator.navigate(
-                                SettingRoutes.screen(SettingRoutes.RECITATION_DOWNLOAD)
-                            )
-                        },
-                        secondaryActionLabel = lastFailedSample?.let { stringResource(Res.string.strLabelRetry) },
-                        onSecondaryAction = lastFailedSample?.let { failed ->
-                            { playSample(failed) }
-                        },
-                        onDismiss = { audioErrorVisible = false },
-                    )
-                }
-
-                // Ghunnah (Blue)
-                OnboardingColorRuleRow(
-                    accentColor = Color(palette.ghunnahArgb),
-                    title = stringResource(Res.string.onboard_cues_ghunnah_label),
-                    description = stringResource(Res.string.onboard_cues_ghunnah_desc),
-                    audioSample = OnboardingCueSamples.GHUNNAH,
-                    audioPlayer = sampleAudioPlayer,
-                    onPlaySample = playSample,
-                ) {
-                    LiveGuidedWordsPreview(
-                        surahNo = 2,
-                        ayahNo = 3,
-                        sampleMsiText = "وَمِمَّا",
-                        previewConfig = previewConfig,
-                        arabicTextStyle = arabicStyle,
-                        isDark = isDark,
-                    )
-                }
-
-                HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.35f))
-
-                // Qalqalah (Orange)
-                val qalqalahSampleTranslit = remember(guidedOn, qalqalahColor, colors) {
-                    buildTranslationAnnotatedString(
-                        text = "raza<q>q</q>nāhum",
-                        slug = guidedConfig.transliterationStyle.translationSlug,
-                        colorScheme = colors,
-                        actions = null,
-                        qalqalahColor = if (guidedOn) qalqalahColor else null,
-                    )
-                }
-                OnboardingColorRuleRow(
-                    accentColor = qalqalahColor,
-                    title = stringResource(Res.string.onboard_cues_qalqalah_label),
-                    description = stringResource(Res.string.onboard_cues_qalqalah_desc),
-                    audioSample = OnboardingCueSamples.QALQALAH,
-                    audioPlayer = sampleAudioPlayer,
-                    onPlaySample = playSample,
-                    subCaption = {
-                        Text(
-                            text = qalqalahSampleTranslit,
-                            style = typography.labelSmall,
-                            color = colorScheme.onSurfaceVariant,
-                        )
-                    },
-                ) {
-                    LiveGuidedWordsPreview(
-                        surahNo = 2,
-                        ayahNo = 3,
-                        sampleMsiText = "رَزَقْنٰهُمْ",
-                        previewConfig = previewConfig,
-                        arabicTextStyle = arabicStyle,
-                        isDark = isDark,
-                    )
-                }
-
-                HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.35f))
-
-                // 6-Beat Madd (Violet)
-                OnboardingColorRuleRow(
-                    accentColor = Color(palette.madd6Argb),
-                    title = stringResource(Res.string.onboard_cues_madd6_label),
-                    description = stringResource(Res.string.onboard_cues_madd6_desc),
-                    audioSample = OnboardingCueSamples.MADD6,
-                    audioPlayer = sampleAudioPlayer,
-                    onPlaySample = playSample,
-                ) {
-                    LiveGuidedWordsPreview(
-                        surahNo = 1,
-                        ayahNo = 7,
-                        sampleMsiText = "الضَّاۤلِّيْنَ",
-                        previewConfig = previewConfig,
-                        arabicTextStyle = arabicStyle,
-                        isDark = isDark,
-                    )
-                }
-
-                HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.35f))
-
-                // Real Waqaf Pause vs Flow signs (playable on tap)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    OnboardingStopChip(
-                        displayStyle = WaqafDisplayStyle.SOLID_STOP,
-                        label = stringResource(Res.string.onboard_cues_pause_label),
-                        desc = stringResource(Res.string.onboard_cues_pause_desc),
-                        color = Color(palette.pauseArgb),
-                        arabicStyle = arabicStyle,
-                        isDark = isDark,
-                        colorVisionMode = guidedConfig.colorVisionMode,
-                        audioSample = OnboardingCueSamples.STOP_PAUSE,
-                        audioPlayer = sampleAudioPlayer,
-                        onPlaySample = playSample,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OnboardingStopChip(
-                        displayStyle = WaqafDisplayStyle.NO_STOP_FLOW,
-                        label = stringResource(Res.string.onboard_cues_flow_label),
-                        desc = stringResource(Res.string.onboard_cues_flow_desc),
-                        color = Color(palette.flowArgb),
-                        arabicStyle = arabicStyle,
-                        isDark = isDark,
-                        colorVisionMode = guidedConfig.colorVisionMode,
-                        audioSample = OnboardingCueSamples.STOP_FLOW,
-                        audioPlayer = sampleAudioPlayer,
-                        onPlaySample = playSample,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = stringResource(Res.string.onboard_cues_colorblind_note),
+                    text = stringResource(Res.string.onboard_cues_colors_title),
+                    style = typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(Res.string.onboard_cues_tap_listen),
                     style = typography.labelSmall,
                     color = colorScheme.onSurfaceVariant,
                 )
             }
+
+            if (audioErrorVisible) {
+                MissingResourceBanner(
+                    message = stringResource(Res.string.guided_audio_unavailable_short),
+                    primaryActionLabel = stringResource(Res.string.remedy_download_audio),
+                    primaryActionIcon = Res.drawable.dr_icon_download,
+                    onPrimaryAction = {
+                        sampleAudioPlayer.stop()
+                        audioErrorVisible = false
+                        Platform.navigator.navigate(
+                            SettingRoutes.screen(SettingRoutes.RECITATION_DOWNLOAD)
+                        )
+                    },
+                    secondaryActionLabel = lastFailedSample?.let { stringResource(Res.string.strLabelRetry) },
+                    onSecondaryAction = lastFailedSample?.let { failed ->
+                        { playSample(failed) }
+                    },
+                    onDismiss = { audioErrorVisible = false },
+                )
+            }
+
+            // Ghunnah (Blue)
+            OnboardingColorRuleRow(
+                accentColor = Color(palette.ghunnahArgb),
+                title = stringResource(Res.string.onboard_cues_ghunnah_label),
+                description = stringResource(Res.string.onboard_cues_ghunnah_desc),
+                audioSample = OnboardingCueSamples.GHUNNAH,
+                audioPlayer = sampleAudioPlayer,
+                onPlaySample = playSample,
+            ) {
+                LiveGuidedWordsPreview(
+                    surahNo = 2,
+                    ayahNo = 3,
+                    sampleMsiText = "وَمِمَّا",
+                    previewConfig = previewConfig,
+                    arabicTextStyle = arabicStyle,
+                    isDark = isDark,
+                )
+            }
+
+            HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.30f))
+
+            // Qalqalah (Orange)
+            val qalqalahSampleTranslit = remember(guidedOn, qalqalahColor, colors) {
+                buildTranslationAnnotatedString(
+                    text = "raza<q>q</q>nāhum",
+                    slug = guidedConfig.transliterationStyle.translationSlug,
+                    colorScheme = colors,
+                    actions = null,
+                    qalqalahColor = if (guidedOn) qalqalahColor else null,
+                )
+            }
+            OnboardingColorRuleRow(
+                accentColor = qalqalahColor,
+                title = stringResource(Res.string.onboard_cues_qalqalah_label),
+                description = stringResource(Res.string.onboard_cues_qalqalah_desc),
+                audioSample = OnboardingCueSamples.QALQALAH,
+                audioPlayer = sampleAudioPlayer,
+                onPlaySample = playSample,
+                subCaption = {
+                    Text(
+                        text = qalqalahSampleTranslit,
+                        style = typography.labelSmall,
+                        color = colorScheme.onSurfaceVariant,
+                    )
+                },
+            ) {
+                LiveGuidedWordsPreview(
+                    surahNo = 2,
+                    ayahNo = 3,
+                    sampleMsiText = "رَزَقْنٰهُمْ",
+                    previewConfig = previewConfig,
+                    arabicTextStyle = arabicStyle,
+                    isDark = isDark,
+                )
+            }
+
+            HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.30f))
+
+            // 6-Beat Madd (Violet)
+            OnboardingColorRuleRow(
+                accentColor = Color(palette.madd6Argb),
+                title = stringResource(Res.string.onboard_cues_madd6_label),
+                description = stringResource(Res.string.onboard_cues_madd6_desc),
+                audioSample = OnboardingCueSamples.MADD6,
+                audioPlayer = sampleAudioPlayer,
+                onPlaySample = playSample,
+            ) {
+                LiveGuidedWordsPreview(
+                    surahNo = 1,
+                    ayahNo = 7,
+                    sampleMsiText = "الضَّاۤلِّيْنَ",
+                    previewConfig = previewConfig,
+                    arabicTextStyle = arabicStyle,
+                    isDark = isDark,
+                )
+            }
+
+            HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.30f))
+
+            // Real Waqaf Pause vs Flow signs (playable on tap)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OnboardingStopChip(
+                    displayStyle = WaqafDisplayStyle.SOLID_STOP,
+                    label = stringResource(Res.string.onboard_cues_pause_label),
+                    desc = stringResource(Res.string.onboard_cues_pause_desc),
+                    color = Color(palette.pauseArgb),
+                    arabicStyle = arabicStyle,
+                    isDark = isDark,
+                    colorVisionMode = guidedConfig.colorVisionMode,
+                    audioSample = OnboardingCueSamples.STOP_PAUSE,
+                    audioPlayer = sampleAudioPlayer,
+                    onPlaySample = playSample,
+                    modifier = Modifier.weight(1f),
+                )
+                OnboardingStopChip(
+                    displayStyle = WaqafDisplayStyle.NO_STOP_FLOW,
+                    label = stringResource(Res.string.onboard_cues_flow_label),
+                    desc = stringResource(Res.string.onboard_cues_flow_desc),
+                    color = Color(palette.flowArgb),
+                    arabicStyle = arabicStyle,
+                    isDark = isDark,
+                    colorVisionMode = guidedConfig.colorVisionMode,
+                    audioSample = OnboardingCueSamples.STOP_FLOW,
+                    audioPlayer = sampleAudioPlayer,
+                    onPlaySample = playSample,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            Text(
+                text = stringResource(Res.string.onboard_cues_colorblind_note),
+                style = typography.labelSmall,
+                color = colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -1020,81 +966,64 @@ internal fun OnboardingToolsPage(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        // 1. Beat Pacer card with REAL live verse showcase (An-Nazi'at 79:34)
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = onboardingCardColor(isDark),
-            border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.7f)),
+        // 1. Beat Pacer section with REAL live verse showcase (An-Nazi'at 79:34)
+        Column(
             modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                OnboardingToolHeader(
-                    icon = Res.drawable.icon_playback_speed,
-                    title = stringResource(Res.string.onboard_tools_pacer_title),
-                )
-                LiveOnboardingPacerDemo(
-                    isCurrentPage = isCurrentPage,
-                    isDark = isDark,
-                    guidedConfig = guidedConfig,
-                )
-                Text(
-                    text = stringResource(Res.string.onboard_tools_pacer_desc),
-                    style = typography.bodySmall,
-                    color = colorScheme.onSurfaceVariant,
-                )
-            }
+            OnboardingToolHeader(
+                icon = Res.drawable.icon_playback_speed,
+                title = stringResource(Res.string.onboard_tools_pacer_title),
+            )
+            LiveOnboardingPacerDemo(
+                isCurrentPage = isCurrentPage,
+                isDark = isDark,
+                guidedConfig = guidedConfig,
+            )
+            Text(
+                text = stringResource(Res.string.onboard_tools_pacer_desc),
+                style = typography.bodySmall,
+                color = colorScheme.onSurfaceVariant,
+            )
         }
 
-        // 2. Guided <-> Study Mode card
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = onboardingCardColor(isDark),
-            border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.7f)),
+        HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.35f))
+
+        // 2. Guided <-> Study Mode section
+        Column(
             modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OnboardingToolHeader(
-                    icon = Res.drawable.ic_book_open_text,
-                    title = stringResource(Res.string.onboard_tools_modes_title),
-                )
-                Text(
-                    text = stringResource(Res.string.onboard_tools_modes_desc),
-                    style = typography.bodySmall,
-                    color = colorScheme.onSurfaceVariant,
-                )
-            }
+            OnboardingToolHeader(
+                icon = Res.drawable.ic_book_open_text,
+                title = stringResource(Res.string.onboard_tools_modes_title),
+            )
+            Text(
+                text = stringResource(Res.string.onboard_tools_modes_desc),
+                style = typography.bodySmall,
+                color = colorScheme.onSurfaceVariant,
+            )
         }
 
-        // 3. Last Recitation & Smart Bookmarks card
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = onboardingCardColor(isDark),
-            border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.7f)),
+        HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.35f))
+
+        // 3. Last Recitation & Smart Bookmarks section
+        Column(
             modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OnboardingToolHeader(
-                    icon = Res.drawable.ic_bookmark,
-                    title = stringResource(Res.string.onboard_tools_bookmarks_title),
-                )
-                Text(
-                    text = stringResource(Res.string.onboard_tools_bookmarks_desc),
-                    style = typography.bodySmall,
-                    color = colorScheme.onSurfaceVariant,
-                )
-            }
+            OnboardingToolHeader(
+                icon = Res.drawable.ic_bookmark,
+                title = stringResource(Res.string.onboard_tools_bookmarks_title),
+            )
+            Text(
+                text = stringResource(Res.string.onboard_tools_bookmarks_desc),
+                style = typography.bodySmall,
+                color = colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -1159,14 +1088,13 @@ private fun LiveOnboardingPacerDemo(
         pacerStepLabel(activeStep, guidedConfig.useLatinVerseNumbers)
     }
 
-    val stageShape = RoundedCornerShape(12.dp)
-    val stageBg = onboardingNestedSurfaceColor(isDark)
+    val stageShape = RoundedCornerShape(14.dp)
+    val stageBg = onboardingTonalSurfaceColor(isDark)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(stageBg, stageShape)
-            .border(1.dp, colorScheme.outlineVariant.alpha(0.5f), stageShape)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -1327,231 +1255,224 @@ internal fun OnboardingSetupPage() {
             val presetPreviewConfig = remember(preset, config.colorVisionMode) {
                 GuidedReadingConfig.forPreset(preset).copy(colorVisionMode = config.colorVisionMode)
             }
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = if (selected) colorScheme.primaryContainer.alpha(0.32f) else onboardingCardColor(isDark),
-                border = BorderStroke(
-                    width = if (selected) 1.5.dp else 1.dp,
-                    color = if (selected) colorScheme.primary else colorScheme.outlineVariant.alpha(0.7f),
-                ),
+            val presetShape = RoundedCornerShape(14.dp)
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .background(
+                        color = if (selected) colorScheme.primaryContainer.alpha(if (isDark) 0.36f else 0.30f)
+                        else onboardingTonalSurfaceColor(isDark),
+                        shape = presetShape,
+                    )
+                    .then(
+                        if (selected) Modifier.border(1.5.dp, colorScheme.primary, presetShape)
+                        else Modifier
+                    )
                     .clickable {
                         scope.launch { GuidedReadingPreferences.applyPreset(preset) }
-                    },
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = label,
-                                style = typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colorScheme.onSurface,
-                            )
-                            if (preset == GuidedAssistPreset.EASY) {
-                                Text(
-                                    text = stringResource(Res.string.onboard_setup_recommended),
-                                    style = typography.labelSmall,
-                                    color = colorScheme.primary,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(50))
-                                        .background(colorScheme.primaryContainer)
-                                        .padding(horizontal = 8.dp, vertical = 2.dp),
-                                )
-                            }
-                        }
-                        if (selected) {
-                            Icon(
-                                painter = painterResource(Res.drawable.dr_icon_check_circle),
-                                contentDescription = null,
-                                tint = colorScheme.primary,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
                     }
-                    Text(
-                        text = summary,
-                        style = typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant,
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(onboardingCardColor(isDark), RoundedCornerShape(10.dp))
-                            .padding(vertical = 4.dp, horizontal = 8.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        LiveGuidedWordsPreview(
-                            surahNo = 1,
-                            ayahNo = 1,
-                            sampleMsiText = "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ",
-                            previewConfig = presetPreviewConfig,
-                            arabicTextStyle = arabicStyle,
-                            isDark = isDark,
-                        )
-                    }
-                }
-            }
-        }
-
-        // Simple Letters (Ligature Simplifier) interactive showcase & preference card
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = onboardingCardColor(isDark),
-            border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.7f)),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = stringResource(Res.string.onboard_setup_simple_letters_title),
-                        style = typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = ligatureConfigStatusLabel(ligatureConfig),
-                        style = typography.labelSmall,
-                        color = colorScheme.primary,
-                        fontWeight = FontWeight.Medium,
-                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = label,
+                            style = typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colorScheme.onSurface,
+                        )
+                        if (preset == GuidedAssistPreset.EASY) {
+                            Text(
+                                text = stringResource(Res.string.onboard_setup_recommended),
+                                style = typography.labelSmall,
+                                color = colorScheme.primary,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(colorScheme.primaryContainer)
+                                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                    if (selected) {
+                        Icon(
+                            painter = painterResource(Res.drawable.dr_icon_check_circle),
+                            contentDescription = null,
+                            tint = colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
                 Text(
-                    text = stringResource(Res.string.onboard_setup_simple_letters_desc),
+                    text = summary,
                     style = typography.bodySmall,
                     color = colorScheme.onSurfaceVariant,
                 )
-
-                val sampleLigatureText = "وَمِمَّا   الْحَمْدُ\nفِيْ   عَلٰى"
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    OnboardingLigatureTile(
-                        label = stringResource(Res.string.onboard_setup_simple_letters_traditional),
-                        arabicText = sampleLigatureText,
-                        arabicStyle = traditionalSampleStyle,
-                        selected = !ligatureConfig.anyUnstacked,
-                        isDark = isDark,
-                        onClick = {
-                            scope.launch {
-                                ReaderPreferences.setArabicLigatureConfig(ArabicLigatureConfig.TRADITIONAL)
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    OnboardingLigatureTile(
-                        label = stringResource(Res.string.onboard_setup_simple_letters_simple),
-                        arabicText = sampleLigatureText,
-                        arabicStyle = simpleSampleStyle,
-                        selected = ligatureConfig.anyUnstacked,
-                        isDark = isDark,
-                        onClick = {
-                            scope.launch {
-                                ReaderPreferences.setArabicLigatureConfig(ArabicLigatureConfig.ALL_UNSTACKED)
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-
                 Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.CenterEnd,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    TextButton(onClick = { showSimpleLettersSheet = true }) {
-                        Text(
-                            text = stringResource(Res.string.onboard_setup_simple_letters_customize),
-                            style = typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colorScheme.primary,
-                        )
-                    }
+                    LiveGuidedWordsPreview(
+                        surahNo = 1,
+                        ayahNo = 1,
+                        sampleMsiText = "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ",
+                        previewConfig = presetPreviewConfig,
+                        arabicTextStyle = arabicStyle,
+                        isDark = isDark,
+                    )
                 }
             }
         }
 
-        // Transliteration style selector
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = onboardingCardColor(isDark),
-            border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.7f)),
+        HorizontalDivider(
+            color = colorScheme.outlineVariant.alpha(0.35f),
+            modifier = Modifier.padding(vertical = 4.dp),
+        )
+
+        // Simple Letters (Ligature Simplifier) interactive showcase (flat section — no outer box)
+        Column(
             modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = stringResource(Res.string.guided_translit_style_label),
+                    text = stringResource(Res.string.onboard_setup_simple_letters_title),
                     style = typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    listOf(
-                        GuidedTransliterationStyle.INDONESIAN to stringResource(Res.string.guided_translit_style_indonesian),
-                        GuidedTransliterationStyle.INTERNATIONAL to stringResource(Res.string.guided_translit_style_international),
-                    ).forEach { (style, label) ->
-                        OnboardingChoicePill(
-                            label = label,
-                            selected = config.transliterationStyle == style,
-                            onClick = {
-                                scope.launch { GuidedReadingPreferences.setTransliterationStyle(style) }
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-                val sampleRaw = when (config.transliterationStyle) {
-                    GuidedTransliterationStyle.INDONESIAN -> "gairil-magḍūbi ‘alaihim · raza<q>q</q>nāhum"
-                    GuidedTransliterationStyle.INTERNATIONAL -> "ghayril-maghḍūbi ‘alayhim · raza<q>q</q>nāhum"
-                }
-                val formattedSample = remember(sampleRaw, qalqalahColor, colors) {
-                    buildTranslationAnnotatedString(
-                        text = sampleRaw,
-                        slug = config.transliterationStyle.translationSlug,
-                        colorScheme = colors,
-                        actions = null,
-                        qalqalahColor = qalqalahColor,
-                    )
-                }
                 Text(
-                    text = formattedSample,
-                    style = typography.bodySmall,
-                    color = colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(onboardingNestedSurfaceColor(isDark))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    text = ligatureConfigStatusLabel(ligatureConfig),
+                    style = typography.labelSmall,
+                    color = colorScheme.primary,
+                    fontWeight = FontWeight.Medium,
                 )
             }
+            Text(
+                text = stringResource(Res.string.onboard_setup_simple_letters_desc),
+                style = typography.bodySmall,
+                color = colorScheme.onSurfaceVariant,
+            )
+
+            val sampleLigatureText = "وَمِمَّا   الْحَمْدُ\nفِيْ   عَلٰى"
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OnboardingLigatureTile(
+                    label = stringResource(Res.string.onboard_setup_simple_letters_traditional),
+                    arabicText = sampleLigatureText,
+                    arabicStyle = traditionalSampleStyle,
+                    selected = !ligatureConfig.anyUnstacked,
+                    isDark = isDark,
+                    onClick = {
+                        scope.launch {
+                            ReaderPreferences.setArabicLigatureConfig(ArabicLigatureConfig.TRADITIONAL)
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                OnboardingLigatureTile(
+                    label = stringResource(Res.string.onboard_setup_simple_letters_simple),
+                    arabicText = sampleLigatureText,
+                    arabicStyle = simpleSampleStyle,
+                    selected = ligatureConfig.anyUnstacked,
+                    isDark = isDark,
+                    onClick = {
+                        scope.launch {
+                            ReaderPreferences.setArabicLigatureConfig(ArabicLigatureConfig.ALL_UNSTACKED)
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                TextButton(onClick = { showSimpleLettersSheet = true }) {
+                    Text(
+                        text = stringResource(Res.string.onboard_setup_simple_letters_customize),
+                        style = typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.primary,
+                    )
+                }
+            }
+        }
+
+        HorizontalDivider(
+            color = colorScheme.outlineVariant.alpha(0.35f),
+            modifier = Modifier.padding(vertical = 2.dp),
+        )
+
+        // Transliteration style selector (flat section — no outer box)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.guided_translit_style_label),
+                style = typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.onSurface,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(
+                    GuidedTransliterationStyle.INDONESIAN to stringResource(Res.string.guided_translit_style_indonesian),
+                    GuidedTransliterationStyle.INTERNATIONAL to stringResource(Res.string.guided_translit_style_international),
+                ).forEach { (style, label) ->
+                    OnboardingChoicePill(
+                        label = label,
+                        selected = config.transliterationStyle == style,
+                        onClick = {
+                            scope.launch { GuidedReadingPreferences.setTransliterationStyle(style) }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            val sampleRaw = when (config.transliterationStyle) {
+                GuidedTransliterationStyle.INDONESIAN -> "gairil-magḍūbi ‘alaihim · raza<q>q</q>nāhum"
+                GuidedTransliterationStyle.INTERNATIONAL -> "ghayril-maghḍūbi ‘alayhim · raza<q>q</q>nāhum"
+            }
+            val formattedSample = remember(sampleRaw, qalqalahColor, colors) {
+                buildTranslationAnnotatedString(
+                    text = sampleRaw,
+                    slug = config.transliterationStyle.translationSlug,
+                    colorScheme = colors,
+                    actions = null,
+                    qalqalahColor = qalqalahColor,
+                )
+            }
+            Text(
+                text = formattedSample,
+                style = typography.bodySmall,
+                color = colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+            )
         }
 
         Text(
@@ -1585,14 +1506,16 @@ private fun OnboardingLigatureTile(
     val bgColor = if (selected) {
         colorScheme.primaryContainer.alpha(if (isDark) 0.45f else 0.35f)
     } else {
-        onboardingNestedSurfaceColor(isDark)
+        onboardingTonalSurfaceColor(isDark)
     }
-    val borderColor = if (selected) colorScheme.primary else colorScheme.outlineVariant.alpha(0.6f)
 
     Column(
         modifier = modifier
             .background(bgColor, tileShape)
-            .border(if (selected) 1.5.dp else 1.dp, borderColor, tileShape)
+            .then(
+                if (selected) Modifier.border(1.5.dp, colorScheme.primary, tileShape)
+                else Modifier
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1630,11 +1553,8 @@ private fun OnboardingChoicePill(
     val isDark = ThemeUtils.observeDarkTheme()
     Surface(
         shape = shapes.medium,
-        color = if (selected) colorScheme.primaryContainer else onboardingNestedSurfaceColor(isDark),
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (selected) colorScheme.primary else colorScheme.outlineVariant.alpha(0.75f),
-        ),
+        color = if (selected) colorScheme.primaryContainer else onboardingTonalSurfaceColor(isDark),
+        border = if (selected) BorderStroke(1.25.dp, colorScheme.primary) else null,
         modifier = modifier
             .clip(shapes.medium)
             .clickable(onClick = onClick),
@@ -1793,10 +1713,9 @@ private fun OnboardingStopChip(
     Column(
         modifier = modifier
             .background(color.alpha(if (isThisActive) 0.18f else 0.10f), chipShape)
-            .border(
-                width = if (isThisActive) 1.5.dp else 1.dp,
-                color = color.alpha(if (isThisActive) 0.7f else 0.35f),
-                shape = chipShape,
+            .then(
+                if (isThisActive) Modifier.border(1.5.dp, color.alpha(0.7f), chipShape)
+                else Modifier
             )
             .clickable { onPlaySample(audioSample) }
             .padding(horizontal = 10.dp, vertical = 8.dp),

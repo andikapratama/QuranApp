@@ -306,8 +306,7 @@ private fun AutoBackupSheet(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
                 shape = shapes.medium,
-                color = colorScheme.surface,
-                border = BorderStroke(1.dp, colorScheme.outlineVariant),
+                color = colorScheme.surfaceVariant.copy(alpha = 0.40f),
             ) {
                 Column {
                     BackupInfoRow(
@@ -397,8 +396,7 @@ internal fun CategorySelection(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = shapes.medium,
-        color = colorScheme.surface,
-        border = BorderStroke(1.dp, colorScheme.outlineVariant),
+        color = colorScheme.surfaceVariant.copy(alpha = 0.40f),
     ) {
         Column() {
             options.forEachIndexed { index, option ->
