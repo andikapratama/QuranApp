@@ -1,12 +1,16 @@
 package com.quranapp.android.screens.tafsir
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +33,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.ClickableText
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -100,6 +105,9 @@ import com.quranapp.android.generated.resources.strLabelVerseNo
 import com.quranapp.android.generated.resources.strMsgNoInternet
 import com.quranapp.android.generated.resources.strMsgNoInternetLong
 import com.quranapp.android.generated.resources.strTitleSelectTafsir
+import com.quranapp.android.generated.resources.tafsir_section_arabic
+import com.quranapp.android.generated.resources.tafsir_section_translation
+import com.quranapp.android.generated.resources.tafsir_section_transliteration
 import com.quranapp.android.generated.resources.titleReaderTextSizeTafsir
 import com.quranapp.android.locale.LocalAppLocale
 import com.quranapp.android.navigation.AppRoute
@@ -157,6 +165,7 @@ fun TafsirReaderScreen(
     val translationSizeMult = ReaderPreferences.observeTranlationTextSizeMultiplier()
     val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
     val colorVisionMode = GuidedReadingPreferences.observeColorVisionMode()
+    val collapsedSections = ReaderPreferences.observeTafsirCollapsedSections()
     val arabicFeatureSettings = remember(ligatureConfig, scriptCode) {
         arabicFontFeatureSettings(ligatureConfig, scriptCode)
     }
@@ -207,10 +216,12 @@ fun TafsirReaderScreen(
 
     Scaffold(
         modifier = modifier,
+        containerColor = if (isDark) colorScheme.background else Color.White,
         topBar = {
             Column {
                 TafsirTopBar(
                     uiState = uiState,
+                    isDark = isDark,
                     onOpenChapterVerseNavigator = { showChapterVerseNavigator = true },
                     onShare = when (val s = uiState.activeContentState) {
                         is TafsirContentState.Success -> {
@@ -225,6 +236,7 @@ fun TafsirReaderScreen(
                         totalVerses = uiState.totalVerses,
                         activeVerseNo = (pagerState.currentPage + 1).coerceIn(1, uiState.totalVerses),
                         groupedRange = activeTafsirRange,
+                        isDark = isDark,
                         onSelectVerse = { targetVerse ->
                             scope.launch {
                                 pagerState.animateScrollToPage(targetVerse - 1)
@@ -327,6 +339,10 @@ fun TafsirReaderScreen(
                         arabicFeatureSettings = arabicFeatureSettings,
                         qalqalahColor = qalqalahColor,
                         isDark = isDark,
+                        collapsedSections = collapsedSections,
+                        onToggleSectionCollapsed = { key ->
+                            scope.launch { ReaderPreferences.toggleTafsirSectionCollapsed(key) }
+                        },
                         isActivePage = isCurrentPage,
                         onShowScrollToTopChanged = { shouldShow ->
                             if (isCurrentPage) showScrollToTop = shouldShow
@@ -396,6 +412,7 @@ private fun TafsirAyahTabRow(
     totalVerses: Int,
     activeVerseNo: Int,
     groupedRange: IntRange?,
+    isDark: Boolean,
     onSelectVerse: (Int) -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -409,8 +426,8 @@ private fun TafsirAyahTabRow(
     }
 
     Surface(
-        color = colorScheme.surface,
-        tonalElevation = 1.dp,
+        color = if (isDark) colorScheme.surface else Color.White,
+        tonalElevation = 0.dp,
     ) {
         Column {
             LazyRow(
@@ -480,6 +497,8 @@ private fun TafsirVersePage(
     arabicFeatureSettings: String?,
     qalqalahColor: Color,
     isDark: Boolean,
+    collapsedSections: Set<String>,
+    onToggleSectionCollapsed: (String) -> Unit,
     isActivePage: Boolean,
     onShowScrollToTopChanged: (Boolean) -> Unit,
     onRegisterScrollToTop: (() -> Unit) -> Unit,
@@ -542,6 +561,8 @@ private fun TafsirVersePage(
                     translationSizeMult = translationSizeMult,
                     qalqalahColor = qalqalahColor,
                     isDark = isDark,
+                    collapsedSections = collapsedSections,
+                    onToggleSectionCollapsed = onToggleSectionCollapsed,
                     onOpenReference = onOpenReference,
                 )
             }
@@ -593,6 +614,67 @@ private fun TafsirVersePage(
     }
 }
 
+private const val TAFSIR_SECTION_ARABIC_KEY = "arabic"
+
+private val tafsirLeadingWaqafPattern = Regex("""[ \t]+([\u06D6-\u06DB])""")
+private val tafsirMultiSpacePattern = Regex("""[ \t]{2,}""")
+
+/**
+ * Binds waqaf combining marks (U+06D6..U+06DB) to the preceding word with a non-breaking space
+ * so RTL paragraph wrapping never starts a new line with a floating waqaf sign protruding outside
+ * the right margin (e.g., 5:2 `وَالْعُدْوَانِ ۖوَاتَّقُوا`).
+ */
+internal fun normalizeArabicWaqafSpacing(text: String): String {
+    if (text.isBlank()) return text
+    return tafsirMultiSpacePattern.replace(
+        tafsirLeadingWaqafPattern.replace(text, "\u00A0$1 "),
+        " ",
+    ).trim()
+}
+
+@Composable
+private fun TafsirCollapsibleSectionHeader(
+    title: String,
+    isExpanded: Boolean,
+    isUrdu: Boolean = false,
+    onToggle: () -> Unit,
+) {
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (isExpanded) 0f else -90f,
+        label = "tafsir_section_chevron",
+    )
+    DisableSelection {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggle)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = if (isUrdu) fontUrdu else appFontFamily,
+                color = colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                painter = painterResource(Res.drawable.dr_icon_chevron_down),
+                contentDescription = null,
+                tint = colorScheme.onSurfaceVariant.alpha(0.8f),
+                modifier = Modifier
+                    .size(16.dp)
+                    .rotate(chevronRotation),
+            )
+        }
+    }
+}
+
 @Composable
 private fun TafsirVerseCard(
     chapterName: String,
@@ -604,10 +686,15 @@ private fun TafsirVerseCard(
     translationSizeMult: Float,
     qalqalahColor: Color,
     isDark: Boolean,
+    collapsedSections: Set<String>,
+    onToggleSectionCollapsed: (String) -> Unit,
     onOpenReference: (chapterNo: Int, verses: String) -> Unit,
 ) {
     val appLocale = LocalAppLocale.current
     val cardBg = if (isDark) colorScheme.surfaceContainerLow else Color.White
+    val borderColor = colorScheme.outlineVariant.alpha(if (isDark) 0.45f else 0.55f)
+    val dividerColor = colorScheme.outlineVariant.alpha(if (isDark) 0.35f else 0.42f)
+    val cardShape = RoundedCornerShape(14.dp)
     val refLabel = appLocale.format(
         $$"%1$s %2$d:%3$d",
         chapterName,
@@ -615,33 +702,51 @@ private fun TafsirVerseCard(
         verseData.verseNo,
     )
 
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = cardBg,
-        border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(if (isDark) 0.5f else 0.75f)),
-        modifier = Modifier.fillMaxWidth(),
+    val hasArabic = arabicEnabled && verseData.arabicText.isNotBlank()
+    val displayArabic = remember(verseData.arabicText) {
+        normalizeArabicWaqafSpacing(verseData.arabicText)
+    }
+    val arabicExpanded = TAFSIR_SECTION_ARABIC_KEY !in collapsedSections
+    val arabicHeaderTitle = stringResource(Res.string.tafsir_section_arabic)
+    val fallbackTranslitTitle = stringResource(Res.string.tafsir_section_transliteration)
+    val fallbackTranslationTitle = stringResource(Res.string.tafsir_section_translation)
+
+    // Use background + border instead of Surface so rounded shape never clips wide LPMQ glyphs
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(cardBg, cardShape)
+            .border(1.dp, borderColor, cardShape),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        DisableSelection {
             Text(
                 text = refLabel,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colorScheme.primary,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
             )
+        }
 
-            if (arabicEnabled && verseData.arabicText.isNotBlank()) {
+        if (hasArabic) {
+            HorizontalDivider(color = dividerColor)
+            TafsirCollapsibleSectionHeader(
+                title = arabicHeaderTitle,
+                isExpanded = arabicExpanded,
+                onToggle = { onToggleSectionCollapsed(TAFSIR_SECTION_ARABIC_KEY) },
+            )
+            AnimatedVisibility(
+                visible = arabicExpanded,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     Text(
-                        text = verseData.arabicText,
+                        text = displayArabic,
                         style = TextStyle(
                             fontFamily = arabicFontFamily,
                             fontSize = arabicFontSizeSp.sp,
-                            lineHeight = (arabicFontSizeSp * 1.9f).sp,
+                            lineHeight = (arabicFontSizeSp * 2.1f).sp,
                             color = colorScheme.onSurface,
                             textAlign = TextAlign.Start,
                             textDirection = TextDirection.Rtl,
@@ -651,58 +756,64 @@ private fun TafsirVerseCard(
                                 trim = LineHeightStyle.Trim.None,
                             ),
                         ),
-                        modifier = Modifier.fillMaxWidth(),
+                        overflow = TextOverflow.Visible,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 14.dp),
                     )
                 }
             }
+        }
 
-            if (verseData.translations.isNotEmpty()) {
-                if (arabicEnabled && verseData.arabicText.isNotBlank()) {
-                    HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.45f))
+        if (verseData.translations.isNotEmpty()) {
+            val colors = colorScheme
+            val translBaseSp = (15f * translationSizeMult).coerceIn(12f, 30f)
+
+            verseData.translations.forEach { item ->
+                val sectionKey = item.translation.bookSlug
+                val isExpanded = sectionKey !in collapsedSections
+                val sectionTitle = item.displayName
+                    .trimStart { it == '—' || it == '–' || it == '-' || it.isWhitespace() }
+                    .ifBlank {
+                        if (item.isTransliteration) fallbackTranslitTitle else fallbackTranslationTitle
+                    }
+                val annotated = remember(item.translation.text, item.translation.bookSlug, qalqalahColor, colors) {
+                    buildTranslationAnnotatedString(
+                        translation = item.translation,
+                        colorScheme = colors,
+                        actions = com.quranapp.android.utils.reader.VerseActions(
+                            onReferenceClick = { _, ch, vs -> onOpenReference(ch, vs) },
+                        ),
+                        qalqalahColor = if (item.isTransliteration) qalqalahColor else null,
+                    )
                 }
 
-                val colors = colorScheme
-                val translBaseSp = (15f * translationSizeMult).coerceIn(12f, 30f)
-
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                HorizontalDivider(color = dividerColor)
+                TafsirCollapsibleSectionHeader(
+                    title = sectionTitle,
+                    isExpanded = isExpanded,
+                    isUrdu = item.isUrdu,
+                    onToggle = { onToggleSectionCollapsed(sectionKey) },
+                )
+                AnimatedVisibility(
+                    visible = isExpanded,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut(),
                 ) {
-                    verseData.translations.forEach { item ->
-                        val annotated = remember(item.translation.text, item.translation.bookSlug, qalqalahColor, colors) {
-                            buildTranslationAnnotatedString(
-                                translation = item.translation,
-                                colorScheme = colors,
-                                actions = com.quranapp.android.utils.reader.VerseActions(
-                                    onReferenceClick = { _, ch, vs -> onOpenReference(ch, vs) },
-                                ),
-                                qalqalahColor = if (item.isTransliteration) qalqalahColor else null,
-                            )
-                        }
-
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(
-                                text = annotated,
-                                style = TextStyle(
-                                    fontFamily = if (item.isUrdu) fontUrdu else appFontFamily,
-                                    fontSize = translBaseSp.sp,
-                                    lineHeight = (translBaseSp * if (item.isUrdu) 1.9f else 1.55f).sp,
-                                    fontStyle = if (item.isTransliteration) FontStyle.Italic else FontStyle.Normal,
-                                    color = if (item.isTransliteration) colorScheme.onSurfaceVariant else colorScheme.onSurface,
-                                    textDirection = if (item.isUrdu) TextDirection.Rtl else TextDirection.Content,
-                                ),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            if (item.displayName.isNotBlank()) {
-                                Text(
-                                    text = item.displayName,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontFamily = if (item.isUrdu) fontUrdu else appFontFamily,
-                                    color = colorScheme.onSurfaceVariant.alpha(0.85f),
-                                )
-                            }
-                        }
-                    }
+                    Text(
+                        text = annotated,
+                        style = TextStyle(
+                            fontFamily = if (item.isUrdu) fontUrdu else appFontFamily,
+                            fontSize = translBaseSp.sp,
+                            lineHeight = (translBaseSp * if (item.isUrdu) 1.9f else 1.55f).sp,
+                            fontStyle = if (item.isTransliteration) FontStyle.Italic else FontStyle.Normal,
+                            color = if (item.isTransliteration) colorScheme.onSurfaceVariant else colorScheme.onSurface,
+                            textDirection = if (item.isUrdu) TextDirection.Rtl else TextDirection.Content,
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 14.dp),
+                    )
                 }
             }
         }
@@ -811,21 +922,25 @@ private fun TafsirBodyContent(
                     }
 
                     is TafsirBlock.ArabicParagraph -> {
+                        val normalizedArabic = remember(block.text) {
+                            normalizeArabicWaqafSpacing(block.text)
+                        }
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                             Text(
-                                text = block.text,
+                                text = normalizedArabic,
                                 style = TextStyle(
                                     fontFamily = inlineArabicFontFamily,
                                     fontSize = inlineArabicSp.sp,
-                                    lineHeight = (inlineArabicSp * 1.85f).sp,
+                                    lineHeight = (inlineArabicSp * 2.0f).sp,
                                     color = onSurfaceColor,
                                     textAlign = TextAlign.Start,
                                     textDirection = TextDirection.Rtl,
                                     fontFeatureSettings = arabicFeatureSettings,
                                 ),
+                                overflow = TextOverflow.Visible,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
+                                    .padding(horizontal = 4.dp, vertical = 6.dp),
                             )
                         }
                     }
@@ -1183,6 +1298,7 @@ private fun decodeHtmlEntities(input: String): String =
 @Composable
 private fun TafsirTopBar(
     uiState: TafsirReaderUiState,
+    isDark: Boolean,
     onOpenChapterVerseNavigator: () -> Unit,
     onShare: (() -> Unit)? = null,
 ) {
@@ -1192,6 +1308,8 @@ private fun TafsirTopBar(
     val verseNo = uiState.verseNo
 
     AppBar(
+        bgColor = if (isDark) colorScheme.surfaceContainer else Color.White,
+        shadowElevation = if (isDark) 4.dp else 0.dp,
         titleContent = {
             Column(
                 modifier = Modifier

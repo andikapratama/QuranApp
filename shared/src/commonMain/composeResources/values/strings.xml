@@ -594,7 +594,7 @@
     <string name="reader_mode_guided">Guided</string>
     <string name="reader_mode_vbv">Study</string>
     <string name="reader_mode_mushaf">Mushaf</string>
-    <string name="guided_assist_chip">Assist: %1$s</string>
+    <string name="guided_assist_chip">Assist</string>
     <string name="settings_guided_assist_title">Guided Reading Assist</string>
     <string name="settings_disable_ligatures_title">Simple Letters (Ligatures)</string>
     <string name="settings_disable_ligatures_desc">Separate stacked Arabic letters side-by-side for easier reading in Guided &amp; Study modes</string>
@@ -1063,4 +1063,9 @@
     <string name="guided_pacer_sync_qari">Qari Sync</string>
     <string name="guided_pacer_sync_qari_desc">Sync Beat Pacer dot to live Qari recitation</string>
     <string name="guided_pacer_sync_qari_active">Following Qari</string>
+
+    <!-- Tafsir collapsible verse sections -->
+    <string name="tafsir_section_arabic">Arabic</string>
+    <string name="tafsir_section_transliteration">Transliteration</string>
+    <string name="tafsir_section_translation">Translation</string>
 </resources>

@@ -95,6 +95,9 @@ object ReaderPreferences {
     val KEY_TAFSIR =
         PrefKey(stringPreferencesKey("key.tafsir"), "")
 
+    val KEY_TAFSIR_COLLAPSED_SECTIONS =
+        PrefKey(stringSetPreferencesKey("reader.tafsir.collapsed_sections"), emptySet())
+
     val KEY_WBW =
         PrefKey(stringPreferencesKey("key.wbw"), "")
 
@@ -482,6 +485,17 @@ object ReaderPreferences {
     fun observeTafsirId(): String? {
         val raw = DataStoreManager.observe(KEY_TAFSIR)
         return raw.ifEmpty { null }
+    }
+
+    @Composable
+    fun observeTafsirCollapsedSections(): Set<String> {
+        return DataStoreManager.observe(KEY_TAFSIR_COLLAPSED_SECTIONS)
+    }
+
+    suspend fun toggleTafsirSectionCollapsed(sectionKey: String) {
+        val current = DataStoreManager.readFirst(KEY_TAFSIR_COLLAPSED_SECTIONS)
+        val updated = if (sectionKey in current) current - sectionKey else current + sectionKey
+        DataStoreManager.write(KEY_TAFSIR_COLLAPSED_SECTIONS, updated)
     }
 
     @Composable

@@ -68,7 +68,6 @@ import com.quranapp.android.components.common.dialogs.SimpleTooltip
 import com.quranapp.android.components.reader.guided.BeatPacerIcon
 import com.quranapp.android.components.reader.guided.GuidedAssistSheet
 import com.quranapp.android.components.reader.guided.GuidedLegendSheet
-import com.quranapp.android.components.reader.guided.presetShortLabel
 import com.quranapp.android.db.DatabaseProvider
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.col_moon_star
@@ -91,6 +90,7 @@ import com.quranapp.android.generated.resources.theme_switch_to_light
 import com.quranapp.android.generated.resources.ic_mode_mushaf
 import com.quranapp.android.generated.resources.ic_mode_verse
 import com.quranapp.android.generated.resources.ic_reading_flow
+import com.quranapp.android.generated.resources.ic_sliders_horizontal
 import com.quranapp.android.generated.resources.labelHizbNo
 import com.quranapp.android.generated.resources.strDescGoBack
 import com.quranapp.android.generated.resources.strLabelJuzNo
@@ -470,12 +470,18 @@ private fun StickyHeaderModeGuided(
                 .clip(shapes.extraLarge)
                 .background(colorScheme.primaryContainer.alpha(0.65f))
                 .clickable { showAssistSheet = true }
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_sliders_horizontal),
+                contentDescription = null,
+                tint = colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(15.dp),
+            )
             Text(
-                text = stringResource(Res.string.guided_assist_chip, presetShortLabel(guidedConfig.preset)),
+                text = stringResource(Res.string.guided_assist_chip),
                 style = typography.labelMedium,
                 color = colorScheme.onPrimaryContainer,
                 maxLines = 1,

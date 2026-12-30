@@ -1772,7 +1772,6 @@ fun ReaderLayoutGuided(
                         surahNo = item.surahNo,
                         arabicFontFamily = arabicTextStyle.fontFamily,
                         arabicFontFeatureSettings = arabicTextStyle.fontFeatureSettings,
-                        isDark = isDark,
                     )
                     is GuidedListItem.DivisionMarker -> com.quranapp.android.components.reader.JuzHizbDivider(
                         juzNo = item.juzNo,
@@ -4104,7 +4103,6 @@ private fun GuidedSurahSeparator(
     surahNo: Int,
     arabicFontFamily: FontFamily?,
     arabicFontFeatureSettings: String?,
-    isDark: Boolean,
 ) {
     val surahMeta by produceState<SurahWithLocalizations?>(null, surahNo) {
         value = withContext(Dispatchers.IO) {
@@ -4132,143 +4130,103 @@ private fun GuidedSurahSeparator(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 10.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = if (isDark) colorScheme.surfaceContainerHigh.alpha(0.65f) else Color.White,
-            border = BorderStroke(
-                0.75.dp,
-                colorScheme.outlineVariant.alpha(if (isDark) 0.34f else 0.55f),
-            ),
-            modifier = Modifier.fillMaxWidth(),
+        Text(
+            text = if (surahMeta != null) {
+                "$surahNo · ${stringResource(Res.string.guided_surah_header_meta, revelationLabel, ayahCount)}"
+            } else {
+                surahNo.toString()
+            },
+            style = typography.labelSmall,
+            fontWeight = FontWeight.Medium,
+            color = colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+
+        Text(
+            text = surahName ?: "Surah $surahNo",
+            style = typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+
+        if (surahMeaning != null) {
+            Text(
+                text = surahMeaning,
+                style = typography.bodySmall,
+                color = colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+
+        Row(
+            modifier = Modifier.padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(
+            Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                    .clip(CircleShape)
+                    .clickable {
+                        Platform.navigator.navigate(
+                            AppRoute.Screen(
+                                screen = AppRoutes.CHAP_INFO,
+                                extras = mapOf(Keys.READER_KEY_CHAPTER_NO to surahNo),
+                            )
+                        )
+                    }
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    HorizontalDivider(
-                        modifier = Modifier.weight(1f),
-                        color = colorScheme.outlineVariant.alpha(0.45f),
-                    )
-                    Text(
-                        text = if (surahMeta != null) {
-                            "$surahNo · ${stringResource(Res.string.guided_surah_header_meta, revelationLabel, ayahCount)}"
-                        } else {
-                            surahNo.toString()
-                        },
-                        style = typography.labelSmall,
-                        fontWeight = FontWeight.Medium,
-                        color = colorScheme.onSurfaceVariant,
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.weight(1f),
-                        color = colorScheme.outlineVariant.alpha(0.45f),
-                    )
-                }
-
-                Text(
-                    text = surahName ?: "Surah $surahNo",
-                    style = typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
+                Icon(
+                    painter = painterResource(Res.drawable.dr_icon_info),
+                    contentDescription = null,
+                    tint = colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp),
                 )
+                Text(
+                    text = stringResource(Res.string.guided_surah_header_info),
+                    style = typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = colorScheme.onSurfaceVariant,
+                )
+            }
 
-                if (surahMeaning != null) {
-                    Text(
-                        text = surahMeaning,
-                        style = typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.padding(top = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = colorScheme.surfaceVariant.alpha(if (isDark) 0.45f else 0.65f),
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .clickable {
-                                Platform.navigator.navigate(
-                                    AppRoute.Screen(
-                                        screen = AppRoutes.CHAP_INFO,
-                                        extras = mapOf(Keys.READER_KEY_CHAPTER_NO to surahNo),
-                                    )
-                                )
-                            },
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                painter = painterResource(Res.drawable.dr_icon_info),
-                                contentDescription = null,
-                                tint = colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(13.dp),
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable {
+                        Platform.navigator.navigate(
+                            AppRoute.Screen(
+                                screen = AppRoutes.TAFSIR,
+                                extras = mapOf(
+                                    Keys.READER_KEY_CHAPTER_NO to surahNo,
+                                    Keys.READER_KEY_VERSE_NO to 1,
+                                ),
                             )
-                            Text(
-                                text = stringResource(Res.string.guided_surah_header_info),
-                                style = typography.labelSmall,
-                                fontWeight = FontWeight.Medium,
-                                color = colorScheme.onSurface,
-                            )
-                        }
+                        )
                     }
-
-                    Surface(
-                        shape = CircleShape,
-                        color = colorScheme.surfaceVariant.alpha(if (isDark) 0.45f else 0.65f),
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .clickable {
-                                Platform.navigator.navigate(
-                                    AppRoute.Screen(
-                                        screen = AppRoutes.TAFSIR,
-                                        extras = mapOf(
-                                            Keys.READER_KEY_CHAPTER_NO to surahNo,
-                                            Keys.READER_KEY_VERSE_NO to 1,
-                                        ),
-                                    )
-                                )
-                            },
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                painter = painterResource(Res.drawable.ic_book_open_text),
-                                contentDescription = null,
-                                tint = colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(13.dp),
-                            )
-                            Text(
-                                text = stringResource(Res.string.guided_surah_header_tafsir),
-                                style = typography.labelSmall,
-                                fontWeight = FontWeight.Medium,
-                                color = colorScheme.onSurface,
-                            )
-                        }
-                    }
-                }
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_book_open_text),
+                    contentDescription = null,
+                    tint = colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    text = stringResource(Res.string.guided_surah_header_tafsir),
+                    style = typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = colorScheme.onSurfaceVariant,
+                )
             }
         }
 
@@ -4287,7 +4245,7 @@ private fun GuidedSurahSeparator(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 12.dp, bottom = 2.dp),
+                        .padding(top = 10.dp, bottom = 2.dp),
                 )
             }
         }
