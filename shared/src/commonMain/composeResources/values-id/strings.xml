@@ -1064,4 +1064,9 @@
     <string name="tafsir_section_arabic">Arab</string>
     <string name="tafsir_section_transliteration">Transliterasi</string>
     <string name="tafsir_section_translation">Terjemahan</string>
+
+    <!-- Bilah samping Surah di pembaca -->
+    <string name="reader_sidebar_show">Tampilkan bilah surah</string>
+    <string name="reader_sidebar_hide">Sembunyikan bilah surah</string>
+    <string name="reader_nav_ayah_hint">Ayat</string>
 </resources>

@@ -86,6 +86,9 @@ object ReaderPreferences {
     val KEY_SHOW_MUSHAF_PAGE_MODE =
         PrefKey(booleanPreferencesKey("reader.show_mushaf_page_mode"), false)
 
+    val KEY_READER_WIDE_SIDEBAR_OPEN =
+        PrefKey(booleanPreferencesKey("reader.wide_sidebar_open"), true)
+
     val KEY_DISABLE_ARABIC_LIGATURES =
         PrefKey(booleanPreferencesKey("reader.disable_arabic_ligatures"), false)
 
@@ -531,5 +534,14 @@ object ReaderPreferences {
     @Composable
     fun observeWbwTextSizeMultiplier(): Float {
         return DataStoreManager.observe(KEY_TEXT_SIZE_MULT_WBW)
+    }
+
+    @Composable
+    fun observeWideSidebarOpen(): Boolean {
+        return DataStoreManager.observe(KEY_READER_WIDE_SIDEBAR_OPEN)
+    }
+
+    suspend fun setWideSidebarOpen(open: Boolean) {
+        DataStoreManager.write(KEY_READER_WIDE_SIDEBAR_OPEN, open)
     }
 }

@@ -1068,4 +1068,9 @@
     <string name="tafsir_section_arabic">Arabic</string>
     <string name="tafsir_section_transliteration">Transliteration</string>
     <string name="tafsir_section_translation">Translation</string>
+
+    <!-- Reader Surah sidebar -->
+    <string name="reader_sidebar_show">Show Surah sidebar</string>
+    <string name="reader_sidebar_hide">Hide Surah sidebar</string>
+    <string name="reader_nav_ayah_hint">Ayah</string>
 </resources>

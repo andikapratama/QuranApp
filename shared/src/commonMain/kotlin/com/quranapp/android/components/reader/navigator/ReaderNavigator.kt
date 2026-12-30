@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 fun ReaderNavigator(
     readerVm: ReaderViewModel,
     isInModal: Boolean,
+    compact: Boolean = false,
     bottomContentInset: Dp = 0.dp,
     onClose: () -> Unit,
 ) {
@@ -108,6 +109,7 @@ fun ReaderNavigator(
             readerVm = readerVm,
             onChapterSelected = ::navigateChapter,
             onVerseSelected = ::navigateVerse,
+            compact = compact,
             bottomContentInset = bottomContentInset,
         )
     }

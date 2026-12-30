@@ -1,13 +1,20 @@
 package com.quranapp.android.screens.reader
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -25,6 +32,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.VerticalDivider
@@ -38,6 +46,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -50,6 +59,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.quranapp.android.components.player.MINI_PLAYER_HEIGHT
 import com.quranapp.android.components.player.MiniPlayerVisibility
 import com.quranapp.android.components.player.RecitationPlayerSheet
@@ -125,6 +137,23 @@ fun ReaderScreen(
     val miniPlayerHeight = if (playerVisibilityState.isVisible) MINI_PLAYER_HEIGHT else 0.dp
 
     val showTwoPane = isExpandedTwoPane()
+    val wideSidebarOpen = ReaderPreferences.observeWideSidebarOpen()
+    var compactSidebarOpen by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(showTwoPane) {
+        if (showTwoPane) {
+            compactSidebarOpen = false
+        }
+    }
+
+    val isSidebarOpen = if (showTwoPane) wideSidebarOpen else compactSidebarOpen
+    val toggleSidebar: () -> Unit = {
+        if (showTwoPane) {
+            scope.launch { ReaderPreferences.setWideSidebarOpen(!wideSidebarOpen) }
+        } else {
+            compactSidebarOpen = !compactSidebarOpen
+        }
+    }
 
     val onSyncRequestHandler: (Boolean) -> Unit = { forceJump ->
         val willSync = if (forceJump) true else !syncIndicatorLocked
@@ -197,6 +226,8 @@ fun ReaderScreen(
                     ReaderAppBar(
                         readerVm = readerVm,
                         isWideScreen = showTwoPane,
+                        isSidebarOpen = isSidebarOpen,
+                        onToggleSidebar = toggleSidebar,
                         scrollBehavior = scrollBehavior,
                     )
                 },
@@ -223,12 +254,20 @@ fun ReaderScreen(
                     Row(
                         modifier = contentModifier.fillMaxSize(),
                     ) {
-                        ReaderWideSidebar(
-                            readerVm = readerVm,
-                            bottomContentInset = navBarBottomInset,
-                        )
+                        AnimatedVisibility(
+                            visible = wideSidebarOpen,
+                            enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
+                            exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut(),
+                        ) {
+                            Row(modifier = Modifier.fillMaxHeight()) {
+                                ReaderWideSidebar(
+                                    readerVm = readerVm,
+                                    bottomContentInset = navBarBottomInset,
+                                )
 
-                        VerticalDivider(color = colorScheme.outlineVariant.alpha(0.6f))
+                                VerticalDivider(color = colorScheme.outlineVariant.alpha(0.6f))
+                            }
+                        }
 
                         ReaderContentColumn(
                             modifier = Modifier.weight(1f),
@@ -243,17 +282,76 @@ fun ReaderScreen(
                         )
                     }
                 } else {
-                    ReaderContentColumn(
-                        modifier = contentModifier,
-                        isWideScreen = false,
-                        readerMode = readerMode,
-                        readerVm = readerVm,
-                        scrollBehavior = scrollBehavior,
-                        bottomContentInset = bottomContentInset,
-                        isSyncing = syncIndicatorLocked,
-                        onSyncRequest = onSyncRequestHandler,
-                        onSyncStateChanged = { isSyncing = it },
-                    )
+                    NavigationBackHandler(
+                        state = rememberNavigationEventState(NavigationEventInfo.None),
+                        isBackEnabled = compactSidebarOpen,
+                    ) {
+                        compactSidebarOpen = false
+                    }
+
+                    BoxWithConstraints(
+                        modifier = contentModifier.fillMaxSize(),
+                    ) {
+                        val compactSidebarWidth = (maxWidth * 0.84f).coerceIn(256.dp, 308.dp)
+
+                        ReaderContentColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            isWideScreen = false,
+                            readerMode = readerMode,
+                            readerVm = readerVm,
+                            scrollBehavior = scrollBehavior,
+                            bottomContentInset = bottomContentInset,
+                            isSyncing = syncIndicatorLocked,
+                            onSyncRequest = onSyncRequestHandler,
+                            onSyncStateChanged = { isSyncing = it },
+                        )
+
+                        AnimatedVisibility(
+                            visible = compactSidebarOpen,
+                            enter = fadeIn(),
+                            exit = fadeOut(),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(colorScheme.scrim.alpha(0.36f))
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        onClick = { compactSidebarOpen = false },
+                                    ),
+                            )
+                        }
+
+                        AnimatedVisibility(
+                            visible = compactSidebarOpen,
+                            enter = slideInHorizontally(initialOffsetX = { -it }) + fadeIn(),
+                            exit = slideOutHorizontally(targetOffsetX = { -it }) + fadeOut(),
+                            modifier = Modifier.align(Alignment.CenterStart),
+                        ) {
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .width(compactSidebarWidth),
+                                color = colorScheme.surfaceContainerLow,
+                                shadowElevation = 8.dp,
+                            ) {
+                                Row(modifier = Modifier.fillMaxSize()) {
+                                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                                        ReaderNavigator(
+                                            readerVm = readerVm,
+                                            isInModal = false,
+                                            compact = true,
+                                            bottomContentInset = navBarBottomInset,
+                                            onClose = { compactSidebarOpen = false },
+                                        )
+                                    }
+                                    VerticalDivider(color = colorScheme.outlineVariant.alpha(0.6f))
+                                }
+                            }
+                        }
+                    }
                 }
             }
 

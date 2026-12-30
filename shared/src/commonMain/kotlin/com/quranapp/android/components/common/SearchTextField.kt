@@ -48,6 +48,8 @@ fun SearchTextField(
     singleLine: Boolean = true,
     shape: Shape = RoundedCornerShape(12.dp),
     minHeight: Dp = 48.dp,
+    horizontalPadding: Dp = 12.dp,
+    verticalPadding: Dp = 10.dp,
     leadingIcon: @Composable (() -> Unit)? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
     onClearClick: (() -> Unit)? = null,
@@ -84,7 +86,7 @@ fun SearchTextField(
                         shape = shape
                     )
                     .background(if (isFocused) colorScheme.background else colorScheme.surfaceContainerLow)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = horizontalPadding, vertical = verticalPadding),
                 verticalAlignment = Alignment.CenterVertically
             ) {
 
@@ -113,11 +115,11 @@ fun SearchTextField(
                 }
 
                 if (value.isNotEmpty()) {
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(if (horizontalPadding < 10.dp) 4.dp else 8.dp))
 
                     IconButton(
                         onClick = { onClearClick?.invoke() ?: onValueChange("") },
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(if (horizontalPadding < 10.dp) 16.dp else 20.dp)
                     ) {
                         Icon(
                             painterResource(Res.drawable.dr_icon_close),

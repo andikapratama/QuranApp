@@ -12,17 +12,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -34,13 +33,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.shapes
 import androidx.compose.material3.MaterialTheme.typography
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -89,9 +86,12 @@ import com.quranapp.android.generated.resources.theme_switch_to_dark
 import com.quranapp.android.generated.resources.theme_switch_to_light
 import com.quranapp.android.generated.resources.ic_mode_mushaf
 import com.quranapp.android.generated.resources.ic_mode_verse
+import com.quranapp.android.generated.resources.ic_panel_left
 import com.quranapp.android.generated.resources.ic_reading_flow
 import com.quranapp.android.generated.resources.ic_sliders_horizontal
 import com.quranapp.android.generated.resources.labelHizbNo
+import com.quranapp.android.generated.resources.reader_sidebar_hide
+import com.quranapp.android.generated.resources.reader_sidebar_show
 import com.quranapp.android.generated.resources.strDescGoBack
 import com.quranapp.android.generated.resources.strLabelJuzNo
 import com.quranapp.android.generated.resources.strLabelPageNo
@@ -154,6 +154,8 @@ internal fun rememberAppBarDimensions(isWideScreen: Boolean): ReaderAppBarDimens
 fun ReaderAppBar(
     readerVm: ReaderViewModel,
     isWideScreen: Boolean,
+    isSidebarOpen: Boolean = false,
+    onToggleSidebar: () -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
     val appBarDims = rememberAppBarDimensions(isWideScreen)
@@ -161,8 +163,6 @@ fun ReaderAppBar(
     val invokeBack = rememberBackInvoker()
     val uiState by readerVm.uiState.collectAsStateWithLifecycle()
     val readerMode by readerVm.readerMode.collectAsState()
-    var showNavigatorSheet by rememberSaveable { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(true)
 
     val density = LocalDensity.current
     val statusBarPx = with(density) { appBarDims.statusBarHeight.roundToPx() }
@@ -193,16 +193,44 @@ fun ReaderAppBar(
                         ModeTabs(readerVm, readerMode)
                     },
                     navigationIcon = {
-                        SimpleTooltip(text = stringResource(Res.string.strDescGoBack)) {
-                            IconButton(
-                                onClick = {
-                                    invokeBack()
+                        val sidebarTooltip = stringResource(
+                            if (isSidebarOpen) Res.string.reader_sidebar_hide else Res.string.reader_sidebar_show
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SimpleTooltip(text = stringResource(Res.string.strDescGoBack)) {
+                                IconButton(
+                                    onClick = { invokeBack() },
+                                    modifier = if (isWideScreen) Modifier else Modifier.width(40.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(Res.drawable.dr_icon_chevron_left),
+                                        contentDescription = stringResource(Res.string.strDescGoBack),
+                                    )
                                 }
-                            ) {
-                                Icon(
-                                    painter = painterResource(Res.drawable.dr_icon_chevron_left),
-                                    contentDescription = stringResource(Res.string.strDescGoBack),
-                                )
+                            }
+                            SimpleTooltip(text = sidebarTooltip) {
+                                IconButton(
+                                    onClick = onToggleSidebar,
+                                    modifier = if (isWideScreen) Modifier else Modifier.width(40.dp),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (isSidebarOpen) colorScheme.primaryContainer.alpha(0.65f)
+                                                else Color.Transparent
+                                            ),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(Res.drawable.ic_panel_left),
+                                            contentDescription = sidebarTooltip,
+                                            tint = if (isSidebarOpen) colorScheme.primary else colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(19.dp),
+                                        )
+                                    }
+                                }
                             }
                         }
                     },
@@ -234,6 +262,7 @@ fun ReaderAppBar(
                                         ThemeUtils.applyNightMode(nextMode)
                                     }
                                 },
+                                modifier = if (isWideScreen) Modifier else Modifier.width(40.dp),
                             ) {
                                 Icon(
                                     painter = painterResource(
@@ -252,6 +281,7 @@ fun ReaderAppBar(
                                 onClick = {
                                     openReaderSetting(null)
                                 },
+                                modifier = if (isWideScreen) Modifier else Modifier.width(40.dp),
                             ) {
                                 Icon(
                                     painter = painterResource(Res.drawable.dr_icon_settings),
@@ -277,25 +307,19 @@ fun ReaderAppBar(
                         when (readerMode) {
                             ReaderMode.Guided -> {
                                 StickyHeaderModeGuided(readerVm, uiState, false) {
-                                    if (!isWideScreen) {
-                                        showNavigatorSheet = true
-                                    }
+                                    onToggleSidebar()
                                 }
                             }
 
                             ReaderMode.Reading -> {
                                 StickyHeaderModeMushaf(readerVm) {
-                                    if (!isWideScreen) {
-                                        showNavigatorSheet = true
-                                    }
+                                    onToggleSidebar()
                                 }
                             }
 
                             else -> {
                                 StickyHeaderModeVbV(readerVm, uiState, false) {
-                                    if (!isWideScreen) {
-                                        showNavigatorSheet = true
-                                    }
+                                    onToggleSidebar()
                                 }
                             }
                         }
@@ -314,24 +338,6 @@ fun ReaderAppBar(
                     .height(appBarDims.statusBarHeight)
                     .background(colorScheme.surfaceContainer)
             )
-        }
-    }
-
-    if (showNavigatorSheet && !isWideScreen) {
-        ModalBottomSheet(
-            onDismissRequest = { showNavigatorSheet = false },
-            sheetState = sheetState,
-            scrimColor = colorScheme.scrim.alpha(0.5f),
-            containerColor = colorScheme.background,
-            contentColor = colorScheme.onSurface,
-            dragHandle = null,
-            sheetGesturesEnabled = false,
-            contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) },
-        ) {
-            ReaderNavigator(
-                readerVm = readerVm,
-                isInModal = true,
-            ) { showNavigatorSheet = false }
         }
     }
 }

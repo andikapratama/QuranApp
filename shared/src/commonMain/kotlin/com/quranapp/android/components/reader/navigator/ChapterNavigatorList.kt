@@ -1,6 +1,8 @@
 package com.quranapp.android.components.reader.navigator
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,6 +25,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -29,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -38,9 +43,13 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceAtLeast
@@ -51,9 +60,10 @@ import com.quranapp.android.db.relations.SurahWithLocalizations
 import com.quranapp.android.extensions.verticalFadingEdge
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_search
-import com.quranapp.android.generated.resources.strHintSearch
+import com.quranapp.android.generated.resources.reader_nav_ayah_hint
 import com.quranapp.android.generated.resources.strHintSearchChapter
 import com.quranapp.android.generated.resources.strLabelVerseNo
+import com.quranapp.android.locale.LocalAppLocale
 
 import com.quranapp.android.reader.ReaderMode
 import com.quranapp.android.theme.alpha
@@ -68,6 +78,7 @@ fun ChapterNavigatorList(
     readerVm: ReaderViewModel,
     onChapterSelected: (Int) -> Unit,
     onVerseSelected: (Int, Int) -> Unit,
+    compact: Boolean = false,
     bottomContentInset: Dp = 0.dp,
 ) {
     val surahs by readerVm.surahs.collectAsState()
@@ -102,14 +113,19 @@ fun ChapterNavigatorList(
 
     if (surahs.isEmpty()) return Loader(true)
 
-    Row() {
+    Row(modifier = Modifier.fillMaxHeight()) {
         ChapterList(
-            readerVm,
-            surahs,
-            activeChapterNo,
-            onChapterSelected,
-            bottomContentInset,
+            readerVm = readerVm,
+            surahs = surahs,
+            activeChapterNo = activeChapterNo,
+            onChapterSelected = onChapterSelected,
+            compact = compact,
+            bottomContentInset = bottomContentInset,
         )
+
+        if (compact) {
+            VerticalDivider(color = colorScheme.outlineVariant.alpha(0.45f))
+        }
 
         ChapterVerseList(
             currentChapter = activeChapterNo?.let { surahs.getOrNull(it - 1) }?.surah,
@@ -117,6 +133,7 @@ fun ChapterNavigatorList(
                 ?.takeIf { it.chapterNo == activeChapterNo }
                 ?.verseNo,
             onVerseSelected = onVerseSelected,
+            compact = compact,
             bottomContentInset = bottomContentInset,
         )
     }
@@ -128,6 +145,7 @@ private fun RowScope.ChapterList(
     surahs: List<SurahWithLocalizations>,
     activeChapterNo: Int?,
     onChapterSelected: (Int) -> Unit,
+    compact: Boolean = false,
     bottomContentInset: Dp = 0.dp,
 ) {
     val gridState = rememberLazyGridState(
@@ -163,13 +181,19 @@ private fun RowScope.ChapterList(
         Modifier.weight(1f)
     ) {
         Box(
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
+            modifier = Modifier.padding(
+                start = if (compact) 10.dp else 16.dp,
+                end = if (compact) 8.dp else 16.dp,
+                top = if (compact) 10.dp else 16.dp,
+                bottom = if (compact) 6.dp else 8.dp,
+            )
         ) {
             FilterField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 hint = stringResource(Res.string.strHintSearchChapter),
                 keyboardType = KeyboardType.Text,
+                compact = compact,
             )
         }
 
@@ -177,28 +201,110 @@ private fun RowScope.ChapterList(
             Modifier.verticalFadingEdge(gridState)
         ) {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(if (maxWidth < 800.dp) 1 else 2),
+                columns = GridCells.Fixed(if (compact || maxWidth < 800.dp) 1 else 2),
                 modifier = Modifier.fillMaxWidth(),
                 state = gridState,
                 contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 16.dp,
+                    start = if (compact) 10.dp else 16.dp,
+                    end = if (compact) 8.dp else 16.dp,
+                    top = if (compact) 6.dp else 16.dp,
                     bottom = 64.dp + bottomContentInset
                 ),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
             ) {
                 items(filteredSurahs, key = { it.surah.surahNo }) { surah ->
-                    ChapterCard(
-                        surah,
-                        isCurrent = activeChapterNo == surah.surah.surahNo,
-                        iconWithPrefix = false,
-                        onClick = {
-                            onChapterSelected(surah.surah.surahNo)
-                        }
-                    )
+                    val isCurrent = activeChapterNo == surah.surah.surahNo
+                    if (compact) {
+                        CompactChapterRow(
+                            surah = surah,
+                            isCurrent = isCurrent,
+                            onClick = { onChapterSelected(surah.surah.surahNo) },
+                        )
+                    } else {
+                        ChapterCard(
+                            surah,
+                            isCurrent = isCurrent,
+                            iconWithPrefix = false,
+                            onClick = {
+                                onChapterSelected(surah.surah.surahNo)
+                            }
+                        )
+                    }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactChapterRow(
+    surah: SurahWithLocalizations,
+    isCurrent: Boolean,
+    onClick: () -> Unit,
+) {
+    val appLocale = LocalAppLocale.current
+    val shape = RoundedCornerShape(10.dp)
+    val bgColor = if (isCurrent) {
+        colorScheme.primaryContainer.alpha(0.55f)
+    } else {
+        colorScheme.surface
+    }
+    val borderColor = if (isCurrent) {
+        colorScheme.primary
+    } else {
+        colorScheme.outlineVariant.alpha(0.35f)
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(bgColor, shape)
+            .border(1.dp, borderColor, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .background(
+                    color = if (isCurrent) colorScheme.primary else colorScheme.surfaceContainerHigh,
+                    shape = CircleShape,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = appLocale.format("%d", surah.surah.surahNo),
+                style = typography.labelSmall,
+                fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium,
+                color = if (isCurrent) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
+            )
+        }
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+        ) {
+            Text(
+                text = surah.getCurrentName(),
+                style = typography.labelLarge,
+                fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium,
+                color = if (isCurrent) colorScheme.onPrimaryContainer else colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val meaning = surah.getCurrentMeaning()
+            if (meaning.isNotEmpty()) {
+                Text(
+                    text = meaning,
+                    style = typography.labelSmall,
+                    color = colorScheme.onSurfaceVariant.alpha(0.85f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -209,6 +315,7 @@ private fun ChapterVerseList(
     currentChapter: SurahEntity?,
     activeVerseNo: Int?,
     onVerseSelected: (Int, Int) -> Unit,
+    compact: Boolean = false,
     bottomContentInset: Dp = 0.dp,
 ) {
     if (currentChapter == null) return
@@ -247,19 +354,25 @@ private fun ChapterVerseList(
 
     Column(
         modifier = Modifier
-            .width(100.dp)
+            .width(if (compact) 76.dp else 100.dp)
     ) {
         Box(
-            modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 16.dp, bottom = 8.dp)
+            modifier = Modifier.padding(
+                start = if (compact) 6.dp else 8.dp,
+                end = if (compact) 8.dp else 8.dp,
+                top = if (compact) 10.dp else 16.dp,
+                bottom = if (compact) 6.dp else 8.dp,
+            )
         ) {
             FilterField(
                 value = searchQuery,
                 onValueChange = {
                     searchQuery = it
                 },
-                hint = stringResource(Res.string.strHintSearch),
+                hint = if (compact) "#" else stringResource(Res.string.reader_nav_ayah_hint),
                 keyboardType = KeyboardType.Number,
-                showLeading = false
+                showLeading = false,
+                compact = compact,
             )
         }
 
@@ -269,11 +382,11 @@ private fun ChapterVerseList(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
                 contentPadding = PaddingValues(
-                    start = 8.dp,
+                    start = if (compact) 6.dp else 8.dp,
                     end = 8.dp,
-                    top = 8.dp,
+                    top = if (compact) 6.dp else 8.dp,
                     bottom = 64.dp + bottomContentInset
                 ),
                 state = state
@@ -281,28 +394,59 @@ private fun ChapterVerseList(
                 items(filteredAyahs) { verseNo ->
                     val isActive = verseNo == activeVerseNo
 
-                    Card(
-                        onClick = {
-                            onVerseSelected(currentChapter.surahNo, verseNo)
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = colorScheme.surface
-                        ),
-                        border = if (isActive) BorderStroke(1.dp, colorScheme.primary) else null,
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                    ) {
-                        Text(
-                            stringResource(Res.string.strLabelVerseNo, verseNo),
+                    if (compact) {
+                        val chipShape = RoundedCornerShape(8.dp)
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(10.dp),
-                            style = typography.bodyMedium.copy(
-                                fontWeight = FontWeight.Medium
+                                .clip(chipShape)
+                                .background(
+                                    color = if (isActive) colorScheme.primary else colorScheme.surface,
+                                    shape = chipShape,
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = if (isActive) colorScheme.primary else colorScheme.outlineVariant.alpha(0.35f),
+                                    shape = chipShape,
+                                )
+                                .clickable {
+                                    onVerseSelected(currentChapter.surahNo, verseNo)
+                                }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = verseNo.toString(),
+                                style = typography.labelLarge,
+                                fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (isActive) colorScheme.onPrimary else colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
                             )
-                        )
+                        }
+                    } else {
+                        Card(
+                            onClick = {
+                                onVerseSelected(currentChapter.surahNo, verseNo)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = colorScheme.surface
+                            ),
+                            border = if (isActive) BorderStroke(1.dp, colorScheme.primary) else null,
+                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                        ) {
+                            Text(
+                                stringResource(Res.string.strLabelVerseNo, verseNo),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(10.dp),
+                                style = typography.bodyMedium.copy(
+                                    fontWeight = FontWeight.Medium
+                                )
+                            )
+                        }
                     }
                 }
             }
@@ -317,18 +461,23 @@ internal fun FilterField(
     hint: String,
     modifier: Modifier = Modifier,
     keyboardType: KeyboardType = KeyboardType.Text,
-    showLeading: Boolean = true
+    showLeading: Boolean = true,
+    compact: Boolean = false,
 ) {
     SearchTextField(
         value = value,
         onValueChange = onValueChange,
         placeholder = hint,
+        minHeight = if (compact) 38.dp else 44.dp,
+        horizontalPadding = if (compact && !showLeading) 8.dp else if (compact) 10.dp else 12.dp,
+        verticalPadding = if (compact) 8.dp else 10.dp,
+        shape = RoundedCornerShape(if (compact) 10.dp else 12.dp),
         leadingIcon = if (showLeading) {
             {
                 Icon(
                     painter = painterResource(Res.drawable.dr_icon_search),
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(if (compact) 16.dp else 20.dp),
                     tint = colorScheme.onSurface.alpha(0.5f)
                 )
             }
