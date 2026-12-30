@@ -15,6 +15,9 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -2763,6 +2766,14 @@ private fun GuidedChunkCell(
     // chunks keep each sign anchored naturally beside the final word.
     val pillBorderStrokeWidth = pillBorder?.width
     val pillBorderBrush = pillBorder?.brush
+    val interactionSource = remember(chunk.id) { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val isHovered by interactionSource.collectIsHoveredAsState()
+    val stateOverlay = when {
+        isPressed -> colorScheme.onSurface.alpha(if (isDark) 0.10f else 0.06f)
+        isHovered -> colorScheme.onSurface.alpha(if (isDark) 0.06f else 0.035f)
+        else -> Color.Transparent
+    }
     DisposableEffect(chunk.id) {
         onDispose { onBoundsDisposed() }
     }
@@ -2789,11 +2800,20 @@ private fun GuidedChunkCell(
             .drawBehind {
                 val drawH = maxOf(size.height, pillLayoutData.rowPillHeightPx.toFloat())
                 val radius = 12.dp.toPx()
-                val hOutset = if (!showBox && (isActive || isVerseHighlighted)) 5.dp.toPx() else 0f
+                val hasVisualPill = isActive || isVerseHighlighted || isPressed || isHovered
+                val hOutset = if (!showBox && hasVisualPill) 5.dp.toPx() else 0f
                 val pillSize = Size(size.width + hOutset * 2f, drawH)
                 if (pillBg.alpha > 0f) {
                     drawRoundRect(
                         color = pillBg,
+                        topLeft = Offset(-hOutset, 0f),
+                        size = pillSize,
+                        cornerRadius = CornerRadius(radius, radius),
+                    )
+                }
+                if (stateOverlay.alpha > 0f) {
+                    drawRoundRect(
+                        color = stateOverlay,
                         topLeft = Offset(-hOutset, 0f),
                         size = pillSize,
                         cornerRadius = CornerRadius(radius, radius),
@@ -2815,6 +2835,8 @@ private fun GuidedChunkCell(
                 }
             }
             .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
                 onClick = onTap,
                 onLongClick = onLongPress,
             )
