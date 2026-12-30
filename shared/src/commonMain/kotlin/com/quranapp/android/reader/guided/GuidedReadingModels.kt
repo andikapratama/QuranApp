@@ -218,7 +218,6 @@ data class GuidedReadingConfig(
     val ghunnahAccentEnabled: Boolean = true,
     val qalqalahDotEnabled: Boolean = true,
     val colorVisionMode: GuidedColorVisionMode = GuidedColorVisionMode.DEFAULT,
-    val pointerFocusEnabled: Boolean = false,
     val transliterationMode: GuidedTransliterationMode = GuidedTransliterationMode.ON_FOCUS,
     val transliterationStyle: GuidedTransliterationStyle = GuidedTransliterationStyle.defaultForRegion(),
     val translationMode: GuidedTranslationMode = GuidedTranslationMode.ON_FOCUS,
@@ -246,7 +245,6 @@ data class GuidedReadingConfig(
                 chunkBoxesEnabled = true,
                 ghunnahAccentEnabled = true,
                 qalqalahDotEnabled = true,
-                pointerFocusEnabled = true,
             )
 
             GuidedAssistPreset.INTERMEDIATE -> GuidedReadingConfig(
@@ -270,7 +268,6 @@ data class GuidedReadingConfig(
                 chunkBoxesEnabled = false,
                 ghunnahAccentEnabled = true,
                 qalqalahDotEnabled = false,
-                pointerFocusEnabled = false,
             )
 
             GuidedAssistPreset.STANDARD -> GuidedReadingConfig(
@@ -294,7 +291,6 @@ data class GuidedReadingConfig(
                 chunkBoxesEnabled = false,
                 ghunnahAccentEnabled = false,
                 qalqalahDotEnabled = false,
-                pointerFocusEnabled = false,
             )
         }
     }

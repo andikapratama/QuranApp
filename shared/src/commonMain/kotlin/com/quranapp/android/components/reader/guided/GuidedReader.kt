@@ -161,8 +161,6 @@ import com.quranapp.android.generated.resources.guided_echo_audio_unavailable
 import com.quranapp.android.generated.resources.guided_play_chunk_short
 import com.quranapp.android.generated.resources.guided_play_verse
 import com.quranapp.android.generated.resources.guided_play_verse_short
-import com.quranapp.android.generated.resources.guided_pointer_banner
-import com.quranapp.android.generated.resources.guided_reset
 import com.quranapp.android.generated.resources.guided_sajdah_label
 import com.quranapp.android.generated.resources.guided_sajdah_pill
 import com.quranapp.android.generated.resources.guided_saktah_pill
@@ -1208,8 +1206,7 @@ fun ReaderLayoutGuided(
                 }
             }
             if (idx >= 0) {
-                val headerOffset = if (config.pointerFocusEnabled) 1 else 0
-                listState.animateScrollToItem(idx + headerOffset)
+                listState.animateScrollToItem(idx)
                 withFrameNanos {}
                 withFrameNanos {}
                 chunkRect = chunkBounds[targetChunkId]
@@ -1297,14 +1294,11 @@ fun ReaderLayoutGuided(
         { navigateToVerseState.value != null }
     }
 
-    LaunchedEffect(listState, listItems, config.pointerFocusEnabled) {
+    LaunchedEffect(listState, listItems) {
         val loaded = listItems ?: return@LaunchedEffect
-        val headerOffset = if (config.pointerFocusEnabled) 1 else 0
         listState.onScrollIdle(isNavigating = isNavigating) {
             for (visibleItem in listState.layoutInfo.visibleItemsInfo) {
-                val dataIndex = visibleItem.index - headerOffset
-                if (dataIndex < 0) continue
-                when (val item = loaded.getOrNull(dataIndex)) {
+                when (val item = loaded.getOrNull(visibleItem.index)) {
                     is GuidedListItem.AyahBlock -> {
                         readerVm.updateLastKnownVerse(
                             ChapterVersePair(item.ayah.surahNo, item.ayah.ayahNo)
@@ -1333,7 +1327,7 @@ fun ReaderLayoutGuided(
         }
     }
 
-    LaunchedEffect(navigateToVerse, listItems, config.pointerFocusEnabled) {
+    LaunchedEffect(navigateToVerse, listItems) {
         val (chapterNo, verseNo) = navigateToVerse ?: return@LaunchedEffect
         val loaded = listItems ?: return@LaunchedEffect
         val idx = loaded.indexOfFirst { item ->
@@ -1346,7 +1340,6 @@ fun ReaderLayoutGuided(
             }
         }
         if (idx >= 0) {
-            val headerOffset = if (config.pointerFocusEnabled) 1 else 0
             val targetItem = loaded[idx]
             val isFirstAyahInItem = when (targetItem) {
                 is GuidedListItem.AyahBlock -> true
@@ -1354,14 +1347,13 @@ fun ReaderLayoutGuided(
                     targetItem.ayahs.firstOrNull()?.let { it.ayah.surahNo == chapterNo && it.ayah.ayahNo == verseNo } == true
                 else -> false
             }
-            val scrollIdx = if (
+            val targetLazyIndex = if (
                 isFirstAyahInItem &&
                 idx > 0 &&
                 (loaded[idx - 1] is GuidedListItem.SurahSeparator || loaded[idx - 1] is GuidedListItem.DivisionMarker)
             ) {
                 idx - 1
             } else idx
-            val targetLazyIndex = scrollIdx + headerOffset
 
             // Wait until LazyColumn is attached and has at least targetLazyIndex + 1 items
             snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > targetLazyIndex }
@@ -1369,7 +1361,7 @@ fun ReaderLayoutGuided(
 
             // If target verse lives mid-way inside a multi-verse FlowGroup, refine scroll to its exact chunk
             // (skip when we intentionally aligned to a preceding SurahSeparator or Juz/Hizb DivisionMarker).
-            if (targetItem is GuidedListItem.FlowGroup && scrollIdx == idx) {
+            if (targetItem is GuidedListItem.FlowGroup && targetLazyIndex == idx) {
                 withFrameNanos {}
                 withFrameNanos {}
                 val firstChunkId = targetItem.ayahs
@@ -1399,7 +1391,6 @@ fun ReaderLayoutGuided(
     suspend fun scrollVerseToTop(
         loaded: List<GuidedListItem>,
         verse: ChapterVersePair,
-        headerOffset: Int,
         keepChunkVisibleId: String? = null,
     ) {
         val idx = loaded.indexOfFirst { item ->
@@ -1422,11 +1413,10 @@ fun ReaderLayoutGuided(
             else -> null
         }
         val firstChunkId = targetAyah?.chunks?.firstOrNull()?.id
-        val targetLazyIndex = idx + headerOffset
-        val isItemVisible = listState.layoutInfo.visibleItemsInfo.any { it.index == targetLazyIndex }
+        val isItemVisible = listState.layoutInfo.visibleItemsInfo.any { it.index == idx }
 
         if (!isItemVisible || firstChunkId == null || chunkBounds[firstChunkId] == null) {
-            listState.animateScrollToItem(targetLazyIndex)
+            listState.animateScrollToItem(idx)
             withFrameNanos {}
             withFrameNanos {}
         }
@@ -1458,10 +1448,9 @@ fun ReaderLayoutGuided(
         }
     }
 
-    LaunchedEffect(listState, autoScrollSpeed, playerVerseSync, listItems, playerState, config.pointerFocusEnabled) {
+    LaunchedEffect(listState, autoScrollSpeed, playerVerseSync, listItems, playerState) {
         val loaded = listItems ?: return@LaunchedEffect
         if (autoScrollSpeed != null || !playerVerseSync) return@LaunchedEffect
-        val headerOffset = if (config.pointerFocusEnabled) 1 else 0
 
         snapshotFlow {
             Triple(
@@ -1482,7 +1471,6 @@ fun ReaderLayoutGuided(
                 scrollVerseToTop(
                     loaded = loaded,
                     verse = playingVerse,
-                    headerOffset = headerOffset,
                     keepChunkVisibleId = activeChunkId,
                 )
             }
@@ -1517,8 +1505,6 @@ fun ReaderLayoutGuided(
         return
     }
 
-    // Anti-occlusion vertical offset: finger rests in the whitespace lane below each line
-    val fingerAntiOcclusionOffsetPx = with(density) { 22.dp.toPx() }
     val pointerTrackingModifier = Modifier
         .onGloballyPositioned { coords ->
             if (!coords.isAttached) return@onGloballyPositioned
@@ -1527,17 +1513,13 @@ fun ReaderLayoutGuided(
             containerRootRef.top = pos.y
             containerRootRef.height = coords.size.height.toFloat()
         }
-        .pointerInput(config.pointerFocusEnabled, fingerAntiOcclusionOffsetPx) {
-            val touchSlop = viewConfiguration.touchSlop
+        .pointerInput(Unit) {
             awaitPointerEventScope {
-                var downPos: Offset? = null
-                // 0 = undecided, 1 = horizontal line tracking, 2 = vertical scroll
-                var gestureMode = 0
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     val changes = event.changes
 
-                    // 1. Stylus / Pen native hover tracking (no contact required)
+                    // Stylus / Pen native hover tracking (no contact required)
                     val stylusHover = changes.firstOrNull {
                         it.type == PointerType.Stylus && !it.pressed
                     }
@@ -1552,54 +1534,9 @@ fun ReaderLayoutGuided(
                     }
                     if (event.type == PointerEventType.Exit &&
                         changes.any { it.type == PointerType.Stylus } &&
-                        !config.pointerFocusEnabled &&
                         activeHint == null
                     ) {
                         activeChunkId = null
-                        continue
-                    }
-
-                    // 2. Finger Pointer Mode ("Tunjuk Ngaji"):
-                    //    - Dominant vertical swipe -> native vertical scrolling (never blocked!)
-                    //    - Dominant horizontal glide -> snaps smoothly across chunks without vertical jitter
-                    if (config.pointerFocusEnabled) {
-                        val pressed = changes.filter { it.pressed }
-                        if (pressed.size != 1) {
-                            downPos = null
-                            gestureMode = 0
-                            continue
-                        }
-
-                        val p = pressed.first()
-                        val start = downPos
-                        if (start == null) {
-                            downPos = p.position
-                            gestureMode = 0
-                            continue
-                        }
-
-                        if (gestureMode == 0) {
-                            val dx = abs(p.position.x - start.x)
-                            val dy = abs(p.position.y - start.y)
-                            if (dx > touchSlop || dy > touchSlop) {
-                                gestureMode = if (dx > dy * 1.15f) 1 else 2
-                            }
-                        }
-
-                        if (gestureMode == 1) {
-                            // Consume horizontal line-tracking moves so LazyColumn stays steady
-                            p.consume()
-                            val rootX = containerRootRef.left + p.position.x
-                            val rootY = containerRootRef.top + p.position.y - fingerAntiOcclusionOffsetPx
-                            val hit = findNearestChunk(chunkBounds, rootX, rootY)
-                            if (hit != null && hit != activeChunkId) {
-                                activeChunkId = hit
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            }
-                        }
-                    } else {
-                        downPos = null
-                        gestureMode = 0
                     }
                 }
             }
@@ -1728,8 +1665,6 @@ fun ReaderLayoutGuided(
         surahPacerOpen -> currentPacedChunkId
         else -> activeChunkId
     }
-    // Keep surrounding text readable during Full-Surah Pacer so the reader can scan ahead smoothly
-    val dimInactiveChunks = !surahPacerOpen && effectiveActiveChunkId != null
 
     val pacerPillTopPadding by animateDpAsState(if (isAnyPacerVisible) 22.dp else 4.dp)
 
@@ -1821,15 +1756,6 @@ fun ReaderLayoutGuided(
                 .readerAutoScroll(listState, readerVm),
             contentPadding = PaddingValues(top = 12.dp, bottom = listBottomPadding),
         ) {
-            if (config.pointerFocusEnabled) {
-                item(key = "guided_pointer_banner") {
-                    PointerModeHelperStrip(
-                        hasFocusedChunk = activeChunkId != null,
-                        onClearFocus = { activeChunkId = null },
-                    )
-                }
-            }
-
             items(
                 items = loadedItems,
                 key = { it.key },
@@ -1871,7 +1797,6 @@ fun ReaderLayoutGuided(
                             arabicTextStyle = arabicTextStyle,
                             isDark = isDark,
                             activeChunkId = effectiveActiveChunkId,
-                            dimInactiveChunks = dimInactiveChunks,
                             isPlayingAyah = isPlayingThisAyah,
                             activeAudioWordIndex = activeAudioWordIdx,
                             previewStopWordIndexInAyah = if (activeChunkId != null && item.ayah.chunks.any { it.id == activeChunkId }) {
@@ -1911,7 +1836,6 @@ fun ReaderLayoutGuided(
                             arabicTextStyle = arabicTextStyle,
                             isDark = isDark,
                             activeChunkId = effectiveActiveChunkId,
-                            dimInactiveChunks = dimInactiveChunks,
                             playingVerse = if (isAnyPlaying) playingVerse else null,
                             playingWordIndex0Based = if (isAnyPlaying) effectivePlayingWordIndex else -1,
                             previewStopChunkId = activeChunkId,
@@ -2144,7 +2068,6 @@ fun ReaderLayoutGuided(
                                 scrollVerseToTop(
                                     loaded = loadedItems,
                                     verse = hint.verse,
-                                    headerOffset = if (config.pointerFocusEnabled) 1 else 0,
                                     keepChunkVisibleId = hint.chunkId,
                                 )
                             } else {
@@ -2358,41 +2281,6 @@ fun ReaderLayoutGuided(
     }
 }
 
-@Composable
-private fun PointerModeHelperStrip(
-    hasFocusedChunk: Boolean,
-    onClearFocus: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .clip(shapes.medium)
-            .background(colorScheme.primaryContainer.alpha(0.45f))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            text = stringResource(Res.string.guided_pointer_banner),
-            style = typography.labelSmall,
-            color = colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-        if (hasFocusedChunk) {
-            Text(
-                text = stringResource(Res.string.guided_reset),
-                style = typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = colorScheme.primary,
-                modifier = Modifier
-                    .clickable(onClick = onClearFocus)
-                    .padding(start = 8.dp),
-            )
-        }
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GuidedAyahView(
@@ -2405,7 +2293,6 @@ private fun GuidedAyahView(
     arabicTextStyle: TextStyle,
     isDark: Boolean,
     activeChunkId: String?,
-    dimInactiveChunks: Boolean,
     isPlayingAyah: Boolean,
     activeAudioWordIndex: Int = -1,
     previewStopWordIndexInAyah: Int? = null,
@@ -2441,16 +2328,11 @@ private fun GuidedAyahView(
             GuidedChunkFlowLayout(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalGap = effectiveHorizontalGap,
-                // Vertical spacing reserves anti-occlusion pointer lane & overhead pacer lane
-                verticalGap = when {
-                    config.pointerFocusEnabled -> 18.dp
-                    isPacerActive -> 14.dp
-                    else -> 10.dp
-                },
+                // Vertical spacing reserves overhead pacer lane when active
+                verticalGap = if (isPacerActive) 14.dp else 10.dp,
             ) {
                 ayah.chunks.forEachIndexed { chunkIdx, chunk ->
                     val isThisActive = activeChunkId == chunk.id
-                    val isDimmedByPointer = dimInactiveChunks && !isThisActive
                     val chunkTranslit = chunkTransliterations.getOrNull(chunkIdx)
                         ?.takeIf { it.isNotBlank() }
                     val inlineChunkTranslit = if (config.transliterationMode == GuidedTransliterationMode.PER_CHUNK) {
@@ -2470,7 +2352,6 @@ private fun GuidedAyahView(
                         arabicTextStyle = arabicTextStyle,
                         isDark = isDark,
                         isActive = isThisActive,
-                        isDimmed = isDimmedByPointer,
                         activeAudioWordIndex = activeAudioWordIndex,
                         previewStopWordIndexInAyah = if (isThisActive) previewStopWordIndexInAyah else null,
                         onBoundsChanged = { rect -> onChunkBoundsChanged(chunk.id, rect) },
@@ -2539,7 +2420,6 @@ private fun GuidedFlowGroupView(
     arabicTextStyle: TextStyle,
     isDark: Boolean,
     activeChunkId: String?,
-    dimInactiveChunks: Boolean,
     playingVerse: ChapterVersePair?,
     playingWordIndex0Based: Int = -1,
     previewStopChunkId: String? = null,
@@ -2570,11 +2450,7 @@ private fun GuidedFlowGroupView(
             GuidedChunkFlowLayout(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalGap = effectiveHorizontalGap,
-                verticalGap = when {
-                    config.pointerFocusEnabled -> 18.dp
-                    isPacerActive -> 14.dp
-                    else -> 10.dp
-                },
+                verticalGap = if (isPacerActive) 14.dp else 10.dp,
             ) {
                 ayahBlocks.forEach { block ->
                     val isPlayingThisAyah = playingVerse != null &&
@@ -2597,7 +2473,6 @@ private fun GuidedFlowGroupView(
 
                     block.ayah.chunks.forEachIndexed { chunkIdx, chunk ->
                         val isThisActive = activeChunkId == chunk.id
-                        val isDimmedByPointer = dimInactiveChunks && !isThisActive
                         val chunkTranslit = block.chunkTransliterations.getOrNull(chunkIdx)
                             ?.takeIf { it.isNotBlank() }
                         val inlineChunkTranslit = if (config.transliterationMode == GuidedTransliterationMode.PER_CHUNK) {
@@ -2617,7 +2492,6 @@ private fun GuidedFlowGroupView(
                             arabicTextStyle = arabicTextStyle,
                             isDark = isDark,
                             isActive = isThisActive,
-                            isDimmed = isDimmedByPointer,
                             isVerseHighlighted = ayahHighlight,
                             activeAudioWordIndex = activeAudioWordIdx,
                             previewStopWordIndexInAyah = if (previewStopChunkId == chunk.id) previewStopWordIndexInAyah else null,
@@ -2649,7 +2523,6 @@ private fun GuidedChunkCell(
     arabicTextStyle: TextStyle,
     isDark: Boolean,
     isActive: Boolean,
-    isDimmed: Boolean,
     isVerseHighlighted: Boolean = false,
     activeAudioWordIndex: Int = -1,
     previewStopWordIndexInAyah: Int? = null,
@@ -2661,7 +2534,6 @@ private fun GuidedChunkCell(
     onAyahBadgeLongPress: () -> Unit = {},
 ) {
     val showBox = config.chunkBoxesEnabled
-    val chunkAlpha = if (isDimmed) 0.58f else 1f
     // Borderless white pills on warm paper in light theme; neutral warm stone highlight on focus & playback
     // so zero green/amber leaks onto the reading canvas (1 color = 1 meaning).
     val hasActiveAudioWordInVerse = activeAudioWordIndex >= 0
@@ -2718,7 +2590,6 @@ private fun GuidedChunkCell(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .layoutId(pillLayoutData)
-            .then(if (isDimmed) Modifier.alpha(chunkAlpha) else Modifier)
             .onGloballyPositioned { coords ->
                 if (!coords.isAttached) return@onGloballyPositioned
                 // Use unclipped root bounds (`positionInRoot` + `size`) instead of `boundsInRoot()`

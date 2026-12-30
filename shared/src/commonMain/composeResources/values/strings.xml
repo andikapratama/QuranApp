@@ -635,7 +635,7 @@
     <string name="guided_preset_intermediate_label">2 — Intermediate</string>
     <string name="guided_preset_standard_label">3 — Standard Mushaf</string>
     <string name="guided_preset_custom_label">Custom (Saved)</string>
-    <string name="guided_preset_easy_summary">Borderless chunk pills, silent dimming, Madd 6 wave accent, pause (⏸) / flow (⏪) cues, Pointer Focus.</string>
+    <string name="guided_preset_easy_summary">Borderless chunk pills, silent dimming, Madd 6 wave accent, pause (⏸) / flow (⏪) cues.</string>
     <string name="guided_preset_intermediate_summary">Moderate chunk gaps, 38% silent dimming, Hamzatul Wasl vowels, Madd 6 wave accent, nuanced Waqaf.</string>
     <string name="guided_preset_standard_summary">Authentic Mushaf layout with native waqaf signs, standard spacing, and full contrast.</string>
     <string name="guided_preset_custom_summary">Your personalized reading assist setup — automatically saved so you can switch presets and return anytime.</string>
@@ -652,8 +652,6 @@
     <string name="guided_font_size">Font Size</string>
     <string name="guided_silent_contrast">Silent Letters Contrast</string>
     <string name="guided_reading_aids">Reading Aids</string>
-    <string name="guided_pointer_focus_title">Pointer Focus (Tunjuk Ngaji)</string>
-    <string name="guided_pointer_focus_sub">Focus one chunk at a time while dimming surrounding verses</string>
     <string name="guided_transliteration_title">Transliteration</string>
     <string name="guided_translit_style_label">Style</string>
     <string name="guided_translit_style_indonesian">Indonesian</string>
@@ -789,8 +787,6 @@
     <string name="guided_play_verse">Play verse</string>
     <string name="guided_pause_verse">Pause verse</string>
     <string name="guided_dismiss_hint">Dismiss hint</string>
-    <string name="guided_pointer_banner">Pointer Focus active — tap a chunk to highlight, scroll vertically as usual</string>
-    <string name="guided_reset">Reset</string>
 
     <!-- Cloud Sync (Google Drive) -->
     <string name="cloud_sync_consent_needed">Google Drive permission is required to start syncing.</string>
@@ -939,7 +935,7 @@
     <string name="settings_audio_playback_title">Playback Options</string>
     <string name="settings_audio_playback_desc">Speed, repeat, chapter end behaviour &amp; audio mode</string>
     <string name="settings_offline_recitations">Offline Recitations</string>
-    <string name="settings_guided_section_focus">Focus &amp; Layout</string>
+    <string name="settings_guided_section_focus">Layout</string>
     <string name="settings_guided_section_silent">Silent &amp; Dimmed Marks</string>
     <string name="settings_guided_section_tajweed">Tajweed &amp; Rare Cues</string>
     <string name="settings_guided_section_related">Related</string>

@@ -51,7 +51,6 @@ import com.quranapp.android.components.reader.guided.GuidedTransliterationModeCa
 import com.quranapp.android.components.reader.guided.GuidedWaqafSection
 import com.quranapp.android.components.reader.guided.LiveGuidedWordsPreview
 import com.quranapp.android.components.reader.guided.LocalGuidedTextMeasurer
-import com.quranapp.android.components.reader.guided.PointerFocusMiniPreview
 import com.quranapp.android.components.reader.guided.SilentContrastLivePreview
 import com.quranapp.android.components.reader.guided.colorVisionModeTitle
 import com.quranapp.android.components.settings.ListItemCategoryLabel
@@ -87,8 +86,6 @@ import com.quranapp.android.generated.resources.guided_legend_chip
 import com.quranapp.android.generated.resources.guided_madd6_wave_sub
 import com.quranapp.android.generated.resources.guided_madd6_wave_title
 import com.quranapp.android.generated.resources.guided_open_arrow
-import com.quranapp.android.generated.resources.guided_pointer_focus_sub
-import com.quranapp.android.generated.resources.guided_pointer_focus_title
 import com.quranapp.android.generated.resources.guided_preview_boxed
 import com.quranapp.android.generated.resources.guided_preview_plain
 import com.quranapp.android.generated.resources.guided_qalqalah_accent_sub
@@ -287,20 +284,9 @@ fun SettingsGuidedAssistScreen() {
                     HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
                 }
 
-                // 4. Focus & Layout
+                // 4. Layout
                 item(key = "sec_focus") {
                     ListItemCategoryLabel(title = stringResource(Res.string.settings_guided_section_focus))
-                }
-
-                item(key = "pointer_focus") {
-                    GuidedTogglePreviewCard(
-                        title = stringResource(Res.string.guided_pointer_focus_title),
-                        subtitle = stringResource(Res.string.guided_pointer_focus_sub),
-                        checked = config.pointerFocusEnabled,
-                        onCheckedChange = { scope.launch { GuidedReadingPreferences.setPointerFocus(it) } },
-                        offPreview = { PointerFocusMiniPreview(enabled = false, arabicTextStyle = previewArabicStyle, isDark = isDark) },
-                        onPreview = { PointerFocusMiniPreview(enabled = true, arabicTextStyle = previewArabicStyle, isDark = isDark) },
-                    )
                 }
 
                 item(key = "chunk_boxes") {

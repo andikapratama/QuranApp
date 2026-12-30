@@ -39,7 +39,6 @@ data class CustomGuidedPresetSnapshot(
     val useLatinVerseNumbers: Boolean = false,
     val ghunnahAccentEnabled: Boolean = true,
     val qalqalahDotEnabled: Boolean = true,
-    val pointerFocusEnabled: Boolean = false,
 )
 
 object GuidedReadingPreferences {
@@ -71,7 +70,6 @@ object GuidedReadingPreferences {
         stringPreferencesKey("guided.color_vision_mode"),
         GuidedColorVisionMode.DEFAULT.key,
     )
-    val KEY_POINTER_FOCUS = PrefKey(booleanPreferencesKey("guided.pointer_focus"), false)
     val KEY_TRANSLITERATION_MODE = PrefKey(
         stringPreferencesKey("guided.transliteration_mode"),
         GuidedTransliterationMode.ON_FOCUS.key,
@@ -131,7 +129,6 @@ object GuidedReadingPreferences {
             useLatinVerseNumbers = this[KEY_LATIN_VERSE_NUMBERS.key] ?: KEY_LATIN_VERSE_NUMBERS.default,
             ghunnahAccentEnabled = this[KEY_GHUNNAH_ACCENT.key] ?: KEY_GHUNNAH_ACCENT.default,
             qalqalahDotEnabled = this[KEY_QALQALAH_DOT.key] ?: KEY_QALQALAH_DOT.default,
-            pointerFocusEnabled = this[KEY_POINTER_FOCUS.key] ?: KEY_POINTER_FOCUS.default,
         )
 
     private fun MutablePreferences.applyCustomSnapshot(snap: CustomGuidedPresetSnapshot) {
@@ -155,7 +152,6 @@ object GuidedReadingPreferences {
         this[KEY_LATIN_VERSE_NUMBERS.key] = snap.useLatinVerseNumbers
         this[KEY_GHUNNAH_ACCENT.key] = snap.ghunnahAccentEnabled
         this[KEY_QALQALAH_DOT.key] = snap.qalqalahDotEnabled
-        this[KEY_POINTER_FOCUS.key] = snap.pointerFocusEnabled
     }
 
     private suspend fun editAndSaveCustom(block: MutablePreferences.() -> Unit) {
@@ -204,7 +200,6 @@ object GuidedReadingPreferences {
                 this[KEY_CHUNK_BOXES.key] = cfg.chunkBoxesEnabled
                 this[KEY_GHUNNAH_ACCENT.key] = cfg.ghunnahAccentEnabled
                 this[KEY_QALQALAH_DOT.key] = cfg.qalqalahDotEnabled
-                this[KEY_POINTER_FOCUS.key] = cfg.pointerFocusEnabled
             }
         }
         CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
@@ -241,7 +236,6 @@ object GuidedReadingPreferences {
             this[KEY_GHUNNAH_ACCENT.key] = cfg.ghunnahAccentEnabled
             this[KEY_QALQALAH_DOT.key] = cfg.qalqalahDotEnabled
             this[KEY_COLOR_VISION_MODE.key] = cfg.colorVisionMode.key
-            this[KEY_POINTER_FOCUS.key] = cfg.pointerFocusEnabled
             this[KEY_TRANSLITERATION_MODE.key] = cfg.transliterationMode.key
             this[KEY_TRANSLITERATION_STYLE.key] = cfg.transliterationStyle.key
             this[KEY_TRANSLATION_MODE.key] = cfg.translationMode.key
@@ -336,10 +330,6 @@ object GuidedReadingPreferences {
     fun observeColorVisionMode(): GuidedColorVisionMode =
         GuidedColorVisionMode.fromKey(DataStoreManager.observe(KEY_COLOR_VISION_MODE))
 
-    suspend fun setPointerFocus(enabled: Boolean) = editAndSaveCustom {
-        this[KEY_POINTER_FOCUS.key] = enabled
-    }
-
     suspend fun setTransliterationMode(mode: GuidedTransliterationMode) {
         DataStoreManager.write(KEY_TRANSLITERATION_MODE, mode.key)
         CloudSyncPreferences.touchSettingsUpdatedAt(DateUtils.now().toEpochMilliseconds())
@@ -426,12 +416,11 @@ object GuidedReadingPreferences {
 
         val partC = combine(
             DataStoreManager.flow(KEY_QALQALAH_DOT),
-            DataStoreManager.flow(KEY_POINTER_FOCUS),
             DataStoreManager.flow(KEY_TRANSLITERATION_MODE),
             DataStoreManager.flow(KEY_TRANSLITERATION_STYLE),
             DataStoreManager.flow(KEY_TRANSLATION_MODE),
-        ) { qalqalah, pointerFocus, translitKey, translitStyleKey, translKey ->
-            listOf(qalqalah, pointerFocus, translitKey, translitStyleKey, translKey)
+        ) { qalqalah, translitKey, translitStyleKey, translKey ->
+            listOf(qalqalah, translitKey, translitStyleKey, translKey)
         }
 
         val partD = combine(
@@ -485,10 +474,9 @@ object GuidedReadingPreferences {
                 boldMadd6WaveEnabled = d[3],
                 dimIqlabSilentNun = d[4],
                 qalqalahDotEnabled = c[0] as Boolean,
-                pointerFocusEnabled = c[1] as Boolean,
-                transliterationMode = GuidedTransliterationMode.fromKey(c[2] as String),
-                transliterationStyle = GuidedTransliterationStyle.fromKey(c[3] as String),
-                translationMode = GuidedTranslationMode.fromKey(c[4] as String),
+                transliterationMode = GuidedTransliterationMode.fromKey(c[1] as String),
+                transliterationStyle = GuidedTransliterationStyle.fromKey(c[2] as String),
+                translationMode = GuidedTranslationMode.fromKey(c[3] as String),
             )
         }
     }
@@ -530,7 +518,6 @@ object GuidedReadingPreferences {
             colorVisionMode = GuidedColorVisionMode.fromKey(
                 DataStoreManager.observe(KEY_COLOR_VISION_MODE)
             ),
-            pointerFocusEnabled = DataStoreManager.observe(KEY_POINTER_FOCUS),
             transliterationMode = GuidedTransliterationMode.fromKey(
                 DataStoreManager.observe(KEY_TRANSLITERATION_MODE)
             ),

@@ -500,61 +500,6 @@ internal fun SilentContrastLivePreview(
 }
 
 @Composable
-internal fun PointerFocusMiniPreview(
-    enabled: Boolean,
-    arabicTextStyle: TextStyle,
-    isDark: Boolean = false,
-) {
-    val onBg = colorScheme.onBackground
-    val activeFill = if (isDark) Color(0xFF2B2926) else Color(0xFFF3EFE6)
-    val activeBorder = if (isDark) Color(0xFF78716C).alpha(0.78f) else Color(0xFFA8A29E).alpha(0.85f)
-    BoxWithConstraints(
-        modifier = Modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center,
-    ) {
-        val fittedStyle = rememberAutoFitArabicStyle(
-            sampleText = "بِسْمِ اللّٰهِ   الرَّحْمٰنِ",
-            targetStyle = arabicTextStyle.copy(color = onBg),
-            maxWidthPx = constraints.maxWidth,
-            widthBudgetFraction = 0.78f,
-            minFontSizeSp = 12f,
-            lineHeightRatio = 1.65f,
-        )
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(7.dp))
-                        .background(
-                            if (enabled) activeFill
-                            else colorScheme.surfaceContainerHigh.alpha(0.55f)
-                        )
-                        .then(
-                            if (enabled) Modifier.border(1.dp, activeBorder, RoundedCornerShape(7.dp))
-                            else Modifier
-                        )
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                ) {
-                    Text(text = "بِسْمِ اللّٰهِ", style = fittedStyle, maxLines = 1, softWrap = false)
-                }
-                Box(
-                    modifier = Modifier
-                        .alpha(if (enabled) 0.25f else 1f)
-                        .clip(RoundedCornerShape(7.dp))
-                        .background(colorScheme.surfaceContainerHigh.alpha(0.55f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                ) {
-                    Text(text = "الرَّحْمٰنِ", style = fittedStyle, maxLines = 1, softWrap = false)
-                }
-            }
-        }
-    }
-}
-
-@Composable
 internal fun VerseNumberStylePreview(
     useLatinDigits: Boolean,
     arabicTextStyle: TextStyle,

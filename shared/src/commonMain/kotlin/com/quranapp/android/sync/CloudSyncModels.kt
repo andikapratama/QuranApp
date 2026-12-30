@@ -261,7 +261,6 @@ data class SyncedReaderSettings(
         ghunnahAccentEnabled = guidedGhunnahAccent,
         qalqalahDotEnabled = guidedQalqalahDot,
         colorVisionMode = GuidedColorVisionMode.fromKey(guidedColorVisionMode),
-        pointerFocusEnabled = guidedPointerFocus,
         transliterationMode = GuidedTransliterationMode.fromKey(guidedTransliterationMode),
         transliterationStyle = GuidedTransliterationStyle.fromKey(guidedTransliterationStyle),
         translationMode = GuidedTranslationMode.fromKey(guidedTranslationMode),

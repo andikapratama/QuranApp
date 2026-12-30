@@ -62,8 +62,6 @@ import com.quranapp.android.generated.resources.guided_mode_off
 import com.quranapp.android.generated.resources.guided_mode_on_focus
 import com.quranapp.android.generated.resources.guided_mode_per_ayah
 import com.quranapp.android.generated.resources.guided_mode_per_chunk
-import com.quranapp.android.generated.resources.guided_pointer_focus_sub
-import com.quranapp.android.generated.resources.guided_pointer_focus_title
 import com.quranapp.android.generated.resources.guided_preset_custom_label
 import com.quranapp.android.generated.resources.guided_preset_custom_short
 import com.quranapp.android.generated.resources.guided_preset_custom_summary
@@ -257,15 +255,6 @@ fun GuidedAssistSheet(
             )
 
             // 5. Quick Layout Toggles
-            GuidedTogglePreviewCard(
-                title = stringResource(Res.string.guided_pointer_focus_title),
-                subtitle = stringResource(Res.string.guided_pointer_focus_sub),
-                checked = config.pointerFocusEnabled,
-                onCheckedChange = { scope.launch { GuidedReadingPreferences.setPointerFocus(it) } },
-                offPreview = { PointerFocusMiniPreview(enabled = false, arabicTextStyle = previewArabicStyle, isDark = isDark) },
-                onPreview = { PointerFocusMiniPreview(enabled = true, arabicTextStyle = previewArabicStyle, isDark = isDark) },
-            )
-
             GuidedTogglePreviewCard(
                 title = stringResource(Res.string.guided_chunk_boxes_title),
                 subtitle = stringResource(Res.string.guided_chunk_boxes_sub),
