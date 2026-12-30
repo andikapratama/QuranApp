@@ -32,10 +32,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.quranapp.android.components.common.Loader
@@ -51,10 +53,12 @@ import com.quranapp.android.platform.Platform
 import com.quranapp.android.search.SearchResult
 import com.quranapp.android.search.SearchResultMatch
 import com.quranapp.android.search.SearchSnippet
+import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.appFontFamily
 import com.quranapp.android.theme.fontArabic
 import com.quranapp.android.theme.fontUrdu
+import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.utils.miscellenous.isRtlLanguageCode
 import com.quranapp.android.utils.reader.TranslUtils
 import com.quranapp.android.utils.reader.factory.ReaderFactory
@@ -145,10 +149,12 @@ fun TextSearchResults(
 
 @Composable
 private fun TextSearchResultCard(result: SearchResult, onClick: (SearchResult) -> Unit) {
+    val isDark = ThemeUtils.observeDarkTheme()
     Surface(
         modifier = Modifier
             .fillMaxWidth(),
-        tonalElevation = 1.dp,
+        color = if (isDark) colorScheme.surfaceContainerLow else Color.White,
+        tonalElevation = 0.dp,
         shape = shapes.small,
         border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.75f)),
         onClick = {
@@ -237,10 +243,17 @@ private fun TextSearchResultCard(result: SearchResult, onClick: (SearchResult) -
                                 text = highlightedText,
                                 style = typography.bodyLarge.copy(
                                     textDirection = TextDirection.Rtl,
-                                    fontFamily = fontArabic
+                                    fontFamily = fontArabic,
+                                    fontSize = 22.sp,
+                                    lineHeight = 44.sp,
+                                    lineHeightStyle = LineHeightStyle(
+                                        alignment = LineHeightStyle.Alignment.Center,
+                                        trim = LineHeightStyle.Trim.None,
+                                        mode = LineHeightStyle.Mode.Minimum,
+                                    ),
                                 ),
                                 color = colorScheme.onSurface,
-                                overflow = TextOverflow.Ellipsis,
+                                overflow = TextOverflow.Visible,
                             )
                         }
                     }

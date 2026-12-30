@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -70,6 +71,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -484,6 +486,8 @@ fun TajweedHubContent(
                                     .clip(CircleShape),
                                 color = colorScheme.primary,
                                 trackColor = colorScheme.surface.alpha(0.75f),
+                                gapSize = 0.dp,
+                                drawStopIndicator = {},
                             )
                         }
 
@@ -942,18 +946,26 @@ private fun TajweedLessonDetailScreen(
             }
         },
     ) { innerPadding ->
-        Column(
+        val cardSurface = if (isDark) colorScheme.surfaceContainer else Color.White
+        val cardBorder = colorScheme.outlineVariant.alpha(if (isDark) 0.45f else 0.55f)
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .verticalScroll(scrollState)
+                .verticalScroll(scrollState),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 760.dp)
+                .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // --- Hero Summary Card ---
             Surface(
                 shape = shapes.large,
-                color = colorScheme.surfaceContainer,
+                color = cardSurface,
                 border = BorderStroke(1.dp, cueColor.alpha(0.3f)),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -987,7 +999,11 @@ private fun TajweedLessonDetailScreen(
                                 style = TextStyle(
                                     fontFamily = lpmqFontFamily,
                                     fontSize = 24.sp,
-                                    lineHeight = 40.sp,
+                                    lineHeight = 44.sp,
+                                    lineHeightStyle = LineHeightStyle(
+                                        alignment = LineHeightStyle.Alignment.Center,
+                                        trim = LineHeightStyle.Trim.None,
+                                    ),
                                     fontFeatureSettings = detailLigatures,
                                 ),
                                 color = cueColor,
@@ -1009,26 +1025,33 @@ private fun TajweedLessonDetailScreen(
                             style = typography.labelMedium,
                             color = colorScheme.onSurfaceVariant,
                         )
+                        val letterBoxBg = if (isDark) colorScheme.surfaceContainerHigh else Color(0xFFF6F7F9)
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 lesson.letters.forEach { letter ->
-                                    Surface(
-                                        shape = shapes.small,
-                                        color = colorScheme.surfaceContainerHigh,
-                                        border = BorderStroke(1.dp, cueColor.alpha(0.28f)),
+                                    Box(
+                                        modifier = Modifier
+                                            .background(letterBoxBg, shapes.small)
+                                            .border(1.dp, cueColor.alpha(0.28f), shapes.small)
+                                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                                        contentAlignment = Alignment.Center,
                                     ) {
                                         Text(
                                             text = letter,
                                             style = TextStyle(
                                                 fontFamily = lpmqFontFamily,
                                                 fontSize = 20.sp,
-                                                lineHeight = 32.sp,
+                                                lineHeight = 42.sp,
+                                                lineHeightStyle = LineHeightStyle(
+                                                    alignment = LineHeightStyle.Alignment.Center,
+                                                    trim = LineHeightStyle.Trim.None,
+                                                ),
                                             ),
                                             color = colorScheme.onSurface,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp),
+                                            overflow = TextOverflow.Visible,
                                         )
                                     }
                                 }
@@ -1041,7 +1064,8 @@ private fun TajweedLessonDetailScreen(
             // --- How to Read ---
             Surface(
                 shape = shapes.medium,
-                color = colorScheme.surfaceContainer,
+                color = cardSurface,
+                border = BorderStroke(1.dp, cardBorder),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -1210,6 +1234,7 @@ private fun TajweedLessonDetailScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
         }
+        }
     }
 }
 
@@ -1263,17 +1288,24 @@ private fun TajweedLiveExampleCard(
         TextStyle(
             fontFamily = lpmqFontFamily,
             fontSize = 28.sp,
-            lineHeight = 60.sp,
+            lineHeight = 62.sp,
+            lineHeightStyle = LineHeightStyle(
+                alignment = LineHeightStyle.Alignment.Center,
+                trim = LineHeightStyle.Trim.None,
+            ),
             fontFeatureSettings = arabicFontFeatureSettings(ligatureConfig),
         )
     }
 
+    val cardBg = if (isDark) colorScheme.surfaceContainer else Color.White
+    val snippetBg = if (isDark) colorScheme.background else Color(0xFFF6F7F9)
+
     Surface(
         shape = shapes.medium,
-        color = colorScheme.surfaceContainer,
+        color = cardBg,
         border = BorderStroke(
             width = if (isThisActive) 1.25.dp else 1.dp,
-            color = if (isThisActive) colorScheme.primary.alpha(0.65f) else colorScheme.outlineVariant.alpha(0.45f),
+            color = if (isThisActive) colorScheme.primary.alpha(0.65f) else colorScheme.outlineVariant.alpha(0.55f),
         ),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -1333,29 +1365,22 @@ private fun TajweedLiveExampleCard(
                 }
             }
 
-            // Live Guided MSI Arabic Snippet (tap to listen)
-            Surface(
-                shape = shapes.medium,
-                color = colorScheme.background,
+            // Live Guided MSI Arabic Snippet (tap to listen) — non-clipping background
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(shapes.medium)
-                    .clickable { onPlayAudio(totalWordsInAyah) },
+                    .background(snippetBg, shapes.medium)
+                    .clickable { onPlayAudio(totalWordsInAyah) }
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    GuidedArabicSnippet(
-                        ayah = analyzedAyah,
-                        wordRange = example.wordRange,
-                        config = config,
-                        arabicTextStyle = arabicTextStyle,
-                        isDark = isDark,
-                    )
-                }
+                GuidedArabicSnippet(
+                    ayah = analyzedAyah,
+                    wordRange = example.wordRange,
+                    config = config,
+                    arabicTextStyle = arabicTextStyle,
+                    isDark = isDark,
+                )
             }
 
             Text(
@@ -1407,8 +1432,8 @@ private fun GuidedArabicSnippet(
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         ) {
             wordsToRender.forEach { word ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1620,16 +1645,29 @@ private fun TajweedQuizScreen(
             TextStyle(
                 fontFamily = lpmqFontFamily,
                 fontSize = 32.sp,
-                lineHeight = 68.sp,
+                lineHeight = 70.sp,
+                lineHeightStyle = LineHeightStyle(
+                    alignment = LineHeightStyle.Alignment.Center,
+                    trim = LineHeightStyle.Trim.None,
+                ),
                 fontFeatureSettings = arabicFontFeatureSettings(ligatureConfig),
             )
         }
 
-        Column(
+        val quizCardBg = if (isDark) colorScheme.surfaceContainer else Color.White
+        val quizSnippetBg = if (isDark) colorScheme.background else Color(0xFFF6F7F9)
+
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding.withoutBottom())
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState()),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 760.dp)
+                .fillMaxWidth()
                 .padding(
                     start = 16.dp,
                     end = 16.dp,
@@ -1646,13 +1684,15 @@ private fun TajweedQuizScreen(
                     .clip(CircleShape),
                 color = colorScheme.primary,
                 trackColor = colorScheme.surfaceContainerHigh,
+                gapSize = 0.dp,
+                drawStopIndicator = {},
             )
 
             // --- Question Prompt Card ---
             Surface(
                 shape = shapes.large,
-                color = colorScheme.surfaceContainer,
-                border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.45f)),
+                color = quizCardBg,
+                border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.55f)),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -1700,25 +1740,20 @@ private fun TajweedQuizScreen(
                         textAlign = TextAlign.Center,
                     )
 
-                    Surface(
-                        shape = shapes.medium,
-                        color = colorScheme.background,
-                        modifier = Modifier.fillMaxWidth(),
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(quizSnippetBg, shapes.medium)
+                            .padding(horizontal = 16.dp, vertical = 18.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 18.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            GuidedArabicSnippet(
-                                ayah = analyzedAyah,
-                                wordRange = question.example.wordRange,
-                                config = config,
-                                arabicTextStyle = arabicTextStyle,
-                                isDark = isDark,
-                            )
-                        }
+                        GuidedArabicSnippet(
+                            ayah = analyzedAyah,
+                            wordRange = question.example.wordRange,
+                            config = config,
+                            arabicTextStyle = arabicTextStyle,
+                            isDark = isDark,
+                        )
                     }
 
                     if (isAnswered) {
@@ -1936,6 +1971,7 @@ private fun TajweedQuizScreen(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
+        }
         }
     }
 }

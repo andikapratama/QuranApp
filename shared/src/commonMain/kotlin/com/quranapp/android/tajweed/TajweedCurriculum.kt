@@ -18,7 +18,7 @@ object TajweedCurriculum {
             title = "Idzhar Halqi",
             arabicTitle = "إِظْهَار حَلْقِي",
             shortSummary = "Baca bunyi nun sukun / tanwin dengan jelas, pendek, dan tanpa dengung.",
-            howToRead = "Ketika nun sukun (نْ) atau tanwin (ـً ـٍ ـٌ) bertemu salah satu dari 6 huruf tenggorokan, ucapkan bunyi 'n' dengan tegas lalu langsung lanjut ke huruf berikutnya tanpa ditahan.",
+            howToRead = "Ketika nun sukun (\u2067نْ\u2069) atau tanwin (\u2067ـً / ـٍ / ـٌ\u2069) bertemu salah satu dari 6 huruf tenggorokan, ucapkan bunyi 'n' dengan tegas lalu langsung lanjut ke huruf berikutnya tanpa ditahan.",
             guidedCueNote = "Tidak diberi warna biru dengung — dibaca natural dan jelas seperti biasa.",
             visualCue = TajweedVisualCueType.CLEAR_NONE,
             letters = listOf("أ", "ه", "ع", "ح", "غ", "خ"),

@@ -34,7 +34,7 @@ fun TajweedLesson.localized(isIndonesian: Boolean): TajweedLesson {
 private val EN_OVERRIDES: Map<String, TajweedLessonEn> = mapOf(
     "idzhar_halqi" to TajweedLessonEn(
         shortSummary = "Pronounce nun sukun or tanwin clearly, crisp, and without nasal hum.",
-        howToRead = "When nun sukun (نْ) or tanwin (ـً ـٍ ـٌ) is followed by one of the 6 throat letters, pronounce the 'n' sound distinctly and move straight to the next letter without holding it.",
+        howToRead = "When nun sukun (\u2067نْ\u2069) or tanwin (\u2067ـً / ـٍ / ـٌ\u2069) is followed by one of the 6 throat letters, pronounce the 'n' sound distinctly and move straight to the next letter without holding it.",
         guidedCueNote = "Not highlighted in nasal blue — read naturally and clearly as written.",
         beatCount = "1 beat (clear)",
         commonMistake = "Avoid holding the 'n' sound too long or bouncing it before the next letter.",

@@ -165,39 +165,34 @@ private fun GuidedPreviewOptionTile(
     content: @Composable () -> Unit,
 ) {
     val tileBg = if (selected) colorScheme.surface else colorScheme.surfaceContainer
-    Surface(
+    val tileShape = shapes.medium
+    Column(
         modifier = modifier
-            .clip(shapes.medium)
-            .clickable(onClick = onClick),
-        shape = shapes.medium,
-        color = tileBg,
-        border = BorderStroke(
-            width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) colorScheme.primary else colorScheme.outlineVariant.copy(alpha = 0.6f),
-        ),
+            .background(tileBg, tileShape)
+            .border(
+                width = if (selected) 1.5.dp else 1.dp,
+                color = if (selected) colorScheme.primary else colorScheme.outlineVariant.copy(alpha = 0.6f),
+                shape = tileShape,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Column(
+        Text(
+            text = label,
+            style = typography.labelSmall,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) colorScheme.primary else colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+                .heightIn(min = 44.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = label,
-                style = typography.labelSmall,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (selected) colorScheme.primary else colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 38.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                content()
-            }
+            content()
         }
     }
 }
@@ -545,17 +540,17 @@ internal fun ChunkBoxesMiniPreview(
             sampleText = "بِسْمِ اللّٰهِ",
             targetStyle = arabicTextStyle.copy(color = onBg),
             maxWidthPx = constraints.maxWidth,
-            widthBudgetFraction = 0.80f,
+            widthBudgetFraction = 0.78f,
             minFontSizeSp = 13f,
-            lineHeightRatio = 1.65f,
+            lineHeightRatio = 1.92f,
         )
+        val previewShape = RoundedCornerShape(10.dp)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
                     .then(
-                        if (boxed) Modifier.background(boxBg).padding(horizontal = 9.dp, vertical = 2.dp)
-                        else Modifier.padding(horizontal = 9.dp, vertical = 2.dp)
+                        if (boxed) Modifier.background(boxBg, previewShape).padding(horizontal = 12.dp, vertical = 6.dp)
+                        else Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     ),
                 contentAlignment = Alignment.Center,
             ) {

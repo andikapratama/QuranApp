@@ -59,7 +59,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quranapp.android.components.common.dialogs.BottomSheet
 import com.quranapp.android.components.reader.LocalReaderWordFlight
-import com.quranapp.android.components.reader.LocalRecitation
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_help
 import com.quranapp.android.generated.resources.guided_legend_audio_unavailable
@@ -257,7 +256,6 @@ fun GuidedLegendSheet(
         config.colorVisionMode.palette(isDark)
     }
 
-    val recitationState = LocalRecitation.current
     val scope = rememberCoroutineScope()
     val sampleAudioPlayer = remember { GuidedChunkAudioPlayer() }
     var audioErrorVisible by remember { mutableStateOf(false) }
@@ -280,8 +278,9 @@ fun GuidedLegendSheet(
         if (isSameActive) {
             sampleAudioPlayer.stop()
         } else {
-            if (recitationState.isAnyPlayingState.value) {
-                recitationState.controller.pause()
+            val mainController = Platform.audio.controller
+            if (mainController.isPlaying) {
+                mainController.pause()
             }
             scope.launch {
                 val range = sample.startTokenMatch?.let { startMatch ->
@@ -302,7 +301,7 @@ fun GuidedLegendSheet(
                     startWordIdx = range?.first,
                     endWordIdx = range?.second,
                     totalWordsInAyah = range?.third ?: 0,
-                    settings = recitationState.controller.state.value.settings,
+                    settings = mainController.state.value.settings,
                 )
                 if (!started) {
                     audioErrorVisible = true
@@ -1187,31 +1186,24 @@ private fun LegendRowCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(
-                    shape = shapes.medium,
-                    color = colorScheme.surface,
-                    border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.55f)),
+                val sampleBoxShape = shapes.medium
+                Box(
                     modifier = Modifier
-                        .width(118.dp)
-                        .heightIn(min = 50.dp)
+                        .width(126.dp)
+                        .heightIn(min = 56.dp)
+                        .background(colorScheme.surface, sampleBoxShape)
+                        .border(1.dp, colorScheme.outlineVariant.alpha(0.55f), sampleBoxShape)
                         .then(
                             if (audioSample != null && onPlaySample != null) {
-                                Modifier
-                                    .clip(shapes.medium)
-                                    .clickable { onPlaySample(audioSample) }
+                                Modifier.clickable { onPlaySample(audioSample) }
                             } else {
                                 Modifier
                             }
-                        ),
+                        )
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 6.dp, vertical = 5.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        visualSample()
-                    }
+                    visualSample()
                 }
 
                 Column(
@@ -1220,11 +1212,12 @@ private fun LegendRowCard(
                 ) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.Top,
                     ) {
                         if (swatchColor != null) {
                             Box(
                                 modifier = Modifier
+                                    .padding(top = 5.dp)
                                     .size(10.dp)
                                     .clip(CircleShape)
                                     .background(swatchColor),
@@ -1362,25 +1355,25 @@ private fun LegendFollowAlongAyahStrip(
 
     val ayah = analyzedAyah ?: return
 
-    Surface(
-        shape = shapes.medium,
-        color = colorScheme.surface,
-        border = BorderStroke(
-            width = if (isActive) 1.dp else 0.75.dp,
-            color = if (isActive) colorScheme.primary.alpha(0.55f) else colorScheme.outlineVariant.alpha(0.45f),
-        ),
+    val stripShape = shapes.medium
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shapes.medium)
+            .background(colorScheme.surface, stripShape)
+            .border(
+                width = if (isActive) 1.dp else 0.75.dp,
+                color = if (isActive) colorScheme.primary.alpha(0.55f) else colorScheme.outlineVariant.alpha(0.45f),
+                shape = stripShape,
+            )
             .clickable(onClick = onClick),
     ) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
             ) {
                 ayah.chunks.forEach { chunk ->
                     chunk.words.forEach { word ->

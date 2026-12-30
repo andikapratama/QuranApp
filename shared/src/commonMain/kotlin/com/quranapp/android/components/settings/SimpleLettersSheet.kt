@@ -2,6 +2,7 @@ package com.quranapp.android.components.settings
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -318,62 +320,62 @@ private fun LigaturePreviewTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    val tileShape = shapes.medium
+    Column(
         modifier = modifier
-            .clip(shapes.medium)
-            .clickable(onClick = onClick),
-        shape = shapes.medium,
-        color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainer,
-        border = BorderStroke(
-            width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) colorScheme.primary else colorScheme.outlineVariant.copy(alpha = 0.6f),
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = label,
-                style = typography.labelSmall,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
+            .background(
+                color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainer,
+                shape = tileShape,
             )
-            BoxWithConstraints(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
-                val textMeasurer = rememberTextMeasurer()
-                val fittedStyle = remember(arabicSample, arabicStyle, constraints.maxWidth) {
-                    val maxW = constraints.maxWidth
-                    if (maxW <= 0) arabicStyle
-                    else {
-                        val measuredW = textMeasurer.measure(
-                            text = arabicSample,
-                            style = arabicStyle,
-                            maxLines = 1,
-                            softWrap = false,
-                        ).size.width
-                        val budget = (maxW * 0.92f).coerceAtLeast(1f)
-                        if (measuredW <= budget) arabicStyle
-                        else {
-                            val sp = (arabicStyle.fontSize.value * (budget / measuredW)).coerceIn(13f, arabicStyle.fontSize.value)
-                            arabicStyle.copy(fontSize = sp.sp, lineHeight = (sp * 1.92f).sp)
-                        }
-                    }
-                }
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    Text(
+            .border(
+                width = if (selected) 1.5.dp else 1.dp,
+                color = if (selected) colorScheme.primary else colorScheme.outlineVariant.copy(alpha = 0.6f),
+                shape = tileShape,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Text(
+            text = label,
+            style = typography.labelSmall,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
+        )
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            val textMeasurer = com.quranapp.android.components.reader.guided.LocalGuidedTextMeasurer.current
+                ?: rememberTextMeasurer()
+            val fittedStyle = remember(arabicSample, arabicStyle, constraints.maxWidth) {
+                val maxW = constraints.maxWidth
+                if (maxW <= 0) arabicStyle
+                else {
+                    val measuredW = textMeasurer.measure(
                         text = arabicSample,
-                        style = fittedStyle,
-                        color = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurface.copy(alpha = 0.8f),
+                        style = arabicStyle,
                         maxLines = 1,
                         softWrap = false,
-                    )
+                    ).size.width
+                    val budget = (maxW * 0.90f).coerceAtLeast(1f)
+                    if (measuredW <= budget) arabicStyle
+                    else {
+                        val sp = (arabicStyle.fontSize.value * (budget / measuredW)).coerceIn(13f, arabicStyle.fontSize.value)
+                        arabicStyle.copy(fontSize = sp.sp, lineHeight = (sp * 1.98f).sp)
+                    }
                 }
+            }
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Text(
+                    text = arabicSample,
+                    style = fittedStyle,
+                    color = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurface.copy(alpha = 0.8f),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Visible,
+                )
             }
         }
     }

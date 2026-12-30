@@ -144,6 +144,11 @@ fun getTranslationTextStyle(
         ),
         fontSize = resolvedFontSize,
         lineHeight = if (isUrdu) resolvedFontSize * 2.5f else resolvedFontSize * params.baselineHeightMultiplier,
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Proportional,
+            trim = LineHeightStyle.Trim.None,
+            mode = LineHeightStyle.Mode.Minimum,
+        ),
     )
 }
 
@@ -156,7 +161,7 @@ fun getQuranTextStyle(
     )
     val fontSize = with(density) { (params.baseTextSizePx * params.sizeMultiplier).toSp() }
 
-    val lineHeightMult = if (params.script == QuranScriptUtils.SCRIPT_LPMQ_MSI) 2.15f else 1.8f
+    val lineHeightMult = if (params.script == QuranScriptUtils.SCRIPT_LPMQ_MSI) 2.28f else 1.85f
 
     return params.type.headlineSmall.copy(
         fontFamily = FontResolver.fontFamily(params.script, params.pageNo, params.isDark),
@@ -167,8 +172,8 @@ fun getQuranTextStyle(
         lineHeight = fontSize * lineHeightMult,
         lineHeightStyle = LineHeightStyle(
             alignment = LineHeightStyle.Alignment.Center,
-            trim = LineHeightStyle.Trim.Both,
-            mode = LineHeightStyle.Mode.Tight
+            trim = LineHeightStyle.Trim.None,
+            mode = LineHeightStyle.Mode.Minimum,
         ),
         platformStyle = platformTextStyle(includeFontPadding = false),
     )
