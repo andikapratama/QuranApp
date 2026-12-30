@@ -786,10 +786,10 @@ object GuidedReadingEngine {
             }
             if (strippedCheck.isEmpty()) {
                 if (SMALL_HIGH_YEH in part && result.isNotEmpty()) {
-                    // Preserve the preceding space so LPMQ shapes contextual Small High Yeh (َۧ)
-                    // cleanly beside the final letter without colliding with its harakah/shaddah.
+                    // Use 2×NBSP (1016u in LPMQ) so zero-width Small High Yeh (َۧ, 1120u wide)
+                    // clears the preceding final letter/shaddah cleanly (e.g. 7:196 وَلِيِّ  َۧ, 27:36 اٰتٰىنِ  َۧ).
                     val prev = result.removeAt(result.lastIndex)
-                    result.add(prev.copy(text = "${prev.text} $part"))
+                    result.add(prev.copy(text = "${prev.text}\u00A0\u00A0$part"))
                     continue
                 }
                 if (MADDAH_ABOVE in part && result.isNotEmpty()) {

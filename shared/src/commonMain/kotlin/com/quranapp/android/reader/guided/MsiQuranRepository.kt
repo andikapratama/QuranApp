@@ -164,17 +164,52 @@ object MsiQuranRepository {
         return updated
     }
 
-    private val STANDALONE_MARKS = setOf(
-        '\u0653', '\u06D4', '\u06D5', '\u06D6', '\u06D7', '\u06D8', '\u06D9',
-        '\u06DA', '\u06DB', '\u06DC', '\u06DD', '\u06DE', '\u06E2', '\u06E7',
-        '\u06E8', '\u06E9', '\u08D6',
+    private val WAQAF_MARKS = setOf(
+        '\u06D6', // ۖ (صلى) — 1226u wide in LPMQ
+        '\u06D7', // ۗ (قلى) — 1060u wide in LPMQ
+        '\u06D8', // ۘ (م)   — 897u wide in LPMQ
+        '\u06D9', // ۙ (لا)  — 630u wide in LPMQ
+        '\u06DA', // ۚ (ج)   — 542u wide in LPMQ
+        '\u06DB', // ۛ (∴)   — 543u wide in LPMQ
+        '\u06DC', // ۜ (س)   — 1058u wide in LPMQ
     )
+
+    private val WIDE_WAQAF_MARKS = setOf('\u06D6', '\u06D7', '\u06D8', '\u06DC')
+
+    // Page-margin / carrier artifacts in raw Kemenag MSI text (already rendered by app dividers/UI):
+    // U+06D4 (۔ Juz marker), U+06D5 (ە dummy waqaf carrier), U+08D6 (ࣖ Ruku ع marker).
+    private val STRIPPED_MARGIN_MARKS = setOf('\u06D4', '\u06D5', '\u08D6')
+
+    private val STANDALONE_MARKS = WAQAF_MARKS + STRIPPED_MARGIN_MARKS + setOf(
+        '\u0653', '\u06DD', '\u06DE', '\u06E2', '\u06E7', '\u06E8', '\u06E9',
+    )
+
+    /**
+     * Returns native LPMQ non-breaking-space clearance before a zero-width trailing waqaf/sajdah
+     * mark so its rightward ink in RTL never collides with preceding maddah (`ۤ`/`ٓ`), tanwin,
+     * shaddah, or final harakat (e.g. 7:3 `اَوْلِيَاۤءَۗ`, 3:26 `تَشَاۤءُۖ`, 20:38 `يُوْحٰىٓ ۙ`).
+     * Uses `U+00A0` (508u each in LPMQ's native `cmap`) for single-run HarfBuzz shaping with zero fallback.
+     */
+    internal fun lpmqSpacerBeforeMark(mark: Char): String = when (mark) {
+        '\u06E9' -> "\u00A0"             // Sajdah ۩ already has 1243u advance width
+        in WIDE_WAQAF_MARKS -> "\u00A0\u00A0\u00A0" // 1524u clears 897..1226u ink cleanly
+        in WAQAF_MARKS -> "\u00A0\u00A0"            // 1016u clears 542..630u ink cleanly
+        else -> ""
+    }
 
     private const val LPMQ_VIRTUAL_SCRIPT_ID = -101
 
     /**
      * Tokenizes authentic Kemenag MSI text into [AyahWordEntity] entries aligned to the
      * 0-based word indices expected by `mushaf_map` (with the final end-of-ayah rosette marker).
+     *
+     * Normalizes Kemenag MSI encoding quirks so Study Mode renders cleanly with zero LPMQ collisions:
+     * - Relocates leading waqaf/saktah marks glued to the start of the next word (1,285+ spots)
+     *   and mid-word waqaf marks placed before the final harakah (28 spots, e.g. 2:266 `ضُعَفَاۤءُۚ`)
+     *   to the end of the word they belong to.
+     * - Relocates leading cross-word Iqlab meem (`ۢ`) and Mad Shilah (`ٓ`) onto the preceding word.
+     * - Separates trailing zero-width waqaf marks and standalone Small High Yeh (`َۧ`) with native
+     *   LPMQ non-breaking spaces matching each mark's ink width.
      */
     internal fun buildAlignedWordEntities(
         ayahId: Int,
@@ -186,33 +221,136 @@ object MsiQuranRepository {
         val rawParts = msiText.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
         if (rawParts.isEmpty()) return emptyList()
 
-        // Attach standalone waqaf / structural marks cleanly onto neighboring words so no mark is dropped
-        val words = ArrayList<String>(rawParts.size)
+        data class NormalizedWord(
+            var base: String,
+            val trailingMarks: MutableList<Char> = ArrayList(1),
+        )
+
+        val normalized = ArrayList<NormalizedWord>(rawParts.size)
         var pendingPrefix = ""
+
         for (part in rawParts) {
-            val isMarkOnly = part.all { it in STANDALONE_MARKS } ||
-                    (part.startsWith('\u06E7') && part.all { it == '\u06E7' || it in '\u064B'..'\u065F' })
+            val isMarkOnly = part.all { it in STANDALONE_MARKS || it in '\u064B'..'\u065F' }
             if (isMarkOnly) {
-                if (part.any { it == '\u06DE' || it == '\u06E8' || it == '\u06DC' }) {
-                    pendingPrefix = if (pendingPrefix.isEmpty()) part else "$pendingPrefix $part"
-                } else if (words.isNotEmpty()) {
-                    words[words.lastIndex] = "${words.last()} $part"
-                } else {
-                    pendingPrefix = if (pendingPrefix.isEmpty()) part else "$pendingPrefix $part"
+                if ('\u06E7' in part && normalized.isNotEmpty()) {
+                    // َۧ (1120u wide, 0 advance) needs 2×NBSP (1016u) so it clears final نِ/يِّ (7:196, 27:36)
+                    normalized.last().base = "${normalized.last().base}\u00A0\u00A0$part"
+                    continue
                 }
-            } else {
-                val combined = if (pendingPrefix.isNotEmpty()) {
-                    val merged = "$pendingPrefix $part"
+                if ('\u0653' in part && normalized.isNotEmpty()) {
+                    normalized.last().base += '\u0653'
+                }
+                if ('\u06E2' in part && normalized.isNotEmpty()) {
+                    normalized.last().base += '\u06E2'
+                }
+                for (ch in part) {
+                    when (ch) {
+                        in WAQAF_MARKS, '\u06E9' -> {
+                            if (normalized.isNotEmpty()) {
+                                normalized.last().trailingMarks.add(ch)
+                            }
+                        }
+                        '\u06DE', '\u06E8' -> {
+                            pendingPrefix = if (pendingPrefix.isEmpty()) "$ch" else "$pendingPrefix\u00A0$ch"
+                        }
+                    }
+                }
+                continue
+            }
+
+            var word = part
+
+            // Extract leading marks glued to the start of the word
+            while (word.isNotEmpty()) {
+                val first = word.first()
+                when {
+                    first in WAQAF_MARKS -> {
+                        if (normalized.isNotEmpty()) {
+                            normalized.last().trailingMarks.add(first)
+                        }
+                        word = word.substring(1)
+                    }
+                    first == '\u06E2' -> {
+                        if (normalized.isNotEmpty()) {
+                            normalized.last().base += '\u06E2'
+                        }
+                        word = word.substring(1)
+                    }
+                    first == '\u0653' -> {
+                        if (normalized.isNotEmpty()) {
+                            normalized.last().base += '\u0653'
+                        }
+                        word = word.substring(1)
+                    }
+                    first == '\u06DE' -> {
+                        pendingPrefix = if (pendingPrefix.isEmpty()) "$first" else "$pendingPrefix\u00A0$first"
+                        word = word.substring(1)
+                    }
+                    first in STRIPPED_MARGIN_MARKS -> {
+                        word = word.substring(1)
+                    }
+                    else -> break
+                }
+            }
+
+            val trailing = ArrayList<Char>(1)
+            // Extract trailing waqaf / sajdah / margin marks
+            while (word.isNotEmpty()) {
+                val last = word.last()
+                when {
+                    last in WAQAF_MARKS || last == '\u06E9' -> {
+                        trailing.add(0, last)
+                        word = word.substring(0, word.length - 1)
+                    }
+                    last in STRIPPED_MARGIN_MARKS || last == '\u06DE' -> {
+                        word = word.substring(0, word.length - 1)
+                    }
+                    else -> break
+                }
+            }
+
+            // Relocate waqaf marks encoded right before the final harakah (28 MSI words, e.g. 2:266 ضُعَفَاۤءُۚ)
+            // and strip any embedded carrier/margin marks (e.g. 5:15 كَثِيْرٍەۗ)
+            if (word.any { it in WAQAF_MARKS || it in STRIPPED_MARGIN_MARKS }) {
+                val cleaned = StringBuilder(word.length)
+                for (ch in word) {
+                    when {
+                        ch in WAQAF_MARKS -> trailing.add(ch)
+                        ch in STRIPPED_MARGIN_MARKS -> Unit
+                        else -> cleaned.append(ch)
+                    }
+                }
+                word = cleaned.toString()
+            }
+
+            if (word.isNotEmpty()) {
+                val baseWord = if (pendingPrefix.isNotEmpty()) {
+                    val merged = "$pendingPrefix\u00A0$word"
                     pendingPrefix = ""
                     merged
                 } else {
-                    part
+                    word
                 }
-                words.add(combined)
+                normalized.add(NormalizedWord(base = baseWord, trailingMarks = trailing))
             }
         }
-        if (pendingPrefix.isNotEmpty() && words.isNotEmpty()) {
-            words[words.lastIndex] = "${words.last()} $pendingPrefix"
+
+        if (pendingPrefix.isNotEmpty() && normalized.isNotEmpty()) {
+            normalized.last().base = "${normalized.last().base}\u00A0$pendingPrefix"
+        }
+
+        val words = normalized.map { nw ->
+            if (nw.trailingMarks.isEmpty()) {
+                nw.base
+            } else {
+                buildString(nw.base.length + nw.trailingMarks.size * 4) {
+                    append(nw.base)
+                    for (mark in nw.trailingMarks) {
+                        append(lpmqSpacerBeforeMark(mark))
+                        append(mark)
+                    }
+                }
+            }
         }
 
         val target = targetWordCountExcludingEnd?.takeIf { it > 0 } ?: words.size

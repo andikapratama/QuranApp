@@ -621,20 +621,27 @@ private fun TafsirVersePage(
 
 private const val TAFSIR_SECTION_ARABIC_KEY = "arabic"
 
-private val tafsirLeadingWaqafPattern = Regex("""[ \t]+([\u06D6-\u06DB])""")
+private val tafsirWaqafMarkPattern = Regex("""[ \t]*([\u06D6-\u06DC])[ \t]*""")
+private val tafsirWideWaqafChars = setOf('\u06D6', '\u06D7', '\u06D8', '\u06DC')
 private val tafsirMultiSpacePattern = Regex("""[ \t]{2,}""")
 
 /**
- * Binds waqaf combining marks (U+06D6..U+06DB) to the preceding word with a non-breaking space
- * so RTL paragraph wrapping never starts a new line with a floating waqaf sign protruding outside
- * the right margin (e.g., 5:2 `وَالْعُدْوَانِ ۖوَاتَّقُوا`).
+ * Binds waqaf combining marks (U+06D6..U+06DC) to the preceding word with native LPMQ
+ * non-breaking spaces sized to each mark's ink width so:
+ * 1. RTL paragraph wrapping never starts a new line with a floating waqaf sign protruding outside
+ *    the right margin (e.g., 5:2 `وَالْعُدْوَانِ ۖوَاتَّقُوا`), and
+ * 2. Zero-width wide waqaf ligatures (`ۖ`/`ۗ`/`ۘ`/`ۜ`) never collide with preceding maddah,
+ *    tanwin, or final harakat (e.g., 7:3 `اَوْلِيَاۤءَۗ`, 3:26 `تَشَاۤءُۖ`).
  */
 internal fun normalizeArabicWaqafSpacing(text: String): String {
     if (text.isBlank()) return text
-    return tafsirMultiSpacePattern.replace(
-        tafsirLeadingWaqafPattern.replace(text, "\u00A0$1 "),
-        " ",
-    ).trim()
+    val spaced = tafsirWaqafMarkPattern.replace(text) { match ->
+        val mark = match.groupValues[1].first()
+        val nbsp = if (mark in tafsirWideWaqafChars) "\u00A0\u00A0\u00A0" else "\u00A0\u00A0"
+        val trailingSpace = if (match.range.last < text.lastIndex) " " else ""
+        "$nbsp$mark$trailingSpace"
+    }
+    return tafsirMultiSpacePattern.replace(spaced, " ").trim()
 }
 
 @Composable

@@ -221,10 +221,10 @@ private fun QuranTextWbwWordCell(
         word.wordIndex
     )
 
-    // Scale horizontal word padding proportionally with Arabic font size (~0.28em total gap
-    // between adjacent word cells) so LPMQ left-overhanging final tails (م, و, ر, ي) never
-    // collide with the next word's leading kasrah or initial letter at any zoom level.
-    val wordHorizontalPadding = (resolvedArabicStyle.fontSize.value * 0.14f).dp.coerceAtLeast(4.dp)
+    // Scale horizontal word padding proportionally with Arabic font size (~0.34em / 680u total gap
+    // between adjacent word cells) so worst-case LPMQ left/right overhangs (up to 649u, e.g.
+    // 6:121 اَوْلِيَاۤىِٕهِمْ + لِيُجَادِلُوْكُمْ and Iqlab ۢ + بَ) never collide at any zoom level.
+    val wordHorizontalPadding = (resolvedArabicStyle.fontSize.value * 0.17f).dp.coerceAtLeast(5.dp)
 
     Box(
         Modifier

@@ -14,7 +14,7 @@ class TafsirTextNormalizationTest {
         val normalized = normalizeArabicWaqafSpacing(raw)
 
         assertEquals(
-            "وَالْعُدْوَانِ\u00A0ۖ وَاتَّقُوا اللّٰهَ\u00A0ۗ اِنَّ اللّٰهَ شَدِيْدُ الْعِقَابِ",
+            "وَالْعُدْوَانِ\u00A0\u00A0\u00A0ۖ وَاتَّقُوا اللّٰهَ\u00A0\u00A0\u00A0ۗ اِنَّ اللّٰهَ شَدِيْدُ الْعِقَابِ",
             normalized,
         )
         assertFalse(
@@ -24,15 +24,23 @@ class TafsirTextNormalizationTest {
     }
 
     @Test
-    fun preservesAlreadyAttachedTrailingWaqafMarks() {
-        val raw = "وَالتَّقْوٰىۖ وَلَا تَعْتَدُوْاۘ وَتَعَاوَنُوْا"
-        assertEquals(raw, normalizeArabicWaqafSpacing(raw))
+    fun padsAttachedTrailingWaqafMarksToPreventLpmqCollisions() {
+        val raw = "اَوْلِيَاۤءَۗ قَلِيْلًا"
+        assertEquals(
+            "اَوْلِيَاۤءَ\u00A0\u00A0\u00A0ۗ قَلِيْلًا",
+            normalizeArabicWaqafSpacing(raw),
+        )
+        val compact = "ضُعَفَاۤءُۚ وَلَا"
+        assertEquals(
+            "ضُعَفَاۤءُ\u00A0\u00A0ۚ وَلَا",
+            normalizeArabicWaqafSpacing(compact),
+        )
     }
 
     @Test
     fun collapsesExtraSpacesAroundStandaloneWaqafMarks() {
         val raw = "فَاصْطَادُوْا ۗ وَلَا"
-        assertEquals("فَاصْطَادُوْا\u00A0ۗ وَلَا", normalizeArabicWaqafSpacing(raw))
+        assertEquals("فَاصْطَادُوْا\u00A0\u00A0\u00A0ۗ وَلَا", normalizeArabicWaqafSpacing(raw))
     }
 
     @Test

@@ -616,10 +616,10 @@ class GuidedReadingEngineTest {
         assertTrue(CrossWordLinkType.IQLAB in abadanChunk.linkReasons)
         assertTrue(abadanChunk.words.first { it.displayText.contains("اَبَدًا") }.hasIqlab)
 
-        // 12. 7:196 وَلِيِّ َۧ اللّٰهُ attaches َۧ onto وَلِيِّ (with contextual space) instead of standalone pill
+        // 12. 7:196 وَلِيِّ َۧ اللّٰهُ attaches َۧ onto وَلِيِّ (with 2×NBSP LPMQ clearance) instead of standalone pill
         val araf196 = GuidedReadingEngine.analyzeAyah(7, 196, ayah(7, 196), easy)
         val waliyyi = araf196.chunks.flatMap { it.words }.first { it.displayText.contains("وَلِيِّ") }
-        assertTrue(waliyyi.displayText.endsWith(" \u06E7\u064E"))
+        assertTrue(waliyyi.displayText.endsWith("\u00A0\u00A0\u06E7\u064E"))
 
         // 13. 3:83 وَلَهٗ ٓ اَسْلَمَ and 10:107 لَهٗ ٓاِلَّا attach ٓ onto هٗ and detect Mad Shilah Thawilah
         val imran83 = GuidedReadingEngine.analyzeAyah(3, 83, ayah(3, 83), easy)
@@ -1440,5 +1440,67 @@ class GuidedReadingEngineTest {
         assertEquals(StopEndingTreatment.DROP_VOWEL_SUKUN, rahmanStop.stoppedWord.stopEnding)
         assertTrue("Mad 'Aridh" in rahmanStop.summaryEn)
         assertTrue(rahmanStop.stoppedWord.maddBadges.any { it.label == "4" })
+    }
+
+    @Test
+    fun studyModeWordsEliminateLpmqWaqafAndSmallYehCollisionsAcrossEntireQuran() {
+        // 7:3: اَوْلِيَاۤءَۗ -> 3×NBSP clearance before wide قلى (ۗ) so it never collides with maddah (ۤ)
+        val araf3 = MsiQuranRepository.buildAlignedWordEntities(7003, 3, ayah(7, 3), surahNo = 7)
+        val awliya = araf3.first { it.text.startsWith("اَوْلِيَاۤءَ") }
+        assertEquals("اَوْلِيَاۤءَ\u00A0\u00A0\u00A0\u06D7", awliya.text)
+
+        // 3:26: تَشَاۤءُۖ -> 3×NBSP clearance before wide صلى (ۖ)
+        val imran26 = MsiQuranRepository.buildAlignedWordEntities(3026, 26, ayah(3, 26), surahNo = 3)
+        assertTrue(imran26.any { it.text == "تَشَاۤءُ\u00A0\u00A0\u00A0\u06D6" })
+
+        // 2:266: ضُعَفَاۤءُۚ -> waqaf relocated after dammah with 2×NBSP clearance
+        val baqarah266 = MsiQuranRepository.buildAlignedWordEntities(2266, 266, ayah(2, 266), surahNo = 2)
+        assertTrue(baqarah266.any { it.text == "ضُعَفَاۤءُ\u00A0\u00A0\u06DA" })
+
+        // 7:54: leading ۙ on ۙاَلَا relocated onto preceding word
+        val araf54 = MsiQuranRepository.buildAlignedWordEntities(7054, 54, ayah(7, 54), surahNo = 7)
+        assertTrue(araf54.none { it.text.startsWith('\u06D9') })
+        assertTrue(araf54.any { it.text == "اَلَا" })
+
+        // 7:196 & 27:36: Small High Yeh (َۧ) gets 2×NBSP clearance
+        val araf196 = MsiQuranRepository.buildAlignedWordEntities(7196, 196, ayah(7, 196), surahNo = 7)
+        assertTrue(araf196.any { it.text == "وَلِيِّ\u00A0\u00A0\u06E7\u064E" })
+        val naml36 = MsiQuranRepository.buildAlignedWordEntities(27036, 36, ayah(27, 36), surahNo = 27)
+        assertTrue(naml36.any { it.text == "اٰتٰىنِ\u00A0\u00A0\u06E7\u064E" })
+
+        // 5:15: carrier U+06D5 stripped from كَثِيْرٍەۗ
+        val maidah15 = MsiQuranRepository.buildAlignedWordEntities(5015, 15, ayah(5, 15), surahNo = 5)
+        assertTrue(maidah15.any { it.text == "كَثِيْرٍ\u00A0\u00A0\u00A0\u06D7" })
+
+        // Exhaustive check across all 6,236 ayahs: zero glued/leading/mid-word waqaf or margin artifacts
+        val waqafChars = setOf('\u06D6', '\u06D7', '\u06D8', '\u06D9', '\u06DA', '\u06DB', '\u06DC')
+        val wideWaqaf = setOf('\u06D6', '\u06D7', '\u06D8', '\u06DC')
+        val marginArtifacts = setOf('\u06D4', '\u06D5', '\u08D6')
+        for ((surahNo, ayahs) in msiBySurah) {
+            for (a in ayahs) {
+                val entities = MsiQuranRepository.buildAlignedWordEntities(
+                    ayahId = surahNo * 1000 + a.ayahNo,
+                    ayahNo = a.ayahNo,
+                    msiText = a.text,
+                    surahNo = surahNo,
+                )
+                for (w in entities) {
+                    if (w.isLastWordOfAyah) continue
+                    val t = w.text
+                    assertFalse("Margin artifact leaked in $surahNo:${a.ayahNo} '$t'", t.any { it in marginArtifacts })
+                    assertFalse("Leading waqaf leaked in $surahNo:${a.ayahNo} '$t'", t.first() in waqafChars)
+                    for (i in t.indices) {
+                        val c = t[i]
+                        if (c in waqafChars) {
+                            val expectedNbsp = if (c in wideWaqaf) "\u00A0\u00A0\u00A0" else "\u00A0\u00A0"
+                            assertTrue(
+                                "Waqaf U+${c.code.toString(16)} missing NBSP clearance in $surahNo:${a.ayahNo} '$t'",
+                                i >= expectedNbsp.length && t.substring(i - expectedNbsp.length, i) == expectedNbsp,
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
