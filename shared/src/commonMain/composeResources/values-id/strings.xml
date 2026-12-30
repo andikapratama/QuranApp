@@ -997,7 +997,7 @@
     <string name="onboard_welcome_theme_title">Tampilan</string>
 
     <string name="onboard_chunks_why_title">Kenapa kata dikelompokkan jadi Maqta‘ (Potongan)?</string>
-    <string name="onboard_chunks_why_body">Di Al-Qur’an biasa, semua jarak antar kata dibuat sama — padahal banyak kata yang bunyinya harus dibaca menyambung tanpa berhenti di tengahnya. Tiap Maqta‘ (مَقْطَع) mengelompokkan kata yang dibaca menyatu, supaya Anda langsung tahu mana yang dibaca nyambung dan di mana aman mengambil napas.</string>
+    <string name="onboard_chunks_why_body">Di Al-Qur’an biasa, semua jarak antar kata dibuat sama — sehingga sering terjadi kejutan saat kata di baris berikutnya tiba-tiba mengubah bunyi kata di akhir baris. Tiap Maqta‘ (مَقْطَع) menyatukan kata-kata yang bunyinya saling memengaruhi dalam satu potongan, jadi tak ada lagi kejutan pindah baris dan Anda langsung tahu mana yang dibaca nyambung serta di mana aman berhenti.</string>
     <string name="onboard_chunks_mode_standard">Mushaf Biasa</string>
     <string name="onboard_chunks_mode_guided">Maqta‘ (Potongan)</string>
     <string name="onboard_chunks_demo_caption">Dengan jarak yang seragam, sulit melihat kata mana yang dibaca menyambung dan di mana boleh berhenti. Pindah ke Maqta‘ (Potongan) untuk melihat alurnya.</string>

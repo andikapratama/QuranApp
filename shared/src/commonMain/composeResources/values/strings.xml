@@ -1001,7 +1001,7 @@
     <string name="onboard_welcome_theme_title">Appearance</string>
 
     <string name="onboard_chunks_why_title">Why group words into Maqta‘ (Phonetic Chunks)?</string>
-    <string name="onboard_chunks_why_body">In a regular Qur’an, every word has the same gap — even when two words are meant to be spoken together in one breath. Each Maqta‘ (مَقْطَع) groups words whose sounds flow into each other, so you see right away what to read smoothly together and where it’s safe to pause.</string>
+    <string name="onboard_chunks_why_body">In a regular Qur’an, every word has the same gap — even when two words blend together, or when the first word on the next line suddenly changes how the last word should sound. Each Maqta‘ (مَقْطَع) keeps connected words together in one phrase, so there are no next-line surprises and you always see what flows together and where it’s safe to pause.</string>
     <string name="onboard_chunks_mode_standard">Standard Mushaf</string>
     <string name="onboard_chunks_mode_guided">Maqta‘ (Chunks)</string>
     <string name="onboard_chunks_demo_caption">With even spacing, it’s hard to tell which words blend together and where you can pause. Switch to Maqta‘ (Chunks) to see the natural flow.</string>
