@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -49,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
@@ -57,6 +59,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quranapp.android.api.DocPage
 import com.quranapp.android.components.common.AppBar
+import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.components.common.ErrorMessageCard
 import com.quranapp.android.components.common.IconButton
 import com.quranapp.android.components.common.dialogs.AlertDialog
@@ -131,10 +135,15 @@ fun TranslationSelectionScreen() {
         }
     }
 
+    val isDark = ThemeUtils.observeDarkTheme()
+
     Scaffold(
+        containerColor = if (isDark) colorScheme.background else Color.White,
         topBar = {
             AppBar(
                 stringResource(Res.string.strTitleTranslations),
+                bgColor = if (isDark) colorScheme.surfaceContainer else Color.White,
+                shadowElevation = if (isDark) 4.dp else 1.dp,
                 searchPlaceholder = stringResource(Res.string.strHintSearch),
                 searchQuery = uiState.searchQuery,
                 onSearchQueryChange = {
@@ -168,7 +177,9 @@ fun TranslationSelectionScreen() {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(it.withoutBottom()),
+            contentAlignment = Alignment.TopCenter,
         ) {
+            Box(modifier = Modifier.widthIn(max = 780.dp).fillMaxSize()) {
             when {
                 uiState.isLoading -> LoadingState()
                 uiState.error != null -> ErrorMessageCard(
@@ -181,6 +192,7 @@ fun TranslationSelectionScreen() {
                     outdatedSlugs = uiState.outdatedSlugs,
                     updatingSlugs = uiState.updatingSlugs,
                 )
+            }
             }
         }
     }

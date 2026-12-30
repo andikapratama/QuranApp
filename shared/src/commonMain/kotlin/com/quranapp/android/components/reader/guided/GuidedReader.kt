@@ -1291,10 +1291,14 @@ fun ReaderLayoutGuided(
             val idx = block.ayah.chunks.indexOfFirst { it.id == currentId }
             if (idx >= 0) {
                 val chunk = block.ayah.chunks[idx]
+                val showTranslitInHint = config.transliterationMode == GuidedTransliterationMode.ON_FOCUS ||
+                    config.transliterationMode == GuidedTransliterationMode.PER_AYAH
+                val showTranslInHint = config.translationMode == GuidedTranslationMode.ON_FOCUS ||
+                    config.translationMode == GuidedTranslationMode.PER_AYAH
                 val translit = block.chunkTransliterations.getOrNull(idx)
-                    ?.takeIf { it.isNotBlank() && config.transliterationMode != GuidedTransliterationMode.OFF }
+                    ?.takeIf { it.isNotBlank() && showTranslitInHint }
                 val transl = block.chunkTranslations.getOrNull(idx)
-                    ?.takeIf { it.isNotBlank() && config.translationMode != GuidedTranslationMode.OFF }
+                    ?.takeIf { it.isNotBlank() && showTranslInHint }
                 activeHint = buildChunkHintBanner(
                     chunk = chunk,
                     totalWordsInAyah = block.ayah.chunks.sumOf { it.words.size },
@@ -1791,11 +1795,15 @@ fun ReaderLayoutGuided(
             practicingChunkId = chunk.id
             pacerCurrentBeat = 0f
         }
+        val showTranslitInHint = config.transliterationMode == GuidedTransliterationMode.ON_FOCUS ||
+            config.transliterationMode == GuidedTransliterationMode.PER_AYAH
+        val showTranslInHint = config.translationMode == GuidedTranslationMode.ON_FOCUS ||
+            config.translationMode == GuidedTranslationMode.PER_AYAH
         activeHint = buildChunkHintBanner(
             chunk = chunk,
             totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
-            transliterationRaw = chunkTranslit?.takeIf { config.transliterationMode != GuidedTransliterationMode.OFF },
-            translationText = chunkTransl?.takeIf { config.translationMode != GuidedTranslationMode.OFF },
+            transliterationRaw = chunkTranslit?.takeIf { showTranslitInHint },
+            translationText = chunkTransl?.takeIf { showTranslInHint },
             isIndonesian = isIndonesian,
             breathRecovery = breathRecoveryByChunkId[chunk.id],
         )
@@ -1989,6 +1997,7 @@ fun ReaderLayoutGuided(
 
         LazyColumn(
             state = listState,
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxSize()
                 .then(
@@ -2003,6 +2012,7 @@ fun ReaderLayoutGuided(
                 key = { it.key },
                 contentType = { it::class },
             ) { item ->
+                Box(modifier = Modifier.widthIn(max = 920.dp).fillMaxWidth()) {
                 when (item) {
                     is GuidedListItem.SurahSeparator -> GuidedSurahSeparator(
                         surahNo = item.surahNo,
@@ -2110,15 +2120,18 @@ fun ReaderLayoutGuided(
                         )
                     }
                 }
+                }
             }
 
             if (viewType != null && loadedItems.isNotEmpty()) {
                 item(key = "guided_reader_nav_footer") {
-                    ReaderFooterNavigator(
-                        readerVm = readerVm,
-                        viewType = viewType,
-                        listState = listState,
-                    )
+                    Box(modifier = Modifier.widthIn(max = 920.dp).fillMaxWidth()) {
+                        ReaderFooterNavigator(
+                            readerVm = readerVm,
+                            viewType = viewType,
+                            listState = listState,
+                        )
+                    }
                 }
             }
         }

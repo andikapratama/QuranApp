@@ -28,7 +28,6 @@ fun resolveActivityClassname(screen: String): String = when (screen) {
     AppRoutes.SEARCH -> "ActivitySearch"
     AppRoutes.ABOUT -> "ActivityAbout"
     AppRoutes.BOOKMARK -> "ActivityBookmark"
-    AppRoutes.COLLECTIONS -> "ActivityCollections"
     AppRoutes.EXPORT_IMPORT -> "ActivityExportImport"
     AppRoutes.STORAGE_CLEANUP -> "ActivityStorageCleanup"
     AppRoutes.READ_HISTORY -> "ActivityReadHistory"

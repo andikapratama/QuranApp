@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -167,6 +168,7 @@ fun ReadHistoryScreen(vm: ReadHistoryViewModel = appViewModel()) {
 
             else -> {
                 LazyColumn(
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues.withoutBottom()),
@@ -180,22 +182,26 @@ fun ReadHistoryScreen(vm: ReadHistoryViewModel = appViewModel()) {
                 ) {
                     mainHistory?.let { main ->
                         item(key = "main_${main.id}") {
-                            MainSessionCard(
-                                history = main,
-                                chapterName = chapterNames[main.chapterNo].orEmpty(),
-                                onOpen = { openHistory(main) },
-                            )
+                            Box(modifier = Modifier.widthIn(max = 780.dp).fillMaxWidth()) {
+                                MainSessionCard(
+                                    history = main,
+                                    chapterName = chapterNames[main.chapterNo].orEmpty(),
+                                    onOpen = { openHistory(main) },
+                                )
+                            }
                         }
 
                         if (allHistories.itemCount > 0) {
                             item(key = "recent_history_header") {
-                                Text(
-                                    text = stringResource(Res.string.recent_visits_title),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = 4.dp, top = 8.dp),
-                                )
+                                Box(modifier = Modifier.widthIn(max = 780.dp).fillMaxWidth()) {
+                                    Text(
+                                        text = stringResource(Res.string.recent_visits_title),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -214,19 +220,21 @@ fun ReadHistoryScreen(vm: ReadHistoryViewModel = appViewModel()) {
                         val history = allHistories[index]
 
                         if (history != null) {
-                            SwipeToDeleteRow(
-                                onDelete = {
-                                    scope.launch { vm.deleteHistory(history.id) }
-                                },
-                            ) {
-                                ReadHistoryCard(
-                                    history = history,
-                                    chapterName = chapterNames[history.chapterNo].orEmpty(),
-                                    onOpen = { openHistory(history) },
-                                    onSetAsMain = {
-                                        scope.launch { vm.setMainHistory(history.id) }
+                            Box(modifier = Modifier.widthIn(max = 780.dp).fillMaxWidth()) {
+                                SwipeToDeleteRow(
+                                    onDelete = {
+                                        scope.launch { vm.deleteHistory(history.id) }
                                     },
-                                )
+                                ) {
+                                    ReadHistoryCard(
+                                        history = history,
+                                        chapterName = chapterNames[history.chapterNo].orEmpty(),
+                                        onOpen = { openHistory(history) },
+                                        onSetAsMain = {
+                                            scope.launch { vm.setMainHistory(history.id) }
+                                        },
+                                    )
+                                }
                             }
                         }
                     }

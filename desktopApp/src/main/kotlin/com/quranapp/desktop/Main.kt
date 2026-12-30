@@ -46,7 +46,6 @@ import com.quranapp.android.screens.AboutScreen
 import com.quranapp.android.screens.BookmarksScreen
 import com.quranapp.android.screens.ReadHistoryScreen
 import com.quranapp.android.screens.chapterInfo.ChapterInfoScreen
-import com.quranapp.android.screens.collections.CollectionsScreen
 import com.quranapp.android.screens.export.ExportImportScreen
 import com.quranapp.android.screens.main.MainScreen
 import com.quranapp.android.screens.reader.ReaderScreen
@@ -273,13 +272,6 @@ private fun DesktopScreenRouter(entry: DesktopNavEntry) {
                 AppRoutes.ABOUT -> AboutScreen()
 
                 AppRoutes.BOOKMARK -> BookmarksScreen()
-
-                AppRoutes.COLLECTIONS -> {
-                    val collectionId = (route.extras[Keys.COLLECTION_ID] as? Number)
-                        ?.toLong()
-                        ?.takeIf { it > 0L }
-                    CollectionsScreen(initialCollectionId = collectionId)
-                }
 
                 AppRoutes.EXPORT_IMPORT -> ExportImportScreen()
 

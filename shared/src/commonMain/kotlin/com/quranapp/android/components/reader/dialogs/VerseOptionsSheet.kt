@@ -72,7 +72,6 @@ import org.jetbrains.compose.resources.stringResource
 fun VerseOptionsSheet(
     vwd: VerseWithDetails?,
     onFootnotes: (VerseWithDetails) -> Unit,
-    onAddToCollection: (VerseWithDetails) -> Unit,
     onClose: () -> Unit,
 ) {
     var shareSheetData by remember { mutableStateOf<VerseWithDetails?>(null) }
@@ -113,10 +112,6 @@ fun VerseOptionsSheet(
                 shareSheetData = vwd
                 onClose()
             },
-            onAddToCollection = {
-                onAddToCollection(vwd)
-                onClose()
-            },
         )
     }
 }
@@ -128,7 +123,6 @@ private fun VodSheetContent(
     onFootnotes: (VerseWithDetails) -> Unit,
     onSimilarVerses: (VerseWithDetails) -> Unit,
     onShare: () -> Unit,
-    onAddToCollection: () -> Unit,
 ) {
     val repository = LocalReaderViewModel.current.repository
     val scope = rememberCoroutineScope()

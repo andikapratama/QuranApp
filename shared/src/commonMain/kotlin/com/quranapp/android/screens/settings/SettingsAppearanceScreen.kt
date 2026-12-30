@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.quranapp.android.components.common.AppBar
@@ -110,14 +113,27 @@ fun SettingsAppearanceScreen() {
     }
 
     Scaffold(
-        topBar = { AppBar(title = stringResource(Res.string.appearance)) },
+        containerColor = if (isDarkTheme) colorScheme.background else Color.White,
+        topBar = {
+            AppBar(
+                title = stringResource(Res.string.appearance),
+                bgColor = if (isDarkTheme) colorScheme.surfaceContainer else Color.White,
+                shadowElevation = if (isDarkTheme) 4.dp else 1.dp,
+            )
+        },
     ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues.withoutBottom())
+                .verticalScroll(rememberScrollState()),
+            contentAlignment = Alignment.TopCenter,
+        ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
-                .fillMaxHeight()
-                .padding(paddingValues.withoutBottom())
-                .verticalScroll(rememberScrollState())
+                .widthIn(max = 780.dp)
+                .fillMaxWidth()
                 .padding(
                     start = 12.dp,
                     end = 12.dp,
@@ -254,6 +270,7 @@ fun SettingsAppearanceScreen() {
                     },
                 )
             }
+        }
         }
     }
 }

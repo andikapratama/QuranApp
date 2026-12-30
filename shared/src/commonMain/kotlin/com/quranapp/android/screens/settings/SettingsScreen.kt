@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
@@ -17,6 +18,8 @@ import com.quranapp.android.extensions.predictivePopExitTransition
 import com.quranapp.android.extensions.route
 import com.quranapp.android.navigation.SettingRoutes
 import com.quranapp.android.screens.onboarding.OnboardingScreen
+import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.theme.observeDarkTheme
 
 
 val LocalSettingsNavController = compositionLocalOf<NavHostController> {
@@ -41,8 +44,13 @@ fun SettingsScreen(
 
     val startDestination = remember { initialDestination ?: SettingRoutes.MAIN }
 
+    val isDark = ThemeUtils.observeDarkTheme()
+
     CompositionLocalProvider(LocalSettingsNavController provides navController) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = if (isDark) MaterialTheme.colorScheme.background else Color.White,
+        ) {
             NavHost(
                 modifier = Modifier.fillMaxSize(),
                 navController = navController,

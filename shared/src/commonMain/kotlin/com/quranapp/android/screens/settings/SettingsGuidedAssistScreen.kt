@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -34,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -184,9 +187,12 @@ fun SettingsGuidedAssistScreen() {
     }
 
     Scaffold(
+        containerColor = if (isDark) colorScheme.background else Color.White,
         topBar = {
             AppBar(
                 title = stringResource(Res.string.settings_guided_assist_title),
+                bgColor = if (isDark) colorScheme.surfaceContainer else Color.White,
+                shadowElevation = if (isDark) 4.dp else 1.dp,
                 actions = {
                     TextButton(onClick = { showLegendSheet = true }) {
                         Text(
@@ -200,6 +206,12 @@ fun SettingsGuidedAssistScreen() {
         },
     ) { paddingValues ->
         CompositionLocalProvider(LocalGuidedTextMeasurer provides sharedTextMeasurer) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues.withoutBottom()),
+                contentAlignment = Alignment.TopCenter,
+            ) {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 contentPadding = PaddingValues(
@@ -209,8 +221,8 @@ fun SettingsGuidedAssistScreen() {
                     bottom = 120.dp + paddingValues.calculateBottomPadding(),
                 ),
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues.withoutBottom()),
+                    .widthIn(max = 780.dp)
+                    .fillMaxSize(),
             ) {
                 // 1. Master Preset
                 item(key = "preset") {
@@ -944,6 +956,7 @@ fun SettingsGuidedAssistScreen() {
                 item(key = "bottom_spacer") {
                     Spacer(Modifier.height(8.dp))
                 }
+            }
             }
         }
     }

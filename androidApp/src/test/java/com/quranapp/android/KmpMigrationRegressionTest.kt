@@ -23,7 +23,6 @@ import com.quranapp.android.viewmodel.AppViewModel
 import com.quranapp.android.viewmodel.BookmarksViewModel
 import com.quranapp.android.viewmodel.ChapterInfoViewModel
 import com.quranapp.android.viewmodel.ChapterNavigatorViewModel
-import com.quranapp.android.viewmodel.CollectionsViewModel
 import com.quranapp.android.viewmodel.QuranSearchViewModel
 import com.quranapp.android.viewmodel.ReadHistoryViewModel
 import com.quranapp.android.viewmodel.ReaderIndexViewModel
@@ -172,7 +171,6 @@ class KmpMigrationRegressionTest {
             BookmarksViewModel::class,
             ChapterInfoViewModel::class,
             ChapterNavigatorViewModel::class,
-            CollectionsViewModel::class,
             QuranSearchViewModel::class,
             ReaderIndexViewModel::class,
             ReaderProviderViewModel::class,
@@ -189,7 +187,7 @@ class KmpMigrationRegressionTest {
             WbwAudioDownloadViewModel::class,
             WbwSettingsViewModel::class,
         )
-        assertEquals(19, allVms.toSet().size)
+        assertEquals(18, allVms.toSet().size)
 
         var instantiatedCount = 0
         for (vmClass in allVms) {

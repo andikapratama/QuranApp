@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -13,8 +15,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.theme.observeDarkTheme
 import androidx.lifecycle.ViewModelProvider
 import com.quranapp.android.components.common.AppBar
 import com.quranapp.android.components.common.ErrorMessageCard
@@ -64,10 +70,15 @@ fun TranslationDownloadScreen() {
         }
     }
 
+    val isDark = ThemeUtils.observeDarkTheme()
+
     Scaffold(
+        containerColor = if (isDark) colorScheme.background else Color.White,
         topBar = {
             AppBar(
                 stringResource(Res.string.strTitleDownloadTranslations),
+                bgColor = if (isDark) colorScheme.surfaceContainer else Color.White,
+                shadowElevation = if (isDark) 4.dp else 1.dp,
                 searchPlaceholder = stringResource(Res.string.strHintSearch),
                 searchQuery = uiState.searchQuery,
                 onSearchQueryChange = {
@@ -86,8 +97,10 @@ fun TranslationDownloadScreen() {
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(it.withoutBottom())
+                .padding(it.withoutBottom()),
+            contentAlignment = Alignment.TopCenter,
         ) {
+            Box(modifier = Modifier.widthIn(max = 780.dp).fillMaxSize()) {
             when {
                 uiState.isLoading -> Loader(true)
                 uiState.error != null -> ErrorMessageCard(
@@ -107,6 +120,7 @@ fun TranslationDownloadScreen() {
                         bottom = 48.dp + it.calculateBottomPadding(),
                     ),
                 )
+            }
             }
         }
     }

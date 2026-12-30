@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -32,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.quranapp.android.components.common.AppBar
@@ -117,6 +120,7 @@ import com.quranapp.android.reader.guided.GuidedColorVisionMode
 import com.quranapp.android.reader.guided.GuidedReadingPreferences
 import com.quranapp.android.sync.CloudSyncPreferences
 import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.theme.observeThemeMode
 import com.quranapp.android.utils.app.FeatureBadgeManager
 import com.quranapp.android.utils.app.FeatureNode
@@ -181,15 +185,30 @@ fun SettingsMainScreen() {
         "$themeModeLabel · ${colorVisionModeTitle(colorVisionMode)}"
     }
 
+    val isDark = ThemeUtils.observeDarkTheme()
+
     Scaffold(
-        topBar = { AppBar(title = stringResource(Res.string.strTitleSettings)) },
+        containerColor = if (isDark) colorScheme.background else Color.White,
+        topBar = {
+            AppBar(
+                title = stringResource(Res.string.strTitleSettings),
+                bgColor = if (isDark) colorScheme.surfaceContainer else Color.White,
+                shadowElevation = if (isDark) 4.dp else 1.dp,
+            )
+        },
     ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues.withoutBottom())
+                .verticalScroll(rememberScrollState()),
+            contentAlignment = Alignment.TopCenter,
+        ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
-                .fillMaxHeight()
-                .padding(paddingValues.withoutBottom())
-                .verticalScroll(rememberScrollState())
+                .widthIn(max = 780.dp)
+                .fillMaxWidth()
                 .padding(
                     start = 12.dp,
                     end = 12.dp,
@@ -395,6 +414,7 @@ fun SettingsMainScreen() {
                 isOpen = showPlaybackOptionsSheet,
                 onDismiss = { showPlaybackOptionsSheet = false },
             )
+        }
         }
     }
 }

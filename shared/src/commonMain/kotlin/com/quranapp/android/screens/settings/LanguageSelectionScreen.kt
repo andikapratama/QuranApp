@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme.colorScheme
@@ -33,8 +34,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.api.ApiConfig
 import com.quranapp.android.components.common.AlertCard
 import com.quranapp.android.components.common.AppBar
@@ -133,22 +137,31 @@ fun LanguageSelectionScreen() {
 
     MarkFeatureSeen(FeatureNode.NEW_APP_LANGUAGES)
 
+    val isDark = ThemeUtils.observeDarkTheme()
+
     Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colorScheme.background),
+        containerColor = if (isDark) colorScheme.background else Color.White,
+        modifier = Modifier.fillMaxSize(),
         topBar = {
             AppBar(
                 stringResource(Res.string.strTitleAppLanguage),
+                bgColor = if (isDark) colorScheme.surfaceContainer else Color.White,
+                shadowElevation = if (isDark) 4.dp else 1.dp,
                 searchQuery = searchQuery,
                 onSearchQueryChange = { searchQuery = it },
             )
         },
     ) {
-        LazyColumn(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(it.withoutBottom()),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+        LazyColumn(
+            modifier = Modifier
+                .widthIn(max = 780.dp)
+                .fillMaxSize(),
             contentPadding = PaddingValues(
                 bottom = 96.dp + it.calculateBottomPadding()
             ),
@@ -212,6 +225,7 @@ fun LanguageSelectionScreen() {
                     }
                 }
             }
+        }
         }
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -260,10 +261,16 @@ fun BookmarksScreen(vm: BookmarksViewModel = appViewModel()) {
                 modifier = Modifier.padding(paddingValues),
             )
         } else {
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues.withoutBottom()),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 780.dp)
+                    .fillMaxSize(),
             ) {
                 // Search field
                 SearchTextField(
@@ -351,6 +358,7 @@ fun BookmarksScreen(vm: BookmarksViewModel = appViewModel()) {
                         }
                     }
                 }
+            }
             }
         }
     }

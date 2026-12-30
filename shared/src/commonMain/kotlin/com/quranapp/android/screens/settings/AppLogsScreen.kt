@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
@@ -47,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import com.quranapp.android.api.ApiConfig
 import com.quranapp.android.models.AppLogModel
 import com.quranapp.android.components.common.AppBar
+import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.components.common.IconButton
 import com.quranapp.android.components.common.Loader
 import com.quranapp.android.components.common.dialogs.SimpleTooltip
@@ -89,17 +92,32 @@ fun AppLogsScreen() {
 
     val coroutineScope = rememberCoroutineScope()
 
+    val isDark = ThemeUtils.observeDarkTheme()
+
     Scaffold(
-        topBar = { AppBar(title = stringResource(Res.string.appLogs), shadowElevation = 0.dp) },
+        containerColor = if (isDark) colorScheme.background else Color.White,
+        topBar = {
+            AppBar(
+                title = stringResource(Res.string.appLogs),
+                bgColor = if (isDark) colorScheme.surfaceContainer else Color.White,
+                shadowElevation = 0.dp,
+            )
+        },
     ) { paddingValues ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues.withoutBottom()),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 780.dp)
+                .fillMaxSize(),
         ) {
             PrimaryTabRow(
                 selectedTabIndex = pagerState.currentPage,
-                containerColor = colorScheme.surfaceContainer,
+                containerColor = if (isDark) colorScheme.surfaceContainer else Color.White,
             ) {
                 tabs.forEachIndexed { index, title ->
                     Tab(
@@ -125,6 +143,7 @@ fun AppLogsScreen() {
                 if (page == 0) CrashLogs()
                 if (page == 1) SuppressedLogs()
             }
+        }
         }
     }
 }

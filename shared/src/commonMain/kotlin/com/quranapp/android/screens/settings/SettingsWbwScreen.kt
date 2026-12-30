@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ButtonDefaults
@@ -37,7 +38,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import com.quranapp.android.theme.ThemeUtils
+import com.quranapp.android.theme.observeDarkTheme
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -110,10 +114,15 @@ fun SettingsWbwScreen() {
         }
     }
 
+    val isDark = ThemeUtils.observeDarkTheme()
+
     Scaffold(
+        containerColor = if (isDark) colorScheme.background else Color.White,
         topBar = {
             AppBar(
                 title = stringResource(Res.string.wordByWord),
+                bgColor = if (isDark) colorScheme.surfaceContainer else Color.White,
+                shadowElevation = if (isDark) 4.dp else 1.dp,
                 actions = {
                     AppIconButton(
                         painterResource(Res.drawable.dr_icon_refresh)
@@ -127,14 +136,17 @@ fun SettingsWbwScreen() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding.withoutBottom())
+                .padding(padding.withoutBottom()),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            WbwRows(
-                viewModel,
-                uiState,
-                bottomInset = padding.calculateBottomPadding(),
-                onOpenWbwAudioDownloadSheet = { wbwAudioSheetOpen = true },
-            )
+            Box(modifier = Modifier.widthIn(max = 780.dp).fillMaxSize()) {
+                WbwRows(
+                    viewModel,
+                    uiState,
+                    bottomInset = padding.calculateBottomPadding(),
+                    onOpenWbwAudioDownloadSheet = { wbwAudioSheetOpen = true },
+                )
+            }
         }
 
         WbwAudioDownloadSheet(

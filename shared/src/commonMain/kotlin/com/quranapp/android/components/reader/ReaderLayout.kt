@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -376,6 +377,7 @@ private fun ReaderLayoutVerseMode(
     TextStyleProvider(prepared.textStyles) {
         LazyColumn(
             state = listState,
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxSize()
                 .then(
@@ -390,27 +392,31 @@ private fun ReaderLayoutVerseMode(
                 key = { item -> item.key },
                 contentType = { item -> item::class },
             ) { item ->
-                TranslationRow(
-                    readerVm = readerVm,
-                    item = item,
-                    bookmarkedVerseKeys = bookmarkedVerseKeys,
-                    mainRecitationVerse = mainRecitation?.let {
-                        ChapterVersePair(it.chapterNo, it.fromVerseNo)
-                    },
-                    isDark = isDark,
-                    useLatinVerseNumbers = useLatinVerseNumbers,
-                    showJuzHizbDividers = showJuzHizbDividers,
-                )
+                Box(modifier = Modifier.widthIn(max = 920.dp).fillMaxWidth()) {
+                    TranslationRow(
+                        readerVm = readerVm,
+                        item = item,
+                        bookmarkedVerseKeys = bookmarkedVerseKeys,
+                        mainRecitationVerse = mainRecitation?.let {
+                            ChapterVersePair(it.chapterNo, it.fromVerseNo)
+                        },
+                        isDark = isDark,
+                        useLatinVerseNumbers = useLatinVerseNumbers,
+                        showJuzHizbDividers = showJuzHizbDividers,
+                    )
+                }
             }
 
             if (uiState.viewType != null && items.isNotEmpty()) {
                 item(key = "verse_reader_nav_footer") {
                     val viewType = uiState.viewType
-                    ReaderFooterNavigator(
-                        readerVm = readerVm,
-                        viewType = viewType,
-                        listState = listState,
-                    )
+                    Box(modifier = Modifier.widthIn(max = 920.dp).fillMaxWidth()) {
+                        ReaderFooterNavigator(
+                            readerVm = readerVm,
+                            viewType = viewType,
+                            listState = listState,
+                        )
+                    }
                 }
             }
         }

@@ -8,7 +8,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.quranapp.android.viewmodel.BookmarksViewModel
 import com.quranapp.android.viewmodel.ChapterInfoViewModel
 import com.quranapp.android.viewmodel.ChapterNavigatorViewModel
-import com.quranapp.android.viewmodel.CollectionsViewModel
 import com.quranapp.android.viewmodel.QuranSearchViewModel
 import com.quranapp.android.viewmodel.ReadHistoryViewModel
 import com.quranapp.android.viewmodel.ReaderIndexViewModel
@@ -33,7 +32,6 @@ object AppViewModelFactory : ViewModelProvider.Factory {
             BookmarksViewModel::class -> BookmarksViewModel()
             ChapterInfoViewModel::class -> ChapterInfoViewModel()
             ChapterNavigatorViewModel::class -> ChapterNavigatorViewModel()
-            CollectionsViewModel::class -> CollectionsViewModel()
             QuranSearchViewModel::class -> QuranSearchViewModel()
             ReaderIndexViewModel::class -> ReaderIndexViewModel()
             ReaderProviderViewModel::class -> ReaderProviderViewModel()

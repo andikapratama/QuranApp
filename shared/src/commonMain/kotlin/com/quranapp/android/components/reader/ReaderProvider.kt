@@ -12,7 +12,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.quranapp.android.components.collections.AddToCollectionSheet
 import com.quranapp.android.components.common.dialogs.WaitingDialog
 import com.quranapp.android.components.reader.dialogs.BookmarkViewerData
 import com.quranapp.android.components.reader.dialogs.BookmarkViewerSheet
@@ -127,7 +126,6 @@ fun ReaderProvider(
     var bookmarkViewerData by remember { mutableStateOf<BookmarkViewerData?>(null) }
     var footnotePresenterData by remember { mutableStateOf<FootnotePresenterData?>(null) }
     var verseOptionsVerse by remember { mutableStateOf<VerseWithDetails?>(null) }
-    var addCollectionVerse by remember { mutableStateOf<VerseWithDetails?>(null) }
     var quickReferenceData by remember { mutableStateOf<QuickReferenceData?>(null) }
     var wbwSheetData by remember { mutableStateOf<WbwSheetData?>(null) }
 
@@ -292,17 +290,7 @@ fun ReaderProvider(
                 verseOptionsVerse = null
                 footnotePresenterData = FootnotePresenterData(v, null)
             },
-            onAddToCollection = { verse ->
-                verseOptionsVerse = null
-                addCollectionVerse = verse
-            },
             onClose = { verseOptionsVerse = null },
-        )
-
-        AddToCollectionSheet(
-            chapterNo = addCollectionVerse?.chapterNo,
-            verseNo = addCollectionVerse?.verseNo,
-            onDismiss = { addCollectionVerse = null },
         )
 
         FootnotePresenter(footnotePresenterData) {

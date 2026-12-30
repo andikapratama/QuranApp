@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -187,30 +188,39 @@ fun SearchScreen(
             )
         },
     ) { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding.withoutBottom()),
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding.withoutBottom()),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            SearchBox(viewModel)
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 780.dp)
+                    .fillMaxSize(),
+            ) {
+                SearchBox(viewModel)
 
-            val query by viewModel.searchQuery.collectAsState()
-            val quickLinks by viewModel.quickLinks.collectAsState()
-            val searchHistory by viewModel.searchHistory.collectAsState()
+                val query by viewModel.searchQuery.collectAsState()
+                val quickLinks by viewModel.quickLinks.collectAsState()
+                val searchHistory by viewModel.searchHistory.collectAsState()
 
-            val historySuggestions = remember(query, quickLinks, searchHistory) {
-                viewModel.historySuggestionsForDisplay(query, quickLinks)
+                val historySuggestions = remember(query, quickLinks, searchHistory) {
+                    viewModel.historySuggestionsForDisplay(query, quickLinks)
+                }
+
+                SearchHistorySuggestionStrip(
+                    suggestions = historySuggestions,
+                    onSelect = { text ->
+                        viewModel.commitSpecificQuery(text)
+                        viewModel.onQueryChange(text)
+                    },
+                )
+
+                QuickLinks(viewModel)
+
+                TabbedResults(viewModel)
             }
-
-            SearchHistorySuggestionStrip(
-                suggestions = historySuggestions,
-                onSelect = { text ->
-                    viewModel.commitSpecificQuery(text)
-                    viewModel.onQueryChange(text)
-                },
-            )
-
-            QuickLinks(viewModel)
-
-            TabbedResults(viewModel)
         }
     }
 

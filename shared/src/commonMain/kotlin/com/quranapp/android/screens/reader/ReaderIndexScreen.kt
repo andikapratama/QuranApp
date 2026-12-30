@@ -53,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -117,7 +118,9 @@ import com.quranapp.android.navigation.AppRoute
 import com.quranapp.android.navigation.AppRoutes
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.reader.ReaderMode
+import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
+import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.theme.tightTextStyle
 import com.quranapp.android.utils.quran.QuranMeta
 import com.quranapp.android.utils.reader.ReaderChapterIndexFilters
@@ -152,8 +155,10 @@ fun ReaderIndexScreen(
         (if (playerVisibilityState.isVisible) MINI_PLAYER_HEIGHT else 0.dp) +
         20.dp
 
+    val isDark = ThemeUtils.observeDarkTheme()
+
     Scaffold(
-        containerColor = colorScheme.background,
+        containerColor = if (isDark) colorScheme.background else Color.White,
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(
             WindowInsetsSides.Horizontal,
         ),
