@@ -296,6 +296,8 @@ internal data class ChunkHintBanner(
     val translationText: String?,
     val hintText: String,
     val verse: ChapterVersePair,
+    val chunkIndexInAyah: Int = 1,
+    val totalChunksInAyah: Int = 1,
     val waqafMark: WaqafMark? = null,
     val breathRecovery: BreathRecoveryGuidance? = null,
     val relatedLessonId: String? = null,
@@ -305,6 +307,8 @@ internal data class ChunkHintBanner(
 private fun buildChunkHintBanner(
     chunk: GuidedChunk,
     totalWordsInAyah: Int,
+    chunkIndexInAyah: Int = 1,
+    totalChunksInAyah: Int = 1,
     transliterationRaw: String?,
     translationText: String?,
     isIndonesian: Boolean,
@@ -325,6 +329,8 @@ private fun buildChunkHintBanner(
         translationText = translationText,
         hintText = overrideHintText ?: chunk.primaryRuleHint(isIndonesian = isIndonesian),
         verse = ChapterVersePair(chunk.surahNo, chunk.ayahNo),
+        chunkIndexInAyah = chunkIndexInAyah,
+        totalChunksInAyah = totalChunksInAyah,
         waqafMark = chunk.activeWaqafMark,
         breathRecovery = breathRecovery,
         relatedLessonId = lesson?.id,
@@ -785,6 +791,24 @@ fun ReaderLayoutGuided(
                         out[block.ayah.surahNo to block.ayah.ayahNo] = block.ayah.chunks.sumOf { it.words.size }
                     }
                 }
+                else -> Unit
+            }
+        }
+        out
+    }
+
+    val chunkPositionById = remember(listItems) {
+        val out = HashMap<String, Pair<Int, Int>>()
+        fun indexAyah(ayah: GuidedAyah) {
+            val total = ayah.chunks.size
+            ayah.chunks.forEachIndexed { idx, chunk ->
+                out[chunk.id] = (idx + 1) to total
+            }
+        }
+        listItems.orEmpty().forEach { item ->
+            when (item) {
+                is GuidedListItem.AyahBlock -> indexAyah(item.ayah)
+                is GuidedListItem.FlowGroup -> item.ayahs.forEach { indexAyah(it.ayah) }
                 else -> Unit
             }
         }
@@ -1305,6 +1329,8 @@ fun ReaderLayoutGuided(
                 activeHint = buildChunkHintBanner(
                     chunk = chunk,
                     totalWordsInAyah = block.ayah.chunks.sumOf { it.words.size },
+                    chunkIndexInAyah = idx + 1,
+                    totalChunksInAyah = block.ayah.chunks.size,
                     transliterationRaw = translit,
                     translationText = transl,
                     isIndonesian = isIndonesian,
@@ -1802,9 +1828,12 @@ fun ReaderLayoutGuided(
             config.transliterationMode == GuidedTransliterationMode.PER_AYAH
         val showTranslInHint = config.translationMode == GuidedTranslationMode.ON_FOCUS ||
             config.translationMode == GuidedTranslationMode.PER_AYAH
+        val (chunkIdxInAyah, totalChunksInAyah) = chunkPositionById[chunk.id] ?: (1 to 1)
         activeHint = buildChunkHintBanner(
             chunk = chunk,
             totalWordsInAyah = totalWordsByAyah[chunk.surahNo to chunk.ayahNo] ?: 0,
+            chunkIndexInAyah = chunkIdxInAyah,
+            totalChunksInAyah = totalChunksInAyah,
             transliterationRaw = chunkTranslit?.takeIf { showTranslitInHint },
             translationText = chunkTransl?.takeIf { showTranslInHint },
             isIndonesian = isIndonesian,

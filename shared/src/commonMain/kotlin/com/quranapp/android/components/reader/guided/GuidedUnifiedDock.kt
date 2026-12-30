@@ -391,12 +391,33 @@ private fun GuidedDockFocusInfoSection(
                     shape = CircleShape,
                     color = colorScheme.surfaceVariant.alpha(if (isDark) 0.55f else 0.70f),
                 ) {
+                    val verseColor = colorScheme.onSurface
+                    val metaColor = colorScheme.onSurfaceVariant
+                    val pillLabel = remember(
+                        hint.verse,
+                        hint.chunkIndexInAyah,
+                        hint.totalChunksInAyah,
+                        verseColor,
+                        metaColor,
+                    ) {
+                        buildAnnotatedString {
+                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = verseColor)) {
+                                append("${hint.verse.chapterNo}:${hint.verse.verseNo}")
+                            }
+                            if (hint.totalChunksInAyah > 1) {
+                                withStyle(SpanStyle(fontWeight = FontWeight.Normal, color = metaColor.alpha(0.65f))) {
+                                    append(" · ")
+                                }
+                                withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = metaColor)) {
+                                    append("${hint.chunkIndexInAyah}/${hint.totalChunksInAyah}")
+                                }
+                            }
+                        }
+                    }
                     Text(
-                        text = "${hint.verse.chapterNo}:${hint.verse.verseNo}",
+                        text = pillLabel,
                         style = typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
                     )
                 }
 
@@ -778,7 +799,7 @@ private fun ChunkWaqafInfoRow(
         shape = RoundedCornerShape(8.dp),
         color = bgColor,
         border = BorderStroke(0.75.dp, borderColor),
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
