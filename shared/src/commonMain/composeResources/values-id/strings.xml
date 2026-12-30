@@ -1044,6 +1044,8 @@
     <string name="guided_echo_phase_your_turn">Giliran Anda — ikuti ketukan</string>
     <string name="guided_echo_audio_unavailable">Audio Qari belum tersedia untuk latihan Tirukan — cek koneksi atau unduh surah ini.</string>
 
+    <string name="guided_ibtida_toggle">Kehabisan napas?</string>
+    <string name="guided_ibtida_close">Tutup panduan napas</string>
     <string name="guided_ibtida_label">Kehabisan napas? Ulangi dari</string>
     <string name="guided_ibtida_safe_here">Titik mulai aman (Ibtida’)</string>
     <string name="guided_ibtida_jump">Mulai sini</string>

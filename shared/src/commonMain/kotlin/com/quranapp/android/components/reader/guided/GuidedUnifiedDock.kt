@@ -77,9 +77,11 @@ import com.quranapp.android.generated.resources.guided_dismiss_hint
 import com.quranapp.android.generated.resources.guided_echo_short
 import com.quranapp.android.generated.resources.guided_echo_start
 import com.quranapp.android.generated.resources.guided_echo_stop
+import com.quranapp.android.generated.resources.guided_ibtida_close
 import com.quranapp.android.generated.resources.guided_ibtida_jump
 import com.quranapp.android.generated.resources.guided_ibtida_label
 import com.quranapp.android.generated.resources.guided_ibtida_safe_here
+import com.quranapp.android.generated.resources.guided_ibtida_toggle
 import com.quranapp.android.generated.resources.guided_learn_rule
 import com.quranapp.android.generated.resources.guided_legend_std_jim_desc
 import com.quranapp.android.generated.resources.guided_legend_std_jim_title
@@ -614,25 +616,16 @@ private fun GuidedDockFocusInfoSection(
                 color = colorScheme.onSurfaceVariant,
             )
 
-            // Breath-Recovery (Ibtida') guidance on long verses when pausing mid-ayah
-            hint.breathRecovery?.let { recovery ->
-                ChunkBreathRecoveryRow(
-                    guidance = recovery,
-                    arabicFontFamily = arabicTextStyle.fontFamily,
-                    isDark = isDark,
-                    onJumpToRestart = { onJumpToBreathRecovery(recovery.restartChunkId) },
-                    modifier = Modifier.padding(top = 3.dp),
-                )
-            }
-
-            // Secondary utility chips row: Learn Tajweed Rule + "If I stop here?" Stop Preview toggle
+            // Secondary utility chips row: Learn Tajweed Rule · Out of breath? (Ibtida') · If I stop here?
             val lessonId = hint.relatedLessonId
             val lessonTitle = hint.relatedLessonTitle
+            val breathRecovery = hint.breathRecovery
+            var isBreathRecoveryOpen by remember(hint.chunkId) { mutableStateOf(false) }
             val previewableWords = remember(hint.chunk.id, hint.chunk.words) {
                 hint.chunk.words.filter { it.stopEnding == StopEndingTreatment.NONE && !it.isVerseEnd }
             }
             val isStopPreviewOpen = stopPreviewWordIndex != null
-            if ((lessonId != null && lessonTitle != null) || previewableWords.isNotEmpty()) {
+            if ((lessonId != null && lessonTitle != null) || breathRecovery != null || previewableWords.isNotEmpty()) {
                 FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -664,6 +657,37 @@ private fun GuidedDockFocusInfoSection(
                                 style = typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+
+                    if (breathRecovery != null) {
+                        val ibtidaToggleLabel = stringResource(
+                            if (isBreathRecoveryOpen) Res.string.guided_ibtida_close
+                            else Res.string.guided_ibtida_toggle,
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = if (isBreathRecoveryOpen) {
+                                colorScheme.surfaceVariant.alpha(if (isDark) 0.85f else 0.95f)
+                            } else {
+                                if (isDark) colorScheme.surfaceContainerHighest else Color(0xFFF5F3EE)
+                            },
+                            border = BorderStroke(
+                                0.8.dp,
+                                if (isBreathRecoveryOpen) colorScheme.onSurfaceVariant.alpha(0.45f)
+                                else colorScheme.outlineVariant.alpha(0.75f),
+                            ),
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable { isBreathRecoveryOpen = !isBreathRecoveryOpen },
+                        ) {
+                            Text(
+                                text = ibtidaToggleLabel,
+                                style = typography.labelSmall,
+                                fontWeight = if (isBreathRecoveryOpen) FontWeight.SemiBold else FontWeight.Medium,
+                                color = colorScheme.onSurface,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             )
                         }
@@ -706,6 +730,16 @@ private fun GuidedDockFocusInfoSection(
                         }
                     }
                 }
+            }
+
+            if (isBreathRecoveryOpen && breathRecovery != null) {
+                ChunkBreathRecoveryRow(
+                    guidance = breathRecovery,
+                    arabicFontFamily = arabicTextStyle.fontFamily,
+                    isDark = isDark,
+                    onJumpToRestart = { onJumpToBreathRecovery(breathRecovery.restartChunkId) },
+                    modifier = Modifier.padding(top = 4.dp),
+                )
             }
 
             if (isStopPreviewOpen && previewableWords.isNotEmpty()) {
