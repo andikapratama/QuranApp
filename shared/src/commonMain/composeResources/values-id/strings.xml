@@ -215,7 +215,7 @@
     <string name="strTitleRecitations">Murattal</string>
     <string name="labelDownload">Unduh</string>
     <string name="tafseerCanBeFreedUp" formatted="false">%1$d Tafsir yang tersimpan bisa di bersihkan.</string>
-    <string name="msgDeleteTranslation" formatted="false">%1$s \n%2$s \n \nAnda harus mengunduh ulang lagi.</string>
+    <string name="msgDeleteTranslation" formatted="false">%1$s\n%2$s\n\nAnda harus mengunduh ulang lagi.</string>
     <string name="labelFreeUpSpace">Kosongkan ruang</string>
     <string name="titleDownloadScriptResources">Unduh sumber daya untuk cetakan ini?</string>
     <string name="msgDownloadKFQPCResources">Sumber daya berikut perlu diunduh sebelum Anda dapat menggunakan cetakan ini:</string>
@@ -227,8 +227,8 @@
     <string name="titleStorageCleanup">Pembersihan penyimpanan</string>
     <string name="scriptCanBeFreedUp" formatted="false">%1$d Jenis penulisan dan jenis font nya yang terunduh bisa dibersihkan.</string>
     <string name="storageCleanupMessage">Kosongkan ruang dengan menghapus unduhan yang tidak terpakai. Ini tidak akan menghapus bookmark atau pengaturan.
-    \n
-    \nSumber daya yang bisa dibersihkan:</string>
+\n
+\nSumber daya yang bisa dibersihkan:</string>
     <string name="recitationCanBeFreedUp" formatted="false">%1$d file murattal yang tersimpan %2$d qori murattal bisa dibersihkan.</string>
     <string name="translationCanBeFreedUp" formatted="false">%1$d terjemahan yang terunduh bisa dibersihkan.</string>
     <string name="msgVerseReminderNotifPermission">Izin notifikasi diperlukan untuk mengaktifkan pengingat ayat.</string>
@@ -278,7 +278,7 @@
     <string name="labelNextTafsir">Tafsir selanjutnya</string>
     <string name="labelPreviousTafsir">Tafsir sebelumnya</string>
     <string name="titleSolutionVerses">Solusi dari Al Quran</string>
-    <string name="strMsgShareApp" formatted="false">QuranApp adalah aplikasi sumber terbuka dan gratis untuk membaca dan menjelajahi Al Quran dengan terjemahan. Aplikasi ini memiliki antarmuka yang bagus dan bersih dengan fitur-fitur seperti tafsir, murattal, pengingat, dan banyak lagi. \n \nUNDUH SEKARANG: \n%1$s</string>
+    <string name="strMsgShareApp" formatted="false">QuranApp adalah aplikasi sumber terbuka dan gratis untuk membaca dan menjelajahi Al Quran dengan terjemahan. Aplikasi ini memiliki antarmuka yang bagus dan bersih dengan fitur-fitur seperti tafsir, murattal, pengingat, dan banyak lagi.\n\nUNDUH SEKARANG:\n%1$s</string>
     <string name="titleEtiquetteVerses">Adab dalam Al Quran</string>
     <string name="strMsgDuaOf" formatted="false">Dua dari %1$s</string>
     <string name="strMsgPropheticDuaInQuran" formatted="false">Dua dari %1$s di Al Quran</string>
@@ -470,7 +470,7 @@
     <string name="similarVerses">Ayat serupa</string>
     <string name="noSimilarVerses">Tidak ada ayat serupa untuk ayat ini.</string>
     <string name="countSimilarVerses" formatted="false">%1$s memiliki %2$d ayat serupa</string>
-    <string name="similarVerseRowMeta" formatted="false">%1$d%% cocok · skor %2$d</string>
+    <string name="similarVerseRowMeta" formatted="false">%1$d% cocok · skor %2$d</string>
     <string name="moreOptions">Opsi lainnya</string>
     <string name="whenChapterEnds">Saat surah berakhir</string>
     <string name="whenChapterEndsDesc">Pilih apa yang terjadi setelah surah saat ini selesai diputar.</string>
@@ -632,7 +632,7 @@
     <string name="guided_preset_standard_label">3 — Mushaf Standar</string>
     <string name="guided_preset_custom_label">Kustom (Tersimpan)</string>
     <string name="guided_preset_easy_summary">Kotak potongan tanpa garis, redup huruf senyap, aksen tanda Mad 6, tanda jeda (⏸) / lanjut (⏪), Tunjuk Ngaji.</string>
-    <string name="guided_preset_intermediate_summary">Jarak potongan sedang, redup huruf senyap 38%%, harakat bantu Hamzatul Wasl, aksen tanda Mad 6, Waqaf bernuansa.</string>
+    <string name="guided_preset_intermediate_summary">Jarak potongan sedang, redup huruf senyap 38%, harakat bantu Hamzatul Wasl, aksen tanda Mad 6, Waqaf bernuansa.</string>
     <string name="guided_preset_standard_summary">Tampilan Mushaf Standar Indonesia asli dengan tanda waqaf LPMQ, spasi standar, dan kontras penuh.</string>
     <string name="guided_preset_custom_summary">Pengaturan bantuan baca pribadi Anda — otomatis tersimpan agar mudah berpindah preset dan kembali kapan saja.</string>
     <string name="guided_waqaf_guidance">Panduan Waqaf</string>
@@ -855,7 +855,7 @@
     <string name="tajweed_quiz_feedback_great">Masya Allah! Pemahaman tajwid Anda sangat mantap.</string>
     <string name="tajweed_quiz_feedback_good">Bagus sekali! Terus praktikkan saat membaca di Mode Terpandu.</string>
     <string name="tajweed_quiz_feedback_try">Langkah awal yang baik! Coba buka kembali materi yang terlewat lalu ulangi kuis.</string>
-    <string name="tajweed_quiz_score">Skor Anda %1$d%%</string>
+    <string name="tajweed_quiz_score">Skor Anda %1$d%</string>
     <string name="tajweed_quiz_finish">Selesai</string>
     <string name="tajweed_quiz_retry">Ulangi Kuis</string>
     <string name="tajweed_quiz_hide_hint">Sembunyikan Petunjuk</string>

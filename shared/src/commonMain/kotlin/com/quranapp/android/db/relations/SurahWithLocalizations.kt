@@ -21,7 +21,7 @@ data class SurahWithLocalizations(
         return appFallbackLanguageCodes()
             .firstNotNullOfOrNull { code ->
                 localizations.firstOrNull { it.langCode == code && !it.name.isNullOrBlank() }
-            }?.name.orEmpty()
+            }?.name.orEmpty().replace('`', '’')
     }
 
     fun getCurrentMeaning(): String {

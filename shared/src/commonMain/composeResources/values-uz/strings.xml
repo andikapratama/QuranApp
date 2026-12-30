@@ -487,7 +487,7 @@
     <string name="similarVerses">O‘xshash oyatlar</string>
     <string name="noSimilarVerses">Bu oyatga o‘xshash oyatlar yo‘q.</string>
     <string name="countSimilarVerses" formatted="false">%1$s da %2$d ta o‘xshash oyat bor</string>
-    <string name="similarVerseRowMeta" formatted="false">%1$d%% moslik · ball %2$d</string>
+    <string name="similarVerseRowMeta" formatted="false">%1$d% moslik · ball %2$d</string>
     <string name="moreOptions">Ko‘proq imkoniyatlar</string>
     <string name="whenChapterEnds">Sura tugaganda</string>
     <string name="whenChapterEndsDesc">Joriy sura ijrosi tugagandan so‘ng nima bo‘lishini tanlang.</string>

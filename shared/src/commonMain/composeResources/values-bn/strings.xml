@@ -467,7 +467,7 @@
     <string name="similarVerses">একই রকম আয়াতগুলো দেখুন</string>
     <string name="noSimilarVerses">এই আয়াতের মতো একই রকম আর কোনো আয়াত নেই</string>
     <string name="countSimilarVerses" formatted="false">%1$s-এ একই রকম আয়াত আছে %2$dটি</string>
-    <string name="similarVerseRowMeta" formatted="false">%1$d%% ম্যাচ করেছে · স্কোর %2$d</string>
+    <string name="similarVerseRowMeta" formatted="false">%1$d% ম্যাচ করেছে · স্কোর %2$d</string>
     <string name="moreOptions">আরও অপশন দেখুন</string>
     <string name="whenChapterEnds">একটি সূরা শেষ হওয়ার পর</string>
     <string name="whenChapterEndsDesc">চলমান সূরাটির তিলাওয়াত শেষ হওয়ার পর পরবর্তী পদক্ষেপ নির্ধারণ করুন।</string>

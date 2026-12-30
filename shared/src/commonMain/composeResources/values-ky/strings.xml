@@ -468,7 +468,7 @@
     <string name="similarVerses">Окшош аяттар</string>
     <string name="noSimilarVerses">Бул аят үчүн окшош аяттар жок.</string>
     <string name="countSimilarVerses" formatted="false">%1$s ичинде %2$d окшош аят бар</string>
-    <string name="similarVerseRowMeta" formatted="false">%1$d%% дал келүү · упай %2$d</string>
+    <string name="similarVerseRowMeta" formatted="false">%1$d% дал келүү · упай %2$d</string>
     <string name="moreOptions">Дагы параметрлер</string>
     <string name="whenChapterEnds">Сүрө аяктаганда</string>
     <string name="whenChapterEndsDesc">Учурдагы сүрө бүткөндөн кийин эмне болорун тандаңыз.</string>

@@ -20,8 +20,8 @@ class StringResourcesSanityTest {
 
         assertTrue("Expected localized strings.xml files", xmlFiles.isNotEmpty())
 
-        // Compose Multiplatform Resources does NOT unescape Android-style \', \", \?, or \\
-        val invalidEscape = Regex("""\\[^ntu]""")
+        // Compose Multiplatform Resources does NOT unescape Android-style \', \", \?, \\, or %%
+        val invalidEscape = Regex("""\\[^ntu]|%%""")
         val violations = mutableListOf<String>()
         for (file in xmlFiles) {
             file.readLines().forEachIndexed { idx, line ->
@@ -32,7 +32,7 @@ class StringResourcesSanityTest {
         }
 
         assertTrue(
-            "Found stray backslash escapes that render literally in Compose Multiplatform:\n${violations.joinToString("\n")}",
+            "Found stray Android escapes (\\ or %%) that render literally in Compose Multiplatform:\n${violations.joinToString("\n")}",
             violations.isEmpty(),
         )
     }

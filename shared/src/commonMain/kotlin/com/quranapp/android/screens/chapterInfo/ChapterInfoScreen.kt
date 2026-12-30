@@ -261,11 +261,13 @@ private fun ChapterInfoNativeContent(
     }
 
     val linkColor = colorScheme.primary
-    val blocks = remember(contentState.contentHtml, linkColor) {
+    val blocks = remember(contentState.contentHtml, linkColor, uiState.chapterNo, surah.ayahCount) {
         parseChapterInfoHtml(
             rawHtml = contentState.contentHtml,
             linkColor = linkColor,
             arabicFontFamily = fontArabic,
+            chapterNo = uiState.chapterNo,
+            maxVerseNo = surah.ayahCount,
         )
     }
 

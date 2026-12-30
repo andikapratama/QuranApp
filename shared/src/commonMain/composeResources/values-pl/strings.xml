@@ -397,7 +397,7 @@
     <string name="similarVerses">Podobne wersety</string>
     <string name="noSimilarVerses">Brak podobnych wersetów dla tego wersetu.</string>
     <string name="countSimilarVerses" formatted="false">%1$s ma %2$d podobnych ajatów</string>
-    <string name="similarVerseRowMeta" formatted="false">Zgodność: %1$d%% · Wynik: %2$d</string>
+    <string name="similarVerseRowMeta" formatted="false">Zgodność: %1$d% · Wynik: %2$d</string>
     <string name="moreOptions">Więcej opcji</string>
     <string name="whenChapterEnds">Po zakończeniu sury</string>
     <string name="whenChapterEndsDesc">Wybierz, co ma się stać po zakończeniu odtwarzania bieżącej sury.</string>

@@ -78,4 +78,23 @@ class ChapterInfoHtmlParserTest {
         assertTrue(annotations.any { it.item == "5:2:2" })
         assertTrue(annotations.any { it.item == "2:1:5" })
     }
+
+    @Test
+    fun convertsBracketedAyahNumbersIntoClickableReferences() {
+        val sample = """<p>Proclamation “Today I have perfected your religion”[3] and opening summary [1-4].</p>"""
+        val blocks = parseChapterInfoHtml(
+            rawHtml = sample,
+            linkColor = Color.Blue,
+            chapterNo = 5,
+            maxVerseNo = 120,
+        )
+        val para = blocks.filterIsInstance<ChapterInfoBlock.Paragraph>().single()
+        assertTrue("Expected formatted (5:3)", para.text.text.contains("religion” (5:3)"))
+        assertTrue("Expected formatted (5:1–4)", para.text.text.contains("summary (5:1–4)"))
+        assertFalse("Should not contain raw [3] brackets", para.text.text.contains("[3]"))
+
+        val annotations = para.text.getStringAnnotations(CHAPTER_INFO_REF_TAG, 0, para.text.length)
+        assertTrue(annotations.any { it.item == "5:3:3" })
+        assertTrue(annotations.any { it.item == "5:1:4" })
+    }
 }

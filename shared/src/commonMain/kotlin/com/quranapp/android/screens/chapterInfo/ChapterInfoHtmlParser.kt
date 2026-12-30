@@ -42,6 +42,7 @@ private val listItemRegex = Regex(
 private val inlineTagRegex = Regex("""<(/?)([a-zA-Z0-9]+)\b([^>]*)>""")
 private val hrefAttrRegex = Regex("""\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')""", RegexOption.IGNORE_CASE)
 private val verseRefHrefRegex = Regex("""(?:^|/)(\d{1,3})[:/](\d{1,3})(?:-(\d{1,3}))?$""")
+private val bracketAyahRefRegex = Regex("""\[(\d{1,3})(?:\s*[-–—]\s*(\d{1,3}))?]""")
 private val arabicRunRegex = Regex("""[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFDFA-\uFDFD][\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFDFA-\uFDFD\s\u0640\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]*""")
 private val multiWhitespaceRegex = Regex("""[ \t]{2,}""")
 private val trailingColonHeadingRegex = Regex("""^\s*<(?:strong|b)\b[^>]*>(.*?)</(?:strong|b)>\s*$""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
@@ -50,6 +51,8 @@ internal fun parseChapterInfoHtml(
     rawHtml: String,
     linkColor: Color,
     arabicFontFamily: FontFamily? = null,
+    chapterNo: Int = 0,
+    maxVerseNo: Int = 0,
 ): List<ChapterInfoBlock> {
     if (rawHtml.isBlank()) return emptyList()
 
@@ -100,6 +103,8 @@ internal fun parseChapterInfoHtml(
             fragment = trimmed,
             linkColor = linkColor,
             arabicFontFamily = arabicFontFamily,
+            chapterNo = chapterNo,
+            maxVerseNo = maxVerseNo,
         )
         if (annotated.text.isNotBlank()) {
             blocks.add(ChapterInfoBlock.Paragraph(annotated))
@@ -139,6 +144,8 @@ internal fun parseChapterInfoHtml(
                         fragment = li.groupValues[1].trim(),
                         linkColor = linkColor,
                         arabicFontFamily = arabicFontFamily,
+                        chapterNo = chapterNo,
+                        maxVerseNo = maxVerseNo,
                     )
                     if (annotated.text.isNotBlank()) {
                         val bullet = if (listTag == "ol") "${itemNum++}." else "•"
@@ -171,6 +178,8 @@ private fun parseInlineChapterInfo(
     fragment: String,
     linkColor: Color,
     arabicFontFamily: FontFamily?,
+    chapterNo: Int,
+    maxVerseNo: Int,
 ): AnnotatedString {
     val cleaned = fragment.trim()
     return buildAnnotatedString {
@@ -180,19 +189,10 @@ private fun parseInlineChapterInfo(
         var activeRef: String? = null
         var activeRefStart = -1
 
-        fun appendStyled(raw: String) {
-            val decoded = multiWhitespaceRegex.replace(decodeEntities(raw), " ")
-            if (decoded.isEmpty()) return
-            // Avoid leading spaces right at the start of a paragraph or right after a newline
-            val normalized = if (length == 0 || this.toAnnotatedString().text.endsWith("\n")) {
-                decoded.trimStart()
-            } else {
-                decoded
-            }
-            if (normalized.isEmpty()) return
-
+        fun appendPlainStyled(text: String) {
+            if (text.isEmpty()) return
             val start = length
-            append(normalized)
+            append(text)
             val end = length
 
             if (boldDepth > 0) {
@@ -212,11 +212,62 @@ private fun parseInlineChapterInfo(
                 )
             }
             if (arabicFontFamily != null) {
-                for (ar in arabicRunRegex.findAll(normalized)) {
+                for (ar in arabicRunRegex.findAll(text)) {
                     val runStart = start + ar.range.first
                     val runEnd = start + ar.range.last + 1
                     addStyle(SpanStyle(fontFamily = arabicFontFamily), runStart, runEnd)
                 }
+            }
+        }
+
+        fun appendStyled(raw: String) {
+            val decoded = multiWhitespaceRegex.replace(decodeEntities(raw), " ")
+            if (decoded.isEmpty()) return
+            // Avoid leading spaces right at the start of a paragraph or right after a newline
+            val normalized = if (length == 0 || this.toAnnotatedString().text.endsWith("\n")) {
+                decoded.trimStart()
+            } else {
+                decoded
+            }
+            if (normalized.isEmpty()) return
+
+            if (chapterNo <= 0 || maxVerseNo <= 0 || activeRef != null) {
+                appendPlainStyled(normalized)
+                return
+            }
+
+            var pos = 0
+            for (m in bracketAyahRefRegex.findAll(normalized)) {
+                val from = m.groupValues[1].toIntOrNull()
+                val to = m.groupValues[2].toIntOrNull() ?: from
+                if (from == null || to == null || from < 1 || to < from || to > maxVerseNo) {
+                    continue
+                }
+                if (m.range.first > pos) {
+                    appendPlainStyled(normalized.substring(pos, m.range.first))
+                }
+                // Ensure a clean space before the verse chip when glued to preceding text (e.g. `you”[3]`)
+                val prevText = this.toAnnotatedString().text
+                if (prevText.isNotEmpty() && !prevText.last().isWhitespace() && prevText.last() != '(') {
+                    append(" ")
+                }
+                val label = if (from == to) "($chapterNo:$from)" else "($chapterNo:$from–$to)"
+                val linkStart = length
+                append(label)
+                val linkEnd = length
+                addStyle(
+                    SpanStyle(
+                        color = linkColor,
+                        fontWeight = FontWeight.Medium,
+                    ),
+                    linkStart,
+                    linkEnd,
+                )
+                addStringAnnotation(CHAPTER_INFO_REF_TAG, "$chapterNo:$from:$to", linkStart, linkEnd)
+                pos = m.range.last + 1
+            }
+            if (pos < normalized.length) {
+                appendPlainStyled(normalized.substring(pos))
             }
         }
 

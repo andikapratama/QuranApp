@@ -28,7 +28,7 @@
     <string name="prophetYusuf">Yusuf</string>
     <string name="prophetZakariyya">Zakariyya</string>
     <string name="strTitleAppVersion">App version</string>
-    <string name="strMsgShareApp" formatted="false">QuranApp is a free and open-source app to read and explore the Noble Qur'an with translations. This app has a nice and clean interface with features like tafsir, recitation, reminder and many more. \n\nDOWNLOAD NOW:\n%1$s</string>
+    <string name="strMsgShareApp" formatted="false">QuranApp is a free and open-source app to read and explore the Noble Qur'an with translations. This app has a nice and clean interface with features like tafsir, recitation, reminder and many more.\n\nDOWNLOAD NOW:\n%1$s</string>
     <string name="strTitleDownloadSunnahApp">Download SunnahApp</string>
     <string name="strLabelClose">Close</string>
     <string name="clear">Clear</string>
@@ -487,7 +487,7 @@
     <string name="similarVerses">Similar verses</string>
     <string name="noSimilarVerses">There are no similar verses for this verse.</string>
     <string name="countSimilarVerses" formatted="false">%1$s has %2$d similar ayahs</string>
-    <string name="similarVerseRowMeta" formatted="false">%1$d%% match · score %2$d</string>
+    <string name="similarVerseRowMeta" formatted="false">%1$d% match · score %2$d</string>
     <string name="moreOptions">More options</string>
     <string name="whenChapterEnds">When a surah ends</string>
     <string name="whenChapterEndsDesc">Choose what happens after the current surah finishes playing.</string>
@@ -636,7 +636,7 @@
     <string name="guided_preset_standard_label">3 — Standard Mushaf</string>
     <string name="guided_preset_custom_label">Custom (Saved)</string>
     <string name="guided_preset_easy_summary">Borderless chunk pills, silent dimming, Madd 6 wave accent, pause (⏸) / flow (⏪) cues, Pointer Focus.</string>
-    <string name="guided_preset_intermediate_summary">Moderate chunk gaps, 38%% silent dimming, Hamzatul Wasl vowels, Madd 6 wave accent, nuanced Waqaf.</string>
+    <string name="guided_preset_intermediate_summary">Moderate chunk gaps, 38% silent dimming, Hamzatul Wasl vowels, Madd 6 wave accent, nuanced Waqaf.</string>
     <string name="guided_preset_standard_summary">Authentic Mushaf layout with native waqaf signs, standard spacing, and full contrast.</string>
     <string name="guided_preset_custom_summary">Your personalized reading assist setup — automatically saved so you can switch presets and return anytime.</string>
     <string name="guided_waqaf_guidance">Waqaf Guidance</string>
@@ -859,7 +859,7 @@
     <string name="tajweed_quiz_feedback_great">Masha Allah! Your Tajweed mastery is strong.</string>
     <string name="tajweed_quiz_feedback_good">Great job! Keep practicing while reading in Guided Mode.</string>
     <string name="tajweed_quiz_feedback_try">Good start! Review the missed lessons and try the quiz again.</string>
-    <string name="tajweed_quiz_score">Your score: %1$d%%</string>
+    <string name="tajweed_quiz_score">Your score: %1$d%</string>
     <string name="tajweed_quiz_finish">Done</string>
     <string name="tajweed_quiz_retry">Retry Quiz</string>
     <string name="tajweed_quiz_hide_hint">Hide Color Hints</string>

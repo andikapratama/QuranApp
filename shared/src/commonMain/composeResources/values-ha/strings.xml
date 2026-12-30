@@ -487,7 +487,7 @@
     <string name="similarVerses">Ayoyi masu kama da juna</string>
     <string name="noSimilarVerses">Babu ayoyi masu kama da wannan ayar.</string>
     <string name="countSimilarVerses" formatted="false">%1$s tana da ayoyi %2$d masu kama da ita</string>
-    <string name="similarVerseRowMeta" formatted="false">Daidaito %1$d%% · maki %2$d</string>
+    <string name="similarVerseRowMeta" formatted="false">Daidaito %1$d% · maki %2$d</string>
     <string name="moreOptions">Ƙarin zaɓuɓɓuka</string>
     <string name="whenChapterEnds">Idan sura ta ƙare</string>
     <string name="whenChapterEndsDesc">Zaɓi abin da zai faru bayan karatun surar yanzu ya ƙare.</string>
