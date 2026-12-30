@@ -42,6 +42,7 @@ import com.quranapp.android.components.library.LibrarySectionReadHistory
 import com.quranapp.android.components.mainBottomNavigationOuterHeight
 import com.quranapp.android.components.miscellenous.LastCrashReportDialog
 import com.quranapp.android.components.player.MINI_PLAYER_HEIGHT
+import com.quranapp.android.components.player.MiniPlayerVisibility
 import com.quranapp.android.components.player.RecitationPlayerSheet
 import com.quranapp.android.components.player.rememberMiniPlayerVisibilityState
 import com.quranapp.android.generated.resources.Res
@@ -57,6 +58,7 @@ fun MainScreen() {
 
     val navBarBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val bottomBarOuterHeight = mainBottomNavigationOuterHeight()
+    val playerVisibilityState = rememberMiniPlayerVisibilityState(MiniPlayerVisibility.HIDDEN_BY_DEFAULT)
 
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -69,6 +71,8 @@ fun MainScreen() {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useNavigationRail = maxWidth >= 720.dp
         val contentBottomInset = if (useNavigationRail) navBarBottomInset else bottomBarOuterHeight
+        val destinationBottomInset = contentBottomInset +
+            if (playerVisibilityState.isVisible) MINI_PLAYER_HEIGHT else 0.dp
 
         if (useNavigationRail) {
             Row(modifier = Modifier.fillMaxSize()) {
@@ -84,11 +88,12 @@ fun MainScreen() {
                 ) {
                     MainDestinationContent(
                         destination = currentDestination,
-                        bottomBarInset = contentBottomInset,
+                        bottomBarInset = destinationBottomInset,
                     )
 
                     RecitationPlayerSheet(
                         collapsedBottomInset = contentBottomInset,
+                        playerVisibilityState = playerVisibilityState,
                     )
                 }
             }
@@ -96,11 +101,12 @@ fun MainScreen() {
             Box(modifier = Modifier.fillMaxSize()) {
                 MainDestinationContent(
                     destination = currentDestination,
-                    bottomBarInset = contentBottomInset,
+                    bottomBarInset = destinationBottomInset,
                 )
 
                 RecitationPlayerSheet(
                     collapsedBottomInset = contentBottomInset,
+                    playerVisibilityState = playerVisibilityState,
                 )
 
                 MainBottomNavigationBar(
@@ -139,8 +145,6 @@ private fun LearnHomeScreen(
 ) {
     val isDark = ThemeUtils.observeDarkTheme()
     val listState = rememberLazyListState()
-    val playerVisibilityState = rememberMiniPlayerVisibilityState()
-    val effectiveBottomInset = bottomBarInset + if (playerVisibilityState.isVisible) MINI_PLAYER_HEIGHT else 0.dp
 
     Column(
         modifier = Modifier
@@ -152,7 +156,7 @@ private fun LearnHomeScreen(
         TajweedHubContent(
             listState = listState,
             contentTopPadding = 16.dp,
-            bottomBarInset = effectiveBottomInset,
+            bottomBarInset = bottomBarInset,
             modifier = Modifier.weight(1f),
         )
     }
@@ -164,8 +168,6 @@ private fun LibraryHomeScreen(
 ) {
     val isDark = ThemeUtils.observeDarkTheme()
     val scrollState = rememberScrollState()
-    val playerVisibilityState = rememberMiniPlayerVisibilityState()
-    val effectiveBottomInset = bottomBarInset + if (playerVisibilityState.isVisible) MINI_PLAYER_HEIGHT else 0.dp
 
     Column(
         modifier = Modifier
@@ -187,7 +189,7 @@ private fun LibraryHomeScreen(
                     .fillMaxWidth()
                     .padding(
                         top = 20.dp,
-                        bottom = effectiveBottomInset + 32.dp,
+                        bottom = bottomBarInset + 32.dp,
                     ),
                 verticalArrangement = Arrangement.spacedBy(28.dp),
             ) {

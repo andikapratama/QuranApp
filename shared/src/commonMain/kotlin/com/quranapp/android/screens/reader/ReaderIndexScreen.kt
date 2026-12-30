@@ -67,8 +67,6 @@ import com.quranapp.android.components.common.dialogs.BottomSheet
 import com.quranapp.android.components.library.iconRes
 import com.quranapp.android.components.library.subtitleLabel
 import com.quranapp.android.components.library.titleLabel
-import com.quranapp.android.components.player.MINI_PLAYER_HEIGHT
-import com.quranapp.android.components.player.rememberMiniPlayerVisibilityState
 import com.quranapp.android.components.reader.navigator.ChapterCard
 import com.quranapp.android.components.reader.navigator.FilterField
 import com.quranapp.android.db.relations.NavigationUnit
@@ -150,10 +148,7 @@ fun ReaderIndexScreen(
     val chaptersListState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
 
-    val playerVisibilityState = rememberMiniPlayerVisibilityState()
-    val listBottomPadding = bottomBarInset +
-        (if (playerVisibilityState.isVisible) MINI_PLAYER_HEIGHT else 0.dp) +
-        20.dp
+    val listBottomPadding = bottomBarInset + 20.dp
 
     val isDark = ThemeUtils.observeDarkTheme()
 
