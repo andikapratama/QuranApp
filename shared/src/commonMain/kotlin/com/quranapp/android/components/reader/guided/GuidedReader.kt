@@ -5119,10 +5119,9 @@ internal fun WaqafDividerCue(
         }
 
         WaqafDisplayStyle.OPTIONAL_PREFER_STOP -> {
-            // Combined ⏸ / ⏪ with ⏪ dimmed (قلى: pausing preferred, continuing allowed)
+            // Combined ⏸ / ⏪ with ⏸ noticeably larger (قلى: pausing preferred, continuing allowed)
             OptionalStopFlowCue(
-                stopAlpha = 0.92f,
-                flowAlpha = 0.26f,
+                emphasis = OptionalWaqafEmphasis.PREFER_STOP,
                 pauseColor = pauseColor,
                 flowColor = flowColor,
                 isDark = isDark,
@@ -5132,10 +5131,9 @@ internal fun WaqafDividerCue(
         }
 
         WaqafDisplayStyle.DASHED_OPTIONAL -> {
-            // Combined ⏸ / ⏪ with both full contrast (ج: pause or continue equally)
+            // Combined ⏸ / ⏪ at equal balanced size (ج: pause or continue equally)
             OptionalStopFlowCue(
-                stopAlpha = 0.90f,
-                flowAlpha = 0.90f,
+                emphasis = OptionalWaqafEmphasis.EQUAL,
                 pauseColor = pauseColor,
                 flowColor = flowColor,
                 isDark = isDark,
@@ -5145,10 +5143,9 @@ internal fun WaqafDividerCue(
         }
 
         WaqafDisplayStyle.OPTIONAL_PREFER_CONTINUE -> {
-            // Combined ⏸ / ⏪ with ⏸ dimmed (صلى: continuing preferred, pausing allowed)
+            // Combined ⏸ / ⏪ with ⏪ noticeably larger (صلى: continuing preferred, pausing allowed)
             OptionalStopFlowCue(
-                stopAlpha = 0.26f,
-                flowAlpha = 0.92f,
+                emphasis = OptionalWaqafEmphasis.PREFER_CONTINUE,
                 pauseColor = pauseColor,
                 flowColor = flowColor,
                 isDark = isDark,
@@ -5290,60 +5287,94 @@ internal fun WaqafDividerCue(
     }
 }
 
+private enum class OptionalWaqafEmphasis {
+    PREFER_STOP,
+    EQUAL,
+    PREFER_CONTINUE,
+}
+
 @Composable
 private fun OptionalStopFlowCue(
-    stopAlpha: Float,
-    flowAlpha: Float,
+    emphasis: OptionalWaqafEmphasis,
     pauseColor: Color,
     flowColor: Color,
     isDark: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val slashColor = colorScheme.onSurfaceVariant.alpha(if (isDark) 0.60f else 0.50f)
+    // Keep both options crisp and undimmed (especially clear in dark mode); convey
+    // preference unambiguously by making the preferred symbol noticeably larger.
+    val iconAlpha = 0.94f
+    val pauseBarWidth = when (emphasis) {
+        OptionalWaqafEmphasis.PREFER_STOP -> 3.0.dp
+        OptionalWaqafEmphasis.EQUAL -> 2.3.dp
+        OptionalWaqafEmphasis.PREFER_CONTINUE -> 1.7.dp
+    }
+    val pauseBarHeight = when (emphasis) {
+        OptionalWaqafEmphasis.PREFER_STOP -> 13.0.dp
+        OptionalWaqafEmphasis.EQUAL -> 9.5.dp
+        OptionalWaqafEmphasis.PREFER_CONTINUE -> 6.8.dp
+    }
+    val pauseBarGap = when (emphasis) {
+        OptionalWaqafEmphasis.PREFER_STOP -> 2.4.dp
+        OptionalWaqafEmphasis.EQUAL -> 2.0.dp
+        OptionalWaqafEmphasis.PREFER_CONTINUE -> 1.4.dp
+    }
+    val flowCanvasSize = when (emphasis) {
+        OptionalWaqafEmphasis.PREFER_STOP -> 8.0.dp
+        OptionalWaqafEmphasis.EQUAL -> 11.0.dp
+        OptionalWaqafEmphasis.PREFER_CONTINUE -> 15.5.dp
+    }
+    val flowStrokeWidth = when (emphasis) {
+        OptionalWaqafEmphasis.PREFER_STOP -> 1.25.dp
+        OptionalWaqafEmphasis.EQUAL -> 1.55.dp
+        OptionalWaqafEmphasis.PREFER_CONTINUE -> 2.0.dp
+    }
+
+    val slashColor = colorScheme.onSurfaceVariant.alpha(if (isDark) 0.55f else 0.45f)
     val bg = colorScheme.surfaceVariant.alpha(if (isDark) 0.55f else 0.70f)
     val border = colorScheme.outlineVariant.alpha(if (isDark) 0.55f else 0.60f)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
             modifier = modifier
                 .padding(horizontal = 5.dp)
-                .height(20.dp)
+                .height(22.dp)
                 .clip(RoundedCornerShape(6.dp))
                 .background(bg)
                 .border(0.75.dp, border, RoundedCornerShape(6.dp))
                 .clickable(onClick = onClick)
-                .padding(horizontal = 5.5.dp),
+                .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.5.dp),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(1.8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(pauseBarGap)) {
                 Box(
                     modifier = Modifier
-                        .width(2.2.dp)
-                        .height(8.5.dp)
-                        .clip(RoundedCornerShape(0.8.dp))
-                        .background(pauseColor.alpha(stopAlpha)),
+                        .width(pauseBarWidth)
+                        .height(pauseBarHeight)
+                        .clip(RoundedCornerShape(0.9.dp))
+                        .background(pauseColor.alpha(iconAlpha)),
                 )
                 Box(
                     modifier = Modifier
-                        .width(2.2.dp)
-                        .height(8.5.dp)
-                        .clip(RoundedCornerShape(0.8.dp))
-                        .background(pauseColor.alpha(stopAlpha)),
+                        .width(pauseBarWidth)
+                        .height(pauseBarHeight)
+                        .clip(RoundedCornerShape(0.9.dp))
+                        .background(pauseColor.alpha(iconAlpha)),
                 )
             }
-            Canvas(modifier = Modifier.size(width = 5.dp, height = 10.dp)) {
+            Canvas(modifier = Modifier.size(width = 4.5.dp, height = 10.dp)) {
                 drawLine(
                     color = slashColor,
                     start = Offset(size.width * 0.85f, size.height * 0.12f),
                     end = Offset(size.width * 0.15f, size.height * 0.88f),
-                    strokeWidth = 1.4.dp.toPx(),
+                    strokeWidth = 1.3.dp.toPx(),
                     cap = StrokeCap.Round,
                 )
             }
-            Canvas(modifier = Modifier.size(11.dp)) {
+            Canvas(modifier = Modifier.size(flowCanvasSize)) {
                 val stroke = Stroke(
-                    width = 1.55.dp.toPx(),
+                    width = flowStrokeWidth.toPx(),
                     cap = StrokeCap.Round,
                     join = StrokeJoin.Round,
                 )
@@ -5359,8 +5390,8 @@ private fun OptionalStopFlowCue(
                     lineTo(w * 0.15f, h * 0.50f)
                     lineTo(w * 0.48f, h * 0.78f)
                 }
-                drawPath(p1, color = flowColor.alpha(flowAlpha), style = stroke)
-                drawPath(p2, color = flowColor.alpha(flowAlpha), style = stroke)
+                drawPath(p1, color = flowColor.alpha(iconAlpha), style = stroke)
+                drawPath(p2, color = flowColor.alpha(iconAlpha), style = stroke)
             }
         }
     }

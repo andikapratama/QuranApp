@@ -640,7 +640,7 @@
     <string name="guided_waqaf_intermediate_label">Tingkat 2 — Bernuansa</string>
     <string name="guided_waqaf_standard_label">Tingkat 3 — Asli Mushaf</string>
     <string name="guided_waqaf_easy_desc">Tanda jeda di tempat berhenti aman dengan harakat akhir redup; panah lanjut menjaga &#x2067;لا&#x2069; tetap mengalir.</string>
-    <string name="guided_waqaf_intermediate_desc">Tanda jeda untuk wajib &#x2067;م&#x2069;; tanda gabung jeda / lanjut untuk opsional dengan sisi kurang utama diredupkan (&#x2067;قلى / ج / صلى&#x2069;); panah lanjut untuk &#x2067;لا&#x2069; (termasuk &#x2067;لا&#x2069; di akhir ayat).</string>
+    <string name="guided_waqaf_intermediate_desc">Tanda jeda untuk wajib &#x2067;م&#x2069;; tanda gabung jeda / lanjut untuk opsional dengan pilihan lebih utama dibuat lebih besar (&#x2067;قلى / ج / صلى&#x2069;); panah lanjut untuk &#x2067;لا&#x2069; (termasuk &#x2067;لا&#x2069; di akhir ayat).</string>
     <string name="guided_waqaf_standard_desc">Menampilkan seluruh tanda waqaf asli LPMQ Isep Misbah.</string>
     <string name="guided_qiraat_title">Standar Bacaan: Hafs 'an 'Asim</string>
     <string name="guided_qiraat_badge">Tariq Asy-Syatibiyyah</string>
@@ -737,7 +737,7 @@
     <string name="guided_legend_stop_flow_title">Jangan berhenti</string>
     <string name="guided_legend_stop_flow_desc">Terus lanjutkan bacaan ke kata berikutnya tanpa berhenti</string>
     <string name="guided_legend_stop_optional_title">Boleh berhenti atau lanjut</string>
-    <string name="guided_legend_stop_optional_desc">Keduanya boleh — ikon yang lebih terang menunjukkan pilihan yang lebih utama</string>
+    <string name="guided_legend_stop_optional_desc">Keduanya boleh — ikon yang lebih besar menunjukkan pilihan yang lebih utama</string>
     <string name="guided_legend_stop_saktah_title">Saktah · Jeda tanpa napas</string>
     <string name="guided_legend_stop_saktah_desc">Berhenti sejenak (~1 detik) tanpa menarik napas, lalu lanjutkan</string>
     <string name="guided_legend_stop_muanaqah_title">Mu'anaqah · Pilih salah satu</string>

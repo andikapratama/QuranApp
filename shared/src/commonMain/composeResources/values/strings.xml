@@ -644,7 +644,7 @@
     <string name="guided_waqaf_intermediate_label">Level 2 — Nuanced</string>
     <string name="guided_waqaf_standard_label">Level 3 — Native Mushaf</string>
     <string name="guided_waqaf_easy_desc">Pause mark at safe breaths with stop-harakah dimming; flow arrow keeps &#x2067;لا&#x2069; flowing.</string>
-    <string name="guided_waqaf_intermediate_desc">Pause mark for mandatory &#x2067;م&#x2069;; paired pause / flow marks for optional stops with the less-preferred side dimmed (&#x2067;قلى / ج / صلى&#x2069;); flow arrow for &#x2067;لا&#x2069; (including verse-end &#x2067;لا&#x2069;).</string>
+    <string name="guided_waqaf_intermediate_desc">Pause mark for mandatory &#x2067;م&#x2069;; paired pause / flow marks for optional stops with the preferred choice larger (&#x2067;قلى / ج / صلى&#x2069;); flow arrow for &#x2067;لا&#x2069; (including verse-end &#x2067;لا&#x2069;).</string>
     <string name="guided_waqaf_standard_desc">Displays all native LPMQ Isep Misbah waqaf abbreviations.</string>
     <string name="guided_qiraat_title">Recitation Standard: Hafs 'an 'Asim</string>
     <string name="guided_qiraat_badge">Tariq Ash-Shatibiyyah</string>
@@ -741,7 +741,7 @@
     <string name="guided_legend_stop_flow_title">Do not stop</string>
     <string name="guided_legend_stop_flow_desc">Keep reading straight into the next word without stopping</string>
     <string name="guided_legend_stop_optional_title">Optional pause or continue</string>
-    <string name="guided_legend_stop_optional_desc">Either works — the brighter icon shows which choice is preferred</string>
+    <string name="guided_legend_stop_optional_desc">Either works — the larger icon shows which choice is preferred</string>
     <string name="guided_legend_stop_saktah_title">Saktah · Pause without breath</string>
     <string name="guided_legend_stop_saktah_desc">Pause briefly (~1 second) without inhaling, then continue</string>
     <string name="guided_legend_stop_muanaqah_title">Mu'anaqah · Pick one</string>

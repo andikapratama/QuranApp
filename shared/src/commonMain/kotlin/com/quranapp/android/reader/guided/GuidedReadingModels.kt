@@ -309,9 +309,9 @@ enum class WaqafMark(val nativeChar: Char) {
 enum class WaqafDisplayStyle {
     NONE,
     SOLID_STOP,                // Pause symbol (⏸) + stop-harakah dimming (م in all levels, قلى/ج/صلى in Easy)
-    OPTIONAL_PREFER_STOP,      // Combined ⏸ / ⏪ with ⏪ dimmed (قلى in Intermediate: pausing preferred)
-    DASHED_OPTIONAL,           // Combined ⏸ / ⏪ with both full contrast (ج in Intermediate: equally valid)
-    OPTIONAL_PREFER_CONTINUE,  // Combined ⏸ / ⏪ with ⏸ dimmed (صلى in Intermediate: continuing preferred)
+    OPTIONAL_PREFER_STOP,      // Combined ⏸ / ⏪ with ⏸ larger (قلى in Intermediate: pausing preferred)
+    DASHED_OPTIONAL,           // Combined ⏸ / ⏪ at equal size (ج in Intermediate: equally valid)
+    OPTIONAL_PREFER_CONTINUE,  // Combined ⏸ / ⏪ with ⏪ larger (صلى in Intermediate: continuing preferred)
     NO_STOP_FLOW,              // Flow chevron (⏪ — لا keep reading!)
     MUANAQAH_PAIR,             // ∴ Pick one / Pilih satu
     SAKTAH_BADGE,              // ⏸ No breath / Tahan napas
