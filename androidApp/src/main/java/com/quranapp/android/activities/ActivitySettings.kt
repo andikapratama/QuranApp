@@ -27,6 +27,7 @@ class ActivitySettings : BaseActivity() {
                 SettingsScreen(
                     initialDestination = initialDestination,
                     navigationRequestKey = navigationRequestKey,
+                    onExit = { finish() },
                 )
             }
         }

@@ -988,11 +988,11 @@
     <string name="onboard_step_cues_desc">Tanda redup tidak dibaca. Setiap warna memiliki tepat satu arti.</string>
     <string name="onboard_step_tools_title">Alat Bantu yang Tumbuh Bersamamu</string>
     <string name="onboard_step_tools_desc">Latih tempo bacaan, pelajari makna, dan jaga posisi khatamanmu.</string>
-    <string name="onboard_step_setup_title">Pilih Tingkat Bantuan Awal</string>
-    <string name="onboard_step_setup_desc">Mulai dengan bantuan senyamanmu, bisa diubah kapan saja.</string>
+    <string name="onboard_step_setup_title">Atur Gaya Baca Awal</string>
+    <string name="onboard_step_setup_desc">Pilih tingkat bantuan, gaya huruf, dan transliterasi — bisa diubah kapan saja.</string>
 
-    <string name="onboard_welcome_hafs_title">Hafs ‘an ‘Asim · Mushaf Standar Indonesia</string>
-    <string name="onboard_welcome_hafs_body">Seluruh petunjuk mengikuti qira’at Hafs ‘an ‘Asim (Thariq Asy-Syathibiyyah — yang umum dibaca di Indonesia) dengan rasm mushaf tetap utuh.</string>
+    <string name="onboard_welcome_hafs_title">Berakar pada Tradisi · Rasm Utuh</string>
+    <string name="onboard_welcome_hafs_body">Para ulama terdahulu menambahkan titik dan harakat pada mushaf awal agar semua orang dapat membaca dengan benar tanpa mengubah satu huruf pun. Petunjuk visual ini meneruskan tradisi yang mubah tersebut — menjaga rasm Ḥafṣ ‘an ‘Āṣim (Mushaf Standar Indonesia) tetap utuh agar tajwid mengalir alami dan hati fokus merenungi makna.</string>
     <string name="onboard_welcome_lang_title">Bahasa Aplikasi</string>
     <string name="onboard_welcome_theme_title">Tampilan</string>
 
@@ -1023,10 +1023,12 @@
     <string name="onboard_cues_pause_desc">Waqaf di sini</string>
     <string name="onboard_cues_flow_label">Lanjut</string>
     <string name="onboard_cues_flow_desc">Jangan berhenti di sini</string>
+    <string name="onboard_cues_tap_listen">Ketuk contoh mana saja untuk mendengar Qari</string>
     <string name="onboard_cues_colorblind_note">Palet ramah buta warna (Deuteranopia, Protanopia, Tritanopia) tersedia di Pengaturan.</string>
 
     <string name="onboard_tools_pacer_title">Ketukan (Pemadu Tempo)</string>
-    <string name="onboard_tools_pacer_desc">Titik memantul mengikuti panjang harakat &amp; mad (2, 4, atau 6 ketukan) untuk melatih irama tilawah, dengan pilihan tempo dan suara ketukan lembut.</string>
+    <string name="onboard_tools_pacer_verse_ref">An-Nazi‘at 79:34</string>
+    <string name="onboard_tools_pacer_desc">Lihat titik mengikuti panjang tajwid asli — Mad 2, Mad 4, Mad 6, Ghunnah, Qalqalah, hingga huruf yang tidak dibaca — dengan tempo yang bisa diatur dan suara ketukan lembut.</string>
     <string name="onboard_tools_modes_title">Mode Terpandu ↔ Per Ayat</string>
     <string name="onboard_tools_modes_desc">Beralih instan di bilah atas antara bacaan Terpandu dan mode Per Ayat lengkap dengan terjemahan, arti per kata, serta Tafsir geser seperti tab.</string>
     <string name="onboard_tools_bookmarks_title">Bacaan Terakhir &amp; Penanda Pintar</string>
@@ -1034,7 +1036,12 @@
 
     <string name="onboard_setup_preset_title">Pilih tingkat bantuan awal</string>
     <string name="onboard_setup_recommended">Disarankan</string>
-    <string name="onboard_setup_footer_note">Semua aturan — termasuk Huruf Sederhana (pisahkan huruf bertumpuk) dan mode Penglihatan Warna — bisa diatur kapan saja lewat Bantu atau Pengaturan.</string>
+    <string name="onboard_setup_simple_letters_title">Huruf Sederhana (Pisahkan Tumpukan)</string>
+    <string name="onboard_setup_simple_letters_desc">Uraikan huruf kaligrafi bertumpuk menjadi berdampingan agar lebih mudah dibaca tanpa mengubah satu huruf pun.</string>
+    <string name="onboard_setup_simple_letters_traditional">Tradisional</string>
+    <string name="onboard_setup_simple_letters_simple">Sederhana</string>
+    <string name="onboard_setup_simple_letters_customize">Atur semua 6 kelompok huruf</string>
+    <string name="onboard_setup_footer_note">Semua aturan — termasuk Huruf Sederhana dan mode Penglihatan Warna — bisa diatur kapan saja lewat Bantu atau Pengaturan.</string>
 
     <!-- Latihan Tirukan (Echo), Ibtida' Napas, Pratinjau Berhenti & Ketukan Ikuti Qari -->
     <string name="guided_echo_short">Tirukan</string>

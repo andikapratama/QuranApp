@@ -13,6 +13,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.ui.graphics.Color
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.observeDarkTheme
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -61,7 +62,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.CompositionLocalProvider
+import com.quranapp.android.components.reader.LocalReaderWordFlight
+import com.quranapp.android.components.reader.guided.LocalGuidedTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
@@ -152,7 +157,9 @@ fun OnboardingScreen(
 
     var completing by remember { mutableStateOf(false) }
     val handleComplete: () -> Unit = {
-        if (!completing) {
+        if (isReplay) {
+            onComplete()
+        } else if (!completing) {
             completing = true
             scope.launch {
                 withContext(Dispatchers.IO) {
@@ -164,30 +171,37 @@ fun OnboardingScreen(
     }
 
     val isDark = ThemeUtils.observeDarkTheme()
+    val sharedTextMeasurer = rememberTextMeasurer(cacheSize = 128)
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = if (isDark) colorScheme.background else Color.White,
+    CompositionLocalProvider(
+        LocalReaderWordFlight provides null,
+        LocalGuidedTextMeasurer provides sharedTextMeasurer,
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val useTwoPane = maxWidth > maxHeight && maxWidth >= 720.dp
-            if (useTwoPane) {
-                OnboardingTwoPaneLayout(
-                    pagerState = pagerState,
-                    isReplay = isReplay,
-                    onComplete = handleComplete,
-                    onNext = onNext,
-                    onBack = onBack,
-                )
-            } else {
-                OnboardingPortraitLayout(
-                    pagerState = pagerState,
-                    isCompact = maxHeight < 700.dp,
-                    isReplay = isReplay,
-                    onComplete = handleComplete,
-                    onNext = onNext,
-                    onBack = onBack,
-                )
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = if (isDark) colorScheme.background else Color.White,
+        ) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val useTwoPane = maxWidth > maxHeight && maxWidth >= 720.dp
+                if (useTwoPane) {
+                    OnboardingTwoPaneLayout(
+                        pagerState = pagerState,
+                        isDark = isDark,
+                        isReplay = isReplay,
+                        onComplete = handleComplete,
+                        onNext = onNext,
+                        onBack = onBack,
+                    )
+                } else {
+                    OnboardingPortraitLayout(
+                        pagerState = pagerState,
+                        isCompact = maxHeight < 700.dp,
+                        isReplay = isReplay,
+                        onComplete = handleComplete,
+                        onNext = onNext,
+                        onBack = onBack,
+                    )
+                }
             }
         }
     }
@@ -250,7 +264,7 @@ private fun OnboardingPortraitLayout(
                 .fillMaxWidth(),
             userScrollEnabled = true,
             verticalAlignment = Alignment.Top,
-        ) { OnboardingPage(it) }
+        ) { OnboardingPage(pageIndex = it, isCurrentPage = pagerState.currentPage == it) }
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -277,6 +291,7 @@ private fun OnboardingPortraitLayout(
 @Composable
 private fun OnboardingTwoPaneLayout(
     pagerState: PagerState,
+    isDark: Boolean,
     isReplay: Boolean,
     onComplete: () -> Unit,
     onNext: () -> Unit,
@@ -343,15 +358,16 @@ private fun OnboardingTwoPaneLayout(
                     .fillMaxHeight()
                     .widthIn(max = 680.dp),
                 shape = RoundedCornerShape(20.dp),
-                color = colorScheme.surfaceContainerLow,
-                shadowElevation = 2.dp,
+                color = if (isDark) colorScheme.background else Color.White,
+                border = if (isDark) BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.35f)) else null,
+                shadowElevation = if (isDark) 0.dp else 2.dp,
             ) {
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize(),
                     userScrollEnabled = true,
                     verticalAlignment = Alignment.Top,
-                ) { OnboardingPage(it) }
+                ) { OnboardingPage(pageIndex = it, isCurrentPage = pagerState.currentPage == it) }
             }
         }
     }
@@ -460,12 +476,12 @@ private fun OnboardingHero(
 }
 
 @Composable
-private fun OnboardingPage(pageIndex: Int) {
+private fun OnboardingPage(pageIndex: Int, isCurrentPage: Boolean) {
     when (pageIndex) {
         0 -> OnboardingWelcomePage()
         1 -> OnboardingChunksPage()
-        2 -> OnboardingVisualCuesPage()
-        3 -> OnboardingToolsPage()
+        2 -> OnboardingVisualCuesPage(isCurrentPage = isCurrentPage)
+        3 -> OnboardingToolsPage(isCurrentPage = isCurrentPage)
         4 -> OnboardingSetupPage()
     }
 }

@@ -17,6 +17,7 @@ import com.quranapp.android.extensions.predictivePopEnterTransition
 import com.quranapp.android.extensions.predictivePopExitTransition
 import com.quranapp.android.extensions.route
 import com.quranapp.android.navigation.SettingRoutes
+import com.quranapp.android.platform.rememberBackInvoker
 import com.quranapp.android.screens.onboarding.OnboardingScreen
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.observeDarkTheme
@@ -30,8 +31,11 @@ val LocalSettingsNavController = compositionLocalOf<NavHostController> {
 fun SettingsScreen(
     initialDestination: String? = null,
     navigationRequestKey: Int = 0,
+    onExit: (() -> Unit)? = null,
 ) {
     val navController = rememberNavController()
+    val fallbackBack = rememberBackInvoker()
+    val exitSettings = onExit ?: fallbackBack
 
     LaunchedEffect(initialDestination, navigationRequestKey) {
         if (navigationRequestKey <= 0 || initialDestination == null) return@LaunchedEffect
@@ -72,7 +76,11 @@ fun SettingsScreen(
                 route(SettingRoutes.CLOUD_SYNC) { CloudSyncScreen() }
                 route(SettingRoutes.ONBOARDING) {
                     OnboardingScreen(
-                        onComplete = { navController.popBackStack() },
+                        onComplete = {
+                            if (!navController.popBackStack()) {
+                                exitSettings()
+                            }
+                        },
                         isReplay = true,
                     )
                 }

@@ -4,15 +4,10 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,42 +26,66 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.shapes
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.quranapp.android.components.common.MissingResourceBanner
+import com.quranapp.android.components.reader.guided.GuidedBeatPacerOverlayCanvas
+import com.quranapp.android.components.reader.guided.GuidedChunkAudioPlayer
 import com.quranapp.android.components.reader.guided.GuidedWordCell
+import com.quranapp.android.components.reader.guided.LegendAudioSample
+import com.quranapp.android.components.reader.guided.LegendAudioSamples
 import com.quranapp.android.components.reader.guided.LiveGuidedWordsPreview
+import com.quranapp.android.components.reader.guided.LocalPacerAnchorRegistry
+import com.quranapp.android.components.reader.guided.PacerAnchorRegistry
+import com.quranapp.android.components.reader.guided.WaqafDividerCue
+import com.quranapp.android.components.reader.guided.pacerBeatColor
+import com.quranapp.android.components.reader.guided.pacerStepLabel
+import com.quranapp.android.components.reader.guided.resolveWordIndicesForSample
+import com.quranapp.android.components.settings.SimpleLettersSheet
+import com.quranapp.android.components.settings.ligatureConfigStatusLabel
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_check_circle
-import com.quranapp.android.generated.resources.dr_icon_quran_script
+import com.quranapp.android.generated.resources.dr_icon_download
+import com.quranapp.android.generated.resources.guided_audio_unavailable_short
+import com.quranapp.android.generated.resources.guided_pacer_pause
+import com.quranapp.android.generated.resources.guided_pacer_play
 import com.quranapp.android.generated.resources.guided_preset_easy_label
 import com.quranapp.android.generated.resources.guided_preset_easy_summary
 import com.quranapp.android.generated.resources.guided_preset_intermediate_label
@@ -78,8 +97,9 @@ import com.quranapp.android.generated.resources.guided_translit_style_internatio
 import com.quranapp.android.generated.resources.guided_translit_style_label
 import com.quranapp.android.generated.resources.ic_book_open_text
 import com.quranapp.android.generated.resources.ic_bookmark
+import com.quranapp.android.generated.resources.ic_pause
+import com.quranapp.android.generated.resources.ic_play
 import com.quranapp.android.generated.resources.icon_playback_speed
-import com.quranapp.android.generated.resources.lpmq_isep_misbah
 import com.quranapp.android.generated.resources.onboard_chunks_demo_caption
 import com.quranapp.android.generated.resources.onboard_chunks_how_boxes
 import com.quranapp.android.generated.resources.onboard_chunks_how_longpress
@@ -105,21 +125,30 @@ import com.quranapp.android.generated.resources.onboard_cues_pause_desc
 import com.quranapp.android.generated.resources.onboard_cues_pause_label
 import com.quranapp.android.generated.resources.onboard_cues_qalqalah_desc
 import com.quranapp.android.generated.resources.onboard_cues_qalqalah_label
+import com.quranapp.android.generated.resources.onboard_cues_tap_listen
 import com.quranapp.android.generated.resources.onboard_cues_toggle_guided
 import com.quranapp.android.generated.resources.onboard_cues_toggle_plain
 import com.quranapp.android.generated.resources.onboard_setup_footer_note
 import com.quranapp.android.generated.resources.onboard_setup_preset_title
 import com.quranapp.android.generated.resources.onboard_setup_recommended
+import com.quranapp.android.generated.resources.onboard_setup_simple_letters_customize
+import com.quranapp.android.generated.resources.onboard_setup_simple_letters_desc
+import com.quranapp.android.generated.resources.onboard_setup_simple_letters_simple
+import com.quranapp.android.generated.resources.onboard_setup_simple_letters_title
+import com.quranapp.android.generated.resources.onboard_setup_simple_letters_traditional
 import com.quranapp.android.generated.resources.onboard_tools_bookmarks_desc
 import com.quranapp.android.generated.resources.onboard_tools_bookmarks_title
 import com.quranapp.android.generated.resources.onboard_tools_modes_desc
 import com.quranapp.android.generated.resources.onboard_tools_modes_title
 import com.quranapp.android.generated.resources.onboard_tools_pacer_desc
 import com.quranapp.android.generated.resources.onboard_tools_pacer_title
+import com.quranapp.android.generated.resources.onboard_tools_pacer_verse_ref
 import com.quranapp.android.generated.resources.onboard_welcome_hafs_body
 import com.quranapp.android.generated.resources.onboard_welcome_hafs_title
 import com.quranapp.android.generated.resources.onboard_welcome_lang_title
 import com.quranapp.android.generated.resources.onboard_welcome_theme_title
+import com.quranapp.android.generated.resources.remedy_download_audio
+import com.quranapp.android.generated.resources.strLabelRetry
 import com.quranapp.android.generated.resources.strLabelSystemDefault
 import com.quranapp.android.generated.resources.strLabelThemeDark
 import com.quranapp.android.generated.resources.strLabelThemeLight
@@ -130,33 +159,49 @@ import com.quranapp.android.locale.appLocaleForLanguageChange
 import com.quranapp.android.locale.languageCodeOf
 import com.quranapp.android.locale.numeralSystemsForLanguage
 import com.quranapp.android.locale.setAppLocale
+import com.quranapp.android.navigation.SettingRoutes
 import com.quranapp.android.platform.AppThemeMode
+import com.quranapp.android.platform.Platform
+import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.reader.guided.GuidedAssistPreset
+import com.quranapp.android.reader.guided.GuidedBeatPacer
 import com.quranapp.android.reader.guided.GuidedReadingConfig
 import com.quranapp.android.reader.guided.GuidedReadingEngine
 import com.quranapp.android.reader.guided.GuidedReadingPreferences
 import com.quranapp.android.reader.guided.GuidedTransliterationStyle
+import com.quranapp.android.reader.guided.MsiQuranRepository
+import com.quranapp.android.reader.guided.PacerBeatKind
+import com.quranapp.android.reader.guided.PacerTempoPreset
+import com.quranapp.android.reader.guided.WaqafDisplayStyle
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.theme.observeThemeMode
+import com.quranapp.android.utils.reader.ArabicLigatureConfig
+import com.quranapp.android.utils.reader.arabicFontFeatureSettings
 import com.quranapp.android.utils.reader.buildTranslationAnnotatedString
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.abs
 
 @Composable
-private fun rememberOnboardingArabicStyle(fontSizeSp: Float = 28f): TextStyle {
+private fun rememberOnboardingArabicStyle(
+    fontSizeSp: Float = 28f,
+    fontFeatureSettingsOverride: String? = null,
+): TextStyle {
     val lpmqFont = com.quranapp.android.theme.rememberLpmqFontFamily()
-    return remember(lpmqFont, fontSizeSp) {
+    val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
+    val features = fontFeatureSettingsOverride ?: remember(ligatureConfig) {
+        arabicFontFeatureSettings(ligatureConfig)
+    }
+    return remember(lpmqFont, fontSizeSp, features) {
         TextStyle(
             fontFamily = lpmqFont,
             fontSize = fontSizeSp.sp,
-            lineHeight = (fontSizeSp * 1.9f).sp,
+            lineHeight = (fontSizeSp * 1.92f).sp,
             textAlign = TextAlign.Center,
+            fontFeatureSettings = features,
             lineHeightStyle = LineHeightStyle(
                 alignment = LineHeightStyle.Alignment.Center,
                 trim = LineHeightStyle.Trim.None,
@@ -168,6 +213,10 @@ private fun rememberOnboardingArabicStyle(fontSizeSp: Float = 28f): TextStyle {
 @Composable
 private fun onboardingCardColor(isDark: Boolean): Color =
     if (isDark) colorScheme.surfaceContainerLow else Color.White
+
+@Composable
+private fun onboardingNestedSurfaceColor(isDark: Boolean): Color =
+    if (isDark) colorScheme.surfaceVariant.alpha(0.42f) else Color(0xFFF6F6F4)
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Page 0: Welcome, Language & Theme
@@ -460,8 +509,7 @@ internal fun OnboardingChunksPage() {
                         FlowRow(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(onboardingCardColor(isDark))
+                                .background(onboardingCardColor(isDark), RoundedCornerShape(12.dp))
                                 .padding(horizontal = 12.dp, vertical = 12.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -487,33 +535,29 @@ internal fun OnboardingChunksPage() {
                                     isSelected -> if (isDark) Color(0xFF2B2926) else Color(0xFFF3EFE6)
                                     else -> onboardingCardColor(isDark)
                                 }
-                                val pillBorder = if (isSelected) {
-                                    BorderStroke(1.5.dp, colorScheme.primary)
+                                val pillBorderColor = if (isSelected) {
+                                    colorScheme.primary
                                 } else {
-                                    BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.55f))
+                                    colorScheme.outlineVariant.alpha(0.55f)
                                 }
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = pillBg,
-                                    border = pillBorder,
+                                val pillShape = RoundedCornerShape(12.dp)
+                                Row(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .clickable { selectedChunkIdx = idx },
+                                        .background(pillBg, pillShape)
+                                        .border(if (isSelected) 1.5.dp else 1.dp, pillBorderColor, pillShape)
+                                        .clickable { selectedChunkIdx = idx }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        chunk.words.forEach { word ->
-                                            GuidedWordCell(
-                                                word = word,
-                                                config = easyConfig,
-                                                arabicTextStyle = arabicStyle,
-                                                isDark = isDark,
-                                                isInFocusedChunk = isSelected,
-                                            )
-                                        }
+                                    chunk.words.forEach { word ->
+                                        GuidedWordCell(
+                                            word = word,
+                                            config = easyConfig,
+                                            arabicTextStyle = arabicStyle,
+                                            isDark = isDark,
+                                            isInFocusedChunk = isSelected,
+                                        )
                                     }
                                 }
                             }
@@ -604,11 +648,22 @@ internal fun OnboardingChunksPage() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Page 2: Visual Cues & 1-Color = 1-Meaning
+// Page 2: Visual Cues & 1-Color = 1-Meaning (with Playable Qari Audio)
 // ─────────────────────────────────────────────────────────────────────────────
 
+private object OnboardingCueSamples {
+    val GHUNNAH = LegendAudioSample("onboard_ghunnah", 2, 3, "وَمِمَّا")
+    val QALQALAH = LegendAudioSample("onboard_qalqalah", 2, 3, "رَزَقْنٰهُمْ")
+    val MADD6 = LegendAudioSample("onboard_madd6", 1, 7, "الضَّاۤلِّيْنَ")
+    val STOP_PAUSE = LegendAudioSamples.STOP_PAUSE
+    val STOP_FLOW = LegendAudioSamples.STOP_FLOW
+}
+
 @Composable
-internal fun OnboardingVisualCuesPage() {
+internal fun OnboardingVisualCuesPage(
+    isCurrentPage: Boolean,
+) {
+    val scope = rememberCoroutineScope()
     val isDark = ThemeUtils.observeDarkTheme()
     val guidedConfig = GuidedReadingPreferences.observeConfig()
     val palette = guidedConfig.colorVisionMode.palette(isDark)
@@ -626,6 +681,61 @@ internal fun OnboardingVisualCuesPage() {
         }
     }
     val arabicStyle = rememberOnboardingArabicStyle(fontSizeSp = 26f)
+
+    val sampleAudioPlayer = remember { GuidedChunkAudioPlayer() }
+    var audioErrorVisible by remember { mutableStateOf(false) }
+    var lastFailedSample by remember { mutableStateOf<LegendAudioSample?>(null) }
+
+    DisposableEffect(sampleAudioPlayer) {
+        onDispose { sampleAudioPlayer.release() }
+    }
+
+    LaunchedEffect(isCurrentPage) {
+        if (!isCurrentPage) {
+            sampleAudioPlayer.stop()
+        }
+    }
+
+    val playSample: (LegendAudioSample) -> Unit = { sample ->
+        audioErrorVisible = false
+        lastFailedSample = null
+        val isSameActive = sampleAudioPlayer.activeChunkId == sample.id &&
+            (sampleAudioPlayer.isPlaying || sampleAudioPlayer.isLoading)
+        if (isSameActive) {
+            sampleAudioPlayer.stop()
+        } else {
+            val mainController = Platform.audio.controller
+            if (mainController.isPlaying) {
+                mainController.pause()
+            }
+            scope.launch {
+                val range = sample.startTokenMatch?.let { startMatch ->
+                    MsiQuranRepository.getAyah(sample.surahNo, sample.ayahNo)?.let { ayah ->
+                        resolveWordIndicesForSample(
+                            surahNo = sample.surahNo,
+                            ayahNo = sample.ayahNo,
+                            msiAyahText = ayah.text,
+                            startTokenMatch = startMatch,
+                            endTokenMatch = sample.endTokenMatch,
+                        )
+                    }
+                }
+                val started = sampleAudioPlayer.playSample(
+                    sampleId = sample.id,
+                    surahNo = sample.surahNo,
+                    ayahNo = sample.ayahNo,
+                    startWordIdx = range?.first,
+                    endWordIdx = range?.second,
+                    totalWordsInAyah = range?.third ?: 0,
+                    settings = mainController.state.value.settings,
+                )
+                if (!started) {
+                    lastFailedSample = sample
+                    audioErrorVisible = true
+                }
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -677,8 +787,7 @@ internal fun OnboardingVisualCuesPage() {
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colorScheme.surfaceContainerLow)
+                            .background(onboardingNestedSurfaceColor(isDark), RoundedCornerShape(12.dp))
                             .padding(10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -701,8 +810,7 @@ internal fun OnboardingVisualCuesPage() {
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colorScheme.surfaceContainerLow)
+                            .background(onboardingNestedSurfaceColor(isDark), RoundedCornerShape(12.dp))
                             .padding(10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -726,7 +834,7 @@ internal fun OnboardingVisualCuesPage() {
             }
         }
 
-        // Strict 1-Color = 1-Meaning card
+        // Strict 1-Color = 1-Meaning card (with playable Qari audio samples & real Waqaf signs)
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = onboardingCardColor(isDark),
@@ -737,18 +845,48 @@ internal fun OnboardingVisualCuesPage() {
                 modifier = Modifier.padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(
-                    text = stringResource(Res.string.onboard_cues_colors_title),
-                    style = typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colorScheme.onSurface,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = stringResource(Res.string.onboard_cues_colors_title),
+                        style = typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(Res.string.onboard_cues_tap_listen),
+                        style = typography.labelSmall,
+                        color = colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                if (audioErrorVisible) {
+                    MissingResourceBanner(
+                        message = stringResource(Res.string.guided_audio_unavailable_short),
+                        primaryActionLabel = stringResource(Res.string.remedy_download_audio),
+                        primaryActionIcon = Res.drawable.dr_icon_download,
+                        onPrimaryAction = {
+                            sampleAudioPlayer.stop()
+                            audioErrorVisible = false
+                            Platform.navigator.navigate(
+                                SettingRoutes.screen(SettingRoutes.RECITATION_DOWNLOAD)
+                            )
+                        },
+                        secondaryActionLabel = lastFailedSample?.let { stringResource(Res.string.strLabelRetry) },
+                        onSecondaryAction = lastFailedSample?.let { failed ->
+                            { playSample(failed) }
+                        },
+                        onDismiss = { audioErrorVisible = false },
+                    )
+                }
 
                 // Ghunnah (Blue)
                 OnboardingColorRuleRow(
                     accentColor = Color(palette.ghunnahArgb),
                     title = stringResource(Res.string.onboard_cues_ghunnah_label),
                     description = stringResource(Res.string.onboard_cues_ghunnah_desc),
+                    audioSample = OnboardingCueSamples.GHUNNAH,
+                    audioPlayer = sampleAudioPlayer,
+                    onPlaySample = playSample,
                 ) {
                     LiveGuidedWordsPreview(
                         surahNo = 2,
@@ -776,6 +914,9 @@ internal fun OnboardingVisualCuesPage() {
                     accentColor = qalqalahColor,
                     title = stringResource(Res.string.onboard_cues_qalqalah_label),
                     description = stringResource(Res.string.onboard_cues_qalqalah_desc),
+                    audioSample = OnboardingCueSamples.QALQALAH,
+                    audioPlayer = sampleAudioPlayer,
+                    onPlaySample = playSample,
                     subCaption = {
                         Text(
                             text = qalqalahSampleTranslit,
@@ -801,6 +942,9 @@ internal fun OnboardingVisualCuesPage() {
                     accentColor = Color(palette.madd6Argb),
                     title = stringResource(Res.string.onboard_cues_madd6_label),
                     description = stringResource(Res.string.onboard_cues_madd6_desc),
+                    audioSample = OnboardingCueSamples.MADD6,
+                    audioPlayer = sampleAudioPlayer,
+                    onPlaySample = playSample,
                 ) {
                     LiveGuidedWordsPreview(
                         surahNo = 1,
@@ -814,23 +958,35 @@ internal fun OnboardingVisualCuesPage() {
 
                 HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.35f))
 
-                // Waqaf Pause vs Flow
+                // Real Waqaf Pause vs Flow signs (playable on tap)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     OnboardingStopChip(
-                        symbol = "⏸",
+                        displayStyle = WaqafDisplayStyle.SOLID_STOP,
                         label = stringResource(Res.string.onboard_cues_pause_label),
                         desc = stringResource(Res.string.onboard_cues_pause_desc),
                         color = Color(palette.pauseArgb),
+                        arabicStyle = arabicStyle,
+                        isDark = isDark,
+                        colorVisionMode = guidedConfig.colorVisionMode,
+                        audioSample = OnboardingCueSamples.STOP_PAUSE,
+                        audioPlayer = sampleAudioPlayer,
+                        onPlaySample = playSample,
                         modifier = Modifier.weight(1f),
                     )
                     OnboardingStopChip(
-                        symbol = "⏪",
+                        displayStyle = WaqafDisplayStyle.NO_STOP_FLOW,
                         label = stringResource(Res.string.onboard_cues_flow_label),
                         desc = stringResource(Res.string.onboard_cues_flow_desc),
                         color = Color(palette.flowArgb),
+                        arabicStyle = arabicStyle,
+                        isDark = isDark,
+                        colorVisionMode = guidedConfig.colorVisionMode,
+                        audioSample = OnboardingCueSamples.STOP_FLOW,
+                        audioPlayer = sampleAudioPlayer,
+                        onPlaySample = playSample,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -846,14 +1002,19 @@ internal fun OnboardingVisualCuesPage() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Page 3: Beat Pacer, Study Mode & Last Recitation
+// Page 3: Beat Pacer (Real Showcase: An-Nazi'at 79:34), Study Mode & Bookmarks
 // ─────────────────────────────────────────────────────────────────────────────
 
+private const val NAZIAT_79_34_MSI = "فَاِذَا جَاۤءَتِ الطَّاۤمَّةُ الْكُبْرٰىۖ"
+
+private class OnboardingRootOffsetRef(var offset: Offset = Offset.Zero)
+
 @Composable
-internal fun OnboardingToolsPage() {
+internal fun OnboardingToolsPage(
+    isCurrentPage: Boolean,
+) {
     val isDark = ThemeUtils.observeDarkTheme()
     val guidedConfig = GuidedReadingPreferences.observeConfig()
-    val palette = guidedConfig.colorVisionMode.palette(isDark)
 
     Column(
         modifier = Modifier
@@ -862,7 +1023,7 @@ internal fun OnboardingToolsPage() {
             .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // 1. Beat Pacer card with mini live bouncing dot animation
+        // 1. Beat Pacer card with REAL live verse showcase (An-Nazi'at 79:34)
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = onboardingCardColor(isDark),
@@ -877,9 +1038,10 @@ internal fun OnboardingToolsPage() {
                     icon = Res.drawable.icon_playback_speed,
                     title = stringResource(Res.string.onboard_tools_pacer_title),
                 )
-                MiniBouncingPacerDemo(
-                    dotColor = Color(palette.ghunnahArgb),
-                    trackColor = colorScheme.outlineVariant.alpha(0.45f),
+                LiveOnboardingPacerDemo(
+                    isCurrentPage = isCurrentPage,
+                    isDark = isDark,
+                    guidedConfig = guidedConfig,
                 )
                 Text(
                     text = stringResource(Res.string.onboard_tools_pacer_desc),
@@ -937,75 +1099,175 @@ internal fun OnboardingToolsPage() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MiniBouncingPacerDemo(
-    dotColor: Color,
-    trackColor: Color,
+private fun LiveOnboardingPacerDemo(
+    isCurrentPage: Boolean,
+    isDark: Boolean,
+    guidedConfig: GuidedReadingConfig,
 ) {
-    val transition = rememberInfiniteTransition(label = "onboardingPacer")
-    val progress by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 4f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2400, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "pacerBeat",
-    )
+    val demoConfig = remember(guidedConfig.colorVisionMode) {
+        GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY).copy(
+            colorVisionMode = guidedConfig.colorVisionMode,
+        )
+    }
+    val analyzed = remember(demoConfig) {
+        GuidedReadingEngine.analyzeAyah(79, 34, NAZIAT_79_34_MSI, demoConfig)
+    }
+    val timeline = remember(analyzed) {
+        GuidedBeatPacer.buildTimelineForChunks(analyzed.chunks, isSingleChunkLoop = false)
+    }
+    val arabicStyle = rememberOnboardingArabicStyle(fontSizeSp = 27f)
+    val demoRegistry = remember { PacerAnchorRegistry() }
+    val containerOffsetRef = remember { OnboardingRootOffsetRef() }
 
-    val beatIdx = progress.toInt().coerceIn(0, 3)
-    val frac = progress - beatIdx
-    // Parabolic gravity arc (y peaks at frac = 0.5)
-    val arcHeight = 4f * frac * (1f - frac)
-    // RTL progression across 4 stops (index 0 = rightmost, 3 = leftmost)
-    val fromStop = 3 - beatIdx
-    val toStop = if (beatIdx < 3) fromStop - 1 else 3
-    val xNorm = if (beatIdx < 3) {
-        (fromStop + (toStop - fromStop) * frac) / 3f
-    } else {
-        (fromStop + (3 - fromStop) * frac) / 3f
+    var isPlaying by rememberSaveable { mutableStateOf(true) }
+    var currentBeat by remember { mutableFloatStateOf(0f) }
+
+    // Smooth 120Hz frame loop — only active while the Tools onboarding page is visible and playing
+    LaunchedEffect(isCurrentPage, isPlaying, timeline) {
+        if (!isCurrentPage || !isPlaying || timeline.isEmpty || timeline.totalBeats <= 0f) return@LaunchedEffect
+        val beatDurationSec = PacerTempoPreset.beatMsFromSpeed(0.85f) / 1000f
+        var lastFrameNs = 0L
+        while (true) {
+            withFrameNanos { frameNs ->
+                if (lastFrameNs != 0L) {
+                    val deltaSec = ((frameNs - lastFrameNs) / 1_000_000_000f).coerceIn(0f, 0.1f)
+                    val next = currentBeat + deltaSec / beatDurationSec
+                    currentBeat = if (next >= timeline.totalBeats) {
+                        next % timeline.totalBeats
+                    } else {
+                        next
+                    }
+                }
+                lastFrameNs = frameNs
+            }
+        }
     }
 
-    Box(
+    // Recompose the rule pill ONLY when the active step index changes (not per animation frame)
+    val activeStepIdx by remember(timeline) {
+        derivedStateOf { timeline.stepIndexAtBeat(currentBeat) }
+    }
+    val activeStep = timeline.steps.getOrNull(activeStepIdx)
+    val activeColor = activeStep?.let {
+        pacerBeatColor(it.kind, isDark, guidedConfig.colorVisionMode)
+    } ?: colorScheme.primary
+    val activeBadgeLabel = if (activeStep == null || activeStep.kind == PacerBeatKind.SYLLABLE) {
+        stringResource(Res.string.onboard_tools_pacer_verse_ref)
+    } else {
+        pacerStepLabel(activeStep, guidedConfig.useLatinVerseNumbers)
+    }
+
+    val stageShape = RoundedCornerShape(12.dp)
+    val stageBg = onboardingNestedSurfaceColor(isDark)
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(42.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(colorScheme.surfaceContainerLow)
-            .padding(horizontal = 24.dp),
+            .background(stageBg, stageShape)
+            .border(1.dp, colorScheme.outlineVariant.alpha(0.5f), stageShape)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val leftX = 16.dp.toPx()
-            val rightX = size.width - 16.dp.toPx()
-            val baseY = size.height - 10.dp.toPx()
-            val maxHop = 18.dp.toPx()
-
-            // Draw 4 beat anchor ticks
-            for (s in 0..3) {
-                val tx = leftX + (rightX - leftX) * (s / 3f)
-                drawCircle(
-                    color = trackColor,
-                    radius = 3.dp.toPx(),
-                    center = Offset(tx, baseY),
+        // Header: live Tajweed beat pill + Play/Pause toggle
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier
+                    .background(activeColor.alpha(if (isDark) 0.2f else 0.12f), CircleShape)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(activeColor),
+                )
+                Text(
+                    text = activeBadgeLabel,
+                    style = typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = activeColor,
+                    maxLines = 1,
                 )
             }
 
-            // Draw bouncing pacer dot with subtle squash near landing
-            val dotX = leftX + (rightX - leftX) * xNorm
-            val dotY = baseY - arcHeight * maxHop
-            val nearImpact = abs(frac - 0.5f) > 0.42f
-            val r = if (nearImpact) 6.5.dp.toPx() else 5.5.dp.toPx()
-            drawCircle(
-                color = dotColor,
-                radius = r,
-                center = Offset(dotX, dotY - 4.dp.toPx()),
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(colorScheme.primary.alpha(0.12f))
+                    .clickable { isPlaying = !isPlaying },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(if (isPlaying) Res.drawable.ic_pause else Res.drawable.ic_play),
+                    contentDescription = stringResource(
+                        if (isPlaying) Res.string.guided_pacer_pause else Res.string.guided_pacer_play
+                    ),
+                    tint = colorScheme.primary,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
+
+        // Real GuidedWordCell verse + real GuidedBeatPacerOverlayCanvas
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { coords ->
+                    containerOffsetRef.offset = coords.positionInRoot()
+                },
+        ) {
+            CompositionLocalProvider(
+                LocalPacerAnchorRegistry provides demoRegistry,
+                LocalLayoutDirection provides LayoutDirection.Rtl,
+            ) {
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 26.dp, bottom = 6.dp, start = 6.dp, end = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    analyzed.chunks.forEach { chunk ->
+                        chunk.words.forEachIndexed { wordIdx, word ->
+                            GuidedWordCell(
+                                word = word,
+                                config = demoConfig,
+                                arabicTextStyle = arabicStyle,
+                                isDark = isDark,
+                                wordKey = GuidedBeatPacer.wordKey(chunk.id, wordIdx),
+                            )
+                        }
+                    }
+                }
+            }
+
+            GuidedBeatPacerOverlayCanvas(
+                timeline = timeline,
+                currentBeatProvider = { currentBeat },
+                isPlaying = isCurrentPage && isPlaying,
+                isLooping = true,
+                registry = demoRegistry,
+                containerRootOffsetProvider = { containerOffsetRef.offset },
+                isDark = isDark,
+                colorVisionMode = guidedConfig.colorVisionMode,
+                useLatinDigits = guidedConfig.useLatinVerseNumbers,
+                modifier = Modifier.matchParentSize(),
             )
         }
     }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Page 4: Choose Starting Assist Level & Transliteration Style
+// Page 4: Choose Starting Assist Level, Simple Letters & Transliteration Style
 // ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
@@ -1013,7 +1275,18 @@ internal fun OnboardingSetupPage() {
     val scope = rememberCoroutineScope()
     val isDark = ThemeUtils.observeDarkTheme()
     val config = GuidedReadingPreferences.observeConfig()
+    val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
+    var showSimpleLettersSheet by rememberSaveable { mutableStateOf(false) }
+
     val arabicStyle = rememberOnboardingArabicStyle(fontSizeSp = 24f)
+    val traditionalSampleStyle = rememberOnboardingArabicStyle(
+        fontSizeSp = 25f,
+        fontFeatureSettingsOverride = remember { ArabicLigatureConfig.TRADITIONAL.toFontFeatureSettings() },
+    )
+    val simpleSampleStyle = rememberOnboardingArabicStyle(
+        fontSizeSp = 25f,
+        fontFeatureSettingsOverride = remember { ArabicLigatureConfig.ALL_UNSTACKED.toFontFeatureSettings() },
+    )
     val qalqalahColor = Color(config.colorVisionMode.palette(isDark).qalqalahArgb)
     val colors = colorScheme
 
@@ -1117,8 +1390,7 @@ internal fun OnboardingSetupPage() {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(onboardingCardColor(isDark))
+                            .background(onboardingCardColor(isDark), RoundedCornerShape(10.dp))
                             .padding(vertical = 4.dp, horizontal = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -1129,6 +1401,91 @@ internal fun OnboardingSetupPage() {
                             previewConfig = presetPreviewConfig,
                             arabicTextStyle = arabicStyle,
                             isDark = isDark,
+                        )
+                    }
+                }
+            }
+        }
+
+        // Simple Letters (Ligature Simplifier) interactive showcase & preference card
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = onboardingCardColor(isDark),
+            border = BorderStroke(1.dp, colorScheme.outlineVariant.alpha(0.7f)),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.onboard_setup_simple_letters_title),
+                        style = typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = ligatureConfigStatusLabel(ligatureConfig),
+                        style = typography.labelSmall,
+                        color = colorScheme.primary,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+                Text(
+                    text = stringResource(Res.string.onboard_setup_simple_letters_desc),
+                    style = typography.bodySmall,
+                    color = colorScheme.onSurfaceVariant,
+                )
+
+                val sampleLigatureText = "وَمِمَّا   الْحَمْدُ\nفِيْ   عَلٰى"
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OnboardingLigatureTile(
+                        label = stringResource(Res.string.onboard_setup_simple_letters_traditional),
+                        arabicText = sampleLigatureText,
+                        arabicStyle = traditionalSampleStyle,
+                        selected = !ligatureConfig.anyUnstacked,
+                        isDark = isDark,
+                        onClick = {
+                            scope.launch {
+                                ReaderPreferences.setArabicLigatureConfig(ArabicLigatureConfig.TRADITIONAL)
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    OnboardingLigatureTile(
+                        label = stringResource(Res.string.onboard_setup_simple_letters_simple),
+                        arabicText = sampleLigatureText,
+                        arabicStyle = simpleSampleStyle,
+                        selected = ligatureConfig.anyUnstacked,
+                        isDark = isDark,
+                        onClick = {
+                            scope.launch {
+                                ReaderPreferences.setArabicLigatureConfig(ArabicLigatureConfig.ALL_UNSTACKED)
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    TextButton(onClick = { showSimpleLettersSheet = true }) {
+                        Text(
+                            text = stringResource(Res.string.onboard_setup_simple_letters_customize),
+                            style = typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colorScheme.primary,
                         )
                     }
                 }
@@ -1191,7 +1548,7 @@ internal fun OnboardingSetupPage() {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .background(colorScheme.surfaceContainerLow)
+                        .background(onboardingNestedSurfaceColor(isDark))
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                 )
             }
@@ -1207,6 +1564,56 @@ internal fun OnboardingSetupPage() {
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         )
     }
+
+    SimpleLettersSheet(
+        isOpen = showSimpleLettersSheet,
+        onDismiss = { showSimpleLettersSheet = false },
+    )
+}
+
+@Composable
+private fun OnboardingLigatureTile(
+    label: String,
+    arabicText: String,
+    arabicStyle: TextStyle,
+    selected: Boolean,
+    isDark: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tileShape = RoundedCornerShape(12.dp)
+    val bgColor = if (selected) {
+        colorScheme.primaryContainer.alpha(if (isDark) 0.45f else 0.35f)
+    } else {
+        onboardingNestedSurfaceColor(isDark)
+    }
+    val borderColor = if (selected) colorScheme.primary else colorScheme.outlineVariant.alpha(0.6f)
+
+    Column(
+        modifier = modifier
+            .background(bgColor, tileShape)
+            .border(if (selected) 1.5.dp else 1.dp, borderColor, tileShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = label,
+            style = typography.labelMedium,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (selected) colorScheme.primary else colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            Text(
+                text = arabicText,
+                style = arabicStyle,
+                color = colorScheme.onSurface,
+                overflow = TextOverflow.Visible,
+            )
+        }
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1220,9 +1627,10 @@ private fun OnboardingChoicePill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isDark = ThemeUtils.observeDarkTheme()
     Surface(
         shape = shapes.medium,
-        color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainerLow,
+        color = if (selected) colorScheme.primaryContainer else onboardingNestedSurfaceColor(isDark),
         border = BorderStroke(
             width = 1.dp,
             color = if (selected) colorScheme.primary else colorScheme.outlineVariant.alpha(0.75f),
@@ -1282,12 +1690,26 @@ private fun OnboardingColorRuleRow(
     accentColor: Color,
     title: String,
     description: String,
+    audioSample: LegendAudioSample,
+    audioPlayer: GuidedChunkAudioPlayer,
+    onPlaySample: (LegendAudioSample) -> Unit,
     subCaption: (@Composable () -> Unit)? = null,
     sample: @Composable () -> Unit,
 ) {
+    val isThisActive = audioPlayer.activeChunkId == audioSample.id
+    val isThisPlaying = isThisActive && audioPlayer.isPlaying
+    val isThisLoading = isThisActive && audioPlayer.isLoading
+
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                color = if (isThisActive) accentColor.alpha(0.08f) else Color.Transparent,
+                shape = RoundedCornerShape(10.dp),
+            )
+            .clickable { onPlaySample(audioSample) }
+            .padding(vertical = 4.dp, horizontal = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -1316,42 +1738,90 @@ private fun OnboardingColorRuleRow(
             }
         }
         Box(
-            modifier = Modifier.width(108.dp),
+            modifier = Modifier.width(104.dp),
             contentAlignment = Alignment.Center,
         ) {
             sample()
+        }
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .clip(CircleShape)
+                .background(
+                    if (isThisActive) accentColor.alpha(0.22f)
+                    else colorScheme.surfaceContainerHigh
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isThisLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(14.dp),
+                    strokeWidth = 2.dp,
+                    color = accentColor,
+                )
+            } else {
+                Icon(
+                    painter = painterResource(if (isThisPlaying) Res.drawable.ic_pause else Res.drawable.ic_play),
+                    contentDescription = null,
+                    tint = if (isThisActive) accentColor else colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(13.dp),
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun OnboardingStopChip(
-    symbol: String,
+    displayStyle: WaqafDisplayStyle,
     label: String,
     desc: String,
     color: Color,
+    arabicStyle: TextStyle,
+    isDark: Boolean,
+    colorVisionMode: com.quranapp.android.reader.guided.GuidedColorVisionMode,
+    audioSample: LegendAudioSample,
+    audioPlayer: GuidedChunkAudioPlayer,
+    onPlaySample: (LegendAudioSample) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = color.alpha(0.1f),
-        border = BorderStroke(1.dp, color.alpha(0.35f)),
-        modifier = modifier,
+    val isThisActive = audioPlayer.activeChunkId == audioSample.id
+    val isThisPlaying = isThisActive && audioPlayer.isPlaying
+    val isThisLoading = isThisActive && audioPlayer.isLoading
+    val chipShape = RoundedCornerShape(10.dp)
+
+    Column(
+        modifier = modifier
+            .background(color.alpha(if (isThisActive) 0.18f else 0.10f), chipShape)
+            .border(
+                width = if (isThisActive) 1.5.dp else 1.dp,
+                color = color.alpha(if (isThisActive) 0.7f else 0.35f),
+                shape = chipShape,
+            )
+            .clickable { onPlaySample(audioSample) }
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = symbol,
-                    style = typography.labelMedium,
-                    color = color,
-                    fontWeight = FontWeight.Bold,
-                )
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    WaqafDividerCue(
+                        displayStyle = displayStyle,
+                        nativeWaqaf = "",
+                        muanaqahIndex = null,
+                        arabicTextStyle = arabicStyle,
+                        isDark = isDark,
+                        colorVisionMode = colorVisionMode,
+                        onClick = { onPlaySample(audioSample) },
+                    )
+                }
                 Text(
                     text = label,
                     style = typography.labelMedium,
@@ -1359,12 +1829,26 @@ private fun OnboardingStopChip(
                     fontWeight = FontWeight.SemiBold,
                 )
             }
-            Text(
-                text = desc,
-                style = typography.labelSmall,
-                color = colorScheme.onSurfaceVariant,
-            )
+            if (isThisLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(12.dp),
+                    strokeWidth = 1.8.dp,
+                    color = color,
+                )
+            } else {
+                Icon(
+                    painter = painterResource(if (isThisPlaying) Res.drawable.ic_pause else Res.drawable.ic_play),
+                    contentDescription = null,
+                    tint = if (isThisActive) color else color.alpha(0.75f),
+                    modifier = Modifier.size(12.dp),
+                )
+            }
         }
+        Text(
+            text = desc,
+            style = typography.labelSmall,
+            color = colorScheme.onSurfaceVariant,
+        )
     }
 }
 
