@@ -213,14 +213,21 @@ private fun ReaderIndexChaptersList(
         surahNosWithSajdah,
     ) {
         val query = searchQuery.lowercase().trim()
-        val searched = if (query.isEmpty()) {
-            surahs
-        } else {
-            val surahNos = viewModel.repository.searchSurahNos(query)
-            surahs.filter { it.surah.surahNo in surahNos }
+        val parsedVerseRef = parseSurahAyahQuery(query)
+        val searched = when {
+            query.isEmpty() -> surahs
+            parsedVerseRef != null -> surahs.filter { it.surah.surahNo == parsedVerseRef.first }
+            else -> {
+                val surahNos = viewModel.repository.searchSurahNos(query)
+                surahs.filter { it.surah.surahNo in surahNos }
+            }
         }
         val filtered = searched.filteredByChapterIndex(chapterFilters, surahNosWithSajdah)
         filteredSurahs = if (reversed) filtered.reversed() else filtered
+    }
+
+    val matchedVerse = remember(searchQuery, surahs) {
+        matchVerseQuickJump(searchQuery, surahs)
     }
 
     val matchedDivision = remember(searchQuery, juzs, hizbs) {
@@ -269,6 +276,44 @@ private fun ReaderIndexChaptersList(
                             onValueChange = { searchQuery = it },
                             hint = stringResource(Res.string.home_search_surah_or_juz),
                             keyboardType = KeyboardType.Text,
+                            onSubmit = {
+                                when {
+                                    matchedVerse != null -> {
+                                        Platform.navigator.navigate(
+                                            AppRoute.Reader(
+                                                ReaderFactory.chapter(
+                                                    matchedVerse.surahNo,
+                                                    ChapterVersePair(
+                                                        matchedVerse.surahNo,
+                                                        matchedVerse.ayahNo,
+                                                    ),
+                                                )
+                                            )
+                                        )
+                                    }
+
+                                    matchedDivision != null -> {
+                                        Platform.navigator.navigate(
+                                            AppRoute.Reader(
+                                                ReaderFactory.chapter(
+                                                    matchedDivision.startSurahNo,
+                                                    ChapterVersePair(
+                                                        matchedDivision.startSurahNo,
+                                                        matchedDivision.startAyahNo,
+                                                    ),
+                                                )
+                                            )
+                                        )
+                                    }
+
+                                    filteredSurahs.size == 1 -> {
+                                        val surahNo = filteredSurahs.first().surah.surahNo
+                                        Platform.navigator.navigate(
+                                            AppRoute.Reader(ReaderFactory.chapter(surahNo))
+                                        )
+                                    }
+                                }
+                            },
                         )
 
                         BadgedBox(
@@ -293,6 +338,27 @@ private fun ReaderIndexChaptersList(
                         InlineSortButton(
                             reversed = reversed,
                             onClick = onToggleSort,
+                        )
+                    }
+                }
+
+                if (matchedVerse != null) {
+                    item(key = "home_verse_jump", span = { GridItemSpan(maxLineSpan) }) {
+                        VerseQuickJumpCard(
+                            match = matchedVerse,
+                            onClick = {
+                                Platform.navigator.navigate(
+                                    AppRoute.Reader(
+                                        ReaderFactory.chapter(
+                                            matchedVerse.surahNo,
+                                            ChapterVersePair(
+                                                matchedVerse.surahNo,
+                                                matchedVerse.ayahNo,
+                                            ),
+                                        )
+                                    )
+                                )
+                            },
                         )
                     }
                 }
@@ -812,6 +878,110 @@ private fun ReaderIndexChapterFiltersSheet(
             ) {
                 Text(stringResource(Res.string.strLabelDone))
             }
+        }
+    }
+}
+
+internal data class VerseQuickJumpMatch(
+    val surahNo: Int,
+    val surahName: String,
+    val ayahNo: Int,
+    val verseCount: Int,
+)
+
+private val SURAH_AYAH_QUERY_REGEX = Regex("^(\\d{1,3})\\s*[:.\\s/]\\s*(\\d{1,3})$")
+
+private fun normalizeArabicDigits(input: String): String {
+    if (input.none { it in '\u0660'..'\u0669' || it in '\u06F0'..'\u06F9' }) return input
+    val sb = StringBuilder(input.length)
+    for (ch in input) {
+        when (ch) {
+            in '\u0660'..'\u0669' -> sb.append(('0'.code + (ch.code - '\u0660'.code)).toChar())
+            in '\u06F0'..'\u06F9' -> sb.append(('0'.code + (ch.code - '\u06F0'.code)).toChar())
+            else -> sb.append(ch)
+        }
+    }
+    return sb.toString()
+}
+
+internal fun parseSurahAyahQuery(rawQuery: String): Pair<Int, Int>? {
+    val q = normalizeArabicDigits(rawQuery.trim())
+    if (q.isEmpty()) return null
+    val match = SURAH_AYAH_QUERY_REGEX.matchEntire(q) ?: return null
+    val surahNo = match.groupValues[1].toIntOrNull() ?: return null
+    val ayahNo = match.groupValues[2].toIntOrNull() ?: return null
+    if (surahNo !in QuranMeta.chapterRange || ayahNo < 1) return null
+    return surahNo to ayahNo
+}
+
+private fun matchVerseQuickJump(
+    rawQuery: String,
+    surahs: List<SurahWithLocalizations>,
+): VerseQuickJumpMatch? {
+    val (surahNo, ayahNo) = parseSurahAyahQuery(rawQuery) ?: return null
+    val surah = surahs.firstOrNull { it.surah.surahNo == surahNo } ?: return null
+    if (ayahNo !in 1..surah.surah.ayahCount) return null
+    return VerseQuickJumpMatch(
+        surahNo = surahNo,
+        surahName = surah.getCurrentName(),
+        ayahNo = ayahNo,
+        verseCount = surah.surah.ayahCount,
+    )
+}
+
+@Composable
+private fun VerseQuickJumpCard(
+    match: VerseQuickJumpMatch,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = colorScheme.primaryContainer.alpha(0.50f),
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                painter = painterResource(Res.drawable.dr_icon_read_quran),
+                contentDescription = null,
+                tint = colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+            ) {
+                Text(
+                    text = stringResource(
+                        Res.string.home_jump_to_division,
+                        "${match.surahName} ${match.surahNo}:${match.ayahNo}",
+                    ),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "${match.surahNo}:${match.ayahNo} / ${match.verseCount}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorScheme.onSurface.alpha(0.75f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                painter = painterResource(Res.drawable.dr_icon_chevron_right),
+                contentDescription = null,
+                tint = colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
 }

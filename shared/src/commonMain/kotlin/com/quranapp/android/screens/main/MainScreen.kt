@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -53,8 +54,19 @@ import com.quranapp.android.screens.tajweed.TajweedHubContent
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun MainScreen() {
-    var currentDestination by rememberSaveable { mutableStateOf(MainDestination.QURAN) }
+fun MainScreen(
+    requestedDestination: MainDestination? = null,
+    requestedDestinationEpoch: Int = 0,
+) {
+    var currentDestination by rememberSaveable {
+        mutableStateOf(requestedDestination ?: MainDestination.QURAN)
+    }
+
+    LaunchedEffect(requestedDestination, requestedDestinationEpoch) {
+        if (requestedDestination != null && requestedDestinationEpoch > 0) {
+            currentDestination = requestedDestination
+        }
+    }
 
     val navBarBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val bottomBarOuterHeight = mainBottomNavigationOuterHeight()

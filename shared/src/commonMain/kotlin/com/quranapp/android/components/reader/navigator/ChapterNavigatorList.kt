@@ -426,6 +426,7 @@ internal fun FilterField(
     keyboardType: KeyboardType = KeyboardType.Text,
     showLeading: Boolean = true,
     compact: Boolean = false,
+    onSubmit: (() -> Unit)? = null,
 ) {
     SearchTextField(
         value = value,
@@ -446,6 +447,7 @@ internal fun FilterField(
             }
         } else null,
         keyboardType = keyboardType,
+        onSubmit = onSubmit,
         modifier = modifier
     )
 }

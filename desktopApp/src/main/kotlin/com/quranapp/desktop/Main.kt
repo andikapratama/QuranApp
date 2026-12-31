@@ -25,8 +25,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toComposeImageBitmap
@@ -37,12 +43,17 @@ import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.MenuBar
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
+import androidx.compose.ui.window.WindowPosition
+import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import com.quranapp.android.components.MainDestination
 import com.quranapp.android.db.DatabaseProvider
 import com.quranapp.android.db.createDesktopDatabaseBuilders
 import com.quranapp.android.extensions.appViewModel
@@ -83,17 +94,95 @@ import com.quranapp.android.utils.app.AppActions
 import com.quranapp.android.utils.app.DownloadSourceUtils
 import com.quranapp.android.utils.app.FeatureBadgeManager
 import com.quranapp.android.utils.miscellenous.Keys
+import com.quranapp.android.utils.reader.ReaderTextSizeUtils
 import com.quranapp.android.utils.tafsir.TafsirManager
 import com.quranapp.android.viewmodel.ReaderViewModel
 import com.quranapp.android.viewmodel.TafsirReaderEvent
 import com.quranapp.android.viewmodel.TafsirReaderViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okio.Path.Companion.toOkioPath
+import java.awt.GraphicsEnvironment
 import java.awt.Taskbar
 import java.awt.image.BufferedImage
+import java.io.File
+import java.util.Properties
 import javax.imageio.ImageIO
+import kotlin.math.roundToInt
+
+private data class SavedDesktopWindowBounds(
+    val size: DpSize = DpSize(1180.dp, 840.dp),
+    val position: WindowPosition = WindowPosition.PlatformDefault,
+    val placement: WindowPlacement = WindowPlacement.Floating,
+)
+
+private fun loadSavedWindowBounds(file: File): SavedDesktopWindowBounds {
+    if (!file.isFile) return SavedDesktopWindowBounds()
+    return runCatching {
+        val props = Properties()
+        file.inputStream().use { props.load(it) }
+        val width = props.getProperty("widthDp")?.toFloatOrNull()?.coerceIn(720f, 3840f) ?: 1180f
+        val height = props.getProperty("heightDp")?.toFloatOrNull()?.coerceIn(520f, 2160f) ?: 840f
+        val maximized = props.getProperty("maximized")?.toBooleanStrictOrNull() ?: false
+        val x = props.getProperty("xDp")?.toFloatOrNull()
+        val y = props.getProperty("yDp")?.toFloatOrNull()
+        val position = if (x != null && y != null && isWindowVisibleOnAnyScreen(x, y, width, height)) {
+            WindowPosition.Absolute(x.dp, y.dp)
+        } else {
+            WindowPosition.PlatformDefault
+        }
+        SavedDesktopWindowBounds(
+            size = DpSize(width.dp, height.dp),
+            position = position,
+            placement = if (maximized) WindowPlacement.Maximized else WindowPlacement.Floating,
+        )
+    }.getOrDefault(SavedDesktopWindowBounds())
+}
+
+private fun isWindowVisibleOnAnyScreen(x: Float, y: Float, width: Float, height: Float): Boolean {
+    val devices = runCatching {
+        GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices
+    }.getOrNull() ?: return false
+    if (devices.isEmpty()) return false
+    val right = x + width
+    val bottom = y + height
+    return devices.any { device ->
+        val b = device.defaultConfiguration.bounds
+        val overlapW = minOf(right, (b.x + b.width).toFloat()) - maxOf(x, b.x.toFloat())
+        val overlapH = minOf(bottom, (b.y + b.height).toFloat()) - maxOf(y, b.y.toFloat())
+        overlapW >= 120f && overlapH >= 120f
+    }
+}
+
+private fun saveWindowBounds(file: File, state: WindowState) {
+    runCatching {
+        val props = Properties()
+        if (file.isFile) {
+            file.inputStream().use { props.load(it) }
+        }
+        props.setProperty("maximized", (state.placement == WindowPlacement.Maximized).toString())
+        if (state.placement == WindowPlacement.Floating) {
+            val w = state.size.width.value
+            val h = state.size.height.value
+            if (w >= 720f && h >= 520f) {
+                props.setProperty("widthDp", w.roundToInt().toString())
+                props.setProperty("heightDp", h.roundToInt().toString())
+            }
+            val pos = state.position
+            if (pos.isSpecified) {
+                props.setProperty("xDp", pos.x.value.roundToInt().toString())
+                props.setProperty("yDp", pos.y.value.roundToInt().toString())
+            }
+        }
+        file.parentFile?.mkdirs()
+        file.outputStream().use { props.store(it, "Smooth Quran desktop window state") }
+    }
+}
 
 private fun loadAppIcon(): BufferedImage? = runCatching {
     object {}.javaClass.getResourceAsStream("/app_icon.png")?.use { ImageIO.read(it) }
@@ -138,14 +227,71 @@ fun main() {
     SearchIndexScheduler.scheduleTranslationSearchIndexIfNeeded()
     CloudSyncManager.scheduleAutoSync(debounceMs = 1_500L)
 
+    val windowBoundsFile = File(dirs.filesDir, "window_state.properties")
+    val initialBounds = loadSavedWindowBounds(windowBoundsFile)
+
     application {
-        val windowState = rememberWindowState(width = 1180.dp, height = 840.dp)
+        val windowState = rememberWindowState(
+            size = initialBounds.size,
+            position = initialBounds.position,
+            placement = initialBounds.placement,
+        )
         val windowIcon = remember(appIconImage) {
             appIconImage?.toComposeImageBitmap()?.let { BitmapPainter(it) }
+        }
+        val appScope = rememberCoroutineScope()
+        var requestedHomeDestination by remember { mutableStateOf<MainDestination?>(null) }
+        var requestedHomeDestinationEpoch by remember { mutableIntStateOf(0) }
+        var menuZoomToastPct by remember { mutableStateOf<Int?>(null) }
+        var menuZoomToastEpoch by remember { mutableIntStateOf(0) }
+
+        LaunchedEffect(windowState) {
+            snapshotFlow {
+                Triple(windowState.size, windowState.position, windowState.placement)
+            }
+                .distinctUntilChanged()
+                .collectLatest {
+                    delay(400L)
+                    saveWindowBounds(windowBoundsFile, windowState)
+                }
+        }
+
+        LaunchedEffect(menuZoomToastEpoch) {
+            if (menuZoomToastEpoch == 0) return@LaunchedEffect
+            delay(1100L)
+            menuZoomToastPct = null
+        }
+
+        fun selectHomeTab(destination: MainDestination) {
+            requestedHomeDestination = destination
+            requestedHomeDestinationEpoch++
+            val currentRoute = navigator.currentEntry.route
+            val isOnMain = currentRoute is AppRoute.Screen && currentRoute.screen == AppRoutes.MAIN
+            if (!isOnMain) {
+                navigator.restartMain()
+            }
+        }
+
+        fun adjustArabicZoom(delta: Float?, reset: Boolean = false) {
+            appScope.launch {
+                val target = if (reset) {
+                    ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_DEFAULT
+                } else {
+                    ReaderPreferences.getArabicTextSizeMultiplier() + (delta ?: 0f)
+                }
+                val snapped = ((target * 20f).roundToInt() / 20f).coerceIn(
+                    ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MIN,
+                    ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MAX,
+                )
+                ReaderPreferences.setArabicTextSizeMultiplier(snapped)
+                menuZoomToastPct = ReaderTextSizeUtils.calculateProgressText(snapped)
+                menuZoomToastEpoch++
+            }
         }
 
         Window(
             onCloseRequest = {
+                saveWindowBounds(windowBoundsFile, windowState)
                 navigator.clearAll()
                 exitApplication()
             },
@@ -168,9 +314,25 @@ fun main() {
             MenuBar {
                 Menu("Navigate") {
                     Item(
+                        text = "Quran",
+                        shortcut = KeyShortcut(Key.One, meta = true),
+                        onClick = { selectHomeTab(MainDestination.QURAN) },
+                    )
+                    Item(
+                        text = "Learn",
+                        shortcut = KeyShortcut(Key.Two, meta = true),
+                        onClick = { selectHomeTab(MainDestination.LEARN) },
+                    )
+                    Item(
+                        text = "Library",
+                        shortcut = KeyShortcut(Key.Three, meta = true),
+                        onClick = { selectHomeTab(MainDestination.LIBRARY) },
+                    )
+                    Separator()
+                    Item(
                         text = "Home",
                         shortcut = KeyShortcut(Key.H, meta = true, shift = true),
-                        onClick = { navigator.restartMain() },
+                        onClick = { selectHomeTab(MainDestination.QURAN) },
                     )
                     Item(
                         text = "Back",
@@ -198,6 +360,23 @@ fun main() {
                         onClick = { navigator.navigate(AppRoute.Screen(AppRoutes.TAJWEED)) },
                     )
                 }
+                Menu("View") {
+                    Item(
+                        text = "Zoom In Arabic Text",
+                        shortcut = KeyShortcut(Key.Equals, meta = true),
+                        onClick = { adjustArabicZoom(delta = 0.10f) },
+                    )
+                    Item(
+                        text = "Zoom Out Arabic Text",
+                        shortcut = KeyShortcut(Key.Minus, meta = true),
+                        onClick = { adjustArabicZoom(delta = -0.10f) },
+                    )
+                    Item(
+                        text = "Actual Size (100%)",
+                        shortcut = KeyShortcut(Key.Zero, meta = true),
+                        onClick = { adjustArabicZoom(delta = null, reset = true) },
+                    )
+                }
                 Menu("App") {
                     Item(
                         text = "Settings",
@@ -215,13 +394,23 @@ fun main() {
                     )
                 }
             }
-            DesktopRootContent(navigator = navigator)
+            DesktopRootContent(
+                navigator = navigator,
+                requestedHomeDestination = requestedHomeDestination,
+                requestedHomeDestinationEpoch = requestedHomeDestinationEpoch,
+                menuZoomToastPct = menuZoomToastPct,
+            )
         }
     }
 }
 
 @Composable
-private fun DesktopRootContent(navigator: DesktopAppNavigator) {
+private fun DesktopRootContent(
+    navigator: DesktopAppNavigator,
+    requestedHomeDestination: MainDestination?,
+    requestedHomeDestinationEpoch: Int,
+    menuZoomToastPct: Int?,
+) {
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) {
@@ -311,7 +500,30 @@ private fun DesktopRootContent(navigator: DesktopAppNavigator) {
                         .padding(innerPadding),
                 ) {
                     key(activeEntry.id, activeLocaleTag) {
-                        DesktopScreenRouter(entry = activeEntry)
+                        DesktopScreenRouter(
+                            entry = activeEntry,
+                            requestedHomeDestination = requestedHomeDestination,
+                            requestedHomeDestinationEpoch = requestedHomeDestinationEpoch,
+                        )
+                    }
+
+                    if (menuZoomToastPct != null) {
+                        Surface(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = 68.dp),
+                            shape = RoundedCornerShape(999.dp),
+                            color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.92f),
+                            shadowElevation = 4.dp,
+                        ) {
+                            Text(
+                                text = "$menuZoomToastPct%",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.inverseOnSurface,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -320,7 +532,11 @@ private fun DesktopRootContent(navigator: DesktopAppNavigator) {
 }
 
 @Composable
-private fun DesktopScreenRouter(entry: DesktopNavEntry) {
+private fun DesktopScreenRouter(
+    entry: DesktopNavEntry,
+    requestedHomeDestination: MainDestination?,
+    requestedHomeDestinationEpoch: Int,
+) {
     when (val route = entry.route) {
         is AppRoute.Reader -> {
             val readerVm = appViewModel<ReaderViewModel>()
@@ -337,7 +553,10 @@ private fun DesktopScreenRouter(entry: DesktopNavEntry) {
 
         is AppRoute.Screen -> {
             when (route.screen) {
-                AppRoutes.MAIN -> MainScreen()
+                AppRoutes.MAIN -> MainScreen(
+                    requestedDestination = requestedHomeDestination,
+                    requestedDestinationEpoch = requestedHomeDestinationEpoch,
+                )
 
                 AppRoutes.SETTINGS -> {
                     val initialDestination = route.extras[Keys.NAV_DESTINATION] as? String
@@ -406,7 +625,10 @@ private fun DesktopScreenRouter(entry: DesktopNavEntry) {
 
                 "com.quranapp.android.activities.ActivityAppLogs" -> AppLogsScreen()
 
-                else -> MainScreen()
+                else -> MainScreen(
+                    requestedDestination = requestedHomeDestination,
+                    requestedDestinationEpoch = requestedHomeDestinationEpoch,
+                )
             }
         }
     }

@@ -95,6 +95,7 @@ import com.quranapp.android.generated.resources.playbackCount
 import com.quranapp.android.generated.resources.playbackSpeed
 import com.quranapp.android.generated.resources.repeatCurrentSurah
 import com.quranapp.android.generated.resources.stopPlayback
+import com.quranapp.android.generated.resources.strLabelClose
 import com.quranapp.android.generated.resources.strLabelNextVerse
 import com.quranapp.android.generated.resources.strLabelOpenInReader
 import com.quranapp.android.generated.resources.strLabelPause
@@ -417,7 +418,7 @@ private fun ExpandedPlayerHeader(
         IconButton(onClick = onCollapse) {
             Icon(
                 painterResource(Res.drawable.dr_icon_chevron_down),
-                contentDescription = "Collapse",
+                contentDescription = stringResource(Res.string.strLabelClose),
                 modifier = Modifier.size(26.dp),
                 tint = PlayerContentColor,
             )

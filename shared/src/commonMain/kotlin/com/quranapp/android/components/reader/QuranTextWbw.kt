@@ -47,7 +47,6 @@ import com.quranapp.android.components.reader.dialogs.WbwSheetData
 import com.quranapp.android.db.entities.quran.AyahWordEntity
 import com.quranapp.android.db.entities.wbw.WbwWordEntity
 import com.quranapp.android.reader.ReaderMode
-import com.quranapp.android.reader.guided.GuidedReadingPreferences
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.observeDarkTheme
@@ -67,7 +66,6 @@ fun QuranTextWbw(
     val wbwState = LocalWbwState.current
     val recitationState = LocalRecitation.current
     val resolvedIsDark = isDark ?: ThemeUtils.observeDarkTheme()
-    val resolvedUseLatinVerseNumbers = useLatinVerseNumbers ?: GuidedReadingPreferences.observeUseLatinVerseNumbers()
 
     val withinWbwSheet = onWordClick != null
     val shouldShowTooltip = !withinWbwSheet && !wbwState.isWbwSheetOpen
@@ -93,6 +91,9 @@ fun QuranTextWbw(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             for (word in verseUi.verse.words) {
+                // Study Mode already shows the surah:ayah badge in VerseActionBar; omit the
+                // redundant inline end-of-ayah marker so it never wraps onto an orphan line.
+                if (word.isLastWordOfAyah) continue
                 val wbwForWord = wbwMap[word.wordIndex]
                 val playing = isThisVersePlaying && playingWordIndex == word.wordIndex
 
@@ -119,7 +120,6 @@ fun QuranTextWbw(
                             textStyles = textStyles,
                             wbwState = wbwState,
                             isDark = resolvedIsDark,
-                            useLatinVerseNumbers = resolvedUseLatinVerseNumbers,
                             onWordClick = onWordClick,
                         )
                     }
@@ -132,7 +132,6 @@ fun QuranTextWbw(
                         textStyles = textStyles,
                         wbwState = wbwState,
                         isDark = resolvedIsDark,
-                        useLatinVerseNumbers = resolvedUseLatinVerseNumbers,
                         onWordClick = onWordClick,
                     )
                 }
@@ -150,7 +149,6 @@ private fun QuranTextWbwWordCell(
     textStyles: QuranTextStyle,
     wbwState: LocalWbwStateData,
     isDark: Boolean,
-    useLatinVerseNumbers: Boolean,
     onWordClick: ((AyahWordEntity) -> Unit)?,
 ) {
     val arabicStyle = textStyles.quran(verseUi.verse.pageNo) ?: TextStyle.Default
@@ -263,58 +261,48 @@ private fun QuranTextWbwWordCell(
             val hasTranslation = !wbw?.translation.isNullOrBlank()
             val showDividerUnderArabic = hasTransliteration || hasTranslation
 
-            if (word.isLastWordOfAyah && word.text.startsWith("\u06DD") && atlasPlacements.isNullOrEmpty()) {
-                AyahEndMarker(
-                    ayahNo = verseUi.verse.verseNo,
-                    arabicTextStyle = resolvedArabicStyle,
-                    useLatinDigits = useLatinVerseNumbers,
-                    flightMode = ReaderMode.VerseByVerse,
-                    flightSurahNo = verseUi.verse.chapterNo,
-                )
-            } else {
-                QuranWordText(
-                    modifier = Modifier
-                        .then(
-                            if (showDividerUnderArabic) {
-                                Modifier.drawBehind {
-                                    val stroke = 1.dp.toPx()
-                                    val y = size.height + stroke * 0.5f
-                                    drawLine(
-                                        color = dividerColor,
-                                        strokeWidth = stroke,
-                                        start = Offset(0f, y),
-                                        end = Offset(size.width, y),
-                                    )
+            QuranWordText(
+                modifier = Modifier
+                    .then(
+                        if (showDividerUnderArabic) {
+                            Modifier.drawBehind {
+                                val stroke = 1.dp.toPx()
+                                val y = size.height + stroke * 0.5f
+                                drawLine(
+                                    color = dividerColor,
+                                    strokeWidth = stroke,
+                                    start = Offset(0f, y),
+                                    end = Offset(size.width, y),
+                                )
+                            }
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .then(
+                        if (trackFlight && flightController != null) {
+                            Modifier
+                                .drawWithContent {
+                                    if (!flightController.isTargetWordHidden(ReaderMode.VerseByVerse, flightKey)) {
+                                        drawContent()
+                                    }
                                 }
-                            } else {
-                                Modifier
-                            }
-                        )
-                        .then(
-                            if (trackFlight && flightController != null) {
-                                Modifier
-                                    .drawWithContent {
-                                        if (!flightController.isTargetWordHidden(ReaderMode.VerseByVerse, flightKey)) {
-                                            drawContent()
-                                        }
-                                    }
-                                    .onGloballyPositioned { coords ->
-                                        anchorRef.rootPos = coords.positionInRoot()
-                                        syncFlightAnchor()
-                                    }
-                            } else {
-                                Modifier
-                            }
-                        ),
-                    word = word,
-                    atlasPlacements = atlasPlacements,
-                    style = arabicStyle,
-                    onTextLayout = if (trackFlight) { layout ->
-                        anchorRef.layout = layout
-                        syncFlightAnchor()
-                    } else null,
-                )
-            }
+                                .onGloballyPositioned { coords ->
+                                    anchorRef.rootPos = coords.positionInRoot()
+                                    syncFlightAnchor()
+                                }
+                        } else {
+                            Modifier
+                        }
+                    ),
+                word = word,
+                atlasPlacements = atlasPlacements,
+                style = arabicStyle,
+                onTextLayout = if (trackFlight) { layout ->
+                    anchorRef.layout = layout
+                    syncFlightAnchor()
+                } else null,
+            )
 
             if (hasTranslation || hasTransliteration) {
                 Spacer(Modifier.height(3.dp))

@@ -80,6 +80,7 @@ import com.quranapp.android.generated.resources.dr_icon_download
 import com.quranapp.android.generated.resources.dr_icon_refresh
 import com.quranapp.android.generated.resources.ic_upload
 import com.quranapp.android.generated.resources.item_count
+import com.quranapp.android.generated.resources.labelImport
 import com.quranapp.android.generated.resources.msgDeleteTranslation
 import com.quranapp.android.generated.resources.strHintSearch
 import com.quranapp.android.generated.resources.strLabelCancel
@@ -151,10 +152,11 @@ fun TranslationSelectionScreen() {
                 },
                 actions = {
                     if (isDeveloperModeEnabled) {
-                        SimpleTooltip(text = "Import") {
+                        val importLabel = stringResource(Res.string.labelImport)
+                        SimpleTooltip(text = importLabel) {
                             IconButton(
                                 painter = painterResource(Res.drawable.ic_upload),
-                                contentDescription = "Import",
+                                contentDescription = importLabel,
                             ) {
                                 importSheetOpen = true
                             }

@@ -1,7 +1,6 @@
 package com.quranapp.android.screens.search
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +50,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
@@ -94,6 +98,7 @@ import com.quranapp.android.generated.resources.strTitleInfo
 import com.quranapp.android.generated.resources.strTitleReaderChapters
 import com.quranapp.android.generated.resources.titleGlobalSearch
 import com.quranapp.android.platform.Platform
+import com.quranapp.android.platform.rememberBackInvoker
 import com.quranapp.android.search.SearchResult
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.viewmodel.QuranSearchViewModel
@@ -137,8 +142,21 @@ fun SearchScreen(
     }
 
     val isDark = ThemeUtils.observeDarkTheme()
+    val invokeBack = rememberBackInvoker()
 
     Scaffold(
+        modifier = Modifier.onPreviewKeyEvent { event ->
+            if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
+                if (viewModel.searchQuery.value.isNotEmpty()) {
+                    viewModel.onQueryChange("")
+                } else {
+                    invokeBack()
+                }
+                true
+            } else {
+                false
+            }
+        },
         containerColor = if (isDark) colorScheme.background else Color.White,
         topBar = {
             AppBar(
@@ -268,6 +286,10 @@ private fun SearchBox(viewModel: QuranSearchViewModel) {
     val quranTextEnabled by viewModel.quranTextEnabled.collectAsState()
     val scope = rememberCoroutineScope()
 
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
+
     LaunchedEffect(imeVisible, hasFocus) {
         if (imeVisible) {
             skipNextImeHideCommit = false
@@ -284,28 +306,23 @@ private fun SearchBox(viewModel: QuranSearchViewModel) {
     }
 
     OutlinedTextField(
-        modifier = Modifier.fillMaxWidth().background(
-            color = colorScheme.surfaceContainer,
-        ).padding(
-            start = 16.dp, end = 16.dp, bottom = 16.dp
-        ).border(
-            width = 1.dp,
-            color = if (hasFocus) colorScheme.outline.alpha(0.75f) else colorScheme.outline.alpha(
-                0.4f
-            ),
-            shape = shapes.medium
-        ).focusRequester(focusRequester).focusable().onFocusChanged {
-            hasFocus = it.hasFocus
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp)
+            .focusRequester(focusRequester)
+            .focusable()
+            .onFocusChanged {
+                hasFocus = it.hasFocus
 
-            if (it.isFocused) {
-                keyboardController?.show()
-            }
-        },
+                if (it.isFocused) {
+                    keyboardController?.show()
+                }
+            },
         colors = OutlinedTextFieldDefaults.colors(
             unfocusedContainerColor = bgColor,
             focusedContainerColor = bgColor,
-            unfocusedBorderColor = Color.Transparent,
-            focusedBorderColor = Color.Transparent
+            unfocusedBorderColor = colorScheme.outlineVariant,
+            focusedBorderColor = colorScheme.primary,
         ),
         placeholder = {
             Text(

@@ -942,7 +942,7 @@
     <string name="settings_guided_section_related">Related</string>
     <string name="reader_show_juz_hizb_dividers_title">Juz &amp; Hizb Dividers</string>
     <string name="reader_show_juz_hizb_dividers_sub">Show centered inline markers where each Juz and Hizb begins</string>
-    <string name="home_search_surah_or_juz">Search surah or juz</string>
+    <string name="home_search_surah_or_juz">Search surah, juz, or 2:255</string>
     <string name="home_jump_to_division">Jump to %1$s</string>
     <string name="guided_customize_rules_title">Customize Rules &amp; Cues</string>
     <string name="guided_customize_rules_sub">Silent letter contrast &amp; 13 individual reading aids</string>

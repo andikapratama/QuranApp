@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,15 +36,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quranapp.android.generated.resources.Res
+import com.quranapp.android.generated.resources.clear
 import com.quranapp.android.generated.resources.dr_icon_close
+import com.quranapp.android.generated.resources.strHintSearch
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun SearchTextField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Search",
+    placeholder: String = stringResource(Res.string.strHintSearch),
     enabled: Boolean = true,
     singleLine: Boolean = true,
     shape: Shape = RoundedCornerShape(12.dp),
@@ -53,6 +57,7 @@ fun SearchTextField(
     leadingIcon: @Composable (() -> Unit)? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
     onClearClick: (() -> Unit)? = null,
+    onSubmit: (() -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
@@ -71,6 +76,11 @@ fun SearchTextField(
         keyboardOptions = KeyboardOptions(
             keyboardType = keyboardType,
             imeAction = ImeAction.Search
+        ),
+        keyboardActions = KeyboardActions(
+            onSearch = { onSubmit?.invoke() },
+            onDone = { onSubmit?.invoke() },
+            onGo = { onSubmit?.invoke() },
         ),
         modifier = modifier
             .fillMaxWidth()
@@ -123,7 +133,7 @@ fun SearchTextField(
                     ) {
                         Icon(
                             painterResource(Res.drawable.dr_icon_close),
-                            contentDescription = "Clear",
+                            contentDescription = stringResource(Res.string.clear),
                             tint = colorScheme.onSurfaceVariant
                         )
                     }

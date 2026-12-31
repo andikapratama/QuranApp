@@ -12,6 +12,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -58,6 +62,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -65,7 +70,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -117,6 +133,7 @@ import com.quranapp.android.locale.LocalAppLocale
 import com.quranapp.android.navigation.AppRoute
 import com.quranapp.android.navigation.SettingRoutes
 import com.quranapp.android.platform.Platform
+import com.quranapp.android.platform.rememberBackInvoker
 import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.reader.guided.GuidedReadingPreferences
 import com.quranapp.android.theme.ThemeUtils
@@ -143,11 +160,14 @@ import com.quranapp.android.viewmodel.TafsirReaderEvent
 import com.quranapp.android.viewmodel.TafsirReaderUiState
 import com.quranapp.android.viewmodel.TafsirReaderViewModel
 import com.quranapp.android.viewmodel.TafsirVerseData
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @Composable
 fun TafsirReaderScreen(
@@ -180,6 +200,40 @@ fun TafsirReaderScreen(
 
     var showScrollToTop by remember { mutableStateOf(false) }
     var scrollToTopAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    val invokeBack = rememberBackInvoker()
+    val rootFocusRequester = remember { FocusRequester() }
+    val latestArabicSizeMult by rememberUpdatedState(arabicSizeMult)
+    var pinchScaleOverride by remember { mutableStateOf<Float?>(null) }
+    val effectiveArabicSizeMult = pinchScaleOverride ?: arabicSizeMult
+    var zoomToastPct by remember { mutableStateOf<Int?>(null) }
+    var zoomToastEpoch by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(Unit) {
+        if (Platform.environment.isDesktop) {
+            runCatching { rootFocusRequester.requestFocus() }
+        }
+    }
+
+    LaunchedEffect(zoomToastEpoch) {
+        if (zoomToastEpoch == 0) return@LaunchedEffect
+        delay(1100L)
+        if (pinchScaleOverride == null) {
+            zoomToastPct = null
+        }
+    }
+
+    fun applyArabicZoom(targetMult: Float) {
+        val snapped = ((targetMult * 20f).roundToInt() / 20f).coerceIn(
+            ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MIN,
+            ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MAX,
+        )
+        zoomToastPct = ReaderTextSizeUtils.calculateProgressText(snapped)
+        zoomToastEpoch++
+        scope.launch {
+            ReaderPreferences.setArabicTextSizeMultiplier(snapped)
+        }
+    }
 
     val pageCount = uiState.totalVerses.coerceAtLeast(1)
     val initialPage = (uiState.verseNo - 1).coerceIn(0, pageCount - 1)
@@ -219,9 +273,65 @@ fun TafsirReaderScreen(
         }
     }
 
-    Scaffold(
-        modifier = modifier,
-        containerColor = if (isDark) colorScheme.background else Color.White,
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .focusRequester(rootFocusRequester)
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                if (event.key == Key.Escape) {
+                    when {
+                        showFontSizeSheet -> showFontSizeSheet = false
+                        showChapterVerseNavigator -> showChapterVerseNavigator = false
+                        quickRefData != null -> quickRefData = null
+                        else -> invokeBack()
+                    }
+                    return@onPreviewKeyEvent true
+                }
+                if ((event.isMetaPressed || event.isCtrlPressed) && !event.isAltPressed) {
+                    when (event.key) {
+                        Key.Equals, Key.Plus, Key.NumPadAdd -> {
+                            applyArabicZoom(latestArabicSizeMult + 0.10f)
+                            return@onPreviewKeyEvent true
+                        }
+
+                        Key.Minus, Key.NumPadSubtract -> {
+                            applyArabicZoom(latestArabicSizeMult - 0.10f)
+                            return@onPreviewKeyEvent true
+                        }
+
+                        Key.Zero, Key.NumPad0 -> {
+                            applyArabicZoom(ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_DEFAULT)
+                            return@onPreviewKeyEvent true
+                        }
+                    }
+                }
+                if (!event.isMetaPressed && !event.isCtrlPressed && !event.isAltPressed && pageCount > 1) {
+                    when (event.key) {
+                        Key.DirectionLeft -> {
+                            val prev = (pagerState.currentPage - 1).coerceAtLeast(0)
+                            if (prev != pagerState.currentPage) {
+                                scope.launch { pagerState.animateScrollToPage(prev) }
+                            }
+                            return@onPreviewKeyEvent true
+                        }
+
+                        Key.DirectionRight -> {
+                            val next = (pagerState.currentPage + 1).coerceAtMost(pageCount - 1)
+                            if (next != pagerState.currentPage) {
+                                scope.launch { pagerState.animateScrollToPage(next) }
+                            }
+                            return@onPreviewKeyEvent true
+                        }
+                    }
+                }
+                false
+            },
+    ) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = if (isDark) colorScheme.background else Color.White,
         topBar = {
             Column {
                 TafsirTopBar(
@@ -339,7 +449,15 @@ fun TafsirReaderScreen(
                         contentState = pageContentState,
                         scriptCode = scriptCode,
                         arabicEnabled = arabicEnabled,
-                        arabicSizeMult = arabicSizeMult,
+                        arabicSizeMult = effectiveArabicSizeMult,
+                        onArabicPinchScaleChange = { scale ->
+                            pinchScaleOverride = scale
+                            zoomToastPct = ReaderTextSizeUtils.calculateProgressText(scale)
+                        },
+                        onArabicPinchScaleCommit = { finalScale ->
+                            pinchScaleOverride = null
+                            applyArabicZoom(finalScale)
+                        },
                         translationSizeMult = translationSizeMult,
                         arabicFeatureSettings = arabicFeatureSettings,
                         qalqalahColor = qalqalahColor,
@@ -365,6 +483,29 @@ fun TafsirReaderScreen(
                         },
                     )
                 }
+            }
+        }
+        }
+
+        val visibleZoomPct = pinchScaleOverride?.let {
+            ReaderTextSizeUtils.calculateProgressText(it)
+        } ?: zoomToastPct
+        if (visibleZoomPct != null) {
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 104.dp),
+                shape = RoundedCornerShape(999.dp),
+                color = colorScheme.inverseSurface.copy(alpha = 0.92f),
+                shadowElevation = 4.dp,
+            ) {
+                Text(
+                    text = "$visibleZoomPct%",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.inverseOnSurface,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
+                )
             }
         }
     }
@@ -494,6 +635,8 @@ private fun TafsirVersePage(
     scriptCode: String,
     arabicEnabled: Boolean,
     arabicSizeMult: Float,
+    onArabicPinchScaleChange: (Float) -> Unit,
+    onArabicPinchScaleCommit: (Float) -> Unit,
     translationSizeMult: Float,
     arabicFeatureSettings: String?,
     qalqalahColor: Color,
@@ -570,6 +713,9 @@ private fun TafsirVersePage(
                     arabicEnabled = arabicEnabled,
                     arabicFontFamily = arabicFontFamily,
                     arabicFontSizeSp = arabicFontSizeSp,
+                    arabicSizeMult = arabicSizeMult,
+                    onArabicPinchScaleChange = onArabicPinchScaleChange,
+                    onArabicPinchScaleCommit = onArabicPinchScaleCommit,
                     arabicFeatureSettings = arabicFeatureSettings,
                     translationSizeMult = translationSizeMult,
                     qalqalahColor = qalqalahColor,
@@ -704,6 +850,9 @@ private fun TafsirVerseCard(
     arabicEnabled: Boolean,
     arabicFontFamily: FontFamily,
     arabicFontSizeSp: Float,
+    arabicSizeMult: Float,
+    onArabicPinchScaleChange: (Float) -> Unit,
+    onArabicPinchScaleCommit: (Float) -> Unit,
     arabicFeatureSettings: String?,
     translationSizeMult: Float,
     qalqalahColor: Color,
@@ -772,9 +921,38 @@ private fun TafsirVerseCard(
                         .take(3)
                         .toList()
                 }
+                val latestArabicMult by rememberUpdatedState(arabicSizeMult)
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .pointerInput(Unit) {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false)
+                                var isPinching = false
+                                var currentScale = latestArabicMult
+                                do {
+                                    val event = awaitPointerEvent()
+                                    val pressedCount = event.changes.count { it.pressed }
+                                    if (pressedCount >= 2) {
+                                        val zoom = event.calculateZoom()
+                                        if (!isPinching && abs(zoom - 1f) > 0.02f) {
+                                            isPinching = true
+                                        }
+                                        if (isPinching) {
+                                            currentScale = (currentScale * zoom).coerceIn(
+                                                ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MIN,
+                                                ReaderTextSizeUtils.TEXT_SIZE_MULT_AR_MAX,
+                                            )
+                                            onArabicPinchScaleChange(currentScale)
+                                            event.changes.forEach { it.consume() }
+                                        }
+                                    }
+                                } while (event.changes.any { it.pressed })
+                                if (isPinching) {
+                                    onArabicPinchScaleCommit(currentScale)
+                                }
+                            }
+                        }
                         .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 14.dp),
                 ) {
                     val onSurfaceColor = colorScheme.onSurface
