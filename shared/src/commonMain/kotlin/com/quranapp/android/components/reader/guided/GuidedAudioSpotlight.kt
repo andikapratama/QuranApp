@@ -142,6 +142,7 @@ import com.quranapp.android.reader.guided.GuidedChunk
 import com.quranapp.android.reader.guided.GuidedReadingConfig
 import com.quranapp.android.reader.guided.GuidedReadingEngine
 import com.quranapp.android.reader.guided.GuidedReadingPreferences
+import com.quranapp.android.reader.guided.GuidedScriptLoader
 import com.quranapp.android.reader.guided.GuidedTransliterationMode
 import com.quranapp.android.reader.guided.MsiQuranRepository
 import com.quranapp.android.reader.guided.WaqafDisplayStyle
@@ -155,10 +156,12 @@ import com.quranapp.android.utils.mediaplayer.RecitationController
 import com.quranapp.android.utils.mediaplayer.RecitationModelManager
 import com.quranapp.android.utils.miscellenous.DateUtils
 import com.quranapp.android.utils.quran.QuranMeta
+import com.quranapp.android.utils.reader.QuranScripts
 import com.quranapp.android.utils.reader.TranslUtils
 import com.quranapp.android.utils.reader.TranslationTextStyleParams
 import com.quranapp.android.utils.reader.arabicFontFeatureSettings
 import com.quranapp.android.utils.reader.buildTranslationAnnotatedString
+import com.quranapp.android.utils.reader.getQuranScriptVerseTextSizeMediumSp
 import com.quranapp.android.utils.reader.getTranslationTextStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -310,17 +313,24 @@ fun GuidedAudioSpotlightOverlay(
         config.chunkBoxesEnabled -> Color(0xFFFAF9F6)
         else -> Color.White
     }
+    val selectedScript = ReaderPreferences.observeQuranScript()
+    val effectiveScript = GuidedScriptLoader.resolveEffectiveScript(selectedScript)
+    val isLpmqScript = effectiveScript == QuranScripts.LPMQ_MSI
     val lpmqFontFamily = com.quranapp.android.theme.rememberLpmqFontFamily()
-    val spotlightFontSp = (34f * arabicSizeMult).coerceIn(
-        22f,
+    val uthmaniFontFamily = com.quranapp.android.theme.rememberUthmaniFontFamily()
+    val activeVectorFontFamily = if (isLpmqScript) lpmqFontFamily else uthmaniFontFamily
+    val scriptScale = effectiveScript.getQuranScriptVerseTextSizeMediumSp() / 28f
+    val spotlightFontSp = (34f * scriptScale * arabicSizeMult).coerceIn(
+        18f,
         com.quranapp.android.utils.reader.ReaderTextSizeUtils.ARABIC_FONT_MAX_SP,
     )
-    val arabicTextStyle = remember(lpmqFontFamily, spotlightFontSp, ligatureConfig) {
+    val effectiveFontFeatures = if (isLpmqScript) arabicFontFeatureSettings(ligatureConfig) else null
+    val arabicTextStyle = remember(activeVectorFontFamily, spotlightFontSp, effectiveFontFeatures) {
         TextStyle(
-            fontFamily = lpmqFontFamily,
+            fontFamily = activeVectorFontFamily,
             fontSize = spotlightFontSp.sp,
             letterSpacing = 0.sp,
-            fontFeatureSettings = arabicFontFeatureSettings(ligatureConfig),
+            fontFeatureSettings = effectiveFontFeatures,
             lineHeight = (spotlightFontSp * 1.96f).sp,
             lineHeightStyle = LineHeightStyle(
                 alignment = LineHeightStyle.Alignment.Bottom,
@@ -448,18 +458,20 @@ fun GuidedAudioSpotlightOverlay(
                         val verseData by produceState<GuidedSpotlightVerseData?>(
                             initialValue = null,
                             pair,
+                            effectiveScript,
+                            isDark,
                             config,
                             translSlugs,
                         ) {
                             value = withContext(Dispatchers.IO) {
-                                val msi = MsiQuranRepository.getAyah(pair.chapterNo, pair.verseNo)
-                                    ?: return@withContext null
-                                val analyzed = GuidedReadingEngine.analyzeAyah(
-                                    surahNo = msi.surahNo,
-                                    ayahNo = msi.ayahNo,
-                                    msiText = msi.text,
+                                val analyzed = GuidedScriptLoader.loadAyahRange(
+                                    surahNo = pair.chapterNo,
+                                    fromAyah = pair.verseNo,
+                                    toAyah = pair.verseNo,
+                                    effectiveScript = effectiveScript,
                                     config = config,
-                                )
+                                    isDark = isDark,
+                                ).firstOrNull() ?: return@withContext null
                                 val totalWords = analyzed.chunks.sumOf { it.words.size }
                                 val translRepo = DatabaseProvider.getTranslationRepository()
                                 val ayahId = QuranMeta.getAyahId(pair.chapterNo, pair.verseNo)

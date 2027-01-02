@@ -15,6 +15,7 @@ import com.quranapp.android.generated.resources.noto_nastaliq_urdu_regular
 import com.quranapp.android.generated.resources.quran_common
 import com.quranapp.android.generated.resources.scheherazadenew_regular
 import com.quranapp.android.generated.resources.suracon
+import com.quranapp.android.generated.resources.uthmanic_hafs
 import com.quranapp.android.platform.Platform
 import org.jetbrains.compose.resources.Font
 
@@ -42,6 +43,16 @@ val fontSurah: FontFamily by lazy {
 fun rememberLpmqFontFamily(): FontFamily {
     val lpmqFont = Font(Res.font.lpmq_isep_misbah)
     return remember(lpmqFont) { FontFamily(lpmqFont) }
+}
+
+/**
+ * Remembered Uthmani Hafs font family so Guided Mode never allocates a fresh
+ * `FontFamily` instance on recomposition (preserving text layout caches at 120Hz).
+ */
+@Composable
+fun rememberUthmaniFontFamily(): FontFamily {
+    val uthmaniFont = Font(Res.font.uthmanic_hafs)
+    return remember(uthmaniFont) { FontFamily(uthmaniFont) }
 }
 
 val appFontFamilyTitle = FontFamily.Default

@@ -2,6 +2,7 @@ package com.quranapp.android.reader.guided
 
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.utils.reader.TranslUtils
+import com.quranapp.android.utils.reader.atlas.AtlasGlyphPlacement
 
 enum class GuidedAssistPreset(val level: Int) {
     EASY(1),
@@ -438,6 +439,10 @@ data class GuidedWord(
     val gharibBadgeId: String? = null,
     val partialTanwinDim: PartialTanwinDim? = null,
     val wordHints: List<String>,
+    val scriptGlyphText: String? = null,
+    val mushafPageNo: Int = 0,
+    val atlasPlacements: List<AtlasGlyphPlacement>? = null,
+    val isUthmaniEncoding: Boolean = false,
 ) {
     fun localizedGharibBadge(isIndonesian: Boolean): String? =
         if (isIndonesian) gharibBadgeId ?: gharibBadge else gharibBadge

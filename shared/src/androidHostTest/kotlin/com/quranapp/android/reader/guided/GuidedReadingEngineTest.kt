@@ -1609,4 +1609,112 @@ class GuidedReadingEngineTest {
             rows.any { row -> row.map { it.ayahNo }.toSet().size > 1 },
         )
     }
+
+    @Test
+    fun uthmaniHafsEncodingAnalyzesTajweedRulesAndWaqafAccurately() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+
+        // 1:7 — Mad Lazim 6 beats on ٱلضَّآلِّينَ using Uthmani U+0653 + U+06E1 sukun
+        val fatihah7 = GuidedReadingEngine.analyzeAyahWords(
+            surahNo = 1,
+            ayahNo = 7,
+            rawWords = listOf(
+                "صِرَٰطَ", "ٱلَّذِينَ", "أَنۡعَمۡتَ", "عَلَيۡهِمۡ",
+                "غَيۡرِ", "ٱلۡمَغۡضُوبِ", "عَلَيۡهِمۡ", "وَلَا", "ٱلضَّآلِّينَ",
+            ),
+            config = easy,
+            isUthmaniEncoding = true,
+        )
+        val dhallin = fatihah7.chunks.last().words.last()
+        assertTrue(dhallin.isUthmaniEncoding)
+        assertTrue(
+            "Expected 6-beat Mad Lazim badge on Uthmani ٱلضَّآلِّينَ",
+            dhallin.maddBadges.any { it.label == "6" },
+        )
+        assertTrue(
+            "Expected MADD6_WAVE span on Uthmani ٱلضَّآلِّينَ",
+            dhallin.spans.any { it.role == CharVisualRole.MADD6_WAVE },
+        )
+
+        // 2:2 — Uthmani open fathatan (U+0657) + U+06E1 sukun -> Idgham Bilaghunnah on هُدٗى لِّلۡمُتَّقِينَ
+        val baqarah2 = GuidedReadingEngine.analyzeAyahWords(
+            surahNo = 2,
+            ayahNo = 2,
+            rawWords = listOf("ذَٰلِكَ", "ٱلۡكِتَٰبُ", "لَا", "رَيۡبَۛ", "فِيهِۛ", "هُدٗى", "لِّلۡمُتَّقِينَ"),
+            config = easy,
+            isUthmaniEncoding = true,
+        )
+        val lastChunk = baqarah2.chunks.last()
+        assertTrue(
+            "Expected هُدٗى + لِّلۡمُتَّقِينَ linked via Idgham Bilaghunnah",
+            CrossWordLinkType.IDGHAM_BILAGHUNNAH in lastChunk.linkReasons,
+        )
+        val hudan = lastChunk.words.first()
+        assertEquals(
+            "Expected partial tanwin dim on Uthmani U+0657 open fathatan",
+            '\u064E',
+            hudan.partialTanwinDim?.replacementSingleVowel,
+        )
+        assertEquals(1, GuidedReadingEngine.countTrailingWaqafChars("رَيۡبَۛ"))
+        assertEquals(2, GuidedReadingEngine.countTrailingWaqafChars("مَّرۡقَدِنَاۜۗ"))
+        assertEquals(0, GuidedReadingEngine.countTrailingWaqafChars("۞ إِنَّ"))
+
+        // 2:19 — Uthmani open kasratan (U+0656), open dammatan (U+065E), Mad Wajib (U+0653), Iqlab (U+06E2)
+        val baqarah19 = GuidedReadingEngine.analyzeAyahWords(
+            surahNo = 2,
+            ayahNo = 19,
+            rawWords = listOf(
+                "أَوۡ", "كَصَيِّبٖ", "مِّنَ", "ٱلسَّمَآءِ", "فِيهِ",
+                "ظُلُمَٰتٞ", "وَرَعۡدٞ", "وَبَرۡقٞ", "يَجۡعَلُونَ", "أَصَٰبِعَهُمۡ",
+                "فِيٓ", "ءَاذَانِهِم", "مِّنَ", "ٱلصَّوَٰعِقِ", "حَذَرَ",
+                "ٱلۡمَوۡتِۚ", "وَٱللَّهُ", "مُحِيطُۢ", "بِٱلۡكَٰفِرِينَ",
+            ),
+            config = easy,
+            isUthmaniEncoding = true,
+        )
+        assertTrue(
+            "Expected Idgham Bighunnah on كَصَيِّبٖ مِّنَ (U+0656)",
+            baqarah19.chunks.any { CrossWordLinkType.IDGHAM_BIGHUNNAH in it.linkReasons },
+        )
+        assertTrue(
+            "Expected Iqlab on مُحِيطُۢ بِٱلۡكَٰفِرِينَ",
+            baqarah19.chunks.any { CrossWordLinkType.IQLAB in it.linkReasons },
+        )
+        val allWords19 = baqarah19.chunks.flatMap { it.words }
+        val asSama = allWords19.first { it.displayText == "ٱلسَّمَآءِ" }
+        assertTrue(
+            "Expected 4-beat Mad Wajib on ٱلسَّمَآءِ",
+            asSama.maddBadges.any { it.label == "4" && it.hasWavyMaddSign },
+        )
+        assertFalse(
+            "ٱلسَّمَآءِ should NOT be misclassified as 6-beat Mad Lazim",
+            asSama.maddBadges.any { it.label == "6" },
+        )
+
+        // 2:245 — Uthmani mid-word Sad->Sin (صۜ) must NOT be stripped as Saktah waqaf
+        val baqarah245 = GuidedReadingEngine.analyzeAyahWords(
+            surahNo = 2,
+            ayahNo = 245,
+            rawWords = listOf("وَٱللَّهُ", "يَقۡبِضُ", "وَيَبۡصُۜطُ", "وَإِلَيۡهِ", "تُرۡجَعُونَ"),
+            config = easy,
+            isUthmaniEncoding = true,
+        )
+        val yabsutu = baqarah245.chunks.flatMap { it.words }.first { it.wordIndexInAyah == 2 }
+        assertEquals("وَيَبۡصُۜطُ", yabsutu.displayText)
+        assertNull("Mid-word صۜ must not be parsed as Saktah waqaf", yabsutu.trailingWaqaf)
+        assertEquals("Read 's'", yabsutu.gharibBadge)
+
+        // 2:255 — Uthmani Mad Shilah Thawilah (عِندَهُۥٓ إِلَّا)
+        val kursi = GuidedReadingEngine.analyzeAyahWords(
+            surahNo = 2,
+            ayahNo = 255,
+            rawWords = listOf("يَشۡفَعُ", "عِندَهُۥٓ", "إِلَّا", "بِإِذۡنِهِۦۚ"),
+            config = easy,
+            isUthmaniEncoding = true,
+        )
+        assertTrue(
+            "Expected Mad Shilah Thawilah cross-word link on عِندَهُۥٓ إِلَّا",
+            kursi.chunks.any { CrossWordLinkType.MAD_SHILAH_THAWILAH in it.linkReasons },
+        )
+    }
 }

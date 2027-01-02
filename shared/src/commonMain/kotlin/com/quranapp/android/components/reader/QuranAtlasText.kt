@@ -8,6 +8,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isUnspecified
@@ -127,6 +129,9 @@ fun QuranAtlasText(
 
         val horizontalInsetPx = ((boxWidthPx - tightWidthPx) / 2f).coerceAtLeast(0.0)
         val verticalInsetPx = ((boxHeightPx - tightHeightPx) / 2f).coerceAtLeast(0f)
+        val firstBaselinePx = (baselineY - tightMinY + verticalInsetPx)
+            .roundToInt()
+            .coerceIn(0, boxHeightPx.roundToInt().coerceAtLeast(1))
 
         object {
             val boxWidthPx = boxWidthPx
@@ -135,6 +140,7 @@ fun QuranAtlasText(
             val verticalInsetPx = verticalInsetPx
             val tightMinX = tightMinX
             val tightMinY = tightMinY
+            val firstBaselinePx = firstBaselinePx
             val prepared = prepared
         }
     }
@@ -143,6 +149,16 @@ fun QuranAtlasText(
         modifier = modifier
             .width(with(density) { layout.boxWidthPx.roundToInt().toDp() })
             .height(with(density) { layout.boxHeightPx.toDp() })
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                layout(
+                    placeable.width,
+                    placeable.height,
+                    mapOf(FirstBaseline to layout.firstBaselinePx.coerceIn(0, placeable.height)),
+                ) {
+                    placeable.place(0, 0)
+                }
+            }
     ) {
         if (signal.epoch < 0 || layout.prepared.isEmpty()) return@Canvas
 

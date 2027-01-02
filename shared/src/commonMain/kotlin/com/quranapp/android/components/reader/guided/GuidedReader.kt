@@ -150,6 +150,7 @@ import com.quranapp.android.components.common.dialogs.SimpleTooltip
 import com.quranapp.android.components.reader.LocalOnVersePlay
 import com.quranapp.android.components.reader.AyahEndMarker
 import com.quranapp.android.components.reader.LocalReaderWordFlight
+import com.quranapp.android.components.reader.QuranAtlasText
 import com.quranapp.android.components.reader.toArabicIndicDigits
 import com.quranapp.android.components.reader.LocalRecitation
 import com.quranapp.android.components.reader.LocalTransientVerseHighlight
@@ -213,6 +214,7 @@ import com.quranapp.android.reader.guided.GuidedColorVisionMode
 import com.quranapp.android.reader.guided.GuidedReadingConfig
 import com.quranapp.android.reader.guided.GuidedReadingEngine
 import com.quranapp.android.reader.guided.GuidedReadingPreferences
+import com.quranapp.android.reader.guided.GuidedScriptLoader
 import com.quranapp.android.reader.guided.GuidedTranslationMode
 import com.quranapp.android.reader.guided.GuidedTransliterationMode
 import com.quranapp.android.reader.guided.GuidedWbwTranslationRepository
@@ -240,9 +242,13 @@ import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.theme.platformTextStyle
 import com.quranapp.android.utils.miscellenous.Keys
 import com.quranapp.android.utils.quran.QuranMeta
+import com.quranapp.android.utils.reader.FontResolver
+import com.quranapp.android.utils.reader.QuranScripts
 import com.quranapp.android.utils.reader.TranslUtils
 import com.quranapp.android.utils.reader.arabicFontFeatureSettings
+import com.quranapp.android.utils.reader.atlas.LocalQuranAtlasBundle
 import com.quranapp.android.utils.reader.buildTranslationAnnotatedString
+import com.quranapp.android.utils.reader.getQuranScriptVerseTextSizeMediumSp
 import com.quranapp.android.viewmodel.ReaderViewModel
 import com.quranapp.android.viewmodel.ReaderViewType
 import com.quranapp.android.viewmodel.RecitationPlayerViewModel
@@ -470,19 +476,20 @@ private object GuidedWordWidthCache {
         wordText: String,
         baseStyle: TextStyle,
         textMeasurer: TextMeasurer,
+        lookupKey: String = wordText,
     ): Int {
         if (arabicKey != cacheKey) {
             arabicKey = cacheKey
             arabicWidths = HashMap(2048)
         }
-        arabicWidths[wordText]?.let { return it }
+        arabicWidths[lookupKey]?.let { return it }
         val w = textMeasurer.measure(
             text = wordText,
             style = baseStyle,
             softWrap = false,
             maxLines = 1,
         ).size.width
-        arabicWidths[wordText] = w
+        arabicWidths[lookupKey] = w
         return w
     }
 
@@ -535,6 +542,10 @@ fun ReaderLayoutGuided(
     val arabicSizeMult = ReaderPreferences.observeArabicTextSizeMultiplier()
     val ligatureConfig = ReaderPreferences.observeArabicLigatureConfig()
     val showJuzHizbDividers = ReaderPreferences.observeShowJuzHizbDividers()
+    val selectedScript = ReaderPreferences.observeQuranScript()
+    val effectiveScript = GuidedScriptLoader.resolveEffectiveScript(selectedScript)
+    val isLpmqScript = effectiveScript == QuranScripts.LPMQ_MSI
+    val atlasBundle = if (effectiveScript == QuranScripts.DK_INDOPAK) LocalQuranAtlasBundle.current else null
     val isDark = ThemeUtils.observeDarkTheme()
     val appLocale = LocalAppLocale.current
     val isIndonesian = appLocale.language == "id" || appLocale.language == "in"
@@ -555,17 +566,21 @@ fun ReaderLayoutGuided(
     val latestArabicSizeMult by rememberUpdatedState(arabicSizeMult)
 
     val lpmqFontFamily = com.quranapp.android.theme.rememberLpmqFontFamily()
+    val uthmaniFontFamily = com.quranapp.android.theme.rememberUthmaniFontFamily()
+    val activeVectorFontFamily = if (isLpmqScript) lpmqFontFamily else uthmaniFontFamily
     val sharedTextMeasurer = rememberTextMeasurer(cacheSize = 256)
-    val baseFontSizeSp = (28f * effectiveArabicSizeMult).coerceIn(
-        16f,
+    val scriptBaseSp = effectiveScript.getQuranScriptVerseTextSizeMediumSp()
+    val baseFontSizeSp = (scriptBaseSp * effectiveArabicSizeMult).coerceIn(
+        14f,
         com.quranapp.android.utils.reader.ReaderTextSizeUtils.ARABIC_FONT_MAX_SP,
     )
-    val arabicTextStyle = remember(lpmqFontFamily, baseFontSizeSp, ligatureConfig) {
+    val effectiveFontFeatures = if (isLpmqScript) arabicFontFeatureSettings(ligatureConfig) else null
+    val arabicTextStyle = remember(activeVectorFontFamily, baseFontSizeSp, effectiveFontFeatures) {
         TextStyle(
-            fontFamily = lpmqFontFamily,
+            fontFamily = activeVectorFontFamily,
             fontSize = baseFontSizeSp.sp,
             letterSpacing = 0.sp,
-            fontFeatureSettings = arabicFontFeatureSettings(ligatureConfig),
+            fontFeatureSettings = effectiveFontFeatures,
             // Alignment.Bottom puts extra leading ABOVE the baseline (tall harakat + overhead cues)
             // so we don't waste empty space below the baseline; per-line descent tiers handle bottom padding.
             lineHeight = (baseFontSizeSp * 1.96f).sp,
@@ -578,6 +593,9 @@ fun ReaderLayoutGuided(
 
     val guidedCacheKey = remember(
         viewType,
+        effectiveScript,
+        if (effectiveScript == QuranScripts.KFQPC_V2) isDark else false,
+        if (effectiveScript == QuranScripts.DK_INDOPAK) (atlasBundle != null) else false,
         config.waqafLevel,
         config.silentDimAlpha,
         config.dimLafdzulJalalahAlif,
@@ -602,6 +620,9 @@ fun ReaderLayoutGuided(
     ) {
         listOf(
             viewType,
+            effectiveScript,
+            if (effectiveScript == QuranScripts.KFQPC_V2) isDark else false,
+            if (effectiveScript == QuranScripts.DK_INDOPAK) (atlasBundle != null) else false,
             config.waqafLevel,
             config.silentDimAlpha,
             config.dimLafdzulJalalahAlif,
@@ -678,7 +699,15 @@ fun ReaderLayoutGuided(
 
             val items = ArrayList<GuidedRawItem>()
             for ((surahNo, ayahRange) in ranges) {
-                val msiAyahs = MsiQuranRepository.getAyahRange(surahNo, ayahRange.first, ayahRange.last)
+                val analyzedAyahs = GuidedScriptLoader.loadAyahRange(
+                    surahNo = surahNo,
+                    fromAyah = ayahRange.first,
+                    toAyah = ayahRange.last,
+                    effectiveScript = effectiveScript,
+                    config = config,
+                    isDark = isDark,
+                    quranRepo = readerVm.repository,
+                )
                 val divisionStarts: Map<Int, Pair<Int?, Int?>> = if (showJuzHizbDividers) {
                     withContext(Dispatchers.IO) {
                         readerVm.repository.getAyahDivisionStartsInRange(
@@ -720,28 +749,22 @@ fun ReaderLayoutGuided(
                     }
                 }
 
-                for (msi in msiAyahs) {
-                    if (!(emittedAyah1Division && msi.ayahNo == 1)) {
-                        divisionStarts[msi.ayahNo]?.let { (juzNo, hizbNo) ->
+                for (analyzed in analyzedAyahs) {
+                    if (!(emittedAyah1Division && analyzed.ayahNo == 1)) {
+                        divisionStarts[analyzed.ayahNo]?.let { (juzNo, hizbNo) ->
                             flushFlowBuffer()
                             items.add(
                                 GuidedRawItem.DivisionMarker(
-                                    surahNo = msi.surahNo,
-                                    ayahNo = msi.ayahNo,
+                                    surahNo = analyzed.surahNo,
+                                    ayahNo = analyzed.ayahNo,
                                     juzNo = juzNo,
                                     hizbNo = hizbNo,
                                 )
                             )
                         }
                     }
-                    val analyzed = GuidedReadingEngine.analyzeAyah(
-                        surahNo = msi.surahNo,
-                        ayahNo = msi.ayahNo,
-                        msiText = msi.text,
-                        config = config,
-                    )
                     val rawTranslit = if (needsTranslit) {
-                        translitByAyahId[QuranMeta.getAyahId(msi.surahNo, msi.ayahNo)]
+                        translitByAyahId[QuranMeta.getAyahId(analyzed.surahNo, analyzed.ayahNo)]
                             ?.takeIf { it.isNotBlank() }
                     } else null
                     val chunkTranslits = if (needsTranslit) {
@@ -750,7 +773,7 @@ fun ReaderLayoutGuided(
                         emptyList()
                     }
                     val wbwWords = if (needsTranslation) {
-                        GuidedWbwTranslationRepository.getWordTranslations(msi.surahNo, msi.ayahNo)
+                        GuidedWbwTranslationRepository.getWordTranslations(analyzed.surahNo, analyzed.ayahNo)
                     } else {
                         emptyList()
                     }
@@ -796,8 +819,8 @@ fun ReaderLayoutGuided(
 
     // Pack continuous runs into exact single visual rows using cached canonical 28sp word widths.
     // Keyed on settled `arabicSizeMult` (not live `pinchZoomMult`) so 120fps pinch never thrashes rows.
-    val settledFontSizeSp = (28f * arabicSizeMult).coerceIn(
-        16f,
+    val settledFontSizeSp = (scriptBaseSp * arabicSizeMult).coerceIn(
+        14f,
         com.quranapp.android.utils.reader.ReaderTextSizeUtils.ARABIC_FONT_MAX_SP,
     )
     val flowAvailableWidthPx = remember(containerMaxWidthPx, density) {
@@ -808,13 +831,16 @@ fun ReaderLayoutGuided(
         rawItems,
         flowAvailableWidthPx,
         settledFontSizeSp,
+        effectiveScript,
+        atlasBundle,
+        isDark,
         config.chunkBoxesEnabled,
         config.chunkGapDp,
         config.transliterationMode,
         config.translationMode,
         config.waqafLevel,
-        ligatureConfig,
-        lpmqFontFamily,
+        effectiveFontFeatures,
+        activeVectorFontFamily,
         density,
         labelSmallStyle,
         muanaqahPillText,
@@ -822,14 +848,13 @@ fun ReaderLayoutGuided(
         sajdahPillText,
     ) {
         val raw = rawItems ?: return@remember null
-        val fontFeatures = arabicFontFeatureSettings(ligatureConfig)
         val baseMeasureStyle = TextStyle(
-            fontFamily = lpmqFontFamily,
+            fontFamily = activeVectorFontFamily,
             fontSize = GuidedWordWidthCache.BASE_ARABIC_SP.sp,
             letterSpacing = 0.sp,
-            fontFeatureSettings = fontFeatures,
+            fontFeatureSettings = effectiveFontFeatures,
         )
-        val arabicCacheKey = listOf(lpmqFontFamily, fontFeatures, density.density, density.fontScale)
+        val arabicCacheKey = listOf(effectiveScript, activeVectorFontFamily, effectiveFontFeatures, isDark, density.density, density.fontScale)
         val labelCacheKey = listOf(labelSmallStyle.fontFamily, density.density, density.fontScale)
         val fontScaleRatio = settledFontSizeSp / GuidedWordWidthCache.BASE_ARABIC_SP
         val fontSizePx = with(density) { settledFontSizeSp.sp.toPx() }
@@ -918,10 +943,45 @@ fun ReaderLayoutGuided(
             var rowW = 0
             var itemCount = 0
             for (word in chunk.words) {
-                val baseW = GuidedWordWidthCache.measureArabicWordAtBase(
-                    arabicCacheKey, word.displayText, baseMeasureStyle, sharedTextMeasurer,
-                )
-                val wordW = ceil(baseW * fontScaleRatio).toInt() + wordHPaddingPx
+                val wordW = when {
+                    atlasBundle != null && !word.atlasPlacements.isNullOrEmpty() -> {
+                        val totalAdvanceFu = word.atlasPlacements.sumOf { it.xAdvanceFu }
+                        ceil(totalAdvanceFu * (fontSizePx / atlasBundle.meta.font.unitsPerEm))
+                            .toInt()
+                            .coerceAtLeast(1) + wordHPaddingPx
+                    }
+
+                    !word.scriptGlyphText.isNullOrEmpty() && word.mushafPageNo > 0 -> {
+                        val pageFont = FontResolver.fontFamily(QuranScripts.KFQPC_V2, word.mushafPageNo, isDark)
+                        val baseW = if (pageFont != FontFamily.Default) {
+                            GuidedWordWidthCache.measureArabicWordAtBase(
+                                cacheKey = arabicCacheKey,
+                                wordText = word.scriptGlyphText,
+                                baseStyle = baseMeasureStyle.copy(fontFamily = pageFont, fontFeatureSettings = null),
+                                textMeasurer = sharedTextMeasurer,
+                                lookupKey = "p${word.mushafPageNo}:${word.scriptGlyphText}",
+                            )
+                        } else {
+                            GuidedWordWidthCache.measureArabicWordAtBase(
+                                cacheKey = arabicCacheKey,
+                                wordText = word.displayText,
+                                baseStyle = baseMeasureStyle,
+                                textMeasurer = sharedTextMeasurer,
+                            )
+                        }
+                        ceil(baseW * fontScaleRatio).toInt() + wordHPaddingPx
+                    }
+
+                    else -> {
+                        val baseW = GuidedWordWidthCache.measureArabicWordAtBase(
+                            cacheKey = arabicCacheKey,
+                            wordText = word.displayText,
+                            baseStyle = baseMeasureStyle,
+                            textMeasurer = sharedTextMeasurer,
+                        )
+                        ceil(baseW * fontScaleRatio).toInt() + wordHPaddingPx
+                    }
+                }
                 rowW += wordW
                 itemCount++
             }
@@ -2408,6 +2468,8 @@ fun ReaderLayoutGuided(
                         arabicFontFamily = arabicTextStyle.fontFamily,
                         arabicFontFeatureSettings = arabicTextStyle.fontFeatureSettings,
                         arabicSizeMult = effectiveArabicSizeMult,
+                        effectiveScript = effectiveScript,
+                        isDark = isDark,
                     )
                     is GuidedListItem.DivisionMarker -> com.quranapp.android.components.reader.JuzHizbDivider(
                         juzNo = item.juzNo,
@@ -3443,7 +3505,7 @@ internal fun computeArabicTextDescentTier(text: String): ChunkDescentTier {
             while (j < token.length && isArabicDiacriticForCueAnchor(token[j])) {
                 when (token[j].code) {
                     0x0650, 0x0655 -> hasLowMark = true // kasra, hamza below
-                    0x064D, 0x0656, 0x06EA, 0x06E3 -> { // kasratan, subscript alif, imalah, low sin
+                    0x064D, 0x0656, 0x06EA, 0x06E3, 0x06ED -> { // kasratan, subscript alif, imalah, low sin, low iqlab meem
                         hasLowMark = true
                         hasDeepMark = true
                     }
@@ -3481,9 +3543,9 @@ internal fun computeArabicTextAscentTier(text: String): ChunkAscentTier {
     var i = 0
     while (i < text.length) {
         val cp = text[i].code
-        if (cp in 0x0621..0x064A) {
+        if (cp in 0x0621..0x064A || cp == 0x0671) {
             val isTallLetter = cp == 0x0627 || cp == 0x0622 || cp == 0x0623 || cp == 0x0625 ||
-                cp == 0x0644 || cp == 0x0643 || cp == 0x0637 || cp == 0x0638
+                cp == 0x0671 || cp == 0x0644 || cp == 0x0643 || cp == 0x0637 || cp == 0x0638
             var j = i + 1
             var hasShaddah = false
             var upperMarkCount = 0
@@ -3497,7 +3559,7 @@ internal fun computeArabicTextAscentTier(text: String): ChunkAscentTier {
                         hasDaggerAlif = true
                         upperMarkCount++
                     }
-                    0x064B, 0x064C, 0x064E, 0x064F, 0x0652, 0x0654, 0x0657, 0x0671, 0x06E1 -> upperMarkCount++
+                    0x064B, 0x064C, 0x064E, 0x064F, 0x0652, 0x0654, 0x0657, 0x065E, 0x0671, 0x06E1 -> upperMarkCount++
                 }
                 j++
             }
@@ -3694,7 +3756,18 @@ internal fun GuidedWordCell(
         else -> OverheadCueAlign.CENTER
     }
 
-    val doubleMimUnstacked = arabicTextStyle.fontFeatureSettings.let { features ->
+    val isKfqpcWord = !word.scriptGlyphText.isNullOrEmpty() && word.mushafPageNo > 0
+    val atlasBundle = if (!word.atlasPlacements.isNullOrEmpty()) LocalQuranAtlasBundle.current else null
+    val isAtlasWord = atlasBundle != null && !word.atlasPlacements.isNullOrEmpty()
+    val kfqpcPageFont = if (isKfqpcWord) {
+        remember(word.mushafPageNo, isDark) {
+            FontResolver.fontFamily(QuranScripts.KFQPC_V2, word.mushafPageNo, isDark)
+        }
+    } else null
+    val renderKfqpc = isKfqpcWord && kfqpcPageFont != null && kfqpcPageFont != FontFamily.Default
+    val isLpmqScript = !word.isUthmaniEncoding && !renderKfqpc && !isAtlasWord
+
+    val doubleMimUnstacked = isLpmqScript && arabicTextStyle.fontFeatureSettings.let { features ->
         features != null && (features.contains("ss05 0") || features.contains("liga 0"))
     }
     val renderLayers = remember(
@@ -3703,6 +3776,8 @@ internal fun GuidedWordCell(
         word.stopEnding,
         word.partialTanwinDim,
         word.ghostStartVowel,
+        word.isUthmaniEncoding,
+        isLpmqScript,
         baseColor,
         ghunnahBlue,
         qalqalahColor,
@@ -3733,6 +3808,7 @@ internal fun GuidedWordCell(
             gharibAmberColor = gharibAmber,
             config = config,
             ligaturesDisabled = doubleMimUnstacked,
+            isLpmqScript = isLpmqScript,
         )
     }
 
@@ -3740,7 +3816,10 @@ internal fun GuidedWordCell(
         renderLayers.base.text,
         showIqlabCue,
         gharibBadge,
+        renderKfqpc,
+        isAtlasWord,
     ) {
+        if (renderKfqpc || isAtlasWord) return@remember null
         val text = renderLayers.base.text
         if (text.isEmpty()) return@remember null
         val cueCount = (if (showIqlabCue) 1 else 0) +
@@ -3786,9 +3865,11 @@ internal fun GuidedWordCell(
     val primaryColor = colorScheme.primary
     val resolvedArabicStyle = LocalTextStyle.current.merge(arabicTextStyle).let { style ->
         val withColor = if (style.color == Color.Unspecified) style.copy(color = baseColor) else style
-        if (renderLayers.disableDoubleMimLigature ||
-            renderLayers.disableSpecialWordLigatures ||
-            renderLayers.disableLigaFeature
+        if (isLpmqScript && (
+                renderLayers.disableDoubleMimLigature ||
+                    renderLayers.disableSpecialWordLigatures ||
+                    renderLayers.disableLigaFeature
+                )
         ) {
             var updated = withColor.fontFeatureSettings
             if (renderLayers.disableDoubleMimLigature) {
@@ -3961,63 +4042,122 @@ internal fun GuidedWordCell(
                         Modifier
                     }
                 )
-            if (needsUnifiedCanvas) {
-                GuidedWordOverlayCanvas(
-                    baseText = renderLayers.baseWithoutIsolatedMarks ?: renderLayers.base,
-                    crispOverlay = renderLayers.crispOverlay,
-                    crispAlignLeft = renderLayers.crispAlignLeft,
-                    taMarbutahBodyOverlay = renderLayers.taMarbutahBodyOverlay,
-                    taMarbutahAlignLeft = renderLayers.taMarbutahAlignLeft,
-                    isolatedMarkOverlays = renderLayers.isolatedMarkOverlays,
-                    arabicTextStyle = resolvedArabicStyle,
-                    modifier = wordBoxModifier,
-                    onAnchorPositioned = if (trackPosition) { pos ->
-                        anchorRef.rootPos = pos
-                        syncWordAnchors()
-                    } else null,
-                    onAnchorLayout = if (trackPosition || needsCueLayout || isAudioWordActive) {
-                        { layout, crispLayout, offset ->
+            when {
+                isAtlasWord -> {
+                    QuranAtlasText(
+                        placements = word.atlasPlacements!!,
+                        bundle = atlasBundle!!,
+                        fontSize = resolvedArabicStyle.fontSize,
+                        lineHeight = resolvedArabicStyle.lineHeight,
+                        color = resolvedArabicStyle.color,
+                        modifier = wordBoxModifier.then(
+                            if (trackPosition) {
+                                Modifier.onGloballyPositioned { coords ->
+                                    if (!coords.isAttached) return@onGloballyPositioned
+                                    anchorRef.rootPos = coords.positionInRoot()
+                                    syncWordAnchors()
+                                }
+                            } else {
+                                Modifier
+                            }
+                        ),
+                    )
+                }
+
+                renderKfqpc -> {
+                    Text(
+                        text = word.scriptGlyphText!!,
+                        style = resolvedArabicStyle.copy(
+                            fontFamily = kfqpcPageFont,
+                            fontFeatureSettings = null,
+                        ),
+                        softWrap = false,
+                        maxLines = 1,
+                        onTextLayout = { layout ->
                             anchorRef.layout = layout
-                            anchorRef.crispLayout = crispLayout
-                            anchorRef.offset = offset
+                            anchorRef.crispLayout = null
+                            anchorRef.offset = Offset.Zero
                             if (needsCueLayout && cueLayoutState !== layout) {
                                 cueLayoutState = layout
                             }
                             if (trackPosition) {
                                 syncWordAnchors()
                             }
-                        }
-                    } else null,
-                )
-            } else {
-                Text(
-                    text = renderLayers.base,
-                    style = resolvedArabicStyle,
-                    softWrap = false,
-                    maxLines = 1,
-                    onTextLayout = { layout ->
-                        anchorRef.layout = layout
-                        anchorRef.crispLayout = null
-                        anchorRef.offset = Offset.Zero
-                        if (needsCueLayout && cueLayoutState !== layout) {
-                            cueLayoutState = layout
-                        }
-                        if (trackPosition) {
+                        },
+                        modifier = wordBoxModifier.then(
+                            if (trackPosition) {
+                                Modifier.onGloballyPositioned { coords ->
+                                    if (!coords.isAttached) return@onGloballyPositioned
+                                    anchorRef.rootPos = coords.positionInRoot()
+                                    syncWordAnchors()
+                                }
+                            } else {
+                                Modifier
+                            }
+                        ),
+                    )
+                }
+
+                needsUnifiedCanvas -> {
+                    GuidedWordOverlayCanvas(
+                        baseText = renderLayers.baseWithoutIsolatedMarks ?: renderLayers.base,
+                        crispOverlay = renderLayers.crispOverlay,
+                        crispAlignLeft = renderLayers.crispAlignLeft,
+                        taMarbutahBodyOverlay = renderLayers.taMarbutahBodyOverlay,
+                        taMarbutahAlignLeft = renderLayers.taMarbutahAlignLeft,
+                        isolatedMarkOverlays = renderLayers.isolatedMarkOverlays,
+                        arabicTextStyle = resolvedArabicStyle,
+                        modifier = wordBoxModifier,
+                        onAnchorPositioned = if (trackPosition) { pos ->
+                            anchorRef.rootPos = pos
                             syncWordAnchors()
-                        }
-                    },
-                    modifier = wordBoxModifier.then(
-                        if (trackPosition) {
-                            Modifier.onGloballyPositioned { coords ->
-                                if (!coords.isAttached) return@onGloballyPositioned
-                                anchorRef.rootPos = coords.positionInRoot()
+                        } else null,
+                        onAnchorLayout = if (trackPosition || needsCueLayout || isAudioWordActive) {
+                            { layout, crispLayout, offset ->
+                                anchorRef.layout = layout
+                                anchorRef.crispLayout = crispLayout
+                                anchorRef.offset = offset
+                                if (needsCueLayout && cueLayoutState !== layout) {
+                                    cueLayoutState = layout
+                                }
+                                if (trackPosition) {
+                                    syncWordAnchors()
+                                }
+                            }
+                        } else null,
+                    )
+                }
+
+                else -> {
+                    Text(
+                        text = renderLayers.base,
+                        style = resolvedArabicStyle,
+                        softWrap = false,
+                        maxLines = 1,
+                        onTextLayout = { layout ->
+                            anchorRef.layout = layout
+                            anchorRef.crispLayout = null
+                            anchorRef.offset = Offset.Zero
+                            if (needsCueLayout && cueLayoutState !== layout) {
+                                cueLayoutState = layout
+                            }
+                            if (trackPosition) {
                                 syncWordAnchors()
                             }
-                        } else {
-                            Modifier
-                        }
-                    ),
-                )
+                        },
+                        modifier = wordBoxModifier.then(
+                            if (trackPosition) {
+                                Modifier.onGloballyPositioned { coords ->
+                                    if (!coords.isAttached) return@onGloballyPositioned
+                                    anchorRef.rootPos = coords.positionInRoot()
+                                    syncWordAnchors()
+                                }
+                            } else {
+                                Modifier
+                            }
+                        ),
+                    )
+                }
             }
 
             if (showIqlabCue || gharibBadge != null) {
@@ -4214,7 +4354,13 @@ private enum class OverheadCueAlign { START, CENTER, END }
 
 private fun isArabicDiacriticForCueAnchor(ch: Char): Boolean {
     val cp = ch.code
-    return (cp in 0x064B..0x065F) || cp == 0x0670 || (cp in 0x06D6..0x06ED) || (cp in 0x08D4..0x08FF)
+    return cp == 0x034F ||
+            cp == 0x0614 || cp == 0x0615 || cp == 0x0617 ||
+            (cp in 0x064B..0x065F) ||
+            cp == 0x0670 ||
+            (cp in 0x06D6..0x06ED) ||
+            cp == 0x089C ||
+            (cp in 0x08D4..0x08FF)
 }
 
 internal data class IsolatedMarkOverlay(
@@ -4563,21 +4709,27 @@ private fun GuidedSurahSeparator(
     arabicFontFamily: FontFamily?,
     arabicFontFeatureSettings: String?,
     arabicSizeMult: Float = 1f,
+    effectiveScript: String = QuranScripts.LPMQ_MSI,
+    isDark: Boolean = false,
 ) {
     val surahMeta by produceState<SurahWithLocalizations?>(null, surahNo) {
         value = withContext(Dispatchers.IO) {
             DatabaseProvider.getQuranRepository().getSurahWithLocalizations(surahNo)
         }
     }
-    val bismillahText by produceState<String?>(null, surahNo) {
+    val bismillahDisplay by produceState<GuidedScriptLoader.BismillahDisplay?>(
+        initialValue = null,
+        surahNo,
+        effectiveScript,
+        isDark,
+    ) {
         value = if (surahNo != 1 && surahNo != 9) {
-            withContext(Dispatchers.Default) {
-                MsiQuranRepository.getAyah(1, 1)?.text
-            }
+            GuidedScriptLoader.loadBismillah(effectiveScript, isDark)
         } else {
             null
         }
     }
+    val atlasBundle = if (effectiveScript == QuranScripts.DK_INDOPAK) LocalQuranAtlasBundle.current else null
 
     val surahName = surahMeta?.getCurrentName()
     val surahMeaning = surahMeta?.getCurrentMeaning()?.takeIf { it.isNotBlank() }
@@ -4690,25 +4842,67 @@ private fun GuidedSurahSeparator(
             }
         }
 
-        val resolvedBismillah = bismillahText
-        if (!resolvedBismillah.isNullOrBlank()) {
-            val bismillahSp = (26f * arabicSizeMult).coerceIn(20f, 68f)
+        val resolvedBismillah = bismillahDisplay
+        if (resolvedBismillah != null && resolvedBismillah.text.isNotBlank()) {
+            val scriptScale = effectiveScript.getQuranScriptVerseTextSizeMediumSp() / 28f
+            val bismillahSp = (26f * scriptScale * arabicSizeMult).coerceIn(18f, 68f)
             val bismillahTopPadding = (10f + (bismillahSp - 26f).coerceAtLeast(0f) * 0.35f).dp
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                Text(
-                    text = resolvedBismillah,
-                    style = TextStyle(
-                        fontFamily = arabicFontFamily,
-                        fontSize = bismillahSp.sp,
-                        lineHeight = (bismillahSp * 1.96f).sp,
-                        color = colorScheme.onBackground,
-                        fontFeatureSettings = arabicFontFeatureSettings,
-                        textAlign = TextAlign.Center,
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = bismillahTopPadding, bottom = 4.dp),
-                )
+                if (effectiveScript == QuranScripts.DK_INDOPAK &&
+                    atlasBundle != null &&
+                    !resolvedBismillah.atlasPlacements.isNullOrEmpty()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = bismillahTopPadding, bottom = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(
+                            space = (bismillahSp * 0.22f).dp,
+                            alignment = Alignment.CenterHorizontally,
+                        ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        for (placements in resolvedBismillah.atlasPlacements) {
+                            QuranAtlasText(
+                                placements = placements,
+                                bundle = atlasBundle,
+                                fontSize = bismillahSp.sp,
+                                lineHeight = (bismillahSp * 1.96f).sp,
+                                color = colorScheme.onBackground,
+                            )
+                        }
+                    }
+                } else {
+                    val kfqpcFont = if (effectiveScript == QuranScripts.KFQPC_V2 && resolvedBismillah.mushafPageNo > 0) {
+                        remember(resolvedBismillah.mushafPageNo, isDark) {
+                            FontResolver.fontFamily(QuranScripts.KFQPC_V2, resolvedBismillah.mushafPageNo, isDark)
+                        }
+                    } else null
+                    val finalFont = if (kfqpcFont != null && kfqpcFont != FontFamily.Default) {
+                        kfqpcFont
+                    } else {
+                        arabicFontFamily
+                    }
+                    val finalText = if (effectiveScript == QuranScripts.KFQPC_V2 && (kfqpcFont == null || kfqpcFont == FontFamily.Default)) {
+                        "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ"
+                    } else {
+                        resolvedBismillah.text
+                    }
+                    Text(
+                        text = finalText,
+                        style = TextStyle(
+                            fontFamily = finalFont,
+                            fontSize = bismillahSp.sp,
+                            lineHeight = (bismillahSp * 1.96f).sp,
+                            color = colorScheme.onBackground,
+                            fontFeatureSettings = if (effectiveScript == QuranScripts.LPMQ_MSI) arabicFontFeatureSettings else null,
+                            textAlign = TextAlign.Center,
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = bismillahTopPadding, bottom = 4.dp),
+                    )
+                }
             }
         }
     }
@@ -4817,9 +5011,12 @@ private const val SMALL_HIGH_MADDA_CHAR = '\u06E4'
 
 private fun isArabicCombiningMark(ch: Char): Boolean {
     val cp = ch.code
-    return (cp in 0x064B..0x065F) ||
+    return cp == 0x034F ||
+            cp == 0x0614 || cp == 0x0615 || cp == 0x0617 ||
+            (cp in 0x064B..0x065F) ||
             cp == 0x0670 ||
             (cp in 0x06D6..0x06ED && cp != 0x06DE && cp != 0x06E9) ||
+            cp == 0x089C ||
             (cp in 0x08D4..0x08FF)
 }
 
@@ -4843,6 +5040,7 @@ internal fun buildGuidedWordRenderLayers(
     config: GuidedReadingConfig,
     ligaturesDisabled: Boolean = false,
     isDesktop: Boolean = Platform.environment.isDesktop,
+    isLpmqScript: Boolean = !word.isUthmaniEncoding,
 ): GuidedWordRenderLayers {
     val rawText = word.displayText
     val ghostVowelChar = if (config.ghostVowelsEnabled) {
@@ -4926,7 +5124,7 @@ internal fun buildGuidedWordRenderLayers(
     // when STOP_HARAKAH lands on final `ه`: expand stopClusterBaseStart back to the start of the
     // unbroken ligature so Layer 1 (dimmed + stop harakah) and Layer 2 (crisp without stop harakah)
     // both shape the exact same `uniFDF2`/`falillahi` glyph with 0px drift and never force `ss09 0`.
-    if (stopClusterBaseStart in text.indices && text[stopClusterBaseStart] == '\u0647') {
+    if (isLpmqScript && stopClusterBaseStart in text.indices && text[stopClusterBaseStart] == '\u0647') {
         fun prevBaseIndex(beforeIdx: Int): Int {
             var idx = beforeIdx - 1
             while (idx >= 0 && isArabicCombiningMark(text[idx])) idx--
@@ -4996,6 +5194,7 @@ internal fun buildGuidedWordRenderLayers(
     // causes stacked + unstacked layers to collide and jumble (e.g. وَمِمَّا in 2:3). Skipping the
     // 2-layer trick on Android lets single-pass shaping render clean, unclipped `مِـمَّ`.
     val splitMimGhunnahLigatures: List<Pair<Int, Int>> = if (
+        isLpmqScript &&
         config.ghunnahAccentEnabled &&
         !ligaturesDisabled &&
         isDesktop
@@ -5141,8 +5340,13 @@ internal fun buildGuidedWordRenderLayers(
             }
         }
     }
-    val splitLigatureFlags = detectColorSplitInsideLpmqLigature(text, activeColorBoundaries)
-    val disableLigaForSadDadTanwin = activeTanwinDim != null &&
+    val splitLigatureFlags = if (isLpmqScript) {
+        detectColorSplitInsideLpmqLigature(text, activeColorBoundaries)
+    } else {
+        LpmqSplitLigatureFlags.NONE
+    }
+    val disableLigaForSadDadTanwin = isLpmqScript &&
+        activeTanwinDim != null &&
         activeTanwinDim.tanwinCharIndex in text.indices &&
         text[activeTanwinDim.tanwinCharIndex] == '\u064B' &&
         activeTanwinDim.clusterBaseIndex in text.indices &&
@@ -5178,13 +5382,15 @@ internal fun buildGuidedWordRenderLayers(
             val s = span.startIndex.coerceIn(0, text.length)
             val e = span.endIndexExclusive.coerceIn(s, text.length)
             for (i in s until e) {
-                if (text[i] == SMALL_HIGH_MADDA_CHAR) {
+                val isWaveChar = text[i] == SMALL_HIGH_MADDA_CHAR ||
+                    (word.isUthmaniEncoding && text[i] == '\u0653')
+                if (isWaveChar) {
                     waveIndices.add(i)
                     // LPMQ ligates dagger alif (`ٰ` U+0670) or fathah (`َ` U+064E) + `ۤ` into
                     // `fatri.madwajib.2` / `fathah.madwajib` (e.g. 10:51 اٰۤلْـٰٔنَ, 89:18 تَحٰۤضُّوْنَ).
                     // Include the immediately preceding vowel mark so Layer 1 + DstOut mask strip
                     // the whole ligature cleanly instead of leaving a duplicated black mark underneath.
-                    if (i > 0 && (text[i - 1] == '\u0670' || text[i - 1] == '\u064E')) {
+                    if (isLpmqScript && i > 0 && (text[i - 1] == '\u0670' || text[i - 1] == '\u064E')) {
                         waveIndices.add(i - 1)
                     }
                 }
@@ -5196,7 +5402,7 @@ internal fun buildGuidedWordRenderLayers(
     if (config.dimIqlabSilentNun && word.hasIqlab) {
         val iqlabMeemIndices = HashSet<Int>()
         for (i in text.indices) {
-            if (text[i] == '\u06E2') iqlabMeemIndices.add(i)
+            if (text[i] == '\u06E2' || text[i] == '\u06ED') iqlabMeemIndices.add(i)
         }
         if (iqlabMeemIndices.isNotEmpty()) {
             val iqlabTint = if (config.ghunnahAccentEnabled) ghunnahColor else baseColor
@@ -5207,9 +5413,9 @@ internal fun buildGuidedWordRenderLayers(
     if (config.highlightSadSinCue && (word.surahNo to word.ayahNo) in setOf(2 to 245, 7 to 69)) {
         val sinIndices = HashSet<Int>()
         for (i in text.indices) {
-            if (text[i] == '\u06E3') {
+            if (text[i] == '\u06E3' || text[i] == '\u06DC') {
                 sinIndices.add(i)
-                if (i + 1 < text.length && text[i + 1] in setOf('\u064F', '\u0652', '\u064E')) {
+                if (i + 1 < text.length && text[i + 1] in setOf('\u064F', '\u0652', '\u06E1', '\u064E')) {
                     sinIndices.add(i + 1)
                 }
             }
