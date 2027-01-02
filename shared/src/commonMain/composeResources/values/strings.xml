@@ -761,7 +761,7 @@
     <string name="guided_legend_std_shila_desc">Optional, continuing is preferred</string>
     <string name="guided_legend_std_la_title">La Waqfa Fih (لا)</string>
     <string name="guided_legend_std_la_desc">Do not stop — continue reading smoothly</string>
-    <string name="guided_legend_std_muanaqah_title">Waqaf Mu'anaqah (ۛ)</string>
+    <string name="guided_legend_std_muanaqah_title">Waqaf Mu'anaqah (∴)</string>
     <string name="guided_legend_std_muanaqah_desc">Pause at one of the two triple-dot marks, not both</string>
     <string name="guided_legend_std_saktah_title">Saktah (س)</string>
     <string name="guided_legend_std_saktah_desc">Brief pause (~1 second) without taking a breath</string>

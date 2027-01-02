@@ -5,6 +5,7 @@ import com.quranapp.android.api.models.mediaplayer.VerseSegment
 import com.quranapp.android.components.reader.guided.FlowChunkEntry
 import com.quranapp.android.components.reader.guided.GuidedChunkAudioPlayer
 import com.quranapp.android.components.reader.guided.packFlowEntriesIntoLines
+import com.quranapp.android.components.reader.guided.toLevel2DisplayStyle
 import com.quranapp.android.db.entities.wbw.WbwWordEntity
 import com.quranapp.android.utils.reader.QuranScriptUtils
 import com.quranapp.android.utils.reader.QuranScripts
@@ -1716,5 +1717,16 @@ class GuidedReadingEngineTest {
             "Expected Mad Shilah Thawilah cross-word link on عِندَهُۥٓ إِلَّا",
             kursi.chunks.any { CrossWordLinkType.MAD_SHILAH_THAWILAH in it.linkReasons },
         )
+    }
+
+    @Test
+    fun waqafMarkInfoBoxMappingUsesLevel2DisplayStyles() {
+        assertEquals(WaqafDisplayStyle.SOLID_STOP, WaqafMark.MANDATORY_MIM.toLevel2DisplayStyle())
+        assertEquals(WaqafDisplayStyle.OPTIONAL_PREFER_STOP, WaqafMark.PREFERRED_QILA.toLevel2DisplayStyle())
+        assertEquals(WaqafDisplayStyle.DASHED_OPTIONAL, WaqafMark.JAIZ_JIM.toLevel2DisplayStyle())
+        assertEquals(WaqafDisplayStyle.OPTIONAL_PREFER_CONTINUE, WaqafMark.CONTINUE_SILA.toLevel2DisplayStyle())
+        assertEquals(WaqafDisplayStyle.NO_STOP_FLOW, WaqafMark.NO_STOP_LA.toLevel2DisplayStyle())
+        assertEquals(WaqafDisplayStyle.MUANAQAH_PAIR, WaqafMark.MUANAQAH.toLevel2DisplayStyle())
+        assertEquals(WaqafDisplayStyle.SAKTAH_BADGE, WaqafMark.SAKTAH.toLevel2DisplayStyle())
     }
 }

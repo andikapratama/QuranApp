@@ -5728,7 +5728,8 @@ internal fun WaqafDividerCue(
     isDark: Boolean = ThemeUtils.observeDarkTheme(),
     colorVisionMode: GuidedColorVisionMode = GuidedColorVisionMode.DEFAULT,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit,
+    compact: Boolean = false,
+    onClick: (() -> Unit)? = null,
 ) {
     val palette = colorVisionMode.palette(isDark)
     val pauseColor = Color(palette.pauseArgb)
@@ -5739,16 +5740,17 @@ internal fun WaqafDividerCue(
     // without overflowing compact phone widths.
     val iconScale = (arabicFontSp / 28f).coerceIn(0.85f, 1.85f)
     val pillScale = 1f + ((arabicFontSp - 28f) / 56f).coerceIn(0f, 1f) * 0.45f
+    val clickModifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
     when (displayStyle) {
         WaqafDisplayStyle.SOLID_STOP -> {
             // Pause symbol (⏸) in dedicated pause color
             Box(
                 modifier = modifier
-                    .padding(horizontal = (6f * iconScale.coerceAtMost(1.4f)).dp)
+                    .then(if (compact) Modifier else Modifier.padding(horizontal = (6f * iconScale.coerceAtMost(1.4f)).dp))
                     .size((20f * iconScale).dp)
                     .clip(RoundedCornerShape((6f * iconScale).dp))
                     .background(pauseColor.alpha(if (isDark) 0.18f else 0.12f))
-                    .clickable(onClick = onClick),
+                    .then(clickModifier),
                 contentAlignment = Alignment.Center,
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy((2.2f * iconScale).dp)) {
@@ -5779,6 +5781,7 @@ internal fun WaqafDividerCue(
                 isDark = isDark,
                 iconScale = iconScale,
                 modifier = modifier,
+                compact = compact,
                 onClick = onClick,
             )
         }
@@ -5792,6 +5795,7 @@ internal fun WaqafDividerCue(
                 isDark = isDark,
                 iconScale = iconScale,
                 modifier = modifier,
+                compact = compact,
                 onClick = onClick,
             )
         }
@@ -5805,6 +5809,7 @@ internal fun WaqafDividerCue(
                 isDark = isDark,
                 iconScale = iconScale,
                 modifier = modifier,
+                compact = compact,
                 onClick = onClick,
             )
         }
@@ -5813,11 +5818,11 @@ internal fun WaqafDividerCue(
             // RTL flow double chevron pointing LEFT (⏪ — keep reading!)
             Box(
                 modifier = modifier
-                    .padding(horizontal = (4f * iconScale.coerceAtMost(1.4f)).dp)
+                    .then(if (compact) Modifier else Modifier.padding(horizontal = (4f * iconScale.coerceAtMost(1.4f)).dp))
                     .size((20f * iconScale).dp)
                     .clip(RoundedCornerShape((6f * iconScale).dp))
                     .background(flowColor.alpha(if (isDark) 0.16f else 0.12f))
-                    .clickable(onClick = onClick),
+                    .then(clickModifier),
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(modifier = Modifier.size((12f * iconScale).dp)) {
@@ -5855,11 +5860,11 @@ internal fun WaqafDividerCue(
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Row(
                     modifier = modifier
-                        .padding(horizontal = 5.dp)
+                        .then(if (compact) Modifier else Modifier.padding(horizontal = 5.dp))
                         .clip(CircleShape)
                         .background(bg)
                         .border(0.75.dp, border, CircleShape)
-                        .clickable(onClick = onClick)
+                        .then(clickModifier)
                         .padding(horizontal = (8f * pillScale).dp, vertical = (3.5f * pillScale).dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy((5f * pillScale).dp),
@@ -5892,11 +5897,11 @@ internal fun WaqafDividerCue(
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Row(
                     modifier = modifier
-                        .padding(horizontal = 5.dp)
+                        .then(if (compact) Modifier else Modifier.padding(horizontal = 5.dp))
                         .clip(CircleShape)
                         .background(bg)
                         .border(1.dp, border, CircleShape)
-                        .clickable(onClick = onClick)
+                        .then(clickModifier)
                         .padding(horizontal = (9f * pillScale).dp, vertical = (4f * pillScale).dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy((5f * pillScale).dp),
@@ -5958,7 +5963,8 @@ private fun OptionalStopFlowCue(
     isDark: Boolean,
     iconScale: Float = 1f,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit,
+    compact: Boolean = false,
+    onClick: (() -> Unit)? = null,
 ) {
     // Keep both options crisp and undimmed (especially clear in dark mode); convey
     // preference unambiguously by making the preferred symbol noticeably larger.
@@ -5996,12 +6002,12 @@ private fun OptionalStopFlowCue(
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
             modifier = modifier
-                .padding(horizontal = (5f * iconScale.coerceAtMost(1.4f)).dp)
+                .then(if (compact) Modifier else Modifier.padding(horizontal = (5f * iconScale.coerceAtMost(1.4f)).dp))
                 .height((22f * iconScale).dp)
                 .clip(RoundedCornerShape(cueRadius))
                 .background(bg)
                 .border(0.75.dp, border, RoundedCornerShape(cueRadius))
-                .clickable(onClick = onClick)
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
                 .padding(horizontal = (6f * iconScale).dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy((3.5f * iconScale).dp),

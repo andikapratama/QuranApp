@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -155,6 +156,7 @@ import com.quranapp.android.reader.guided.GuidedReadingEngine
 import com.quranapp.android.reader.guided.GuidedWord
 import com.quranapp.android.reader.guided.PacerStep
 import com.quranapp.android.reader.guided.StopEndingTreatment
+import com.quranapp.android.reader.guided.WaqafDisplayStyle
 import com.quranapp.android.reader.guided.WaqafMark
 import com.quranapp.android.screens.tajweed.TajweedRouteExtras
 import com.quranapp.android.theme.alpha
@@ -850,6 +852,16 @@ private fun GuidedDockFocusInfoSection(
     }
 }
 
+internal fun WaqafMark.toLevel2DisplayStyle(): WaqafDisplayStyle = when (this) {
+    WaqafMark.MANDATORY_MIM -> WaqafDisplayStyle.SOLID_STOP
+    WaqafMark.PREFERRED_QILA -> WaqafDisplayStyle.OPTIONAL_PREFER_STOP
+    WaqafMark.JAIZ_JIM -> WaqafDisplayStyle.DASHED_OPTIONAL
+    WaqafMark.CONTINUE_SILA -> WaqafDisplayStyle.OPTIONAL_PREFER_CONTINUE
+    WaqafMark.NO_STOP_LA -> WaqafDisplayStyle.NO_STOP_FLOW
+    WaqafMark.MUANAQAH -> WaqafDisplayStyle.MUANAQAH_PAIR
+    WaqafMark.SAKTAH -> WaqafDisplayStyle.SAKTAH_BADGE
+}
+
 @Composable
 private fun ChunkWaqafInfoRow(
     waqafMark: WaqafMark,
@@ -882,110 +894,48 @@ private fun ChunkWaqafInfoRow(
     val title = stringResource(titleRes)
     val desc = stringResource(descRes)
 
+    val level2Style = waqafMark.toLevel2DisplayStyle()
     val accentColor = when (waqafMark) {
         WaqafMark.MANDATORY_MIM,
-        WaqafMark.PREFERRED_QILA,
-        WaqafMark.SAKTAH,
-        WaqafMark.MUANAQAH -> pauseColor
-        WaqafMark.CONTINUE_SILA,
+        WaqafMark.SAKTAH -> pauseColor
         WaqafMark.NO_STOP_LA -> flowColor
-        WaqafMark.JAIZ_JIM -> colorScheme.onSurface
+        WaqafMark.PREFERRED_QILA,
+        WaqafMark.JAIZ_JIM,
+        WaqafMark.CONTINUE_SILA,
+        WaqafMark.MUANAQAH -> colorScheme.onSurface
     }
-    val useNeutralSurface = waqafMark == WaqafMark.JAIZ_JIM || waqafMark == WaqafMark.MUANAQAH
+    val useNeutralSurface = waqafMark == WaqafMark.PREFERRED_QILA ||
+        waqafMark == WaqafMark.JAIZ_JIM ||
+        waqafMark == WaqafMark.CONTINUE_SILA ||
+        waqafMark == WaqafMark.MUANAQAH
     val bgColor = if (useNeutralSurface) {
-        colorScheme.surfaceVariant.alpha(if (isDark) 0.50f else 0.55f)
+        if (isDark) colorScheme.surfaceVariant.alpha(0.42f) else Color(0xFFF5F4F0)
     } else {
-        accentColor.alpha(if (isDark) 0.16f else 0.09f)
+        accentColor.alpha(if (isDark) 0.14f else 0.08f)
     }
+    val compactCueStyle = remember { TextStyle(fontSize = 24.sp) }
+
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = bgColor,
         modifier = modifier,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            when (waqafMark) {
-                WaqafMark.MANDATORY_MIM,
-                WaqafMark.PREFERRED_QILA,
-                WaqafMark.SAKTAH -> {
-                    Canvas(modifier = Modifier.size(width = 9.dp, height = 11.dp)) {
-                        val barW = size.width * 0.34f
-                        val r = CornerRadius(barW * 0.45f, barW * 0.45f)
-                        drawRoundRect(color = pauseColor, topLeft = Offset.Zero, size = Size(barW, size.height), cornerRadius = r)
-                        drawRoundRect(color = pauseColor, topLeft = Offset(size.width - barW, 0f), size = Size(barW, size.height), cornerRadius = r)
-                    }
-                }
-
-                WaqafMark.CONTINUE_SILA,
-                WaqafMark.NO_STOP_LA -> {
-                    Canvas(modifier = Modifier.size(width = 12.dp, height = 10.dp)) {
-                        val stroke = Stroke(width = size.height * 0.19f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                        val cy = size.height * 0.5f
-                        val halfH = size.height * 0.38f
-                        val tipW = size.width * 0.36f
-                        val p1 = Path().apply {
-                            moveTo(size.width * 0.50f, cy - halfH)
-                            lineTo(size.width * 0.50f - tipW, cy)
-                            lineTo(size.width * 0.50f, cy + halfH)
-                        }
-                        val p2 = Path().apply {
-                            moveTo(size.width * 0.90f, cy - halfH)
-                            lineTo(size.width * 0.90f - tipW, cy)
-                            lineTo(size.width * 0.90f, cy + halfH)
-                        }
-                        drawPath(p1, color = flowColor, style = stroke)
-                        drawPath(p2, color = flowColor, style = stroke)
-                    }
-                }
-
-                WaqafMark.JAIZ_JIM -> {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                    ) {
-                        Canvas(modifier = Modifier.size(width = 7.dp, height = 9.dp)) {
-                            val barW = size.width * 0.34f
-                            val r = CornerRadius(barW * 0.45f, barW * 0.45f)
-                            drawRoundRect(color = pauseColor, topLeft = Offset.Zero, size = Size(barW, size.height), cornerRadius = r)
-                            drawRoundRect(color = pauseColor, topLeft = Offset(size.width - barW, 0f), size = Size(barW, size.height), cornerRadius = r)
-                        }
-                        Text(
-                            text = "/",
-                            style = typography.labelSmall,
-                            color = colorScheme.onSurfaceVariant.alpha(0.65f),
-                        )
-                        Canvas(modifier = Modifier.size(width = 10.dp, height = 8.dp)) {
-                            val stroke = Stroke(width = size.height * 0.20f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                            val cy = size.height * 0.5f
-                            val halfH = size.height * 0.38f
-                            val tipW = size.width * 0.36f
-                            val p1 = Path().apply {
-                                moveTo(size.width * 0.50f, cy - halfH)
-                                lineTo(size.width * 0.50f - tipW, cy)
-                                lineTo(size.width * 0.50f, cy + halfH)
-                            }
-                            val p2 = Path().apply {
-                                moveTo(size.width * 0.90f, cy - halfH)
-                                lineTo(size.width * 0.90f - tipW, cy)
-                                lineTo(size.width * 0.90f, cy + halfH)
-                            }
-                            drawPath(p1, color = flowColor, style = stroke)
-                            drawPath(p2, color = flowColor, style = stroke)
-                        }
-                    }
-                }
-
-                WaqafMark.MUANAQAH -> {
-                    Canvas(modifier = Modifier.size(width = 10.dp, height = 9.dp)) {
-                        val r = size.height * 0.19f
-                        drawCircle(color = pauseColor, radius = r, center = Offset(size.width * 0.50f, size.height * 0.22f))
-                        drawCircle(color = pauseColor, radius = r, center = Offset(size.width * 0.22f, size.height * 0.78f))
-                        drawCircle(color = pauseColor, radius = r, center = Offset(size.width * 0.78f, size.height * 0.78f))
-                    }
-                }
+            DisableSelection {
+                WaqafDividerCue(
+                    displayStyle = level2Style,
+                    nativeWaqaf = "",
+                    muanaqahIndex = if (waqafMark == WaqafMark.MUANAQAH) 1 else null,
+                    arabicTextStyle = compactCueStyle,
+                    isDark = isDark,
+                    colorVisionMode = colorVisionMode,
+                    compact = true,
+                    onClick = null,
+                )
             }
 
             val descColor = colorScheme.onSurfaceVariant

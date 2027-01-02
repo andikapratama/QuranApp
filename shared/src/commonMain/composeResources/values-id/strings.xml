@@ -757,7 +757,7 @@
     <string name="guided_legend_std_shila_desc">Boleh berhenti, tetapi lanjut lebih utama</string>
     <string name="guided_legend_std_la_title">La Waqfa Fih (لا)</string>
     <string name="guided_legend_std_la_desc">Jangan berhenti — terus lanjutkan bacaan</string>
-    <string name="guided_legend_std_muanaqah_title">Waqaf Mu'anaqah (ۛ)</string>
+    <string name="guided_legend_std_muanaqah_title">Waqaf Mu'anaqah (∴)</string>
     <string name="guided_legend_std_muanaqah_desc">Berhenti di salah satu tanda titik tiga, jangan keduanya</string>
     <string name="guided_legend_std_saktah_title">Saktah (س)</string>
     <string name="guided_legend_std_saktah_desc">Berhenti sejenak (~1 detik) tanpa mengambil napas</string>
