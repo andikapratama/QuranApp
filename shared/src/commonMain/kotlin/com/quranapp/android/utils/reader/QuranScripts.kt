@@ -15,11 +15,10 @@ object QuranScripts {
         UTHMANI,
         DK_INDOPAK,
         KFQPC_V2,
-        KFQPC_V4,
     )
 
     fun coerce(scriptCode: String): String = when {
-        scriptCode == KFQPC_V1 -> KFQPC_V2
+        scriptCode == KFQPC_V1 || scriptCode == KFQPC_V4 -> KFQPC_V2
         scriptCode in supported -> scriptCode
         else -> DEFAULT
     }

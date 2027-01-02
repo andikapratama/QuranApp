@@ -67,7 +67,6 @@ class ScriptFontsDownloadWorker() : TaskWorker {
     ) = withContext(Dispatchers.IO) {
         val fileName = when (scriptKey) {
             QuranScriptUtils.SCRIPT_KFQPC_V2 -> "qpc_v2_by_page.tar.gz"
-            QuranScriptUtils.SCRIPT_KFQPC_V4 -> "qpc_v4_tajweed_by_page.tar.gz"
             else -> throw IllegalArgumentException("Unknown script key: $scriptKey")
         }
 

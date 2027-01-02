@@ -11,13 +11,14 @@ import java.io.File
 class CleanupInvariantsTest {
 
     @Test
-    fun legacyKfqpcV1CoercesToV2WhileOtherScriptsStaySupported() {
+    fun legacyKfqpcV1AndV4CoerceToV2WhileOtherScriptsStaySupported() {
         assertFalse(QuranScripts.KFQPC_V1 in QuranScripts.supported)
+        assertFalse(QuranScripts.KFQPC_V4 in QuranScripts.supported)
         assertEquals(QuranScripts.KFQPC_V2, QuranScripts.coerce(QuranScripts.KFQPC_V1))
+        assertEquals(QuranScripts.KFQPC_V2, QuranScripts.coerce(QuranScripts.KFQPC_V4))
         assertTrue(QuranScripts.LPMQ_MSI in QuranScripts.supported)
         assertTrue(QuranScripts.UTHMANI in QuranScripts.supported)
         assertTrue(QuranScripts.KFQPC_V2 in QuranScripts.supported)
-        assertTrue(QuranScripts.KFQPC_V4 in QuranScripts.supported)
         assertTrue(QuranScripts.DK_INDOPAK in QuranScripts.supported)
     }
 

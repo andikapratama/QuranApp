@@ -576,7 +576,6 @@
     <string name="script_uthmani_hafs">উসমানী হাফস</string>
     <string name="script_kfqpc_v1">কিং ফাহাদ কমপ্লেক্স V1</string>
     <string name="script_kfqpc_v2">কিং ফাহাদ কমপ্লেক্স V2</string>
-    <string name="script_kfqpc_v4">কিং ফাহাদ কমপ্লেক্স V4 (Tajweed)</string>
     <string name="script_variant_indopak_15">ইন্দোপাক ১৫ লাইন</string>
     <string name="script_variant_indopak_16">ইন্দোপাক ১৬ লাইন</string>
 </resources>

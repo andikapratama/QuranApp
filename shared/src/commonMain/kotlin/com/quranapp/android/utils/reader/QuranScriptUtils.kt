@@ -5,12 +5,9 @@ import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.lpmq_isep_misbah
 import com.quranapp.android.generated.resources.preview_dk_indopak
 import com.quranapp.android.generated.resources.preview_kfqpc_v2
-import com.quranapp.android.generated.resources.preview_kfqpc_v4_tajweed
-import com.quranapp.android.generated.resources.preview_kfqpc_v4_tajweed_dark
 import com.quranapp.android.generated.resources.preview_uthmani_hafs
 import com.quranapp.android.generated.resources.script_indopak
 import com.quranapp.android.generated.resources.script_kfqpc_v2
-import com.quranapp.android.generated.resources.script_kfqpc_v4
 import com.quranapp.android.generated.resources.script_lpmq_msi
 import com.quranapp.android.generated.resources.script_uthmani_hafs
 import com.quranapp.android.generated.resources.script_variant_indopak_15
@@ -53,7 +50,6 @@ object QuranScriptUtils {
         SCRIPT_LPMQ_MSI to listOf(),
         SCRIPT_UTHMANI to listOf(),
         SCRIPT_KFQPC_V2 to listOf(),
-        SCRIPT_KFQPC_V4 to listOf(),
         SCRIPT_DK_INDOPAK to listOf(
             QuranScriptVariant.INDOPAK_15,
             QuranScriptVariant.INDOPAK_16
@@ -98,8 +94,7 @@ object QuranScriptUtils {
 }
 
 fun String.isKFQPCScript(): Boolean = when (this) {
-    QuranScriptUtils.SCRIPT_KFQPC_V2,
-    QuranScriptUtils.SCRIPT_KFQPC_V4 -> true
+    QuranScriptUtils.SCRIPT_KFQPC_V2 -> true
 
     else -> false
 }
@@ -139,7 +134,6 @@ fun String.getQuranScriptNameRes(): StringResource? = when (this) {
 
     QuranScriptUtils.SCRIPT_UTHMANI -> Res.string.script_uthmani_hafs
     QuranScriptUtils.SCRIPT_KFQPC_V2 -> Res.string.script_kfqpc_v2
-    QuranScriptUtils.SCRIPT_KFQPC_V4 -> Res.string.script_kfqpc_v4
     else -> null
 }
 
@@ -151,8 +145,7 @@ fun String.getQuranScriptVerseTextSizeSmallSp(): Float = when (this) {
     QuranScriptUtils.SCRIPT_NASTALEEQ_INDOPAK,
     QuranScriptUtils.SCRIPT_DK_INDOPAK -> 23f
 
-    QuranScriptUtils.SCRIPT_KFQPC_V2,
-    QuranScriptUtils.SCRIPT_KFQPC_V4 -> 17f
+    QuranScriptUtils.SCRIPT_KFQPC_V2 -> 17f
 
     else -> 23f
 }
@@ -161,8 +154,7 @@ fun String.getQuranScriptVerseTextSizeMediumSp(): Float = when (this) {
     QuranScriptUtils.SCRIPT_NASTALEEQ_INDOPAK,
     QuranScriptUtils.SCRIPT_DK_INDOPAK -> 28f
 
-    QuranScriptUtils.SCRIPT_KFQPC_V2,
-    QuranScriptUtils.SCRIPT_KFQPC_V4 -> 22f
+    QuranScriptUtils.SCRIPT_KFQPC_V2 -> 22f
 
     else -> 28f
 }
@@ -175,8 +167,6 @@ fun String.getQuranScriptFontRes(isDark: Boolean): FontResource = when (this) {
 fun String.getQuranScriptPreview(isDark: Boolean): DrawableResource = when (this) {
     QuranScriptUtils.SCRIPT_DK_INDOPAK -> Res.drawable.preview_dk_indopak
     QuranScriptUtils.SCRIPT_KFQPC_V2 -> Res.drawable.preview_kfqpc_v2
-    QuranScriptUtils.SCRIPT_KFQPC_V4 -> if (isDark) Res.drawable.preview_kfqpc_v4_tajweed_dark
-    else Res.drawable.preview_kfqpc_v4_tajweed
 
     else -> Res.drawable.preview_uthmani_hafs
 }
@@ -188,14 +178,10 @@ fun String.getQuranScriptPreview(isDark: Boolean): DrawableResource = when (this
 fun String.getQuranScriptFontPackSizeMb(): Pair<Int, Int> = when (this) {
     QuranScriptUtils.SCRIPT_DK_INDOPAK -> Pair(1213, 1213)
     QuranScriptUtils.SCRIPT_KFQPC_V2 -> Pair(129000, 200000)
-    QuranScriptUtils.SCRIPT_KFQPC_V4 -> Pair(132000, 320000)
     else -> Pair(0, 0)
 }
 
-fun String.getQuranScriptFontHasDark(): Boolean = when (this) {
-    QuranScriptUtils.SCRIPT_KFQPC_V4 -> true
-    else -> false
-}
+fun String.getQuranScriptFontHasDark(): Boolean = false
 
 fun String.toQuranMushafId(
     variant: QuranScriptVariant?
@@ -209,7 +195,6 @@ fun String.toQuranMushafId(
     }
 
     QuranScriptUtils.SCRIPT_KFQPC_V2,
-    QuranScriptUtils.SCRIPT_KFQPC_V4,
     QuranScriptUtils.SCRIPT_LPMQ_MSI,
     QuranScriptUtils.SCRIPT_UTHMANI -> 1
 

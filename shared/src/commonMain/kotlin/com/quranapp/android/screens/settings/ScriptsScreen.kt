@@ -224,7 +224,6 @@ private fun ScriptItem(
     val isSelected = script == selectedScript
     val downloadState = downloadStates[script]
     val isDownloading = downloadState?.isEnqueued == true || downloadState?.isRunning == true
-    val applyTint = script != QuranScriptUtils.SCRIPT_KFQPC_V4
     val cardShape = MaterialTheme.shapes.medium
 
     Surface(
@@ -276,7 +275,7 @@ private fun ScriptItem(
                         .height(64.dp)
                         .padding(12.dp),
                     contentScale = ContentScale.Fit,
-                    colorFilter = if (applyTint) ColorFilter.tint(colorScheme.onSurface) else null,
+                    colorFilter = ColorFilter.tint(colorScheme.onSurface),
                 )
             }
 

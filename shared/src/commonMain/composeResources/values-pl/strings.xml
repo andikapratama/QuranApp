@@ -552,7 +552,6 @@
     <string name="script_uthmani_hafs">Uthmani Hafs</string>
     <string name="script_kfqpc_v1">Kompleks Króla Fahda V1</string>
     <string name="script_kfqpc_v2">Kompleks Króla Fahda V2</string>
-    <string name="script_kfqpc_v4">Kompleks Króla Fahda V4 (Tadżwid)</string>
     <string name="script_variant_indopak_15">Indopak 15 linii</string>
     <string name="script_variant_indopak_16">Indopak 16 linii</string>
     <plurals name="verse_count">
