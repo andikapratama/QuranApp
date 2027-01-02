@@ -15,6 +15,7 @@ import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.observeDarkTheme
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,6 +40,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -60,6 +62,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -171,13 +180,44 @@ fun OnboardingScreen(
 
     val isDark = ThemeUtils.observeDarkTheme()
     val sharedTextMeasurer = rememberTextMeasurer(cacheSize = 128)
+    val rootFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        runCatching { rootFocusRequester.requestFocus() }
+    }
 
     CompositionLocalProvider(
         LocalReaderWordFlight provides null,
         LocalGuidedTextMeasurer provides sharedTextMeasurer,
     ) {
         Surface(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .focusRequester(rootFocusRequester)
+                .focusable()
+                .onPreviewKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (event.key) {
+                        Key.DirectionLeft -> {
+                            if (pagerState.currentPage > 0) {
+                                onBack()
+                                true
+                            } else false
+                        }
+                        Key.DirectionRight -> {
+                            if (pagerState.currentPage < onboardingItems.lastIndex) {
+                                onNext()
+                                true
+                            } else false
+                        }
+                        Key.Escape -> {
+                            if (isReplay) {
+                                handleComplete()
+                                true
+                            } else false
+                        }
+                        else -> false
+                    }
+                },
             color = if (isDark) colorScheme.background else Color.White,
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -194,6 +234,7 @@ fun OnboardingScreen(
                 } else {
                     OnboardingPortraitLayout(
                         pagerState = pagerState,
+                        isDark = isDark,
                         isCompact = maxHeight < 700.dp,
                         isReplay = isReplay,
                         onComplete = handleComplete,
@@ -210,6 +251,7 @@ fun OnboardingScreen(
 @Composable
 private fun OnboardingPortraitLayout(
     pagerState: PagerState,
+    isDark: Boolean,
     isCompact: Boolean,
     isReplay: Boolean,
     onComplete: () -> Unit,
@@ -218,11 +260,12 @@ private fun OnboardingPortraitLayout(
 ) {
     val page = pagerState.currentPage
     val isLast = page == onboardingItems.lastIndex
+    val chromeBg = if (isDark) colorScheme.surfaceContainer else Color.White
 
     Column(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
-                .background(colorScheme.surfaceContainer)
+                .background(chromeBg)
                 .statusBarsPadding()
                 .padding(
                     start = 24.dp,
@@ -255,6 +298,9 @@ private fun OnboardingPortraitLayout(
                 spacerAfterTitle = 4.dp,
             )
         }
+        if (!isDark) {
+            HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
+        }
 
         HorizontalPager(
             state = pagerState,
@@ -265,10 +311,13 @@ private fun OnboardingPortraitLayout(
             verticalAlignment = Alignment.Top,
         ) { OnboardingPage(pageIndex = it, isCurrentPage = pagerState.currentPage == it) }
 
+        if (!isDark) {
+            HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
+        }
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = colorScheme.surfaceContainer,
-            shadowElevation = 8.dp,
+            color = chromeBg,
+            shadowElevation = if (isDark) 8.dp else 0.dp,
         ) {
             OnboardingNavBar(
                 modifier = Modifier

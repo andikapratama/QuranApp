@@ -1607,6 +1607,7 @@ private fun OnboardingColorRuleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
             .background(
                 color = if (isThisActive) accentColor.alpha(0.08f) else Color.Transparent,
                 shape = RoundedCornerShape(10.dp),

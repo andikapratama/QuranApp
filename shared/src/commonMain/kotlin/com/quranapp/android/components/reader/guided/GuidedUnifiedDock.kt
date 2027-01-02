@@ -786,6 +786,7 @@ private fun GuidedDockFocusInfoSection(
                 ChunkBreathRecoveryRow(
                     guidance = breathRecovery,
                     arabicFontFamily = arabicTextStyle.fontFamily,
+                    arabicFontFeatureSettings = arabicTextStyle.fontFeatureSettings,
                     isDark = isDark,
                     onJumpToRestart = { onJumpToBreathRecovery(breathRecovery.restartChunkId) },
                     modifier = Modifier.padding(top = 4.dp),
@@ -989,6 +990,7 @@ private fun ChunkWaqafInfoRow(
 private fun ChunkBreathRecoveryRow(
     guidance: BreathRecoveryGuidance,
     arabicFontFamily: androidx.compose.ui.text.font.FontFamily?,
+    arabicFontFeatureSettings: String?,
     isDark: Boolean,
     onJumpToRestart: () -> Unit,
     modifier: Modifier = Modifier,
@@ -1005,6 +1007,7 @@ private fun ChunkBreathRecoveryRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
             .background(bgColor, RoundedCornerShape(10.dp))
             .clickable(enabled = !guidance.isCurrentChunkSafeStart, onClick = onJumpToRestart)
             .padding(horizontal = 10.dp, vertical = 7.dp),
@@ -1024,15 +1027,20 @@ private fun ChunkBreathRecoveryRow(
                 style = typography.labelSmall,
                 color = colorScheme.onSurfaceVariant,
             )
-            Text(
-                text = "«${guidance.restartArabicPreview}»",
-                fontFamily = arabicFontFamily,
-                fontSize = 17.sp,
-                lineHeight = 26.sp,
-                overflow = TextOverflow.Visible,
-                color = colorScheme.onSurface,
-                modifier = Modifier.padding(top = arabicTopClearance, bottom = arabicBottomClearance),
-            )
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Text(
+                    text = "«${guidance.restartArabicPreview}»",
+                    style = TextStyle(
+                        fontFamily = arabicFontFamily,
+                        fontSize = 17.sp,
+                        lineHeight = 26.sp,
+                        fontFeatureSettings = arabicFontFeatureSettings,
+                        color = colorScheme.onSurface,
+                    ),
+                    overflow = TextOverflow.Visible,
+                    modifier = Modifier.padding(top = arabicTopClearance, bottom = arabicBottomClearance),
+                )
+            }
         }
         if (!guidance.isCurrentChunkSafeStart) {
             Surface(
