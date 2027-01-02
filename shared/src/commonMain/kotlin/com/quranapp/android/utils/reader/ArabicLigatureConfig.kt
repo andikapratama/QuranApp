@@ -28,7 +28,7 @@ enum class ArabicLigatureGroup(
     TUCKED_FINAL_YA(
         bit = 1 shl 3,
         openTypeTag = "ss08",
-        previewArabic = "فِيْ   عَلٰى   اِلٰى",
+        previewArabic = "رَبِّيْ   قَلْبِيْ   عَلٰى",
     ),
     SPECIAL_WORDS(
         bit = 1 shl 4,

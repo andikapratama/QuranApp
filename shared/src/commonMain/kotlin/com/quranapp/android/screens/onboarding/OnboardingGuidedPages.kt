@@ -1345,7 +1345,7 @@ internal fun OnboardingSetupPage() {
                 color = colorScheme.onSurfaceVariant,
             )
 
-            val sampleLigatureText = "وَمِمَّا   الْحَمْدُ\nفِيْ   عَلٰى"
+            val sampleLigatureText = "وَمِمَّا   الْحَمْدُ\nرَبِّيْ   عَلٰى"
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
