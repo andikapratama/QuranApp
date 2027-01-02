@@ -20,6 +20,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -257,6 +258,67 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.concurrent.Volatile
 import kotlin.math.abs
+import kotlin.math.ceil
+
+internal data class FlowChunkEntry(
+    val surahNo: Int,
+    val ayahNo: Int,
+    val chunk: GuidedChunk,
+    val totalWordsInAyah: Int,
+    val transliteration: String?,
+    val translation: String?,
+    val chunkIndexInAyah: Int,
+    val totalChunksInAyah: Int,
+)
+
+/**
+ * Packs a continuous run of [FlowChunkEntry]s into single visual rows so every verse flows
+ * immediately after the previous verse number without artificial mid-line breaks at fixed
+ * word-count boundaries, while keeping every LazyColumn item compact (1 visual line).
+ */
+internal fun packFlowEntriesIntoLines(
+    entries: List<FlowChunkEntry>,
+    availableRowWidthPx: Int,
+    horizontalGapPx: Int,
+    measureChunkWidthPx: (FlowChunkEntry) -> Int,
+): List<List<FlowChunkEntry>> {
+    if (entries.isEmpty()) return emptyList()
+    val maxW = availableRowWidthPx.coerceAtLeast(1)
+    val gap = horizontalGapPx.coerceAtLeast(0)
+    val rows = ArrayList<List<FlowChunkEntry>>()
+    var currentRow = ArrayList<FlowChunkEntry>()
+    var currentWidth = 0
+    for (entry in entries) {
+        val w = measureChunkWidthPx(entry).coerceAtLeast(1)
+        val needed = if (currentRow.isEmpty()) w else currentWidth + gap + w
+        if (currentRow.isNotEmpty() && needed > maxW) {
+            rows.add(currentRow)
+            currentRow = ArrayList()
+            currentWidth = 0
+        }
+        currentRow.add(entry)
+        currentWidth = if (currentRow.size == 1) w else currentWidth + gap + w
+    }
+    if (currentRow.isNotEmpty()) {
+        rows.add(currentRow)
+    }
+    return rows
+}
+
+private sealed class GuidedRawItem {
+    data class SurahSeparator(val surahNo: Int) : GuidedRawItem()
+    data class DivisionMarker(
+        val surahNo: Int,
+        val ayahNo: Int,
+        val juzNo: Int?,
+        val hizbNo: Int?,
+    ) : GuidedRawItem()
+    data class AyahBlock(val block: GuidedListItem.AyahBlock) : GuidedRawItem()
+    data class ContinuousRun(
+        val surahNo: Int,
+        val ayahs: List<GuidedListItem.AyahBlock>,
+    ) : GuidedRawItem()
+}
 
 private sealed class GuidedListItem {
     abstract val key: String
@@ -280,8 +342,8 @@ private sealed class GuidedListItem {
 
     data class FlowGroup(
         val surahNo: Int,
-        val ayahs: List<AyahBlock>,
-        override val key: String = "g_flow_${surahNo}_${ayahs.first().ayah.ayahNo}_${ayahs.last().ayah.ayahNo}",
+        val chunks: List<FlowChunkEntry>,
+        override val key: String = "g_line_${surahNo}_${chunks.first().chunk.id}",
     ) : GuidedListItem()
 }
 
@@ -370,17 +432,17 @@ private class GuidedWordAnchorRef {
 }
 
 /**
- * Lock-free in-memory cache of the most recent analyzed Guided Mode lists (up to 3 entries)
- * so switching Study <-> Guided renders on frame 0 with zero loading spinner or re-analysis.
+ * Lock-free in-memory cache of the most recent analyzed Guided Mode raw lists (up to 3 entries)
+ * so switching Study <-> Guided or resizing/zooming renders on frame 0 without re-analysis.
  */
 private object GuidedListCache {
     @Volatile
-    private var entries: List<Pair<Any, List<GuidedListItem>>> = emptyList()
+    private var entries: List<Pair<Any, List<GuidedRawItem>>> = emptyList()
 
-    fun get(key: Any): List<GuidedListItem>? = entries.firstOrNull { it.first == key }?.second
+    fun get(key: Any): List<GuidedRawItem>? = entries.firstOrNull { it.first == key }?.second
 
-    fun put(key: Any, items: List<GuidedListItem>) {
-        val updated = ArrayList<Pair<Any, List<GuidedListItem>>>(3)
+    fun put(key: Any, items: List<GuidedRawItem>) {
+        val updated = ArrayList<Pair<Any, List<GuidedRawItem>>>(3)
         updated.add(key to items)
         for (entry in entries) {
             if (entry.first != key && updated.size < 3) {
@@ -388,6 +450,62 @@ private object GuidedListCache {
             }
         }
         entries = updated
+    }
+}
+
+/**
+ * UI-thread width cache for canonical 28sp Arabic word advances and inline subtext/pill labels
+ * used by [packFlowEntriesIntoLines]. Because TrueType/OpenType glyph advances scale linearly
+ * with font size, zooming or window resizing repacks visual rows with zero re-shaping.
+ */
+private object GuidedWordWidthCache {
+    const val BASE_ARABIC_SP = 28f
+    private var arabicKey: Any? = null
+    private var arabicWidths = HashMap<String, Int>(2048)
+    private var labelKey: Any? = null
+    private var labelWidths = HashMap<String, Int>(512)
+
+    fun measureArabicWordAtBase(
+        cacheKey: Any,
+        wordText: String,
+        baseStyle: TextStyle,
+        textMeasurer: TextMeasurer,
+    ): Int {
+        if (arabicKey != cacheKey) {
+            arabicKey = cacheKey
+            arabicWidths = HashMap(2048)
+        }
+        arabicWidths[wordText]?.let { return it }
+        val w = textMeasurer.measure(
+            text = wordText,
+            style = baseStyle,
+            softWrap = false,
+            maxLines = 1,
+        ).size.width
+        arabicWidths[wordText] = w
+        return w
+    }
+
+    fun measureLabel(
+        cacheKey: Any,
+        text: String,
+        style: TextStyle,
+        textMeasurer: TextMeasurer,
+    ): Int {
+        if (labelKey != cacheKey) {
+            labelKey = cacheKey
+            labelWidths = HashMap(512)
+        }
+        val key = "${style.fontSize.value}:$text"
+        labelWidths[key]?.let { return it }
+        val w = textMeasurer.measure(
+            text = text,
+            style = style,
+            softWrap = false,
+            maxLines = 1,
+        ).size.width
+        labelWidths[key] = w
+        return w
     }
 }
 
@@ -401,6 +519,8 @@ fun ReaderLayoutGuided(
     onSyncRequest: (Boolean) -> Unit = {},
     onSyncStateChanged: (Boolean) -> Unit = {},
 ) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    val containerMaxWidthPx = constraints.maxWidth
     val uiState by readerVm.uiState.collectAsStateWithLifecycle()
     val viewType = uiState.viewType
     val config = GuidedReadingPreferences.observeConfig()
@@ -505,12 +625,12 @@ fun ReaderLayoutGuided(
             appLocale.language,
         )
     }
-    val initialCachedItems = remember(guidedCacheKey) {
+    val initialCachedRawItems = remember(guidedCacheKey) {
         if (viewType == null) null else GuidedListCache.get(guidedCacheKey)
     }
 
-    val listItems by produceState<List<GuidedListItem>?>(
-        initialValue = initialCachedItems,
+    val rawItems by produceState<List<GuidedRawItem>?>(
+        initialValue = initialCachedRawItems,
         guidedCacheKey,
     ) {
         if (viewType == null) {
@@ -556,7 +676,7 @@ fun ReaderLayoutGuided(
                     config.transliterationMode != GuidedTransliterationMode.PER_AYAH &&
                     config.translationMode != GuidedTranslationMode.PER_AYAH
 
-            val items = ArrayList<GuidedListItem>()
+            val items = ArrayList<GuidedRawItem>()
             for ((surahNo, ayahRange) in ranges) {
                 val msiAyahs = MsiQuranRepository.getAyahRange(surahNo, ayahRange.first, ayahRange.last)
                 val divisionStarts: Map<Int, Pair<Int?, Int?>> = if (showJuzHizbDividers) {
@@ -574,7 +694,7 @@ fun ReaderLayoutGuided(
                 if (emittedAyah1Division) {
                     divisionStarts[1]?.let { (juzNo, hizbNo) ->
                         items.add(
-                            GuidedListItem.DivisionMarker(
+                            GuidedRawItem.DivisionMarker(
                                 surahNo = surahNo,
                                 ayahNo = 1,
                                 juzNo = juzNo,
@@ -584,21 +704,19 @@ fun ReaderLayoutGuided(
                     }
                 }
                 if (ayahRange.first == 1) {
-                    items.add(GuidedListItem.SurahSeparator(surahNo))
+                    items.add(GuidedRawItem.SurahSeparator(surahNo))
                 }
                 val flowBuffer = ArrayList<GuidedListItem.AyahBlock>()
-                var flowWordCount = 0
 
                 fun flushFlowBuffer() {
                     if (flowBuffer.isNotEmpty()) {
                         items.add(
-                            GuidedListItem.FlowGroup(
+                            GuidedRawItem.ContinuousRun(
                                 surahNo = surahNo,
                                 ayahs = flowBuffer.toList(),
                             )
                         )
                         flowBuffer.clear()
-                        flowWordCount = 0
                     }
                 }
 
@@ -607,7 +725,7 @@ fun ReaderLayoutGuided(
                         divisionStarts[msi.ayahNo]?.let { (juzNo, hizbNo) ->
                             flushFlowBuffer()
                             items.add(
-                                GuidedListItem.DivisionMarker(
+                                GuidedRawItem.DivisionMarker(
                                     surahNo = msi.surahNo,
                                     ayahNo = msi.ayahNo,
                                     juzNo = juzNo,
@@ -655,14 +773,8 @@ fun ReaderLayoutGuided(
                     )
                     if (useContinuousFlow) {
                         flowBuffer.add(block)
-                        flowWordCount += analyzed.chunks.sumOf { it.words.size }
-                        // Keep each LazyColumn item around 2-3 visual lines (~32 words) so item
-                        // creation & prefetch fit comfortably inside an 8.3ms (120Hz) frame budget.
-                        if (flowWordCount >= 32) {
-                            flushFlowBuffer()
-                        }
                     } else {
-                        items.add(block)
+                        items.add(GuidedRawItem.AyahBlock(block))
                     }
                 }
                 flushFlowBuffer()
@@ -677,6 +789,228 @@ fun ReaderLayoutGuided(
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
+    val labelSmallStyle = typography.labelSmall
+    val muanaqahPillText = stringResource(Res.string.guided_muanaqah_pill)
+    val saktahPillText = stringResource(Res.string.guided_saktah_pill)
+    val sajdahPillText = stringResource(Res.string.guided_sajdah_pill)
+
+    // Pack continuous runs into exact single visual rows using cached canonical 28sp word widths.
+    // Keyed on settled `arabicSizeMult` (not live `pinchZoomMult`) so 120fps pinch never thrashes rows.
+    val settledFontSizeSp = (28f * arabicSizeMult).coerceIn(
+        16f,
+        com.quranapp.android.utils.reader.ReaderTextSizeUtils.ARABIC_FONT_MAX_SP,
+    )
+    val flowAvailableWidthPx = remember(containerMaxWidthPx, density) {
+        val maxColPx = minOf(containerMaxWidthPx, with(density) { 920.dp.roundToPx() })
+        (maxColPx - with(density) { 28.dp.roundToPx() }).coerceAtLeast(1)
+    }
+    val listItems: List<GuidedListItem>? = remember(
+        rawItems,
+        flowAvailableWidthPx,
+        settledFontSizeSp,
+        config.chunkBoxesEnabled,
+        config.chunkGapDp,
+        config.transliterationMode,
+        config.translationMode,
+        config.waqafLevel,
+        ligatureConfig,
+        lpmqFontFamily,
+        density,
+        labelSmallStyle,
+        muanaqahPillText,
+        saktahPillText,
+        sajdahPillText,
+    ) {
+        val raw = rawItems ?: return@remember null
+        val fontFeatures = arabicFontFeatureSettings(ligatureConfig)
+        val baseMeasureStyle = TextStyle(
+            fontFamily = lpmqFontFamily,
+            fontSize = GuidedWordWidthCache.BASE_ARABIC_SP.sp,
+            letterSpacing = 0.sp,
+            fontFeatureSettings = fontFeatures,
+        )
+        val arabicCacheKey = listOf(lpmqFontFamily, fontFeatures, density.density, density.fontScale)
+        val labelCacheKey = listOf(labelSmallStyle.fontFamily, density.density, density.fontScale)
+        val fontScaleRatio = settledFontSizeSp / GuidedWordWidthCache.BASE_ARABIC_SP
+        val fontSizePx = with(density) { settledFontSizeSp.sp.toPx() }
+        val iconScale = (settledFontSizeSp / 28f).coerceIn(0.85f, 1.85f)
+        val pillScale = 1f + ((settledFontSizeSp - 28f) / 56f).coerceIn(0f, 1f) * 0.45f
+
+        val hasPerChunkTranslit = config.transliterationMode == GuidedTransliterationMode.PER_CHUNK
+        val hasPerChunkTransl = config.translationMode == GuidedTranslationMode.PER_CHUNK
+        val hasPerChunkSubtext = hasPerChunkTranslit || hasPerChunkTransl
+        val effectiveHGapDp = when {
+            config.chunkBoxesEnabled -> config.chunkGapDp.dp
+            hasPerChunkSubtext -> (config.chunkGapDp * 0.45f).coerceIn(5f, 8f).dp
+            else -> (config.chunkGapDp * 0.22f).coerceIn(1.5f, 4f).dp
+        }
+        val hGapPx = with(density) { effectiveHGapDp.roundToPx() }
+        val pillHPaddingPx = with(density) { (if (config.chunkBoxesEnabled) 28.dp else 4.dp).roundToPx() }
+        val wordHPaddingPx = with(density) { ((settledFontSizeSp * 0.11f).dp.coerceAtLeast(3.dp) * 2).roundToPx() }
+        val interItemGapPx = with(density) { 1.dp.roundToPx() }
+        val safetyMarginPx = with(density) { 2.dp.roundToPx() }
+        val ayahBadgeWidthPx = ceil(
+            fontSizePx * 1.06f * (1595f / 2048f) + with(density) { 10.dp.toPx() }
+        ).toInt()
+
+        val label12Style = labelSmallStyle.copy(fontSize = 12.sp)
+        val label11Style = labelSmallStyle.copy(fontSize = 11.sp)
+        val pillLabelSp = (labelSmallStyle.fontSize.value * pillScale).sp
+        val pillBadgeLabelStyle = labelSmallStyle.copy(
+            fontSize = pillLabelSp,
+            fontWeight = FontWeight.SemiBold,
+        )
+
+        fun waqafCueWidthPx(chunk: GuidedChunk): Int {
+            return when (chunk.trailingWaqafDisplay) {
+                WaqafDisplayStyle.NONE -> 0
+                WaqafDisplayStyle.SOLID_STOP -> with(density) {
+                    (20f * iconScale + 12f * iconScale.coerceAtMost(1.4f)).dp.roundToPx()
+                }
+                WaqafDisplayStyle.NO_STOP_FLOW -> with(density) {
+                    (20f * iconScale + 8f * iconScale.coerceAtMost(1.4f)).dp.roundToPx()
+                }
+                WaqafDisplayStyle.OPTIONAL_PREFER_STOP -> with(density) {
+                    val inner = (2f * 3.0f + 2.4f + 4.5f + 8.0f + 7f + 12f) * iconScale
+                    (inner + 10f * iconScale.coerceAtMost(1.4f)).dp.roundToPx()
+                }
+                WaqafDisplayStyle.DASHED_OPTIONAL -> with(density) {
+                    val inner = (2f * 2.3f + 2.0f + 4.5f + 11.0f + 7f + 12f) * iconScale
+                    (inner + 10f * iconScale.coerceAtMost(1.4f)).dp.roundToPx()
+                }
+                WaqafDisplayStyle.OPTIONAL_PREFER_CONTINUE -> with(density) {
+                    val inner = (2f * 1.7f + 1.4f + 4.5f + 15.5f + 7f + 12f) * iconScale
+                    (inner + 10f * iconScale.coerceAtMost(1.4f)).dp.roundToPx()
+                }
+                WaqafDisplayStyle.MUANAQAH_PAIR -> {
+                    val textW = GuidedWordWidthCache.measureLabel(
+                        labelCacheKey, muanaqahPillText, pillBadgeLabelStyle, sharedTextMeasurer,
+                    )
+                    with(density) { (10f + 31f * pillScale).dp.roundToPx() } + textW
+                }
+                WaqafDisplayStyle.SAKTAH_BADGE -> {
+                    val textW = GuidedWordWidthCache.measureLabel(
+                        labelCacheKey, saktahPillText, pillBadgeLabelStyle, sharedTextMeasurer,
+                    )
+                    with(density) { (10f + 29.4f * pillScale).dp.roundToPx() } + textW
+                }
+                WaqafDisplayStyle.NATIVE_GLYPH -> {
+                    if (chunk.trailingWaqafNative.isBlank()) 0
+                    else {
+                        val baseW = GuidedWordWidthCache.measureArabicWordAtBase(
+                            arabicCacheKey, chunk.trailingWaqafNative, baseMeasureStyle, sharedTextMeasurer,
+                        )
+                        ceil(baseW * fontScaleRatio).toInt() + with(density) { 4.dp.roundToPx() }
+                    }
+                }
+            }
+        }
+
+        val sajdahBadgeWidthPx = lazy(LazyThreadSafetyMode.NONE) {
+            val textW = GuidedWordWidthCache.measureLabel(
+                labelCacheKey, sajdahPillText, pillBadgeLabelStyle, sharedTextMeasurer,
+            )
+            with(density) { (6f + 53f * pillScale).dp.roundToPx() } + textW
+        }
+
+        fun measureChunkWidthPx(entry: FlowChunkEntry): Int {
+            val chunk = entry.chunk
+            var rowW = 0
+            var itemCount = 0
+            for (word in chunk.words) {
+                val baseW = GuidedWordWidthCache.measureArabicWordAtBase(
+                    arabicCacheKey, word.displayText, baseMeasureStyle, sharedTextMeasurer,
+                )
+                val wordW = ceil(baseW * fontScaleRatio).toInt() + wordHPaddingPx
+                rowW += wordW
+                itemCount++
+            }
+            val waqafW = waqafCueWidthPx(chunk)
+            if (waqafW > 0) {
+                rowW += waqafW
+                itemCount++
+            }
+            if (chunk.endsVerse) {
+                rowW += ayahBadgeWidthPx
+                itemCount++
+            }
+            if (chunk.hasSajdah && config.waqafLevel != WaqafLevel.STANDARD) {
+                rowW += sajdahBadgeWidthPx.value
+                itemCount++
+            }
+            if (itemCount > 1) {
+                rowW += (itemCount - 1) * interItemGapPx
+            }
+            var contentW = rowW
+            val maxInnerW = (flowAvailableWidthPx - pillHPaddingPx).coerceAtLeast(1)
+            if (hasPerChunkTranslit) {
+                val tr = entry.transliteration?.takeIf { it.isNotBlank() }
+                if (tr != null) {
+                    val trW = GuidedWordWidthCache.measureLabel(
+                        labelCacheKey, tr, label12Style, sharedTextMeasurer,
+                    ).coerceAtMost(maxInnerW)
+                    if (trW > contentW) contentW = trW
+                }
+            }
+            if (hasPerChunkTransl) {
+                val tl = entry.translation?.takeIf { it.isNotBlank() }
+                if (tl != null) {
+                    val tlW = GuidedWordWidthCache.measureLabel(
+                        labelCacheKey, tl, label11Style, sharedTextMeasurer,
+                    ).coerceAtMost(maxInnerW)
+                    if (tlW > contentW) contentW = tlW
+                }
+            }
+            return contentW + pillHPaddingPx + safetyMarginPx
+        }
+
+        val out = ArrayList<GuidedListItem>(raw.size * 4)
+        for (rawItem in raw) {
+            when (rawItem) {
+                is GuidedRawItem.SurahSeparator -> out.add(GuidedListItem.SurahSeparator(rawItem.surahNo))
+                is GuidedRawItem.DivisionMarker -> out.add(
+                    GuidedListItem.DivisionMarker(
+                        surahNo = rawItem.surahNo,
+                        ayahNo = rawItem.ayahNo,
+                        juzNo = rawItem.juzNo,
+                        hizbNo = rawItem.hizbNo,
+                    )
+                )
+                is GuidedRawItem.AyahBlock -> out.add(rawItem.block)
+                is GuidedRawItem.ContinuousRun -> {
+                    val flatEntries = ArrayList<FlowChunkEntry>()
+                    for (block in rawItem.ayahs) {
+                        val totalWords = block.ayah.chunks.sumOf { it.words.size }
+                        val totalChunks = block.ayah.chunks.size
+                        block.ayah.chunks.forEachIndexed { idx, chunk ->
+                            flatEntries.add(
+                                FlowChunkEntry(
+                                    surahNo = block.ayah.surahNo,
+                                    ayahNo = block.ayah.ayahNo,
+                                    chunk = chunk,
+                                    totalWordsInAyah = totalWords,
+                                    transliteration = block.chunkTransliterations.getOrNull(idx)?.takeIf { it.isNotBlank() },
+                                    translation = block.chunkTranslations.getOrNull(idx)?.takeIf { it.isNotBlank() },
+                                    chunkIndexInAyah = idx + 1,
+                                    totalChunksInAyah = totalChunks,
+                                )
+                            )
+                        }
+                    }
+                    val packedRows = packFlowEntriesIntoLines(
+                        entries = flatEntries,
+                        availableRowWidthPx = flowAvailableWidthPx,
+                        horizontalGapPx = hGapPx,
+                        measureChunkWidthPx = ::measureChunkWidthPx,
+                    )
+                    for (row in packedRows) {
+                        out.add(GuidedListItem.FlowGroup(surahNo = rawItem.surahNo, chunks = row))
+                    }
+                }
+            }
+        }
+        out
+    }
 
     // Pointer focus (Digital Tunjuk Ngaji) state — plain maps/refs avoid snapshot invalidations on scroll.
     val chunkBounds = remember { HashMap<String, Rect>() }
@@ -722,12 +1056,12 @@ fun ReaderLayoutGuided(
         (echoPracticeChunkId != null && echoPracticePhase == EchoPracticePhase.LISTEN && chunkAudioPlayer.isPlaying)
     val isAnyPacerPlaying = isMetronomePacerPlaying || isAudioSyncedPacerPlaying
 
-    val allChunksById = remember(listItems) {
+    val allChunksById = remember(rawItems) {
         val map = LinkedHashMap<String, GuidedChunk>()
-        listItems?.forEach { item ->
+        rawItems?.forEach { item ->
             when (item) {
-                is GuidedListItem.AyahBlock -> item.ayah.chunks.forEach { map[it.id] = it }
-                is GuidedListItem.FlowGroup -> item.ayahs.forEach { block ->
+                is GuidedRawItem.AyahBlock -> item.block.ayah.chunks.forEach { map[it.id] = it }
+                is GuidedRawItem.ContinuousRun -> item.ayahs.forEach { block ->
                     block.ayah.chunks.forEach { map[it.id] = it }
                 }
                 else -> Unit
@@ -743,7 +1077,7 @@ fun ReaderLayoutGuided(
         }
     }
 
-    val chunkTextMetaById = remember(listItems) {
+    val chunkTextMetaById = remember(rawItems) {
         val map = HashMap<String, Pair<String?, String?>>()
         fun indexBlock(block: GuidedListItem.AyahBlock) {
             block.ayah.chunks.forEachIndexed { idx, chunk ->
@@ -752,17 +1086,17 @@ fun ReaderLayoutGuided(
                 map[chunk.id] = translit to transl
             }
         }
-        listItems?.forEach { item ->
+        rawItems?.forEach { item ->
             when (item) {
-                is GuidedListItem.AyahBlock -> indexBlock(item)
-                is GuidedListItem.FlowGroup -> item.ayahs.forEach(::indexBlock)
+                is GuidedRawItem.AyahBlock -> indexBlock(item.block)
+                is GuidedRawItem.ContinuousRun -> item.ayahs.forEach(::indexBlock)
                 else -> Unit
             }
         }
         map
     }
 
-    val breathRecoveryByChunkId = remember(listItems) {
+    val breathRecoveryByChunkId = remember(rawItems) {
         val map = HashMap<String, BreathRecoveryGuidance>()
         fun indexBlock(block: GuidedListItem.AyahBlock) {
             block.ayah.chunks.forEachIndexed { idx, chunk ->
@@ -773,24 +1107,25 @@ fun ReaderLayoutGuided(
                 )?.let { map[chunk.id] = it }
             }
         }
-        listItems?.forEach { item ->
+        rawItems?.forEach { item ->
             when (item) {
-                is GuidedListItem.AyahBlock -> indexBlock(item)
-                is GuidedListItem.FlowGroup -> item.ayahs.forEach(::indexBlock)
+                is GuidedRawItem.AyahBlock -> indexBlock(item.block)
+                is GuidedRawItem.ContinuousRun -> item.ayahs.forEach(::indexBlock)
                 else -> Unit
             }
         }
         map
     }
 
-    val totalWordsByAyah = remember(listItems) {
+    val totalWordsByAyah = remember(rawItems) {
         val out = HashMap<Pair<Int, Int>, Int>()
-        listItems.orEmpty().forEach { item ->
+        rawItems.orEmpty().forEach { item ->
             when (item) {
-                is GuidedListItem.AyahBlock -> {
-                    out[item.ayah.surahNo to item.ayah.ayahNo] = item.ayah.chunks.sumOf { it.words.size }
+                is GuidedRawItem.AyahBlock -> {
+                    out[item.block.ayah.surahNo to item.block.ayah.ayahNo] =
+                        item.block.ayah.chunks.sumOf { it.words.size }
                 }
-                is GuidedListItem.FlowGroup -> {
+                is GuidedRawItem.ContinuousRun -> {
                     item.ayahs.forEach { block ->
                         out[block.ayah.surahNo to block.ayah.ayahNo] = block.ayah.chunks.sumOf { it.words.size }
                     }
@@ -801,7 +1136,7 @@ fun ReaderLayoutGuided(
         out
     }
 
-    val chunkPositionById = remember(listItems) {
+    val chunkPositionById = remember(rawItems) {
         val out = HashMap<String, Pair<Int, Int>>()
         fun indexAyah(ayah: GuidedAyah) {
             val total = ayah.chunks.size
@@ -809,10 +1144,10 @@ fun ReaderLayoutGuided(
                 out[chunk.id] = (idx + 1) to total
             }
         }
-        listItems.orEmpty().forEach { item ->
+        rawItems.orEmpty().forEach { item ->
             when (item) {
-                is GuidedListItem.AyahBlock -> indexAyah(item.ayah)
-                is GuidedListItem.FlowGroup -> item.ayahs.forEach { indexAyah(it.ayah) }
+                is GuidedRawItem.AyahBlock -> indexAyah(item.block.ayah)
+                is GuidedRawItem.ContinuousRun -> item.ayahs.forEach { indexAyah(it.ayah) }
                 else -> Unit
             }
         }
@@ -1255,7 +1590,7 @@ fun ReaderLayoutGuided(
             val idx = loaded.indexOfFirst { item ->
                 when (item) {
                     is GuidedListItem.AyahBlock -> item.ayah.chunks.any { it.id == targetChunkId }
-                    is GuidedListItem.FlowGroup -> item.ayahs.any { b -> b.ayah.chunks.any { it.id == targetChunkId } }
+                    is GuidedListItem.FlowGroup -> item.chunks.any { it.chunk.id == targetChunkId }
                     else -> false
                 }
             }
@@ -1309,14 +1644,14 @@ fun ReaderLayoutGuided(
     }
 
     // Keep the Focus Info Box synced as the user slides across chunks while inspecting
-    LaunchedEffect(activeChunkId, listItems) {
+    LaunchedEffect(activeChunkId, rawItems) {
         val currentId = activeChunkId ?: return@LaunchedEffect
         if (activeHint == null) return@LaunchedEffect
-        val loaded = listItems ?: return@LaunchedEffect
-        val allBlocks = loaded.asSequence().flatMap { item ->
+        val loadedRaw = rawItems ?: return@LaunchedEffect
+        val allBlocks = loadedRaw.asSequence().flatMap { item ->
             when (item) {
-                is GuidedListItem.AyahBlock -> sequenceOf(item)
-                is GuidedListItem.FlowGroup -> item.ayahs.asSequence()
+                is GuidedRawItem.AyahBlock -> sequenceOf(item.block)
+                is GuidedRawItem.ContinuousRun -> item.ayahs.asSequence()
                 else -> emptySequence()
             }
         }
@@ -1367,15 +1702,13 @@ fun ReaderLayoutGuided(
                     }
 
                     is GuidedListItem.FlowGroup -> {
-                        val visibleBlock = item.ayahs.firstOrNull { block ->
-                            block.ayah.chunks.any { c ->
-                                val rect = chunkBounds[c.id]
-                                rect != null && rect.bottom > containerRootRef.top + 8f
-                            }
-                        } ?: item.ayahs.firstOrNull()
-                        if (visibleBlock != null) {
+                        val visibleEntry = item.chunks.firstOrNull { entry ->
+                            val rect = chunkBounds[entry.chunk.id]
+                            rect != null && rect.bottom > containerRootRef.top + 8f
+                        } ?: item.chunks.firstOrNull()
+                        if (visibleEntry != null) {
                             readerVm.updateLastKnownVerse(
-                                ChapterVersePair(visibleBlock.ayah.surahNo, visibleBlock.ayah.ayahNo)
+                                ChapterVersePair(visibleEntry.surahNo, visibleEntry.ayahNo)
                             )
                             break
                         }
@@ -1395,7 +1728,7 @@ fun ReaderLayoutGuided(
                 is GuidedListItem.AyahBlock ->
                     item.ayah.surahNo == chapterNo && item.ayah.ayahNo == verseNo
                 is GuidedListItem.FlowGroup ->
-                    item.ayahs.any { it.ayah.surahNo == chapterNo && it.ayah.ayahNo == verseNo }
+                    item.chunks.any { it.surahNo == chapterNo && it.ayahNo == verseNo }
                 else -> false
             }
         }
@@ -1404,7 +1737,9 @@ fun ReaderLayoutGuided(
             val isFirstAyahInItem = when (targetItem) {
                 is GuidedListItem.AyahBlock -> true
                 is GuidedListItem.FlowGroup ->
-                    targetItem.ayahs.firstOrNull()?.let { it.ayah.surahNo == chapterNo && it.ayah.ayahNo == verseNo } == true
+                    targetItem.chunks.firstOrNull()?.let {
+                        it.surahNo == chapterNo && it.ayahNo == verseNo && it.chunkIndexInAyah == 1
+                    } == true
                 else -> false
             }
             val targetLazyIndex = if (
@@ -1419,14 +1754,14 @@ fun ReaderLayoutGuided(
             snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > targetLazyIndex }
             listState.scrollToItem(targetLazyIndex)
 
-            // If target verse lives mid-way inside a multi-verse FlowGroup, refine scroll to its exact chunk
+            // Refine scroll to the exact chunk if the target verse starts inside a wrapped FlowGroup
             // (skip when we intentionally aligned to a preceding SurahSeparator or Juz/Hizb DivisionMarker).
             if (targetItem is GuidedListItem.FlowGroup && targetLazyIndex == idx) {
                 withFrameNanos {}
                 withFrameNanos {}
-                val firstChunkId = targetItem.ayahs
-                    .firstOrNull { it.ayah.surahNo == chapterNo && it.ayah.ayahNo == verseNo }
-                    ?.ayah?.chunks?.firstOrNull()?.id
+                val firstChunkId = targetItem.chunks
+                    .firstOrNull { it.surahNo == chapterNo && it.ayahNo == verseNo }
+                    ?.chunk?.id
                 val chunkRect = firstChunkId?.let { chunkBounds[it] }
                 if (chunkRect != null) {
                     val desiredTop = containerRootRef.top + with(density) { 16.dp.toPx() }
@@ -1458,21 +1793,20 @@ fun ReaderLayoutGuided(
                 is GuidedListItem.AyahBlock ->
                     item.ayah.surahNo == verse.chapterNo && item.ayah.ayahNo == verse.verseNo
                 is GuidedListItem.FlowGroup ->
-                    item.ayahs.any { it.ayah.surahNo == verse.chapterNo && it.ayah.ayahNo == verse.verseNo }
+                    item.chunks.any { it.surahNo == verse.chapterNo && it.ayahNo == verse.verseNo }
                 else -> false
             }
         }
         if (idx < 0) return
 
         val targetItem = loaded[idx]
-        val targetAyah = when (targetItem) {
-            is GuidedListItem.AyahBlock -> targetItem.ayah
-            is GuidedListItem.FlowGroup -> targetItem.ayahs
-                .firstOrNull { it.ayah.surahNo == verse.chapterNo && it.ayah.ayahNo == verse.verseNo }
-                ?.ayah
+        val firstChunkId = when (targetItem) {
+            is GuidedListItem.AyahBlock -> targetItem.ayah.chunks.firstOrNull()?.id
+            is GuidedListItem.FlowGroup -> targetItem.chunks
+                .firstOrNull { it.surahNo == verse.chapterNo && it.ayahNo == verse.verseNo }
+                ?.chunk?.id
             else -> null
         }
-        val firstChunkId = targetAyah?.chunks?.firstOrNull()?.id
         val isItemVisible = listState.layoutInfo.visibleItemsInfo.any { it.index == idx }
 
         if (!isItemVisible || firstChunkId == null || chunkBounds[firstChunkId] == null) {
@@ -1487,7 +1821,11 @@ fun ReaderLayoutGuided(
 
         // If a focused chunk inside this same (possibly long) verse would end up covered by the
         // Focus Info Box after aligning the verse start to the top, keep the focused chunk visible.
-        if (keepChunkVisibleId != null && targetAyah.chunks.any { it.id == keepChunkVisibleId }) {
+        val focusedBelongsToVerse = keepChunkVisibleId != null &&
+            allChunksById[keepChunkVisibleId]?.let {
+                it.surahNo == verse.chapterNo && it.ayahNo == verse.verseNo
+            } == true
+        if (focusedBelongsToVerse) {
             val focusedRect = chunkBounds[keepChunkVisibleId]
             val bannerTop = hintBannerRootTop
             if (focusedRect != null && bannerTop != null) {
@@ -1547,9 +1885,9 @@ fun ReaderLayoutGuided(
                         item.ayah.surahNo == playingVerse.chapterNo &&
                                 item.ayah.ayahNo == playingVerse.verseNo
                     is GuidedListItem.FlowGroup ->
-                        item.ayahs.any {
-                            it.ayah.surahNo == playingVerse.chapterNo &&
-                                    it.ayah.ayahNo == playingVerse.verseNo
+                        item.chunks.any {
+                            it.surahNo == playingVerse.chapterNo &&
+                                    it.ayahNo == playingVerse.verseNo
                         }
                     else -> false
                 }
@@ -1562,7 +1900,7 @@ fun ReaderLayoutGuided(
     val loadedItems = listItems
     if (loadedItems == null) {
         Loader(fill = true)
-        return
+        return@BoxWithConstraints
     }
 
     val pointerTrackingModifier = Modifier
@@ -1879,7 +2217,7 @@ fun ReaderLayoutGuided(
                 val itemIdx = loadedItems.indexOfFirst { item ->
                     when (item) {
                         is GuidedListItem.AyahBlock -> item.ayah.chunks.any { it.id == targetId }
-                        is GuidedListItem.FlowGroup -> item.ayahs.any { b -> b.ayah.chunks.any { it.id == targetId } }
+                        is GuidedListItem.FlowGroup -> item.chunks.any { it.chunk.id == targetId }
                         else -> false
                     }
                 }
@@ -2135,7 +2473,7 @@ fun ReaderLayoutGuided(
 
                     is GuidedListItem.FlowGroup -> {
                         GuidedFlowGroupView(
-                            ayahBlocks = item.ayahs,
+                            chunks = item.chunks,
                             config = config,
                             arabicTextStyle = arabicTextStyle,
                             isDark = isDark,
@@ -2515,6 +2853,7 @@ fun ReaderLayoutGuided(
         }
     }
     }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -2655,7 +2994,7 @@ private fun GuidedAyahView(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GuidedFlowGroupView(
-    ayahBlocks: List<GuidedListItem.AyahBlock>,
+    chunks: List<FlowChunkEntry>,
     config: GuidedReadingConfig,
     arabicTextStyle: TextStyle,
     isDark: Boolean,
@@ -2673,13 +3012,18 @@ private fun GuidedFlowGroupView(
     onAyahBadgeClick: (surahNo: Int, ayahNo: Int) -> Unit,
     onAyahBadgeLongPress: (surahNo: Int, ayahNo: Int) -> Unit = { _, _ -> },
 ) {
+    val isPacerActive = LocalPacerAnchorRegistry.current != null
+    val rowVerticalGap = if (isPacerActive) {
+        (14f + (arabicTextStyle.fontSize.value - 28f).coerceAtLeast(0f) * 0.14f).dp
+    } else {
+        10.dp
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 5.dp),
+            .padding(horizontal = 14.dp, vertical = rowVerticalGap / 2),
     ) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            val isPacerActive = LocalPacerAnchorRegistry.current != null
             val hasPerChunkSubtext = config.transliterationMode == GuidedTransliterationMode.PER_CHUNK ||
                 config.translationMode == GuidedTranslationMode.PER_CHUNK
             val effectiveHorizontalGap = when {
@@ -2690,67 +3034,56 @@ private fun GuidedFlowGroupView(
             GuidedChunkFlowLayout(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalGap = effectiveHorizontalGap,
-                verticalGap = if (isPacerActive) {
-                    (14f + (arabicTextStyle.fontSize.value - 28f).coerceAtLeast(0f) * 0.14f).dp
-                } else {
-                    10.dp
-                },
+                verticalGap = rowVerticalGap,
             ) {
-                ayahBlocks.forEach { block ->
+                chunks.forEach { entry ->
+                    val chunk = entry.chunk
                     val isPlayingThisAyah = playingVerse != null &&
-                            playingVerse.chapterNo == block.ayah.surahNo &&
-                            playingVerse.verseNo == block.ayah.ayahNo
+                            playingVerse.chapterNo == entry.surahNo &&
+                            playingVerse.verseNo == entry.ayahNo
                     val isTransient = transientHighlightVerse != null &&
-                            transientHighlightVerse.chapterNo == block.ayah.surahNo &&
-                            transientHighlightVerse.verseNo == block.ayah.ayahNo &&
+                            transientHighlightVerse.chapterNo == entry.surahNo &&
+                            transientHighlightVerse.verseNo == entry.ayahNo &&
                             transientHighlightAlpha > 0.01f
                     val ayahHighlight = isPlayingThisAyah || isTransient
-                    val blockTotalWords = block.ayah.chunks.sumOf { it.words.size }
                     val activeAudioWordIdx = if (isPlayingThisAyah) {
                         mapReciterWordIndexToMsiWord(
                             reciterWordIndex = playingWordIndex0Based,
-                            totalMsiWords = blockTotalWords,
+                            totalMsiWords = entry.totalWordsInAyah,
                         )
                     } else {
                         -1
                     }
+                    val isThisActive = activeChunkId == chunk.id
+                    val inlineChunkTranslit = if (config.transliterationMode == GuidedTransliterationMode.PER_CHUNK) {
+                        entry.transliteration
+                    } else null
+                    val inlineChunkTransl = if (config.translationMode == GuidedTranslationMode.PER_CHUNK) {
+                        entry.translation
+                    } else null
 
-                    block.ayah.chunks.forEachIndexed { chunkIdx, chunk ->
-                        val isThisActive = activeChunkId == chunk.id
-                        val chunkTranslit = block.chunkTransliterations.getOrNull(chunkIdx)
-                            ?.takeIf { it.isNotBlank() }
-                        val inlineChunkTranslit = if (config.transliterationMode == GuidedTransliterationMode.PER_CHUNK) {
-                            chunkTranslit
-                        } else null
-                        val chunkTransl = block.chunkTranslations.getOrNull(chunkIdx)
-                            ?.takeIf { it.isNotBlank() }
-                        val inlineChunkTransl = if (config.translationMode == GuidedTranslationMode.PER_CHUNK) {
-                            chunkTransl
-                        } else null
-
-                        GuidedChunkCell(
-                            chunk = chunk,
-                            chunkTransliteration = inlineChunkTranslit,
-                            chunkTranslation = inlineChunkTransl,
-                            config = config,
-                            arabicTextStyle = arabicTextStyle,
-                            isDark = isDark,
-                            isActive = isThisActive,
-                            isVerseHighlighted = ayahHighlight,
-                            activeAudioWordIndex = activeAudioWordIdx,
-                            previewStopWordIndexInAyah = if (previewStopChunkId == chunk.id) previewStopWordIndexInAyah else null,
-                            onBoundsChanged = { rect -> onChunkBoundsChanged(chunk.id, rect) },
-                            onBoundsDisposed = { onChunkBoundsDisposed(chunk.id) },
-                            onTap = { onChunkTap(chunk, chunkTranslit, chunkTransl) },
-                            onLongPress = { onChunkLongPress(chunk, chunkTranslit, chunkTransl) },
-                            onAyahBadgeClick = {
-                                onAyahBadgeClick(block.ayah.surahNo, block.ayah.ayahNo)
-                            },
-                            onAyahBadgeLongPress = {
-                                onAyahBadgeLongPress(block.ayah.surahNo, block.ayah.ayahNo)
-                            },
-                        )
-                    }
+                    GuidedChunkCell(
+                        chunk = chunk,
+                        chunkTransliteration = inlineChunkTranslit,
+                        chunkTranslation = inlineChunkTransl,
+                        config = config,
+                        arabicTextStyle = arabicTextStyle,
+                        isDark = isDark,
+                        isActive = isThisActive,
+                        isVerseHighlighted = ayahHighlight,
+                        activeAudioWordIndex = activeAudioWordIdx,
+                        previewStopWordIndexInAyah = if (previewStopChunkId == chunk.id) previewStopWordIndexInAyah else null,
+                        onBoundsChanged = { rect -> onChunkBoundsChanged(chunk.id, rect) },
+                        onBoundsDisposed = { onChunkBoundsDisposed(chunk.id) },
+                        onTap = { onChunkTap(chunk, entry.transliteration, entry.translation) },
+                        onLongPress = { onChunkLongPress(chunk, entry.transliteration, entry.translation) },
+                        onAyahBadgeClick = {
+                            onAyahBadgeClick(entry.surahNo, entry.ayahNo)
+                        },
+                        onAyahBadgeLongPress = {
+                            onAyahBadgeLongPress(entry.surahNo, entry.ayahNo)
+                        },
+                    )
                 }
             }
         }

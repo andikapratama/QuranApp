@@ -2,7 +2,9 @@ package com.quranapp.android.reader.guided
 
 import java.io.File
 import com.quranapp.android.api.models.mediaplayer.VerseSegment
+import com.quranapp.android.components.reader.guided.FlowChunkEntry
 import com.quranapp.android.components.reader.guided.GuidedChunkAudioPlayer
+import com.quranapp.android.components.reader.guided.packFlowEntriesIntoLines
 import com.quranapp.android.db.entities.wbw.WbwWordEntity
 import com.quranapp.android.utils.reader.QuranScriptUtils
 import com.quranapp.android.utils.reader.QuranScripts
@@ -1547,5 +1549,64 @@ class GuidedReadingEngineTest {
         assertNotNull(ruleChunk.primaryRuleHint(isIndonesian = false))
         assertTrue(ruleChunk.primaryRuleHint(isIndonesian = false)!!.contains("Ikhfa"))
         assertTrue(ruleChunk.primaryRuleHint(isIndonesian = true)!!.contains("Ikhfa"))
+    }
+
+    @Test
+    fun packFlowEntriesIntoLinesFlowsNextVerseImmediatelyOnSameRowWhenSpaceRemains() {
+        val easy = GuidedReadingConfig.forPreset(GuidedAssistPreset.EASY)
+        val ayahs = listOf(1, 2, 3).map { ayahNo ->
+            GuidedReadingEngine.analyzeAyah(4, ayahNo, ayah(4, ayahNo), easy)
+        }
+        val flatEntries = ayahs.flatMap { ga ->
+            val totalWords = ga.chunks.sumOf { it.words.size }
+            ga.chunks.mapIndexed { idx, chunk ->
+                FlowChunkEntry(
+                    surahNo = ga.surahNo,
+                    ayahNo = ga.ayahNo,
+                    chunk = chunk,
+                    totalWordsInAyah = totalWords,
+                    transliteration = null,
+                    translation = null,
+                    chunkIndexInAyah = idx + 1,
+                    totalChunksInAyah = ga.chunks.size,
+                )
+            }
+        }
+
+        // Simulate a row width of 1100px where each word is ~110px + 40px padding.
+        // Crucially, 4:1 + 4:2 exceeds the old 32-word FlowGroup limit, yet 4:2's final chunk
+        // ("حُوْبًا كَبِيْرًا ۝٢") should share its visual row with 4:3's opening chunk ("وَاِنْ"),
+        // and NO row may break early if the first chunk of the next row still fits.
+        val rowWidthPx = 1100
+        val gapPx = 16
+        val widthOf: (FlowChunkEntry) -> Int = { entry ->
+            entry.chunk.words.size * 110 + (if (entry.chunk.endsVerse) 50 else 0) + 40
+        }
+        val rows = packFlowEntriesIntoLines(
+            entries = flatEntries,
+            availableRowWidthPx = rowWidthPx,
+            horizontalGapPx = gapPx,
+            measureChunkWidthPx = widthOf,
+        )
+
+        // All chunks preserved in exact order with no empty rows
+        assertTrue(rows.all { it.isNotEmpty() })
+        assertEquals(flatEntries.map { it.chunk.id }, rows.flatten().map { it.chunk.id })
+
+        // Greedy-packing invariant: no row breaks prematurely when the next chunk still fits
+        for (i in 0 until rows.lastIndex) {
+            val used = rows[i].sumOf(widthOf) + (rows[i].size - 1) * gapPx
+            val nextChunkW = widthOf(rows[i + 1].first())
+            assertTrue(
+                "Row $i broke prematurely (used=$used, next=$nextChunkW, max=$rowWidthPx)",
+                used + gapPx + nextChunkW > rowWidthPx,
+            )
+        }
+
+        // Verify at least one visual row spans across a verse boundary (no forced break at verse end)
+        assertTrue(
+            "Expected continuous flow to pack adjacent verses onto the same visual row",
+            rows.any { row -> row.map { it.ayahNo }.toSet().size > 1 },
+        )
     }
 }
