@@ -6,35 +6,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isUnspecified
 import androidx.compose.ui.unit.sp
-import com.quranapp.android.utils.reader.atlas.AtlasBitmap
 import com.quranapp.android.utils.reader.atlas.AtlasGlyphPlacement
+import com.quranapp.android.utils.reader.atlas.AtlasDrawGlyph
 import com.quranapp.android.utils.reader.atlas.QuranAtlasBundle
+import com.quranapp.android.utils.reader.atlas.drawAtlasGlyphBatch
 import com.quranapp.android.utils.reader.atlas.drawSignal
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-
-private class DrawnGlyph(
-    val pageIndex: Int,
-    val srcL: Int,
-    val srcT: Int,
-    val srcR: Int,
-    val srcB: Int,
-    val dstL: Int,
-    val dstT: Int,
-    val dstR: Int,
-    val dstB: Int,
-)
 
 @Composable
 fun QuranAtlasText(
@@ -47,7 +32,7 @@ fun QuranAtlasText(
 ) {
     val density = LocalDensity.current
     val signal = remember(bundle) { bundle.drawSignal() }
-    val tint = remember(color) { ColorFilter.tint(color, BlendMode.SrcIn) }
+    val argbColor = color.toArgb()
 
     val layout = remember(placements, bundle, fontSize, lineHeight, density) {
         val fontSizePx = with(density) {
@@ -69,7 +54,7 @@ fun QuranAtlasText(
         val baselineY =
             if (ascenderFu > 0) ascenderFu * fontScale else fallbackHeightPx * 0.8f
 
-        val prepared = ArrayList<DrawnGlyph>(placements.size)
+        val prepared = ArrayList<AtlasDrawGlyph>(placements.size)
         var currentX = 0f
         var minX = Float.POSITIVE_INFINITY
         var maxX = Float.NEGATIVE_INFINITY
@@ -90,7 +75,7 @@ fun QuranAtlasText(
             val dstT = y.roundToInt()
 
             prepared.add(
-                DrawnGlyph(
+                AtlasDrawGlyph(
                     pageIndex = glyph.textureIndex,
                     srcL = glyph.x,
                     srcT = glyph.y,
@@ -161,55 +146,14 @@ fun QuranAtlasText(
     ) {
         if (signal.epoch < 0 || layout.prepared.isEmpty()) return@Canvas
 
-        val onlyPage = bundle.onlyTextureIndex
-        val sharedPage = if (onlyPage != null) bundle.cachedBitmap(onlyPage) else null
-        val sharedImage = sharedPage?.let(signal::imageOf)
         val shiftX = (layout.horizontalInsetPx - layout.tightMinX).roundToInt()
         val shiftY = (layout.verticalInsetPx - layout.tightMinY).roundToInt()
-        val glyphs = layout.prepared
-
-        for (i in glyphs.indices) {
-            val glyph = glyphs[i]
-            val page = pageFor(sharedPage, onlyPage, bundle, glyph.pageIndex) ?: continue
-            val srcW = glyph.srcR - glyph.srcL
-            val srcH = glyph.srcB - glyph.srcT
-
-            if (
-                glyph.srcL < 0 ||
-                glyph.srcT < 0 ||
-                glyph.srcR > page.getWidth() ||
-                glyph.srcB > page.getHeight() ||
-                srcW <= 0 ||
-                srcH <= 0
-            ) {
-                continue
-            }
-
-            val image = if (page === sharedPage && sharedImage != null) {
-                sharedImage
-            } else {
-                signal.imageOf(page)
-            } ?: continue
-
-            drawImage(
-                image = image,
-                srcOffset = IntOffset(glyph.srcL, glyph.srcT),
-                srcSize = IntSize(srcW, srcH),
-                dstOffset = IntOffset(glyph.dstL + shiftX, glyph.dstT + shiftY),
-                dstSize = IntSize(glyph.dstR - glyph.dstL, glyph.dstB - glyph.dstT),
-                filterQuality = FilterQuality.Medium,
-                colorFilter = tint,
-            )
-        }
+        drawAtlasGlyphBatch(
+            bundle = bundle,
+            glyphs = layout.prepared,
+            shiftX = shiftX,
+            shiftY = shiftY,
+            argbColor = argbColor,
+        )
     }
-}
-
-private fun pageFor(
-    shared: AtlasBitmap?,
-    onlyPage: Int?,
-    bundle: QuranAtlasBundle,
-    index: Int,
-): AtlasBitmap? {
-    if (shared != null && index == onlyPage) return shared.takeUnless { it.isRecycled() }
-    return bundle.cachedBitmap(index)?.takeUnless { it.isRecycled() }
 }

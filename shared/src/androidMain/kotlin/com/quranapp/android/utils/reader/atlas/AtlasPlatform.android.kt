@@ -10,16 +10,84 @@ import android.os.Looper
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.core.graphics.createBitmap
 import java.io.ByteArrayOutputStream
 import java.util.WeakHashMap
 import android.graphics.Bitmap as AndroidBitmap
+
+private object AndroidAtlasDrawCache {
+    private var cachedArgb: Int = 0
+    private var cachedPaint: Paint? = null
+    val srcRect = Rect()
+    val dstRect = Rect()
+
+    fun paintFor(argbColor: Int): Paint {
+        val existing = cachedPaint
+        if (existing != null && cachedArgb == argbColor) {
+            return existing
+        }
+        val created = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            colorFilter = PorterDuffColorFilter(argbColor, PorterDuff.Mode.SRC_IN)
+        }
+        cachedArgb = argbColor
+        cachedPaint = created
+        return created
+    }
+}
 
 actual typealias AtlasBitmap = AndroidBitmap
 
 internal actual fun AtlasPixels.platformBitmap(): AtlasBitmap = bitmap
 
 internal actual fun AtlasBitmap.toComposeImage(): ImageBitmap = asImageBitmap()
+
+internal actual fun DrawScope.drawAtlasGlyphBatch(
+    bundle: QuranAtlasBundle,
+    glyphs: List<AtlasDrawGlyph>,
+    shiftX: Int,
+    shiftY: Int,
+    argbColor: Int,
+) {
+    val onlyPage = bundle.onlyTextureIndex
+    val sharedPage = if (onlyPage != null) bundle.cachedBitmap(onlyPage)?.takeUnless { it.isRecycled } else null
+    val nativeCanvas = drawContext.canvas.nativeCanvas
+    val paint = AndroidAtlasDrawCache.paintFor(argbColor)
+    val srcRect = AndroidAtlasDrawCache.srcRect
+    val dstRect = AndroidAtlasDrawCache.dstRect
+
+    for (i in glyphs.indices) {
+        val glyph = glyphs[i]
+        val page = if (sharedPage != null && glyph.pageIndex == onlyPage) {
+            sharedPage
+        } else {
+            bundle.cachedBitmap(glyph.pageIndex)?.takeUnless { it.isRecycled }
+        } ?: continue
+
+        val srcW = glyph.srcR - glyph.srcL
+        val srcH = glyph.srcB - glyph.srcT
+        if (
+            glyph.srcL < 0 ||
+            glyph.srcT < 0 ||
+            glyph.srcR > page.width ||
+            glyph.srcB > page.height ||
+            srcW <= 0 ||
+            srcH <= 0
+        ) {
+            continue
+        }
+
+        srcRect.set(glyph.srcL, glyph.srcT, glyph.srcR, glyph.srcB)
+        dstRect.set(
+            glyph.dstL + shiftX,
+            glyph.dstT + shiftY,
+            glyph.dstR + shiftX,
+            glyph.dstB + shiftY,
+        )
+        nativeCanvas.drawBitmap(page, srcRect, dstRect, paint)
+    }
+}
 
 internal actual fun createAtlasBitmap(width: Int, height: Int): AtlasBitmap =
     createBitmap(width, height)

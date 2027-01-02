@@ -308,6 +308,14 @@ object ReaderItemsBuilder {
                             .toList()
 
                     bundle?.prefetchShapes(prefetchPairs)
+                    if (bundle != null) {
+                        val allPlacements = (fromVerse..toVerse).flatMap { vn ->
+                            val pg = batch.pageByVerseNo[vn] ?: -1
+                            val vWords = batch.wordsByVerseNo[vn] ?: emptyList()
+                            bundle.getPrefetchedPlacementsForWords(vWords, pg).values
+                        }
+                        bundle.prefetchTexturesForPlacementLists(allPlacements)
+                    }
                     bundle
                 } else {
                     null
@@ -466,7 +474,7 @@ object ReaderItemsBuilder {
             out.add(
                 ReaderLayoutItem.VerseUI(
                     verse = verse,
-                    atlasPlacements = atlasBundle?.getPlacementsForWords(words, pageNo)
+                    atlasPlacements = atlasBundle?.getPrefetchedPlacementsForWords(words, pageNo)
                         ?: emptyMap(),
                     parsedTranslationTexts = parsedTranslationTexts,
                     wbwByWordIndex = resolvedWbwForVerse,
@@ -518,7 +526,19 @@ object ReaderItemsBuilder {
             QuranAtlasLoader.getBundle(
                 externalQuranDb,
                 scriptCode
-            )
+            )?.also { bundle ->
+                val prefetchPairs = verseNos.asSequence().flatMap { vn ->
+                    val pg = batch.pageByVerseNo[vn] ?: -1
+                    (batch.wordsByVerseNo[vn] ?: emptyList()).asSequence().map { it.text to pg }
+                }.toList()
+                bundle.prefetchShapes(prefetchPairs)
+                val allPlacements = verseNos.flatMap { vn ->
+                    val pg = batch.pageByVerseNo[vn] ?: -1
+                    val vWords = batch.wordsByVerseNo[vn] ?: emptyList()
+                    bundle.getPrefetchedPlacementsForWords(vWords, pg).values
+                }
+                bundle.prefetchTexturesForPlacementLists(allPlacements)
+            }
         } else null
 
         val textStyles = HashMap<Int, TextStyle>()
@@ -629,7 +649,7 @@ object ReaderItemsBuilder {
             out.add(
                 ReaderLayoutItem.VerseUI(
                     verse = verse,
-                    atlasPlacements = atlasBundle?.getPlacementsForWords(words, pageNo)
+                    atlasPlacements = atlasBundle?.getPrefetchedPlacementsForWords(words, pageNo)
                         ?: emptyMap(),
                     parsedTranslationTexts = parsedTranslationTexts,
                     wbwByWordIndex = resolvedWbwForVerse,

@@ -113,6 +113,7 @@ private fun decodeInBands(
         band = null
 
         created.copyPixelsFromBuffer(ByteBuffer.wrap(packed))
+        created.prepareToDraw()
         mask = null
 
         return AtlasPixels(created)

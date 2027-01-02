@@ -1,6 +1,19 @@
 package com.quranapp.android.utils.reader.atlas
 
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+
+internal class AtlasDrawGlyph(
+    val pageIndex: Int,
+    val srcL: Int,
+    val srcT: Int,
+    val srcR: Int,
+    val srcB: Int,
+    val dstL: Int,
+    val dstT: Int,
+    val dstR: Int,
+    val dstB: Int,
+)
 
 /**
  * Platform bitmap for one atlas page or a rasterized ayah.
@@ -17,6 +30,14 @@ expect class AtlasBitmap {
 internal expect fun AtlasPixels.platformBitmap(): AtlasBitmap
 
 internal expect fun AtlasBitmap.toComposeImage(): ImageBitmap
+
+internal expect fun DrawScope.drawAtlasGlyphBatch(
+    bundle: QuranAtlasBundle,
+    glyphs: List<AtlasDrawGlyph>,
+    shiftX: Int,
+    shiftY: Int,
+    argbColor: Int,
+)
 
 internal expect fun createAtlasBitmap(width: Int, height: Int): AtlasBitmap
 

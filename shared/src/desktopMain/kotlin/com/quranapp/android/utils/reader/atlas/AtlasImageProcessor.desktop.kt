@@ -17,9 +17,7 @@ actual class AtlasPixels(
 }
 
 internal actual fun AtlasPixels.release() {
-    if (!bitmap.isClosed) {
-        bitmap.close()
-    }
+    atlasBitmap.recycleAtlas()
 }
 
 internal actual fun decodeAtlasPage(
@@ -34,68 +32,88 @@ internal actual fun decodeAtlasPage(
         val bytes = file.toFile().readBytes()
         val image = Image.makeFromEncoded(bytes)
         try {
-            val info = ImageInfo(
-                width = image.width,
-                height = image.height,
-                colorType = ColorType.N32,
-                alphaType = ColorAlphaType.PREMUL,
-            )
-            val bitmap = Bitmap()
-            if (!bitmap.allocPixels(info)) {
-                bitmap.close()
-                return null
-            }
+            val w = image.width
+            val h = image.height
 
-            // If grayscale PNG (colorType 0 or 2 without alpha), convert luminance into alpha
-            // so SRC_IN tinting works identically to Android's ALPHA_8 atlas pages.
-            val rgbaBitmap = Bitmap()
-            if (!rgbaBitmap.allocPixels(info)) {
-                bitmap.close()
-                rgbaBitmap.close()
-                return null
-            }
-            try {
+            if (colorType == 4 || colorType == 6) {
+                val info = ImageInfo(
+                    width = w,
+                    height = h,
+                    colorType = ColorType.N32,
+                    alphaType = ColorAlphaType.PREMUL,
+                )
+                val rgbaBitmap = Bitmap()
+                if (!rgbaBitmap.allocPixels(info)) {
+                    rgbaBitmap.close()
+                    return null
+                }
                 Canvas(rgbaBitmap).use { canvas ->
                     canvas.drawImage(image, 0f, 0f)
                 }
+                rgbaBitmap.setImmutable()
+                return AtlasPixels(rgbaBitmap)
+            }
 
-                if (colorType == 4 || colorType == 6) {
-                    bitmap.close()
-                    return AtlasPixels(rgbaBitmap)
+            // Grayscale PNG (colorType 0 or 2): decode directly into a single 8-bit luminance buffer
+            // (14 MB instead of ~196 MB of temporary RGBA copies) and store as an immutable ALPHA_8
+            // bitmap so Skia/Metal uploads the atlas texture ONCE and reuses it across all frames.
+            val grayInfo = ImageInfo(
+                width = w,
+                height = h,
+                colorType = ColorType.GRAY_8,
+                alphaType = ColorAlphaType.OPAQUE,
+            )
+            val grayBitmap = Bitmap()
+            val alphaBytes: ByteArray? = if (grayBitmap.allocPixels(grayInfo)) {
+                try {
+                    val readOk = image.readPixels(grayBitmap, 0, 0)
+                    if (readOk) grayBitmap.readPixels(grayInfo, w, 0, 0) else null
+                } finally {
+                    grayBitmap.close()
                 }
-
-                val raw = rgbaBitmap.readPixels(info, info.minRowBytes, 0, 0)
-                if (raw == null) {
-                    bitmap.close()
-                    return AtlasPixels(rgbaBitmap)
-                }
-                val alphaInfo = ImageInfo(
-                    width = image.width,
-                    height = image.height,
-                    colorType = ColorType.ALPHA_8,
-                    alphaType = ColorAlphaType.PREMUL,
-                )
-                val alphaBitmap = Bitmap()
-                if (!alphaBitmap.allocPixels(alphaInfo)) {
-                    bitmap.close()
-                    alphaBitmap.close()
-                    return AtlasPixels(rgbaBitmap)
-                }
-                val pixelCount = image.width * image.height
-                val alphaBytes = ByteArray(pixelCount)
-                for (i in 0 until pixelCount) {
-                    // Use red channel (or luminance) as alpha mask.
-                    alphaBytes[i] = raw[i * 4]
-                }
-                alphaBitmap.installPixels(alphaInfo, alphaBytes, image.width)
-                bitmap.close()
-                rgbaBitmap.close()
-                AtlasPixels(alphaBitmap)
-            } catch (_: Throwable) {
-                bitmap.close()
-                rgbaBitmap.close()
+            } else {
+                grayBitmap.close()
                 null
             }
+
+            val finalAlphaBytes = alphaBytes ?: run {
+                val info = ImageInfo(
+                    width = w,
+                    height = h,
+                    colorType = ColorType.N32,
+                    alphaType = ColorAlphaType.PREMUL,
+                )
+                val rgbaBitmap = Bitmap()
+                if (!rgbaBitmap.allocPixels(info)) {
+                    rgbaBitmap.close()
+                    return null
+                }
+                try {
+                    Canvas(rgbaBitmap).use { canvas ->
+                        canvas.drawImage(image, 0f, 0f)
+                    }
+                    val raw = rgbaBitmap.readPixels(info, info.minRowBytes, 0, 0) ?: return null
+                    val pixelCount = w * h
+                    ByteArray(pixelCount) { i -> raw[i * 4] }
+                } finally {
+                    rgbaBitmap.close()
+                }
+            }
+
+            val alphaInfo = ImageInfo(
+                width = w,
+                height = h,
+                colorType = ColorType.ALPHA_8,
+                alphaType = ColorAlphaType.PREMUL,
+            )
+            val alphaBitmap = Bitmap()
+            if (!alphaBitmap.allocPixels(alphaInfo)) {
+                alphaBitmap.close()
+                return null
+            }
+            alphaBitmap.installPixels(alphaInfo, finalAlphaBytes, w)
+            alphaBitmap.setImmutable()
+            AtlasPixels(alphaBitmap)
         } finally {
             image.close()
         }
