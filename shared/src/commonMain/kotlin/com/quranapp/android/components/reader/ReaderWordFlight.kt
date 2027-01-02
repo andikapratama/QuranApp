@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -32,7 +33,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.quranapp.android.reader.ReaderMode
 import com.quranapp.android.theme.alpha
+import com.quranapp.android.utils.reader.atlas.QuranAtlasBundle
+import com.quranapp.android.utils.reader.atlas.drawAtlasGlyphBatch
 import kotlinx.coroutines.CancellationException
+import kotlin.math.roundToInt
 
 const val AYAH_END_FLIGHT_WORD_INDEX = Int.MAX_VALUE
 
@@ -63,6 +67,9 @@ data class WordFlightEntry(
     val overlayFontSizePx: Float = 0f,
     val cachedLayout: TextLayoutResult? = null,
     val cachedCrispLayout: TextLayoutResult? = null,
+    val atlasBundle: QuranAtlasBundle? = null,
+    val atlasLayout: QuranAtlasLayout? = null,
+    val atlasColor: Color = Color.Unspecified,
 )
 
 enum class WordFlightPhase {
@@ -421,6 +428,9 @@ private fun normalizeForWordMatch(text: String): String {
 }
 
 private fun wordsRoughlyMatch(a: String, b: String): Boolean {
+    if (a.isNotEmpty() && b.isNotEmpty() && (a == b || b.startsWith(a) || a.startsWith(b))) {
+        return true
+    }
     return wordsRoughlyMatchNormalized(normalizeForWordMatch(a), normalizeForWordMatch(b))
 }
 
@@ -431,12 +441,22 @@ private fun wordsRoughlyMatchNormalized(a: String, b: String): Boolean {
 }
 
 private data class PreparedWordFlight(
-    val sourceLayout: TextLayoutResult,
+    val sourceLayout: TextLayoutResult?,
     val sourceCrispLayout: TextLayoutResult?,
     val sourceCrispAlignLeft: Boolean,
-    val targetLayout: TextLayoutResult,
+    val sourceAtlasBundle: QuranAtlasBundle?,
+    val sourceAtlasLayout: QuranAtlasLayout?,
+    val sourceAtlasColor: Color,
+    val sourceWidthPx: Float,
+    val sourceBaselinePx: Float,
+    val targetLayout: TextLayoutResult?,
     val targetCrispLayout: TextLayoutResult?,
     val targetCrispAlignLeft: Boolean,
+    val targetAtlasBundle: QuranAtlasBundle?,
+    val targetAtlasLayout: QuranAtlasLayout?,
+    val targetAtlasColor: Color,
+    val targetWidthPx: Float,
+    val targetBaselinePx: Float,
     val sourceOverlayLayout: TextLayoutResult?,
     val targetOverlayLayout: TextLayoutResult?,
     val sourceOverlayFontSizePx: Float,
@@ -450,9 +470,14 @@ private data class PreparedWordFlight(
 )
 
 private data class PreparedStaticWord(
-    val layout: TextLayoutResult,
+    val layout: TextLayoutResult?,
     val crispLayout: TextLayoutResult?,
     val crispAlignLeft: Boolean,
+    val atlasBundle: QuranAtlasBundle?,
+    val atlasLayout: QuranAtlasLayout?,
+    val atlasColor: Color,
+    val widthPx: Float,
+    val baselinePx: Float,
     val overlayLayout: TextLayoutResult?,
     val overlayFontSizePx: Float,
     val anchor: Offset,
@@ -487,6 +512,11 @@ fun ReaderWordFlightOverlay(
                     layout = layout,
                     crispLayout = measureFlightCrispOverlay(textMeasurer, entry),
                     crispAlignLeft = entry.crispAlignLeft,
+                    atlasBundle = entry.atlasBundle,
+                    atlasLayout = entry.atlasLayout,
+                    atlasColor = entry.atlasColor,
+                    widthPx = layout?.size?.width?.toFloat() ?: entry.atlasLayout?.boxWidthPx ?: entry.widthPx,
+                    baselinePx = layout?.firstBaseline ?: entry.atlasLayout?.firstBaselinePx?.toFloat() ?: entry.baselineOffsetPx,
                     overlayLayout = measureFlightOverlay(textMeasurer, entry),
                     overlayFontSizePx = entry.overlayFontSizePx,
                     anchor = Offset(
@@ -506,13 +536,33 @@ fun ReaderWordFlightOverlay(
             emptyList()
         } else {
             controller.matchedFlights.map { flight ->
+                val srcLayout = measureFlightWord(textMeasurer, flight.source)
+                val dstLayout = measureFlightWord(textMeasurer, flight.target)
                 PreparedWordFlight(
-                    sourceLayout = measureFlightWord(textMeasurer, flight.source),
+                    sourceLayout = srcLayout,
                     sourceCrispLayout = measureFlightCrispOverlay(textMeasurer, flight.source),
                     sourceCrispAlignLeft = flight.source.crispAlignLeft,
-                    targetLayout = measureFlightWord(textMeasurer, flight.target),
+                    sourceAtlasBundle = flight.source.atlasBundle,
+                    sourceAtlasLayout = flight.source.atlasLayout,
+                    sourceAtlasColor = flight.source.atlasColor,
+                    sourceWidthPx = srcLayout?.size?.width?.toFloat()
+                        ?: flight.source.atlasLayout?.boxWidthPx
+                        ?: flight.source.widthPx,
+                    sourceBaselinePx = srcLayout?.firstBaseline
+                        ?: flight.source.atlasLayout?.firstBaselinePx?.toFloat()
+                        ?: flight.source.baselineOffsetPx,
+                    targetLayout = dstLayout,
                     targetCrispLayout = measureFlightCrispOverlay(textMeasurer, flight.target),
                     targetCrispAlignLeft = flight.target.crispAlignLeft,
+                    targetAtlasBundle = flight.target.atlasBundle,
+                    targetAtlasLayout = flight.target.atlasLayout,
+                    targetAtlasColor = flight.target.atlasColor,
+                    targetWidthPx = dstLayout?.size?.width?.toFloat()
+                        ?: flight.target.atlasLayout?.boxWidthPx
+                        ?: flight.target.widthPx,
+                    targetBaselinePx = dstLayout?.firstBaseline
+                        ?: flight.target.atlasLayout?.firstBaselinePx?.toFloat()
+                        ?: flight.target.baselineOffsetPx,
                     sourceOverlayLayout = measureFlightOverlay(textMeasurer, flight.source),
                     targetOverlayLayout = measureFlightOverlay(textMeasurer, flight.target),
                     sourceOverlayFontSizePx = flight.source.overlayFontSizePx,
@@ -539,10 +589,16 @@ fun ReaderWordFlightOverlay(
             emptyList()
         } else {
             controller.fadingOutWords.map { entry ->
+                val layout = measureFlightWord(textMeasurer, entry)
                 PreparedStaticWord(
-                    layout = measureFlightWord(textMeasurer, entry),
+                    layout = layout,
                     crispLayout = measureFlightCrispOverlay(textMeasurer, entry),
                     crispAlignLeft = entry.crispAlignLeft,
+                    atlasBundle = entry.atlasBundle,
+                    atlasLayout = entry.atlasLayout,
+                    atlasColor = entry.atlasColor,
+                    widthPx = layout?.size?.width?.toFloat() ?: entry.atlasLayout?.boxWidthPx ?: entry.widthPx,
+                    baselinePx = layout?.firstBaseline ?: entry.atlasLayout?.firstBaselinePx?.toFloat() ?: entry.baselineOffsetPx,
                     overlayLayout = measureFlightOverlay(textMeasurer, entry),
                     overlayFontSizePx = entry.overlayFontSizePx,
                     anchor = Offset(
@@ -569,11 +625,11 @@ fun ReaderWordFlightOverlay(
         if (phase == WordFlightPhase.PREPARING) {
             for (word in preparedFrozen) {
                 val topLeft = Offset(
-                    x = word.anchor.x - word.layout.size.width * 0.5f,
-                    y = word.anchor.y - word.layout.firstBaseline,
+                    x = word.anchor.x - word.widthPx * 0.5f,
+                    y = word.anchor.y - word.baselinePx,
                 )
                 if (word.isFocused) {
-                    val w = word.layout.size.width.toFloat()
+                    val w = word.widthPx
                     val fontH = word.fontSizePx
                     val pillLeft = word.anchor.x - w * 0.5f - pillPadX
                     val pillTop = word.anchor.y - fontH * 0.92f - pillPadY
@@ -593,10 +649,13 @@ fun ReaderWordFlightOverlay(
                         style = Stroke(width = pillStroke),
                     )
                 }
-                drawFlightTextWithOverlay(
+                drawFlightWord(
                     layout = word.layout,
                     crispLayout = word.crispLayout,
                     crispAlignLeft = word.crispAlignLeft,
+                    atlasBundle = word.atlasBundle,
+                    atlasLayout = word.atlasLayout,
+                    atlasColor = word.atlasColor,
                     overlayLayout = word.overlayLayout,
                     fontSizePx = word.fontSizePx,
                     overlayFontSizePx = word.overlayFontSizePx,
@@ -614,13 +673,16 @@ fun ReaderWordFlightOverlay(
         if (fadeOutAlpha > 0.01f) {
             for (word in preparedFadingOut) {
                 val topLeft = Offset(
-                    x = word.anchor.x - word.layout.size.width * 0.5f,
-                    y = word.anchor.y - word.layout.firstBaseline,
+                    x = word.anchor.x - word.widthPx * 0.5f,
+                    y = word.anchor.y - word.baselinePx,
                 )
-                drawFlightTextWithOverlay(
+                drawFlightWord(
                     layout = word.layout,
                     crispLayout = word.crispLayout,
                     crispAlignLeft = word.crispAlignLeft,
+                    atlasBundle = word.atlasBundle,
+                    atlasLayout = word.atlasLayout,
+                    atlasColor = word.atlasColor,
                     overlayLayout = word.overlayLayout,
                     fontSizePx = word.fontSizePx,
                     overlayFontSizePx = word.overlayFontSizePx,
@@ -646,11 +708,7 @@ fun ReaderWordFlightOverlay(
             val targetScale = lerp(ratioFromOverTo, 1f, t)
 
             if (flight.isFocused) {
-                val w = lerp(
-                    flight.sourceLayout.size.width.toFloat(),
-                    flight.targetLayout.size.width.toFloat(),
-                    t,
-                )
+                val w = lerp(flight.sourceWidthPx, flight.targetWidthPx, t)
                 val fontH = lerp(flight.fromFontSizePx, flight.toFontSizePx, t)
                 val pillLeft = cx - w * 0.5f - pillPadX
                 val pillTop = by - fontH * 0.92f - pillPadY
@@ -677,14 +735,17 @@ fun ReaderWordFlightOverlay(
 
             if (srcAlpha > 0.01f) {
                 val srcTopLeft = Offset(
-                    x = cx - flight.sourceLayout.size.width * 0.5f,
-                    y = by - flight.sourceLayout.firstBaseline,
+                    x = cx - flight.sourceWidthPx * 0.5f,
+                    y = by - flight.sourceBaselinePx,
                 )
                 if (kotlin.math.abs(sourceScale - 1f) < 0.004f) {
-                    drawFlightTextWithOverlay(
+                    drawFlightWord(
                         layout = flight.sourceLayout,
                         crispLayout = flight.sourceCrispLayout,
                         crispAlignLeft = flight.sourceCrispAlignLeft,
+                        atlasBundle = flight.sourceAtlasBundle,
+                        atlasLayout = flight.sourceAtlasLayout,
+                        atlasColor = flight.sourceAtlasColor,
                         overlayLayout = flight.sourceOverlayLayout,
                         fontSizePx = flight.fromFontSizePx,
                         overlayFontSizePx = flight.sourceOverlayFontSizePx,
@@ -695,10 +756,13 @@ fun ReaderWordFlightOverlay(
                     withTransform({
                         scale(scaleX = sourceScale, scaleY = sourceScale, pivot = pivot)
                     }) {
-                        drawFlightTextWithOverlay(
+                        drawFlightWord(
                             layout = flight.sourceLayout,
                             crispLayout = flight.sourceCrispLayout,
                             crispAlignLeft = flight.sourceCrispAlignLeft,
+                            atlasBundle = flight.sourceAtlasBundle,
+                            atlasLayout = flight.sourceAtlasLayout,
+                            atlasColor = flight.sourceAtlasColor,
                             overlayLayout = flight.sourceOverlayLayout,
                             fontSizePx = flight.fromFontSizePx,
                             overlayFontSizePx = flight.sourceOverlayFontSizePx,
@@ -711,14 +775,17 @@ fun ReaderWordFlightOverlay(
 
             if (dstAlpha > 0.01f) {
                 val dstTopLeft = Offset(
-                    x = cx - flight.targetLayout.size.width * 0.5f,
-                    y = by - flight.targetLayout.firstBaseline,
+                    x = cx - flight.targetWidthPx * 0.5f,
+                    y = by - flight.targetBaselinePx,
                 )
                 if (kotlin.math.abs(targetScale - 1f) < 0.004f) {
-                    drawFlightTextWithOverlay(
+                    drawFlightWord(
                         layout = flight.targetLayout,
                         crispLayout = flight.targetCrispLayout,
                         crispAlignLeft = flight.targetCrispAlignLeft,
+                        atlasBundle = flight.targetAtlasBundle,
+                        atlasLayout = flight.targetAtlasLayout,
+                        atlasColor = flight.targetAtlasColor,
                         overlayLayout = flight.targetOverlayLayout,
                         fontSizePx = flight.toFontSizePx,
                         overlayFontSizePx = flight.targetOverlayFontSizePx,
@@ -729,10 +796,13 @@ fun ReaderWordFlightOverlay(
                     withTransform({
                         scale(scaleX = targetScale, scaleY = targetScale, pivot = pivot)
                     }) {
-                        drawFlightTextWithOverlay(
+                        drawFlightWord(
                             layout = flight.targetLayout,
                             crispLayout = flight.targetCrispLayout,
                             crispAlignLeft = flight.targetCrispAlignLeft,
+                            atlasBundle = flight.targetAtlasBundle,
+                            atlasLayout = flight.targetAtlasLayout,
+                            atlasColor = flight.targetAtlasColor,
                             overlayLayout = flight.targetOverlayLayout,
                             fontSizePx = flight.toFontSizePx,
                             overlayFontSizePx = flight.targetOverlayFontSizePx,
@@ -744,6 +814,44 @@ fun ReaderWordFlightOverlay(
             }
         }
     }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlightWord(
+    layout: TextLayoutResult?,
+    crispLayout: TextLayoutResult?,
+    crispAlignLeft: Boolean = false,
+    atlasBundle: QuranAtlasBundle?,
+    atlasLayout: QuranAtlasLayout?,
+    atlasColor: Color,
+    overlayLayout: TextLayoutResult?,
+    fontSizePx: Float,
+    overlayFontSizePx: Float,
+    topLeft: Offset,
+    alpha: Float,
+) {
+    if (atlasBundle != null && atlasLayout != null && atlasLayout.prepared.isNotEmpty()) {
+        val baseCol = if (atlasColor == Color.Unspecified) Color.Black else atlasColor
+        val fadedArgb = baseCol.copy(alpha = (baseCol.alpha * alpha).coerceIn(0f, 1f)).toArgb()
+        drawAtlasGlyphBatch(
+            bundle = atlasBundle,
+            glyphs = atlasLayout.prepared,
+            shiftX = (topLeft.x + atlasLayout.shiftX).roundToInt(),
+            shiftY = (topLeft.y + atlasLayout.shiftY).roundToInt(),
+            argbColor = fadedArgb,
+        )
+        return
+    }
+    val textLayout = layout ?: return
+    drawFlightTextWithOverlay(
+        layout = textLayout,
+        crispLayout = crispLayout,
+        crispAlignLeft = crispAlignLeft,
+        overlayLayout = overlayLayout,
+        fontSizePx = fontSizePx,
+        overlayFontSizePx = overlayFontSizePx,
+        topLeft = topLeft,
+        alpha = alpha,
+    )
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlightTextWithOverlay(
@@ -820,7 +928,8 @@ private fun measureFlightOverlay(
 private fun measureFlightWord(
     textMeasurer: androidx.compose.ui.text.TextMeasurer,
     entry: WordFlightEntry,
-): TextLayoutResult {
+): TextLayoutResult? {
+    if (entry.atlasBundle != null && entry.atlasLayout != null) return null
     entry.cachedLayout?.let { return it }
     return if (entry.annotatedText != null) {
         textMeasurer.measure(

@@ -4,6 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,6 +25,20 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+@Immutable
+class QuranAtlasLayout internal constructor(
+    val boxWidthPx: Float,
+    val boxHeightPx: Float,
+    val horizontalInsetPx: Float,
+    val verticalInsetPx: Float,
+    val tightMinX: Float,
+    val tightMinY: Float,
+    val firstBaselinePx: Int,
+    val shiftX: Int,
+    val shiftY: Int,
+    internal val prepared: List<AtlasDrawGlyph>,
+)
+
 @Composable
 fun QuranAtlasText(
     modifier: Modifier = Modifier,
@@ -31,6 +47,7 @@ fun QuranAtlasText(
     fontSize: TextUnit,
     lineHeight: TextUnit = TextUnit.Unspecified,
     color: Color,
+    onAtlasLayout: ((QuranAtlasLayout) -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     val signal = remember(bundle) { bundle.drawSignal() }
@@ -127,21 +144,29 @@ fun QuranAtlasText(
             else -> tightHeightPx
         }
 
-        val horizontalInsetPx = ((boxWidthPx - tightWidthPx) / 2f).coerceAtLeast(0.0)
+        val horizontalInsetPx = ((boxWidthPx - tightWidthPx) / 2f).coerceAtLeast(0.0).toFloat()
         val verticalInsetPx = ((boxHeightPx - tightHeightPx) / 2f).coerceAtLeast(0f)
         val firstBaselinePx = (baselineY - tightMinY + verticalInsetPx)
             .roundToInt()
             .coerceIn(0, boxHeightPx.roundToInt().coerceAtLeast(1))
 
-        object {
-            val boxWidthPx = boxWidthPx
-            val boxHeightPx = boxHeightPx
-            val horizontalInsetPx = horizontalInsetPx
-            val verticalInsetPx = verticalInsetPx
-            val tightMinX = tightMinX
-            val tightMinY = tightMinY
-            val firstBaselinePx = firstBaselinePx
-            val prepared = prepared
+        QuranAtlasLayout(
+            boxWidthPx = boxWidthPx.toFloat(),
+            boxHeightPx = boxHeightPx,
+            horizontalInsetPx = horizontalInsetPx,
+            verticalInsetPx = verticalInsetPx,
+            tightMinX = tightMinX,
+            tightMinY = tightMinY,
+            firstBaselinePx = firstBaselinePx,
+            shiftX = (horizontalInsetPx - tightMinX).roundToInt(),
+            shiftY = (verticalInsetPx - tightMinY).roundToInt(),
+            prepared = prepared,
+        )
+    }
+
+    if (onAtlasLayout != null) {
+        SideEffect {
+            onAtlasLayout(layout)
         }
     }
 
@@ -162,13 +187,11 @@ fun QuranAtlasText(
     ) {
         if (signal.epoch < 0 || layout.prepared.isEmpty()) return@Canvas
 
-        val shiftX = (layout.horizontalInsetPx - layout.tightMinX).roundToInt()
-        val shiftY = (layout.verticalInsetPx - layout.tightMinY).roundToInt()
         drawAtlasGlyphBatch(
             bundle = bundle,
             glyphs = layout.prepared,
-            shiftX = shiftX,
-            shiftY = shiftY,
+            shiftX = layout.shiftX,
+            shiftY = layout.shiftY,
             argbColor = argbColor,
         )
     }

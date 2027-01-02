@@ -157,6 +157,7 @@ private fun QuranTextWbwWordCell(
         if (style.color == Color.Unspecified) style.copy(color = baseContentColor) else style
     }
     val atlasPlacements = verseUi.atlasPlacements.getForWord(word)
+    val atlasBundle = com.quranapp.android.utils.reader.atlas.LocalQuranAtlasBundle.current
 
     val dividerColor = colorScheme.outlineVariant
     val density = LocalDensity.current
@@ -179,24 +180,47 @@ private fun QuranTextWbwWordCell(
     fun syncFlightAnchor() {
         if (!trackFlight || flightController == null) return
         val pos = anchorRef.rootPos ?: return
-        val layout = anchorRef.layout ?: return
-        flightController.registerWord(
-            mode = ReaderMode.VerseByVerse,
-            entry = WordFlightEntry(
-                key = flightKey,
-                text = word.text,
-                annotatedText = null,
-                anchorX = pos.x + layout.size.width * 0.5f,
-                baselineY = pos.y + layout.firstBaseline,
-                widthPx = layout.size.width.toFloat(),
-                heightPx = layout.size.height.toFloat(),
-                baselineOffsetPx = layout.firstBaseline,
-                fontSizePx = fontSizePx,
-                textStyle = resolvedArabicStyle,
-                isFocused = isFocusedWord,
-                cachedLayout = layout,
-            ),
-        )
+        val layout = anchorRef.layout
+        val atlasLayout = anchorRef.atlasLayout
+        if (layout != null) {
+            flightController.registerWord(
+                mode = ReaderMode.VerseByVerse,
+                entry = WordFlightEntry(
+                    key = flightKey,
+                    text = word.text,
+                    annotatedText = null,
+                    anchorX = pos.x + layout.size.width * 0.5f,
+                    baselineY = pos.y + layout.firstBaseline,
+                    widthPx = layout.size.width.toFloat(),
+                    heightPx = layout.size.height.toFloat(),
+                    baselineOffsetPx = layout.firstBaseline,
+                    fontSizePx = fontSizePx,
+                    textStyle = resolvedArabicStyle,
+                    isFocused = isFocusedWord,
+                    cachedLayout = layout,
+                ),
+            )
+        } else if (atlasLayout != null && atlasBundle != null) {
+            flightController.registerWord(
+                mode = ReaderMode.VerseByVerse,
+                entry = WordFlightEntry(
+                    key = flightKey,
+                    text = word.text,
+                    annotatedText = null,
+                    anchorX = pos.x + atlasLayout.boxWidthPx * 0.5f,
+                    baselineY = pos.y + atlasLayout.firstBaselinePx,
+                    widthPx = atlasLayout.boxWidthPx,
+                    heightPx = atlasLayout.boxHeightPx,
+                    baselineOffsetPx = atlasLayout.firstBaselinePx.toFloat(),
+                    fontSizePx = fontSizePx,
+                    textStyle = resolvedArabicStyle,
+                    isFocused = isFocusedWord,
+                    atlasBundle = atlasBundle,
+                    atlasLayout = atlasLayout,
+                    atlasColor = resolvedArabicStyle.color,
+                ),
+            )
+        }
     }
 
     if (trackFlight) {
@@ -300,6 +324,12 @@ private fun QuranTextWbwWordCell(
                 style = arabicStyle,
                 onTextLayout = if (trackFlight) { layout ->
                     anchorRef.layout = layout
+                    anchorRef.atlasLayout = null
+                    syncFlightAnchor()
+                } else null,
+                onAtlasLayout = if (trackFlight) { atlasLayout ->
+                    anchorRef.atlasLayout = atlasLayout
+                    anchorRef.layout = null
                     syncFlightAnchor()
                 } else null,
             )
@@ -342,4 +372,5 @@ private fun QuranTextWbwWordCell(
 private class WbwWordAnchorRef {
     var rootPos: Offset? = null
     var layout: TextLayoutResult? = null
+    var atlasLayout: QuranAtlasLayout? = null
 }

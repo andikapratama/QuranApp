@@ -32,6 +32,7 @@ fun QuranWordText(
     atlasPlacements: List<AtlasGlyphPlacement>?,
     style: TextStyle = TextStyle.Default,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
+    onAtlasLayout: ((QuranAtlasLayout) -> Unit)? = null,
 ) {
     val bundle = LocalQuranAtlasBundle.current
 
@@ -45,6 +46,7 @@ fun QuranWordText(
                     fontSize = style.fontSize,
                     lineHeight = style.lineHeight,
                     color = style.color,
+                    onAtlasLayout = onAtlasLayout,
                 )
             } else {
                 Text(

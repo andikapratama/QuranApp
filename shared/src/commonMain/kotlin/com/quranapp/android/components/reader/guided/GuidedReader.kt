@@ -150,6 +150,7 @@ import com.quranapp.android.components.common.dialogs.SimpleTooltip
 import com.quranapp.android.components.reader.LocalOnVersePlay
 import com.quranapp.android.components.reader.AyahEndMarker
 import com.quranapp.android.components.reader.LocalReaderWordFlight
+import com.quranapp.android.components.reader.QuranAtlasLayout
 import com.quranapp.android.components.reader.QuranAtlasText
 import com.quranapp.android.components.reader.toArabicIndicDigits
 import com.quranapp.android.components.reader.LocalRecitation
@@ -433,6 +434,7 @@ private class GuidedWordAnchorRef {
     var rootPos: Offset? = null
     var layout: TextLayoutResult? = null
     var crispLayout: TextLayoutResult? = null
+    var atlasLayout: QuranAtlasLayout? = null
     var offset: Offset = Offset.Zero
     var scale: Float = 1f
 }
@@ -3927,8 +3929,9 @@ internal fun GuidedWordCell(
 
     fun syncWordAnchors() {
         val pos = anchorRef.rootPos ?: return
-        val layout = anchorRef.layout ?: return
-        if (pacerRegistry != null && wordKey != null) {
+        val layout = anchorRef.layout
+        val atlasLayout = anchorRef.atlasLayout
+        if (pacerRegistry != null && wordKey != null && layout != null) {
             pacerRegistry.register(
                 PacerWordAnchor(
                     wordKey = wordKey,
@@ -3942,27 +3945,79 @@ internal fun GuidedWordCell(
             )
         }
         if (flightController != null) {
-            val topLeft = pos + anchorRef.offset
-            flightController.registerWord(
-                mode = ReaderMode.Guided,
-                entry = WordFlightEntry(
-                    key = flightKey,
-                    text = word.displayText,
-                    annotatedText = renderLayers.base,
-                    crispOverlayText = renderLayers.crispOverlay,
-                    crispAlignLeft = renderLayers.crispAlignLeft,
-                    anchorX = topLeft.x + layout.size.width * 0.5f,
-                    baselineY = topLeft.y + layout.firstBaseline,
-                    widthPx = layout.size.width.toFloat(),
-                    heightPx = layout.size.height.toFloat(),
-                    baselineOffsetPx = layout.firstBaseline,
-                    fontSizePx = fontSizePx,
-                    textStyle = resolvedArabicStyle,
-                    isFocused = isInFocusedChunk,
-                    cachedLayout = if (renderLayers.isolatedMarkOverlays.isEmpty()) layout else null,
-                    cachedCrispLayout = anchorRef.crispLayout,
-                ),
-            )
+            when {
+                isAtlasWord && atlasLayout != null && atlasBundle != null -> {
+                    val topLeft = pos + anchorRef.offset
+                    flightController.registerWord(
+                        mode = ReaderMode.Guided,
+                        entry = WordFlightEntry(
+                            key = flightKey,
+                            text = word.displayText,
+                            annotatedText = null,
+                            anchorX = topLeft.x + atlasLayout.boxWidthPx * 0.5f,
+                            baselineY = topLeft.y + atlasLayout.firstBaselinePx,
+                            widthPx = atlasLayout.boxWidthPx,
+                            heightPx = atlasLayout.boxHeightPx,
+                            baselineOffsetPx = atlasLayout.firstBaselinePx.toFloat(),
+                            fontSizePx = fontSizePx,
+                            textStyle = resolvedArabicStyle,
+                            isFocused = isInFocusedChunk,
+                            atlasBundle = atlasBundle,
+                            atlasLayout = atlasLayout,
+                            atlasColor = resolvedArabicStyle.color,
+                        ),
+                    )
+                }
+
+                renderKfqpc && layout != null -> {
+                    val topLeft = pos + anchorRef.offset
+                    val kfqpcStyle = resolvedArabicStyle.copy(
+                        fontFamily = kfqpcPageFont,
+                        fontFeatureSettings = null,
+                    )
+                    flightController.registerWord(
+                        mode = ReaderMode.Guided,
+                        entry = WordFlightEntry(
+                            key = flightKey,
+                            text = word.scriptGlyphText!!,
+                            annotatedText = null,
+                            anchorX = topLeft.x + layout.size.width * 0.5f,
+                            baselineY = topLeft.y + layout.firstBaseline,
+                            widthPx = layout.size.width.toFloat(),
+                            heightPx = layout.size.height.toFloat(),
+                            baselineOffsetPx = layout.firstBaseline,
+                            fontSizePx = fontSizePx,
+                            textStyle = kfqpcStyle,
+                            isFocused = isInFocusedChunk,
+                            cachedLayout = layout,
+                        ),
+                    )
+                }
+
+                layout != null -> {
+                    val topLeft = pos + anchorRef.offset
+                    flightController.registerWord(
+                        mode = ReaderMode.Guided,
+                        entry = WordFlightEntry(
+                            key = flightKey,
+                            text = word.displayText,
+                            annotatedText = renderLayers.base,
+                            crispOverlayText = renderLayers.crispOverlay,
+                            crispAlignLeft = renderLayers.crispAlignLeft,
+                            anchorX = topLeft.x + layout.size.width * 0.5f,
+                            baselineY = topLeft.y + layout.firstBaseline,
+                            widthPx = layout.size.width.toFloat(),
+                            heightPx = layout.size.height.toFloat(),
+                            baselineOffsetPx = layout.firstBaseline,
+                            fontSizePx = fontSizePx,
+                            textStyle = resolvedArabicStyle,
+                            isFocused = isInFocusedChunk,
+                            cachedLayout = if (renderLayers.isolatedMarkOverlays.isEmpty()) layout else null,
+                            cachedCrispLayout = anchorRef.crispLayout,
+                        ),
+                    )
+                }
+            }
         }
     }
 
@@ -4000,7 +4055,9 @@ internal fun GuidedWordCell(
                         val padX = if (isAudioWordActive) 5.dp.toPx() else 4.dp.toPx()
                         val padY = if (isAudioWordActive) 3.dp.toPx() else 2.dp.toPx()
                         val radius = if (isAudioWordActive) 9.dp.toPx() else 8.dp.toPx()
-                        val baselineY = anchorRef.layout?.firstBaseline ?: (size.height * 0.72f)
+                        val baselineY = anchorRef.layout?.firstBaseline
+                            ?: anchorRef.atlasLayout?.firstBaselinePx?.toFloat()
+                            ?: (size.height * 0.72f)
                         val top = (baselineY - fontSizePx * 0.94f - padY).coerceAtLeast(0f)
                         val h = fontSizePx * 1.32f + padY * 2f
                         val fill = when {
@@ -4050,6 +4107,13 @@ internal fun GuidedWordCell(
                         fontSize = resolvedArabicStyle.fontSize,
                         lineHeight = resolvedArabicStyle.lineHeight,
                         color = resolvedArabicStyle.color,
+                        onAtlasLayout = if (trackPosition) { al ->
+                            anchorRef.atlasLayout = al
+                            anchorRef.layout = null
+                            anchorRef.crispLayout = null
+                            anchorRef.offset = Offset.Zero
+                            syncWordAnchors()
+                        } else null,
                         modifier = wordBoxModifier.then(
                             if (trackPosition) {
                                 Modifier.onGloballyPositioned { coords ->
