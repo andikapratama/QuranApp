@@ -312,6 +312,21 @@ class TafsirReaderViewModel() : AppViewModel() {
                             return@withContext TafsirContentState.NoInternet
                         }
 
+                        val hostedInfo = TafsirManager.getHostedTafsir(tafsirKey)
+                        val hostedUrl = hostedInfo?.downloadUrl
+                        if (hostedInfo != null && hostedUrl != null) {
+                            TafsirManager.downloadAndStoreHostedTafsir(
+                                bookInfo = hostedInfo,
+                                downloadUrl = hostedUrl,
+                            )
+                            val stored = dbHelper.getTafsirByVerse(tafsirKey, chapterNo, verseNo)
+                            return@withContext if (stored != null) {
+                                TafsirContentState.Success(stored)
+                            } else {
+                                TafsirContentState.Error("Tafsir not found", true)
+                            }
+                        }
+
                         val response = ApiClient.getTafsirsByVerse(tafsirKey, verseKey)
                         dbHelper.storeTafsirs(
                             response.tafsirs,

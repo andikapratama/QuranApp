@@ -13,6 +13,7 @@ import com.quranapp.android.task.TaskResult
 import com.quranapp.android.task.TaskWorker
 import com.quranapp.android.utils.app.Logger
 import com.quranapp.android.utils.quran.QuranMeta
+import com.quranapp.android.utils.tafsir.TafsirManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -62,6 +63,33 @@ class TafsirDownloadWorker() : TaskWorker {
         context: TaskContext,
         bookInfo: TafsirInfoModel
     ) = withContext(Dispatchers.IO) {
+        val hostedUrl = bookInfo.downloadUrl ?: TafsirManager.hostedDownloadUrl(bookInfo.key)
+        if (hostedUrl != null) {
+            TafsirManager.downloadAndStoreHostedTafsir(
+                bookInfo = bookInfo,
+                downloadUrl = hostedUrl,
+                isCancelled = { context.isCancelled },
+                onProgress = { downloaded, totalBytes ->
+                    val progress = if (totalBytes != null && totalBytes > 0L) {
+                        ((downloaded * 100) / totalBytes).toInt().coerceIn(0, 99)
+                    } else {
+                        null
+                    }
+                    context.setProgress(
+                        TaskProgress.of(
+                            current = downloaded,
+                            total = totalBytes ?: 0L,
+                            indeterminate = progress == null,
+                        )
+                    )
+                    context.setForeground(createForegroundInfo(bookInfo, progress))
+                },
+            )
+            context.setProgress(TaskProgress.percent(100))
+            context.setForeground(createForegroundInfo(bookInfo, 100))
+            return@withContext
+        }
+
         // max=10 is supported by the server
         val batchSize = 10
         val chapterRange = QuranMeta.chapterRange

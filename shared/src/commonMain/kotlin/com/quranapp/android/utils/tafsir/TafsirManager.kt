@@ -4,21 +4,153 @@ import com.quranapp.android.api.ApiClient
 import com.quranapp.android.api.JsonHelper
 import com.quranapp.android.api.models.tafsir.AvailableTafsirsModel
 import com.quranapp.android.api.models.tafsir.TafsirInfoModel
+import com.quranapp.android.api.models.tafsir.TafsirResponseModel
 import com.quranapp.android.db.tafsir.QuranTafsirDBHelper
+import com.quranapp.android.platform.Platform
 import com.quranapp.android.preferences.AppActionsPreferences
 import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.utils.app.AppFiles
 import com.quranapp.android.utils.app.Logger
+import com.quranapp.android.utils.miscellenous.isGzip
 import com.quranapp.android.utils.translation.isCustomImportSlug
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okio.Path.Companion.toOkioPath
 import java.io.IOException
 
 object TafsirManager {
+    private const val HOSTED_RELEASE_BASE =
+        "https://github.com/andikapratama/QuranApp/releases/download/tafsirs-v1"
+
+    /**
+     * Additional ID & EN tafsirs sourced from Tarteel QUL (Quranic Universal Library) with
+     * verified redistributable licenses (QuranEnc terms / Copyright free) and self-hosted as
+     * compact gzipped JSON archives on GitHub Releases for instant offline use.
+     */
+    internal val HOSTED_TAFSIRS: List<TafsirInfoModel> = listOf(
+        TafsirInfoModel(
+            key = "id_al-mukhtasar",
+            name = "Tafsir Al-Mukhtasar",
+            author = "Tafsir Center for Quranic Studies (QuranEnc)",
+            langCode = "id",
+            langName = "Indonesia",
+            downloadUrl = "$HOSTED_RELEASE_BASE/id_al-mukhtasar.json.gz",
+        ),
+        TafsirInfoModel(
+            key = "en_al-mukhtasar",
+            name = "Al-Mukhtasar in Interpreting the Noble Quran",
+            author = "Tafsir Center for Quranic Studies (QuranEnc)",
+            langCode = "en",
+            langName = "English",
+            downloadUrl = "$HOSTED_RELEASE_BASE/en_al-mukhtasar.json.gz",
+        ),
+        TafsirInfoModel(
+            key = "en_tazkirul-quran",
+            name = "Tazkirul Quran",
+            author = "Maulana Wahiduddin Khan",
+            langCode = "en",
+            langName = "English",
+            downloadUrl = "$HOSTED_RELEASE_BASE/en_tazkirul-quran.json.gz",
+        ),
+    )
+
+    private val hostedDownloadMutexes = mutableMapOf<String, Mutex>()
+    private val hostedMutexLock = Any()
     private var cachedTafsirsModel: AvailableTafsirsModel? = null
+
+    fun getHostedTafsir(key: String): TafsirInfoModel? =
+        HOSTED_TAFSIRS.firstOrNull { it.key == key }
+
+    fun hostedDownloadUrl(key: String): String? = getHostedTafsir(key)?.downloadUrl
+
+    internal fun mergeHostedTafsirs(
+        model: AvailableTafsirsModel,
+        savedTafsirKey: String?,
+    ): AvailableTafsirsModel {
+        val grouped =
+            model.tafsirs.mapValues { (_, tafsirs) -> tafsirs.toMutableList() }.toMutableMap()
+
+        for (hosted in HOSTED_TAFSIRS) {
+            val list = grouped.getOrPut(hosted.langCode) { mutableListOf() }
+            if (list.none { it.key == hosted.key }) {
+                list.add(
+                    hosted.copy().apply {
+                        isChecked = key == savedTafsirKey
+                    }
+                )
+            }
+        }
+
+        return model.copy(tafsirs = grouped)
+    }
+
+    suspend fun downloadAndStoreHostedTafsir(
+        bookInfo: TafsirInfoModel,
+        downloadUrl: String,
+        isCancelled: () -> Boolean = { false },
+        onProgress: (suspend (downloaded: Long, totalBytes: Long?) -> Unit)? = null,
+    ) = withContext(Dispatchers.IO) {
+        val keyMutex = synchronized(hostedMutexLock) {
+            hostedDownloadMutexes.getOrPut(bookInfo.key) { Mutex() }
+        }
+        keyMutex.withLock {
+            val dbCheck = QuranTafsirDBHelper()
+            try {
+                if (bookInfo.key in dbCheck.getDownloadedTafsirKeys()) {
+                    return@withLock
+                }
+            } finally {
+                dbCheck.close()
+            }
+
+            val tmpFile =
+                Platform.files.cacheDirectory / "${bookInfo.key}.${System.currentTimeMillis()}.tmp"
+
+            try {
+                ApiClient.downloadTo(
+                    url = downloadUrl,
+                    path = tmpFile,
+                    onFailed = {
+                        throw IllegalStateException("HTTP ${it.code}")
+                    },
+                    onProgress = { downloaded, totalBytes ->
+                        if (isCancelled()) return@downloadTo
+                        onProgress?.invoke(downloaded, totalBytes)
+                    },
+                )
+
+                if (isCancelled()) throw CancellationException("Tafsir download cancelled")
+
+                val content = if (tmpFile.isGzip()) {
+                    AppFiles.readTextGzipped(tmpFile)
+                } else {
+                    AppFiles.readText(tmpFile)
+                }
+
+                val response = JsonHelper.json.decodeFromString<TafsirResponseModel>(content)
+                if (isCancelled()) throw CancellationException("Tafsir download cancelled")
+
+                val dbHelper = QuranTafsirDBHelper()
+                try {
+                    dbHelper.storeTafsirs(response.tafsirs, response.version, response.timestamp1)
+                    dbHelper.storeTafsirInfo(
+                        bookInfo.copy().apply {
+                            isDownloaded = true
+                        }
+                    )
+                } finally {
+                    dbHelper.close()
+                }
+            } finally {
+                AppFiles.delete(tmpFile)
+            }
+        }
+    }
 
     fun prepare(
         force: Boolean,
@@ -88,7 +220,7 @@ object TafsirManager {
                 }
             }
 
-            return withCustom(loaded)
+            return withCustom(mergeHostedTafsirs(loaded, savedTafsirKey))
         } catch (e: Exception) {
             Logger.saveError(e, "postTafsirsLoad")
             e.printStackTrace()

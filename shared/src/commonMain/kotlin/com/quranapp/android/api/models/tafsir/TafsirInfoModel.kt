@@ -12,6 +12,8 @@ data class TafsirInfoModel(
     val langCode: String,
     @SerialName("lang_name")
     val langName: String,
+    @SerialName("download_url")
+    val downloadUrl: String? = null,
 ) {
     var isChecked = false
     var isDownloaded = false
