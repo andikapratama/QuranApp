@@ -77,6 +77,10 @@ object CloudSyncPreferences {
         DataStoreManager.write(KEY_LAST_ERROR, message)
     }
 
+    suspend fun clearLastError() {
+        DataStoreManager.write(KEY_LAST_ERROR, "")
+    }
+
     suspend fun touchSettingsUpdatedAt(millis: Long) {
         DataStoreManager.write(KEY_SETTINGS_UPDATED_AT, millis)
     }

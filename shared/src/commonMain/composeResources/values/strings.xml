@@ -798,9 +798,11 @@
     <string name="cloud_sync_disconnected_desc">Save &amp; merge your data privately in your own Google Drive — no third-party servers.</string>
     <string name="cloud_sync_last_synced">Last synced: %1$s</string>
     <string name="cloud_sync_connect_button">Connect Google Drive</string>
-    <string name="cloud_sync_syncing_button">Syncing...</string>
+    <string name="cloud_sync_connecting_button">Connecting…</string>
+    <string name="cloud_sync_syncing_button">Syncing…</string>
     <string name="cloud_sync_sync_now_button">Sync Now</string>
     <string name="cloud_sync_failed_title">Sync Failed</string>
+    <string name="cloud_sync_unavailable_desc">Google Drive sync is not configured in this build yet.</string>
     <string name="cloud_sync_setup_help">One-time setup in Google Cloud Console (free, serverless):\n1. Enable Google Drive API\n2. Create OAuth Consent Screen (External, add your email in Test Users)\n3. Create OAuth Client ID for package:\n   %1$s</string>
     <string name="cloud_sync_auto_title">Auto Sync</string>
     <string name="cloud_sync_auto_sub">Automatically sync when opening the app and after reading</string>

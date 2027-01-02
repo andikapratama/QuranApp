@@ -197,6 +197,12 @@ object CloudSyncManager {
         _uiState.value = CloudSyncUiState.Idle
     }
 
+    fun clearError() {
+        if (_uiState.value is CloudSyncUiState.Error) {
+            _uiState.value = CloudSyncUiState.Idle
+        }
+    }
+
     private suspend fun captureLocalPayload(nowMillis: Long): CloudSyncPayload {
         val userRepo = DatabaseProvider.getUserRepository()
         val mainHistory = userRepo.getMainHistorySnapshot()?.let { SyncedReadHistoryItem.fromEntity(it) }

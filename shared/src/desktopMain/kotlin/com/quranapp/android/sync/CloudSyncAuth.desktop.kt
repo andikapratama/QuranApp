@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.quranapp.android.api.ApiClient
 import com.quranapp.android.platform.Platform
+import com.quranapp.android.utils.app.Logger
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.Parameters
@@ -28,6 +29,8 @@ import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
@@ -36,6 +39,7 @@ private const val SCOPE_DRIVE_APPDATA = "https://www.googleapis.com/auth/drive.a
 private const val SCOPE_USERINFO_EMAIL = "https://www.googleapis.com/auth/userinfo.email"
 private const val GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 private const val GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
+private const val GOOGLE_REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 private const val TOKEN_FILE_NAME = "google_drive_oauth.json"
 private const val OAUTH_CONFIG_FILE_NAME = "google_desktop_oauth.json"
 
@@ -86,6 +90,12 @@ private fun writeStoredToken(token: StoredOAuthToken) {
     val file = tokenFile()
     file.parent?.let { FileSystem.SYSTEM.createDirectories(it) }
     FileSystem.SYSTEM.sink(file).buffer().use { it.writeUtf8(authJson.encodeToString(token)) }
+    runCatching {
+        Files.setPosixFilePermissions(
+            file.toNioPath(),
+            PosixFilePermissions.fromString("rw-------"),
+        )
+    }
 }
 
 private fun deleteStoredToken() {
@@ -136,6 +146,17 @@ actual suspend fun requestGoogleDriveTokenSilently(): CloudAuthTokenResult = wit
 
 actual suspend fun signOutGoogleDrive() {
     withContext(Dispatchers.IO) {
+        val tokenToRevoke = readStoredToken()?.let { it.refreshToken ?: it.accessToken }
+        if (!tokenToRevoke.isNullOrBlank()) {
+            runCatching {
+                ApiClient.client.submitForm(
+                    url = GOOGLE_REVOKE_URL,
+                    formParameters = Parameters.build {
+                        append("token", tokenToRevoke)
+                    },
+                )
+            }
+        }
         deleteStoredToken()
     }
 }
@@ -159,13 +180,15 @@ actual fun rememberGoogleDriveConnectLauncher(
 
 private suspend fun performDesktopOAuthFlow(): CloudAuthTokenResult = withContext(Dispatchers.IO) {
     val config = loadOAuthConfig()
-        ?: return@withContext CloudAuthTokenResult.Error(
-            message = "Desktop Google Drive OAuth belum dikonfigurasi. " +
-                "Atur environment variable QURAN_GUIDED_GOOGLE_CLIENT_ID " +
-                "(atau simpan {\"clientId\":\"...\"} di ${configFile()}) " +
-                "dengan Desktop App OAuth Client ID dari Google Cloud Console.",
+    if (config == null) {
+        Logger.d(
+            "CloudSyncAuthDesktop: missing OAuth config (set QURAN_GUIDED_GOOGLE_CLIENT_ID or ${configFile()})",
+        )
+        return@withContext CloudAuthTokenResult.Error(
+            message = "",
             isDeveloperConfigError = true,
         )
+    }
 
     val codeVerifier = generateCodeVerifier()
     val codeChallenge = generateCodeChallenge(codeVerifier)

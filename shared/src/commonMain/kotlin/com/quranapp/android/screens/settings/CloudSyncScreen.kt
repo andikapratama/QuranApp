@@ -22,6 +22,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.shapes
 import androidx.compose.material3.MaterialTheme.typography
@@ -30,6 +31,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,6 +58,7 @@ import com.quranapp.android.generated.resources.cloud_sync_appdata_active
 import com.quranapp.android.generated.resources.cloud_sync_auto_sub
 import com.quranapp.android.generated.resources.cloud_sync_auto_title
 import com.quranapp.android.generated.resources.cloud_sync_connect_button
+import com.quranapp.android.generated.resources.cloud_sync_connecting_button
 import com.quranapp.android.generated.resources.cloud_sync_connected_title
 import com.quranapp.android.generated.resources.cloud_sync_consent_needed
 import com.quranapp.android.generated.resources.cloud_sync_disconnect_button
@@ -72,7 +74,6 @@ import com.quranapp.android.generated.resources.cloud_sync_item_settings
 import com.quranapp.android.generated.resources.cloud_sync_item_tajweed
 import com.quranapp.android.generated.resources.cloud_sync_last_synced
 import com.quranapp.android.generated.resources.cloud_sync_privacy_note
-import com.quranapp.android.generated.resources.cloud_sync_setup_help
 import com.quranapp.android.generated.resources.cloud_sync_sync_now_button
 import com.quranapp.android.generated.resources.cloud_sync_syncing_button
 import com.quranapp.android.generated.resources.cloud_sync_syncing_status
@@ -80,8 +81,10 @@ import com.quranapp.android.generated.resources.cloud_sync_time_days_ago
 import com.quranapp.android.generated.resources.cloud_sync_time_hours_ago
 import com.quranapp.android.generated.resources.cloud_sync_time_just_now
 import com.quranapp.android.generated.resources.cloud_sync_time_minutes_ago
+import com.quranapp.android.generated.resources.cloud_sync_unavailable_desc
 import com.quranapp.android.generated.resources.cloud_sync_what_synced_title
 import com.quranapp.android.generated.resources.dr_icon_check
+import com.quranapp.android.generated.resources.dr_icon_close
 import com.quranapp.android.generated.resources.dr_icon_refresh
 import com.quranapp.android.generated.resources.ic_auto_backup
 import com.quranapp.android.generated.resources.strLabelCancel
@@ -89,7 +92,6 @@ import com.quranapp.android.sync.CloudAuthTokenResult
 import com.quranapp.android.sync.CloudSyncManager
 import com.quranapp.android.sync.CloudSyncPreferences
 import com.quranapp.android.sync.CloudSyncUiState
-import com.quranapp.android.sync.currentAppPackageId
 import com.quranapp.android.sync.rememberGoogleDriveConnectLauncher
 import com.quranapp.android.theme.alpha
 import com.quranapp.android.utils.miscellenous.DateUtils
@@ -108,12 +110,23 @@ fun CloudSyncScreen() {
     val syncState by CloudSyncManager.uiState.collectAsStateWithLifecycle()
 
     var localAuthError by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    var isConnecting by remember { mutableStateOf(false) }
     var confirmDisconnect by remember { mutableStateOf(false) }
 
-    val isSyncing = syncState is CloudSyncUiState.Syncing
-    val consentNeededMessage = stringResource(Res.string.cloud_sync_consent_needed)
+    // Clear stale persisted errors when disconnected so old failed connect attempts don't linger
+    LaunchedEffect(connected, lastStoredError) {
+        if (!connected && lastStoredError.isNotBlank()) {
+            CloudSyncPreferences.clearLastError()
+        }
+    }
 
-    val launchGoogleConnect = rememberGoogleDriveConnectLauncher { result ->
+    val isSyncing = syncState is CloudSyncUiState.Syncing
+    val isBusy = isSyncing || isConnecting
+    val consentNeededMessage = stringResource(Res.string.cloud_sync_consent_needed)
+    val unavailableMessage = stringResource(Res.string.cloud_sync_unavailable_desc)
+
+    val launchGoogleConnectRaw = rememberGoogleDriveConnectLauncher { result ->
+        isConnecting = false
         when (result) {
             is CloudAuthTokenResult.Success -> {
                 localAuthError = null
@@ -131,20 +144,28 @@ fun CloudSyncScreen() {
 
             is CloudAuthTokenResult.Error -> {
                 localAuthError = result.message to result.isDeveloperConfigError
-                scope.launch {
-                    CloudSyncPreferences.recordSyncError(result.message)
-                }
             }
         }
     }
 
-    val activeError: Pair<String, Boolean>? = when {
-        localAuthError != null -> localAuthError
+    val launchGoogleConnect: () -> Unit = {
+        localAuthError = null
+        CloudSyncManager.clearError()
+        isConnecting = true
+        scope.launch { CloudSyncPreferences.clearLastError() }
+        launchGoogleConnectRaw()
+    }
+
+    val activeErrorMessage: String? = when {
+        localAuthError != null -> {
+            val (msg, isDev) = localAuthError!!
+            if (isDev || msg.isBlank()) unavailableMessage else msg
+        }
         syncState is CloudSyncUiState.Error -> {
             val e = syncState as CloudSyncUiState.Error
-            e.message to e.isDeveloperConfigError
+            if (e.isDeveloperConfigError || e.message.isBlank()) unavailableMessage else e.message
         }
-        lastStoredError.isNotBlank() -> lastStoredError to lastStoredError.contains("DEVELOPER_ERROR")
+        connected && lastStoredError.isNotBlank() -> lastStoredError
         else -> null
     }
 
@@ -184,7 +205,7 @@ fun CloudSyncScreen() {
                 color = if (connected) {
                     colorScheme.primaryContainer.alpha(0.5f)
                 } else {
-                    colorScheme.surfaceVariant.alpha(0.42f)
+                    colorScheme.surfaceContainerLow
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -249,11 +270,11 @@ fun CloudSyncScreen() {
                     if (!connected) {
                         Button(
                             onClick = launchGoogleConnect,
-                            enabled = !isSyncing,
+                            enabled = !isBusy,
                             modifier = Modifier.fillMaxWidth(),
                             shape = shapes.medium,
                         ) {
-                            if (isSyncing) {
+                            if (isBusy) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(18.dp),
                                     strokeWidth = 2.dp,
@@ -262,7 +283,10 @@ fun CloudSyncScreen() {
                                 Spacer(Modifier.width(8.dp))
                             }
                             Text(
-                                text = stringResource(Res.string.cloud_sync_connect_button),
+                                text = stringResource(
+                                    if (isConnecting) Res.string.cloud_sync_connecting_button
+                                    else Res.string.cloud_sync_connect_button,
+                                ),
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }
@@ -275,13 +299,14 @@ fun CloudSyncScreen() {
                                 onClick = {
                                     localAuthError = null
                                     scope.launch {
+                                        CloudSyncPreferences.clearLastError()
                                         val res = CloudSyncManager.syncNow()
                                         if (res is CloudSyncUiState.Error && res.needsReconnect) {
                                             launchGoogleConnect()
                                         }
                                     }
                                 },
-                                enabled = !isSyncing,
+                                enabled = !isBusy,
                                 modifier = Modifier.weight(1f),
                                 shape = shapes.medium,
                             ) {
@@ -312,35 +337,46 @@ fun CloudSyncScreen() {
                 }
             }
 
-            if (activeError != null) {
-                val (errMsg, isDevConfig) = activeError
+            if (activeErrorMessage != null) {
                 Surface(
                     shape = shapes.medium,
                     color = colorScheme.errorContainer.alpha(0.55f),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    Row(
+                        modifier = Modifier.padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 6.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(
-                            text = stringResource(Res.string.cloud_sync_failed_title),
-                            style = typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = colorScheme.error,
-                        )
-                        Text(
-                            text = errMsg,
-                            style = typography.bodySmall,
-                            color = colorScheme.onSurface,
-                        )
-                        if (isDevConfig) {
-                            val pkg = remember { currentAppPackageId() }
-                            HorizontalDivider(color = colorScheme.error.alpha(0.2f))
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
                             Text(
-                                text = stringResource(Res.string.cloud_sync_setup_help, pkg),
-                                style = typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                                color = colorScheme.onSurface.alpha(0.88f),
+                                text = stringResource(Res.string.cloud_sync_failed_title),
+                                style = typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = colorScheme.error,
+                            )
+                            Text(
+                                text = activeErrorMessage,
+                                style = typography.bodySmall,
+                                color = colorScheme.onSurface,
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                localAuthError = null
+                                CloudSyncManager.clearError()
+                                scope.launch { CloudSyncPreferences.clearLastError() }
+                            },
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(Res.drawable.dr_icon_close),
+                                contentDescription = null,
+                                tint = colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp),
                             )
                         }
                     }

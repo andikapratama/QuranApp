@@ -16,6 +16,7 @@ import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Scope
 import com.google.android.gms.tasks.Task
 import com.quranapp.android.AndroidAppContext
+import com.quranapp.android.utils.app.Logger
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -50,17 +51,19 @@ private fun Throwable.toCloudAuthError(): CloudAuthTokenResult.Error {
     if (this is ApiException) {
         val code = statusCode
         val isDevConfig = code == CommonStatusCodes.DEVELOPER_ERROR || code == 10 || code == 16
-        val detail = when (code) {
-            CommonStatusCodes.DEVELOPER_ERROR ->
-                "Google OAuth belum dikonfigurasi untuk aplikasi ini (DEVELOPER_ERROR / kode 10). Pastikan Android OAuth Client ID di Google Cloud Console cocok dengan package & SHA-1."
-            CommonStatusCodes.NETWORK_ERROR ->
-                "Tidak dapat terhubung ke Google. Periksa koneksi internet Anda."
-            CommonStatusCodes.SIGN_IN_REQUIRED ->
-                "Silakan hubungkan ulang akun Google Anda."
-            else ->
-                "Gagal autentikasi Google (kode $code): ${message ?: "kesalahan tidak diketahui"}"
+        if (isDevConfig) {
+            Logger.d("CloudSyncAuthAndroid: OAuth config error (code=$code, msg=$message)")
+            return CloudAuthTokenResult.Error("", isDeveloperConfigError = true)
         }
-        return CloudAuthTokenResult.Error(detail, isDeveloperConfigError = isDevConfig)
+        val detail = when (code) {
+            CommonStatusCodes.NETWORK_ERROR ->
+                "Unable to reach Google. Check your internet connection."
+            CommonStatusCodes.SIGN_IN_REQUIRED ->
+                "Please reconnect your Google account."
+            else ->
+                message?.takeIf { it.isNotBlank() } ?: "Google sign-in failed (code $code)."
+        }
+        return CloudAuthTokenResult.Error(detail, isDeveloperConfigError = false)
     }
     return CloudAuthTokenResult.Error(
         message = message ?: "Gagal menghubungkan ke Google Drive.",

@@ -794,9 +794,11 @@
     <string name="cloud_sync_disconnected_desc">Simpan &amp; gabungkan data secara privat di Google Drive Anda — tanpa server pihak ketiga.</string>
     <string name="cloud_sync_last_synced">Terakhir sinkron: %1$s</string>
     <string name="cloud_sync_connect_button">Hubungkan Google Drive</string>
-    <string name="cloud_sync_syncing_button">Menyinkronkan...</string>
+    <string name="cloud_sync_connecting_button">Menghubungkan…</string>
+    <string name="cloud_sync_syncing_button">Menyinkronkan…</string>
     <string name="cloud_sync_sync_now_button">Sinkronkan Sekarang</string>
     <string name="cloud_sync_failed_title">Sinkronisasi Gagal</string>
+    <string name="cloud_sync_unavailable_desc">Sinkronisasi Google Drive belum dikonfigurasi pada build ini.</string>
     <string name="cloud_sync_setup_help">Setup sekali di Google Cloud Console (gratis, tanpa server):\n1. Aktifkan Google Drive API\n2. Buat OAuth Consent Screen (External, tambahkan email Anda di Test Users)\n3. Buat OAuth Client ID dengan package:\n   %1$s</string>
     <string name="cloud_sync_auto_title">Sinkronisasi Otomatis</string>
     <string name="cloud_sync_auto_sub">Sinkronkan otomatis saat membuka aplikasi dan setelah selesai membaca</string>
