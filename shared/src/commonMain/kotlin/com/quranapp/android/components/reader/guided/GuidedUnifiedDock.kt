@@ -631,82 +631,93 @@ private fun GuidedDockFocusInfoSection(
             }
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(end = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            SelectionContainer {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    val hintTranslit = hint.transliterationRaw?.takeIf { it.isNotBlank() }
-                    if (hintTranslit != null) {
-                        val colors = colorScheme
-                        val qalqalahTint = Color(colorVisionMode.palette(isDark).qalqalahArgb)
-                        val formattedHintTranslit = remember(hintTranslit, qalqalahTint, colors) {
-                            buildTranslationAnnotatedString(
-                                text = hintTranslit,
-                                slug = TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION,
-                                colorScheme = colors,
-                                actions = null,
-                                qalqalahColor = qalqalahTint,
-                            )
+        val hintTranslit = hint.transliterationRaw?.takeIf { it.isNotBlank() }
+        val hintTransl = hint.translationText?.takeIf { it.isNotBlank() }
+        val hintText = hint.hintText?.takeIf { it.isNotBlank() }
+        val hasSelectableDetails =
+            hintTranslit != null || hintTransl != null || hint.waqafMark != null || hintText != null
+
+        // Secondary utility chips row: Learn Tajweed Rule · Out of breath? (Ibtida') · If I stop here?
+        val lessonId = hint.relatedLessonId
+        val lessonTitle = hint.relatedLessonTitle
+        val breathRecovery = hint.breathRecovery
+        var isBreathRecoveryOpen by remember(hint.chunkId) { mutableStateOf(false) }
+        val previewableWords = remember(hint.chunk.id, hint.chunk.words) {
+            hint.chunk.words.filter { it.stopEnding == StopEndingTreatment.NONE && !it.isVerseEnd }
+        }
+        val isStopPreviewOpen = stopPreviewWordIndex != null
+        val hasUtilityChips = (lessonId != null && lessonTitle != null) || breathRecovery != null || previewableWords.isNotEmpty()
+
+        if (hasSelectableDetails || hasUtilityChips || isPracticingThisHint) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                if (hasSelectableDetails) {
+                    SelectionContainer {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            if (hintTranslit != null) {
+                                val colors = colorScheme
+                                val qalqalahTint = Color(colorVisionMode.palette(isDark).qalqalahArgb)
+                                val formattedHintTranslit = remember(hintTranslit, qalqalahTint, colors) {
+                                    buildTranslationAnnotatedString(
+                                        text = hintTranslit,
+                                        slug = TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION,
+                                        colorScheme = colors,
+                                        actions = null,
+                                        qalqalahColor = qalqalahTint,
+                                    )
+                                }
+                                Text(
+                                    text = formattedHintTranslit,
+                                    style = typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    color = colorScheme.onSurface,
+                                )
+                            }
+
+                            if (hintTransl != null) {
+                                Text(
+                                    text = "\"$hintTransl\"",
+                                    style = typography.bodySmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = colorScheme.secondary,
+                                )
+                            }
+
+                            hint.waqafMark?.let { mark ->
+                                ChunkWaqafInfoRow(
+                                    waqafMark = mark,
+                                    isDark = isDark,
+                                    colorVisionMode = colorVisionMode,
+                                    modifier = Modifier.padding(top = 3.dp, bottom = 1.dp),
+                                )
+                            }
+
+                            if (hintText != null) {
+                                Text(
+                                    text = hintText,
+                                    style = typography.bodySmall,
+                                    color = colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
-                        Text(
-                            text = formattedHintTranslit,
-                            style = typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
-                            color = colorScheme.onSurface,
-                        )
                     }
-
-                    val hintTransl = hint.translationText?.takeIf { it.isNotBlank() }
-                    if (hintTransl != null) {
-                        Text(
-                            text = "\"$hintTransl\"",
-                            style = typography.bodySmall,
-                            fontWeight = FontWeight.Medium,
-                            color = colorScheme.secondary,
-                        )
-                    }
-
-                    hint.waqafMark?.let { mark ->
-                        ChunkWaqafInfoRow(
-                            waqafMark = mark,
-                            isDark = isDark,
-                            colorVisionMode = colorVisionMode,
-                            modifier = Modifier.padding(top = 3.dp, bottom = 1.dp),
-                        )
-                    }
-
-                    Text(
-                        text = hint.hintText,
-                        style = typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant,
-                    )
                 }
-            }
 
-            // Secondary utility chips row: Learn Tajweed Rule · Out of breath? (Ibtida') · If I stop here?
-            val lessonId = hint.relatedLessonId
-            val lessonTitle = hint.relatedLessonTitle
-            val breathRecovery = hint.breathRecovery
-            var isBreathRecoveryOpen by remember(hint.chunkId) { mutableStateOf(false) }
-            val previewableWords = remember(hint.chunk.id, hint.chunk.words) {
-                hint.chunk.words.filter { it.stopEnding == StopEndingTreatment.NONE && !it.isVerseEnd }
-            }
-            val isStopPreviewOpen = stopPreviewWordIndex != null
-            if ((lessonId != null && lessonTitle != null) || breathRecovery != null || previewableWords.isNotEmpty()) {
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
+                if (hasUtilityChips) {
+                    FlowRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = if (hasSelectableDetails) 4.dp else 0.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                     if (lessonId != null && lessonTitle != null) {
                         Surface(
                             shape = CircleShape,
@@ -833,6 +844,7 @@ private fun GuidedDockFocusInfoSection(
                     onToggleTickSound = onTogglePacerTick,
                     onToggleHaptic = onTogglePacerHaptic,
                 )
+            }
             }
         }
     }

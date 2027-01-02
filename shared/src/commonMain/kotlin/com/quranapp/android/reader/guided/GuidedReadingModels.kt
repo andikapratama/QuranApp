@@ -471,7 +471,7 @@ data class GuidedChunk(
             }?.trailingWaqaf
         }
 
-    fun primaryRuleHint(isIndonesian: Boolean = false): String {
+    fun primaryRuleHint(isIndonesian: Boolean = false): String? {
         val parts = LinkedHashSet<String>()
         if (hasSajdah) {
             parts.add(
@@ -484,11 +484,7 @@ data class GuidedChunk(
             w.wordHints.forEach { parts.add(it) }
         }
         return if (parts.isEmpty()) {
-            if (isIndonesian) {
-                "Baca mengalir dalam satu kesatuan bunyi"
-            } else {
-                "Read smoothly as one connected phonetic unit"
-            }
+            null
         } else {
             parts.take(2).joinToString(" • ")
         }

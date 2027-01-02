@@ -580,12 +580,16 @@ fun GuidedAudioSpotlightOverlay(
                                         )
 
                                         // Inline Tajweed hint pill when user taps a phrase inside Spotlight
+                                        val spotlightRuleHint = remember(tappedChunk, isIndonesian) {
+                                            tappedChunk?.primaryRuleHint(isIndonesian = isIndonesian)?.takeIf { it.isNotBlank() }
+                                        }
+                                        val spotlightTranslit = tappedChunkTranslit?.takeIf { it.isNotBlank() }
                                         AnimatedVisibility(
-                                            visible = tappedChunk != null,
+                                            visible = tappedChunk != null && (spotlightTranslit != null || spotlightRuleHint != null),
                                             enter = fadeIn(tween(180)),
                                             exit = fadeOut(tween(140)),
                                         ) {
-                                            tappedChunk?.let { focused ->
+                                            if (tappedChunk != null && (spotlightTranslit != null || spotlightRuleHint != null)) {
                                                 Surface(
                                                     shape = shapes.medium,
                                                     color = if (isDark) colorScheme.surfaceContainerHigh else Color(0xFFF6F6F4),
@@ -600,7 +604,7 @@ fun GuidedAudioSpotlightOverlay(
                                                             modifier = Modifier.weight(1f),
                                                             verticalArrangement = Arrangement.spacedBy(2.dp),
                                                         ) {
-                                                            tappedChunkTranslit?.let { tr ->
+                                                            spotlightTranslit?.let { tr ->
                                                                 val colors = colorScheme
                                                                 val qalqalahTint = if (config.qalqalahDotEnabled) {
                                                                     Color(config.colorVisionMode.palette(isDark).qalqalahArgb)
@@ -623,11 +627,13 @@ fun GuidedAudioSpotlightOverlay(
                                                                     color = colorScheme.onSurface,
                                                                 )
                                                             }
-                                                            Text(
-                                                                text = focused.primaryRuleHint(isIndonesian = isIndonesian),
-                                                                style = typography.bodySmall,
-                                                                color = colorScheme.onSurfaceVariant,
-                                                            )
+                                                            spotlightRuleHint?.let { ruleHint ->
+                                                                Text(
+                                                                    text = ruleHint,
+                                                                    style = typography.bodySmall,
+                                                                    color = colorScheme.onSurfaceVariant,
+                                                                )
+                                                            }
                                                         }
                                                         IconButton(
                                                             onClick = {

@@ -294,7 +294,7 @@ internal data class ChunkHintBanner(
     val totalWordsInAyah: Int,
     val transliterationRaw: String?,
     val translationText: String?,
-    val hintText: String,
+    val hintText: String?,
     val verse: ChapterVersePair,
     val chunkIndexInAyah: Int = 1,
     val totalChunksInAyah: Int = 1,

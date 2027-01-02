@@ -20,6 +20,7 @@ import com.quranapp.android.tajweed.TajweedCurriculum
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -1502,5 +1503,49 @@ class GuidedReadingEngineTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun primaryRuleHintOmitsGenericBoilerplateWhenNoSpecificRuleApplies() {
+        val plainChunk = GuidedChunk(
+            id = "1:1:0",
+            surahNo = 1,
+            ayahNo = 1,
+            words = listOf(
+                GuidedWord(
+                    surahNo = 1,
+                    ayahNo = 1,
+                    wordIndexInAyah = 0,
+                    displayText = "قُلْ",
+                    nativeTrailingWaqaf = "",
+                    spans = emptyList(),
+                    maddBadges = emptyList(),
+                    ghostStartVowel = null,
+                    stopEnding = StopEndingTreatment.NONE,
+                    trailingWaqaf = null,
+                    waqafDisplay = WaqafDisplayStyle.NONE,
+                    muanaqahIndex = null,
+                    hasLeadingSaktah = false,
+                    isVerseEnd = false,
+                    hasQalqalah = false,
+                    hasGhunnah = false,
+                    wordHints = emptyList(),
+                ),
+            ),
+            linkReasons = emptyList(),
+            endsWithStop = false,
+            trailingWaqafDisplay = WaqafDisplayStyle.NONE,
+            trailingWaqafNative = "",
+            trailingMuanaqahIndex = null,
+            endsVerse = false,
+            hasSajdah = false,
+        )
+        assertNull(plainChunk.primaryRuleHint(isIndonesian = false))
+        assertNull(plainChunk.primaryRuleHint(isIndonesian = true))
+
+        val ruleChunk = plainChunk.copy(linkReasons = listOf(CrossWordLinkType.IKHFA))
+        assertNotNull(ruleChunk.primaryRuleHint(isIndonesian = false))
+        assertTrue(ruleChunk.primaryRuleHint(isIndonesian = false)!!.contains("Ikhfa"))
+        assertTrue(ruleChunk.primaryRuleHint(isIndonesian = true)!!.contains("Ikhfa"))
     }
 }
