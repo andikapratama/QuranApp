@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Smooth Quran — Guided Quran reading app with Maqta phonetic chunks, clear Tajweed visual cues, Beat Pacer, and offline-first privacy.">
+  <title>Smooth Quran — Guided Quran Reader</title>
+  <style>
+    :root {
+      --bg-light: #ffffff;
+      --bg-dark: #111315;
+      --surface-light: #f6f7f6;
+      --surface-dark: #1a1d20;
+      --text-light: #161b18;
+      --text-dark: #eef2ef;
+      --muted-light: #4e5a53;
+      --muted-dark: #a6b2aa;
+      --border-light: #dde3df;
+      --border-dark: #2c332f;
+      --brand-light: #0f6d4a;
+      --brand-dark: #4fd19b;
+      --brand-on-light: #ffffff;
+      --brand-on-dark: #072619;
+
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --border: var(--border-light);
+      --brand: var(--brand-light);
+      --brand-on: var(--brand-on-light);
+
+      color-scheme: light dark;
+      accent-color: var(--brand);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --border: var(--border-dark);
+        --brand: var(--brand-dark);
+        --brand-on: var(--brand-on-dark);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --brand: light-dark(var(--brand-light), var(--brand-dark));
+        --brand-on: light-dark(var(--brand-on-light), var(--brand-on-dark));
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: 0.75rem;
+      left: 0.75rem;
+      z-index: 100;
+      padding: 0.625rem 1rem;
+      border-radius: 0.5rem;
+      background: var(--brand);
+      color: var(--brand-on);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    :where(a:any-link, button, [tabindex="-1"]):focus-visible {
+      outline: 3px solid var(--brand);
+      outline-offset: 3px;
+    }
+
+    .container {
+      width: min(100% - 2rem, 52rem);
+      margin-inline: auto;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background-color: var(--bg);
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1.5rem;
+      padding-block: 1rem;
+    }
+
+    .brand {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    nav ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem 1rem;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    nav a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 2.75rem;
+      padding-inline: 0.375rem;
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    nav a:hover {
+      color: var(--brand);
+    }
+
+    main {
+      padding-block: 2.5rem 4rem;
+    }
+
+    .hero {
+      padding-block: 0.5rem 2.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      margin: 0 0 0.75rem;
+      font-size: clamp(1.9rem, 4vw, 2.6rem);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .lead {
+      margin: 0 0 1.5rem;
+      font-size: 1.1rem;
+      color: var(--muted);
+      max-width: 42rem;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: 2.75rem;
+      padding: 0.625rem 1.125rem;
+      border-radius: 0.625rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background-color: var(--surface);
+    }
+
+    .button-primary {
+      background-color: var(--brand);
+      border-color: var(--brand);
+      color: var(--brand-on);
+    }
+
+    .button:hover {
+      opacity: 0.92;
+    }
+
+    section {
+      padding-block: 2.25rem;
+      border-bottom: 1px solid var(--border);
+      scroll-margin-top: 1.5rem;
+    }
+
+    section:last-of-type {
+      border-bottom: none;
+    }
+
+    h2 {
+      margin: 0 0 0.85rem;
+      font-size: 1.5rem;
+      line-height: 1.3;
+    }
+
+    h3 {
+      margin: 1.25rem 0 0.4rem;
+      font-size: 1.05rem;
+    }
+
+    p {
+      margin: 0 0 0.9rem;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+      gap: 1rem;
+      list-style: none;
+      padding: 0;
+      margin: 1.25rem 0 0;
+    }
+
+    .card {
+      background-color: var(--surface);
+      border-radius: 0.875rem;
+      padding: 1.125rem 1.25rem;
+    }
+
+    .card h3 {
+      margin-top: 0;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .link-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+      gap: 0.75rem;
+      list-style: none;
+      padding: 0;
+      margin: 1.25rem 0 0;
+    }
+
+    .link-list a {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      min-block-size: 3.5rem;
+      padding: 0.875rem 1rem;
+      border-radius: 0.75rem;
+      background-color: var(--surface);
+      color: var(--text);
+      text-decoration: none;
+      border: 1px solid var(--border);
+    }
+
+    .link-list a:hover {
+      border-color: var(--brand);
+    }
+
+    .link-title {
+      font-weight: 600;
+      color: var(--brand);
+    }
+
+    .link-desc {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .policy-list {
+      padding-left: 1.25rem;
+      margin: 0.75rem 0 1rem;
+    }
+
+    .policy-list li {
+      margin-bottom: 0.5rem;
+    }
+
+    a {
+      color: var(--brand);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding-block: 1.75rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.75rem 1.5rem;
+    }
+  </style>
+</head>
+<body>
+  <a href="#content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <header>
+    <div class="container header-inner">
+      <a class="brand" href="#top">Smooth Quran</a>
+      <nav aria-label="Primary">
+        <ul>
+          <li><a href="#about">About</a></li>
+          <li><a href="#support">Help &amp; Support</a></li>
+          <li><a href="#privacy">Privacy Policy</a></li>
+          <li><a href="https://github.com/andikapratama/QuranApp">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <div class="hero">
+      <h1 id="content" tabindex="-1">Smooth Quran</h1>
+      <p class="lead">
+        A calm, open-source Quran reader for Android and macOS designed to make fluent, accurate
+        recitation easier for beginners, reverts, and everyday readers — without changing a single
+        Arabic letter.
+      </p>
+      <div class="cta-row">
+        <a class="button button-primary" href="https://github.com/andikapratama/QuranApp">
+          View on GitHub
+        </a>
+        <a class="button" href="https://github.com/andikapratama/QuranApp/releases">
+          Releases
+        </a>
+        <a class="button" href="https://github.com/andikapratama/QuranApp/issues/new?template=bug_report.yml">
+          Send Feedback
+        </a>
+      </div>
+    </div>
+
+    <section id="about">
+      <h2>About Smooth Quran</h2>
+      <p>
+        Smooth Quran adheres strictly to <strong>Hafs &lsquo;an &lsquo;Asim (Tariq Ash-Shatibiyyah)</strong>
+        with authentic Kemenag MSI Rasm, pairing traditional accuracy with modern visual reading
+        assistance.
+      </p>
+      <ul class="feature-grid" role="list">
+        <li class="card">
+          <h3>Maqta (Phonetic Chunks)</h3>
+          <p>
+            Groups connected Tajweed words into natural breath-sized chunks so you never stop in the
+            middle of a sound transition.
+          </p>
+        </li>
+        <li class="card">
+          <h3>1-Color = 1-Meaning</h3>
+          <p>
+            Clean, color-vision-friendly cues for Ghunnah, Qalqalah, 6-beat Madd, silent letters,
+            and pause/flow Waqaf signs.
+          </p>
+        </li>
+        <li class="card">
+          <h3>Beat Pacer &amp; Study Mode</h3>
+          <p>
+            Follow real-time rhythm pacing, listen to isolated chunks, compare translations and
+            Tafsir, and zoom Arabic text up to 300%.
+          </p>
+        </li>
+      </ul>
+      <h3>Open Source &amp; Attribution</h3>
+      <p>
+        Smooth Quran is open-source software licensed under the GNU General Public License v3.0,
+        built upon the foundation of the open-source
+        <a href="https://github.com/AlfaazPlus/QuranApp">AlfaazPlus QuranApp</a> project. Source
+        code, documentation, and issue tracking live at
+        <a href="https://github.com/andikapratama/QuranApp">github.com/andikapratama/QuranApp</a>.
+      </p>
+    </section>
+
+    <section id="support">
+      <h2>Help, Support &amp; Feedback</h2>
+      <p>
+        Found a bug, spotted a recitation or Quran text issue, or want to suggest an improvement?
+        Open an issue directly on our GitHub repository:
+      </p>
+      <ul class="link-list" role="list">
+        <li>
+          <a href="https://github.com/andikapratama/QuranApp/issues/new?template=bug_report.yml">
+            <span class="link-title">Report a Bug / Send Feedback</span>
+            <span class="link-desc">Share crashes, layout issues, or general suggestions.</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://github.com/andikapratama/QuranApp/issues/new?template=verse_report.yml">
+            <span class="link-title">Report a Verse or Tajweed Issue</span>
+            <span class="link-desc">Flag script, diacritic, chunking, or translation errors.</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://github.com/andikapratama/QuranApp/issues/new?template=feature_request.yml">
+            <span class="link-title">Request a Feature</span>
+            <span class="link-desc">Propose enhancements for Android or macOS Desktop.</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://github.com/andikapratama/QuranApp/issues/new?template=question.yml">
+            <span class="link-title">Ask a Question</span>
+            <span class="link-desc">Get help with setup, custom translations, or audio.</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section id="privacy">
+      <h2>Privacy Policy</h2>
+      <p>
+        Smooth Quran is designed to be <strong>local-first and ad-free</strong>. We do not collect,
+        sell, or share personal data, analytics, or advertising identifiers.
+      </p>
+      <ul class="policy-list">
+        <li>
+          <strong>Local storage:</strong> Your reading progress, Last Recitation marker, bookmarks,
+          notes, and appearance preferences are stored locally on your device.
+        </li>
+        <li>
+          <strong>Optional cloud sync:</strong> If you explicitly sign in to Google Drive Cloud
+          Sync, your bookmarks, read history, and settings are synced privately to your own Google
+          Drive hidden AppData folder. You can disconnect or export your data at any time.
+        </li>
+        <li>
+          <strong>Optional downloads:</strong> Network connections are only used when you choose to
+          stream or download reciter audio, additional translations, word-by-word data, or Tafsir.
+        </li>
+        <li>
+          <strong>Crash logs:</strong> Error logs stay strictly on your device unless you manually
+          copy and share them in a GitHub bug report.
+        </li>
+      </ul>
+      <p>
+        Questions about privacy can be raised anytime via
+        <a href="https://github.com/andikapratama/QuranApp/issues">GitHub Issues</a>.
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>Smooth Quran &middot; Open Source (GPLv3)</span>
+      <a href="https://github.com/andikapratama/QuranApp">github.com/andikapratama/QuranApp</a>
+    </div>
+  </footer>
+</body>
+</html>

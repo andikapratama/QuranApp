@@ -305,8 +305,11 @@ private class DesktopAppLinks(
     }
 
     override fun storeWebLink(packageName: String?): String {
-        val pkg = packageName ?: "com.quranapp.guided"
-        return "https://play.google.com/store/apps/details?id=$pkg"
+        return if (packageName.isNullOrBlank()) {
+            com.quranapp.android.api.ApiConfig.GITHUB_RELEASES_URL
+        } else {
+            "https://play.google.com/store/apps/details?id=$packageName"
+        }
     }
 
     override fun shareText(text: String, chooserTitle: String?) {

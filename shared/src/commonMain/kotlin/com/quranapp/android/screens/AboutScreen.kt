@@ -20,7 +20,6 @@ import com.quranapp.android.components.common.ListItem
 import com.quranapp.android.components.rememberInfoLinks
 import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
-import com.quranapp.android.generated.resources.discord
 import com.quranapp.android.generated.resources.dr_icon_bug
 import com.quranapp.android.generated.resources.dr_icon_chevron_right
 import com.quranapp.android.generated.resources.dr_icon_help
@@ -29,7 +28,6 @@ import com.quranapp.android.generated.resources.dr_icon_privacy_policy
 import com.quranapp.android.generated.resources.dr_logo
 import com.quranapp.android.generated.resources.github
 import com.quranapp.android.generated.resources.icon_copy
-import com.quranapp.android.generated.resources.icon_discord
 import com.quranapp.android.generated.resources.icon_github_2
 import com.quranapp.android.generated.resources.strTitleAboutUs
 import com.quranapp.android.generated.resources.strTitleAppVersion
@@ -69,9 +67,6 @@ private fun aboutItems(openLink: (String) -> Unit): List<AboutItem> {
         },
         AboutItem(Res.drawable.icon_github_2, Res.string.github) {
             Platform.links.browse(ApiConfig.GITHUB_REPOSITORY_URL)
-        },
-        AboutItem(Res.drawable.icon_discord, Res.string.discord) {
-            openLink(UrlsManager.URL_KEY_DISCORD)
         },
     )
 }

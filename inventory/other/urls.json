@@ -1,8 +1,8 @@
 {
-  "privacy-policy": "https://quran.alfaazplus.com/#privacy",
-  "about": "https://quran.alfaazplus.com/#about",
-  "help": "https://quran.alfaazplus.com/#support",
-  "feedback": "https://quran.alfaazplus.com/#support",
-  "discord": "https://discord.gg/vtutnwzxRb",
-  "donation": "https://donate.alfaazplus.com?ref=quranapp"
+  "privacy-policy": "https://andikapratama.github.io/QuranApp/#privacy",
+  "about": "https://andikapratama.github.io/QuranApp/#about",
+  "help": "https://andikapratama.github.io/QuranApp/#support",
+  "feedback": "https://github.com/andikapratama/QuranApp/issues/new?template=bug_report.yml",
+  "discord": "",
+  "donation": null
 }
