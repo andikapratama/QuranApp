@@ -3,7 +3,6 @@ package com.quranapp.android.preferences
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
-import androidx.datastore.preferences.core.stringPreferencesKey
 import com.quranapp.android.db.DatabaseProvider
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.utils.app.AppFiles
@@ -23,7 +22,6 @@ import com.quranapp.android.utils.wbw.WbwVersionStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 
 private const val LEGACY_SP_APP_CONFIGS = "sp_app_configs"
 private const val LEGACY_KEY_APP_THEME = "key.app.theme"
@@ -39,15 +37,11 @@ private const val LEGACY_SP_TRANSL = "sp_reader_translations"
 private const val LEGACY_SP_SCRIPT = "sp_reader_script"
 private const val LEGACY_SP_TAFSIR = "sp_reader_tafsir"
 
-private val KEY_FAVOURITE_CHAPTERS_MIGRATED =
-    PrefKey(booleanPreferencesKey("favourite_chapters.legacy_migrated_v1"), false)
-
 fun migrateLegacySharedPreferences(context: Context) {
     val needsLegacyMigrations =
         !DataStoreManager.read(AppActionsPreferences.KEY_LEGACY_MIGRATED) ||
             !DataStoreManager.read(AppPreferences.KEY_LEGACY_APP_CONFIGS_MIGRATED) ||
             !DataStoreManager.read(ReaderPreferences.KEY_LEGACY_MIGRATED) ||
-            !DataStoreManager.read(KEY_FAVOURITE_CHAPTERS_MIGRATED) ||
             !DataStoreManager.read(KEY_VERSION_STORES_MIGRATED)
 
     runBlocking {
@@ -56,7 +50,6 @@ fun migrateLegacySharedPreferences(context: Context) {
                 AppActionsPreferences.migrateFromLegacyIfNeeded(context)
                 AppPreferences.migrateFromLegacyIfNeeded(context)
                 ReaderPreferences.migrateFromLegacyIfNeeded(context)
-                migrateFavouriteChapters(context)
                 migrateVersionStoresIfNeeded(context)
             }
             ReaderPreferences.repairStoredPreferencesIfNeeded()
@@ -227,32 +220,6 @@ private suspend fun ReaderPreferences.repairStoredPreferencesIfNeeded() {
                 this[KEY_TRANSLATIONS.key] = repairedTranslations
             }
         }
-    }
-}
-
-private suspend fun migrateFavouriteChapters(ctx: Context) {
-    if (DataStoreManager.read(KEY_FAVOURITE_CHAPTERS_MIGRATED)) return
-
-    val favKey = stringPreferencesKey(Keys.FAVOURITE_CHAPTERS)
-    if (DataStoreManager.contains(favKey)) {
-        DataStoreManager.write(KEY_FAVOURITE_CHAPTERS_MIGRATED, true)
-        return
-    }
-
-    val old = ctx.getSharedPreferences("sp_favourite_chapters", Context.MODE_PRIVATE)
-        .getStringSet("key.favourite_chapters", null)
-        ?.mapNotNull { it.toIntOrNull() }
-        .orEmpty()
-
-    try {
-        DataStoreManager.edit {
-            if (old.isNotEmpty()) {
-                this[favKey] = Json.encodeToString(old)
-            }
-            this[KEY_FAVOURITE_CHAPTERS_MIGRATED.key] = true
-        }
-    } catch (e: Exception) {
-        Logger.saveError(e, "migrateFavouriteChapters")
     }
 }
 

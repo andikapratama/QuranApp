@@ -23,7 +23,6 @@ data class CloudSyncPayload(
     val recentHistories: List<SyncedReadHistoryItem> = emptyList(),
     val bookmarks: List<SyncedBookmark> = emptyList(),
     val collections: List<SyncedCollection> = emptyList(),
-    val favouriteChapters: List<Int> = emptyList(),
     val tajweed: SyncedTajweedProgress = SyncedTajweedProgress(),
     val settings: SyncedReaderSettings? = null,
 ) {

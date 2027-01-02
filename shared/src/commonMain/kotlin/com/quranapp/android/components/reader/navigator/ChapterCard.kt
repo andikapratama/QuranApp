@@ -14,8 +14,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Text
@@ -27,12 +25,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quranapp.android.components.ChapterIcon
 import com.quranapp.android.db.relations.SurahWithLocalizations
-import com.quranapp.android.generated.resources.Res
-import com.quranapp.android.generated.resources.icon_star_filled
-import com.quranapp.android.generated.resources.icon_star_outlined
 import com.quranapp.android.locale.LocalAppLocale
 import com.quranapp.android.theme.alpha
-import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun ChapterCard(
@@ -40,10 +34,7 @@ fun ChapterCard(
     isCurrent: Boolean = false,
     onClick: () -> Unit,
     iconWithPrefix: Boolean = true,
-    isFavourite: Boolean = false,
-    onToggleFavourite: (() -> Unit)? = null,
 ) {
-    val showFavouriteIcon = onToggleFavourite != null
     val appLocale = LocalAppLocale.current
 
     Card(
@@ -59,12 +50,7 @@ fun ChapterCard(
         Row(
             modifier = Modifier
                 .clickable(onClick = onClick)
-                .padding(
-                    start = 8.dp,
-                    top = 8.dp,
-                    bottom = 8.dp,
-                    end = if (showFavouriteIcon) 0.dp else 8.dp
-                ),
+                .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -114,20 +100,6 @@ fun ChapterCard(
                 chapterNo = surah.surah.surahNo,
                 withPrefix = iconWithPrefix
             )
-
-            if (showFavouriteIcon) {
-                IconButton(onClick = onToggleFavourite) {
-                    Icon(
-                        painter = painterResource(
-                            if (isFavourite) Res.drawable.icon_star_filled
-                            else Res.drawable.icon_star_outlined
-                        ),
-                        contentDescription = null,
-                        tint = if (isFavourite) colorScheme.primary
-                        else colorScheme.onSurfaceVariant
-                    )
-                }
-            }
         }
     }
 }

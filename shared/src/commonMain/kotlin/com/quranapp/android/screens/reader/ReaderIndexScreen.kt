@@ -195,9 +195,6 @@ private fun ReaderIndexChaptersList(
     bottomPadding: Dp,
     modifier: Modifier = Modifier
 ) {
-    val scope = rememberCoroutineScope()
-    val favChapters by viewModel.favouriteChapters.collectAsStateWithLifecycle()
-
     val chapterFilters by viewModel.chapterIndexFilters.collectAsState()
     val surahNosWithSajdah by viewModel.surahNosWithSajdah.collectAsState()
 
@@ -385,29 +382,11 @@ private fun ReaderIndexChaptersList(
                 }
 
                 items(filteredSurahs, key = { it.surah.surahNo }) { surah ->
-                    val isFav = favChapters.contains(surah.surah.surahNo)
-
                     ChapterCard(
                         surah = surah,
-                        isFavourite = isFav,
                         onClick = {
                             Platform.navigator.navigate(AppRoute.Reader(ReaderFactory.chapter(surah.surah.surahNo)))
                         },
-                        onToggleFavourite = {
-                            scope.launch {
-                                if (isFav) {
-                                    viewModel.removeFromFavourites(
-                                        surah.surah.surahNo,
-                                        favChapters
-                                    )
-                                } else {
-                                    viewModel.addToFavourites(
-                                        surah.surah.surahNo,
-                                        favChapters
-                                    )
-                                }
-                            }
-                        }
                     )
                 }
             }

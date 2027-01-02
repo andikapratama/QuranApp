@@ -1,16 +1,13 @@
 package com.quranapp.android.sync
 
-import androidx.datastore.preferences.core.stringPreferencesKey
 import com.quranapp.android.db.DatabaseProvider
 import com.quranapp.android.platform.Platform
-import com.quranapp.android.preferences.DataStoreManager
 import com.quranapp.android.preferences.ReaderPreferences
 import com.quranapp.android.reader.ReaderMode
 import com.quranapp.android.reader.guided.GuidedReadingPreferences
 import com.quranapp.android.tajweed.TajweedPreferences
 import com.quranapp.android.utils.app.Logger
 import com.quranapp.android.utils.miscellenous.DateUtils
-import com.quranapp.android.utils.miscellenous.Keys
 import com.quranapp.android.utils.reader.QuranScriptVariant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,8 +37,6 @@ object CloudSyncManager {
     private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val syncMutex = Mutex()
     private var debouncedSyncJob: Job? = null
-
-    private val favChaptersKey = stringPreferencesKey(Keys.FAVOURITE_CHAPTERS)
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -212,9 +207,6 @@ object CloudSyncManager {
         val bookmarks = userRepo.getBookmarks().map { SyncedBookmark.fromEntity(it) }
         val collections = userRepo.getCollectionsForBackup().map { SyncedCollection.fromBackup(it) }
 
-        val favRaw = DataStoreManager.readFirst(favChaptersKey, "[]")
-        val favChapters = runCatching { json.decodeFromString<List<Int>>(favRaw) }.getOrDefault(emptyList())
-
         val tajweed = SyncedTajweedProgress(
             completedLessonIds = TajweedPreferences.getCompletedLessonIds(),
             quizzesCompleted = TajweedPreferences.getQuizzesCompleted(),
@@ -270,7 +262,6 @@ object CloudSyncManager {
             recentHistories = allHistories,
             bookmarks = bookmarks,
             collections = collections,
-            favouriteChapters = favChapters,
             tajweed = tajweed,
             settings = settings,
         )
@@ -295,21 +286,13 @@ object CloudSyncManager {
             userRepo.applyBackup(backupBookmarks, backupCollections)
         }
 
-        // 3. Favourite Surahs
-        if (merged.favouriteChapters != localBefore.favouriteChapters) {
-            DataStoreManager.write(
-                favChaptersKey,
-                json.encodeToString(merged.favouriteChapters),
-            )
-        }
-
-        // 4. Tajweed Progress (union)
+        // 3. Tajweed Progress (union)
         TajweedPreferences.applySyncedProgress(
             completedLessonIds = merged.tajweed.completedLessonIds,
             quizzesCompleted = merged.tajweed.quizzesCompleted,
         )
 
-        // 5. Guided & Reader Settings (only if merged settings came from newer remote timestamp)
+        // 4. Guided & Reader Settings (only if merged settings came from newer remote timestamp)
         val mergedSettings = merged.settings
         val localSettingsTs = localBefore.settings?.updatedAtMillis ?: 0L
         if (mergedSettings != null && mergedSettings.updatedAtMillis > localSettingsTs) {

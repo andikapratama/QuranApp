@@ -7,7 +7,6 @@ package com.quranapp.android.sync
  * - Main Last Read: newest timestamp wins.
  * - Recent Read History: merged by dedup key, keeping latest timestamp per entry (capped at 20).
  * - Tajweed Progress: union of completed lessons + max quiz count (never loses learning progress).
- * - Favourite Surahs: order-preserving union.
  * - Bookmarks & Collections: union keyed by UUID/verse range, keeping newest `updatedAtMillis`.
  * - Guided & Reader Settings: newest `updatedAtMillis` wins.
  */
@@ -36,11 +35,6 @@ object CloudSyncMerger {
         val mergedBookmarks = mergeBookmarks(local.bookmarks, remote.bookmarks)
         val mergedCollections = mergeCollections(local.collections, remote.collections)
 
-        val mergedFavourites = LinkedHashSet<Int>().apply {
-            addAll(local.favouriteChapters)
-            addAll(remote.favouriteChapters)
-        }.toList()
-
         val mergedTajweed = SyncedTajweedProgress(
             completedLessonIds = local.tajweed.completedLessonIds + remote.tajweed.completedLessonIds,
             quizzesCompleted = maxOf(local.tajweed.quizzesCompleted, remote.tajweed.quizzesCompleted),
@@ -55,7 +49,6 @@ object CloudSyncMerger {
             recentHistories = mergedRecent,
             bookmarks = mergedBookmarks,
             collections = mergedCollections,
-            favouriteChapters = mergedFavourites,
             tajweed = mergedTajweed,
             settings = mergedSettings,
         )

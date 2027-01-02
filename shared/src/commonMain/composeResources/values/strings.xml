@@ -806,7 +806,7 @@
     <string name="cloud_sync_auto_sub">Automatically sync when opening the app and after reading</string>
     <string name="cloud_sync_what_synced_title">Synced Data</string>
     <string name="cloud_sync_item_history">Last Read &amp; Reading History (most recent position wins)</string>
-    <string name="cloud_sync_item_library">Bookmarks, Collections, &amp; Favourite Surahs (merged without data loss)</string>
+    <string name="cloud_sync_item_library">Bookmarks (merged without data loss)</string>
     <string name="cloud_sync_item_tajweed">Tajweed Learning Progress &amp; Quiz History</string>
     <string name="cloud_sync_item_settings">Reading Assist (Guided) settings, font size, &amp; script selection</string>
     <string name="cloud_sync_privacy_note">Privacy: Sync files are stored in a hidden app folder (appDataFolder) in your own Google Drive. The app cannot see any of your other Drive files.</string>

@@ -3,13 +3,8 @@ package com.quranapp.android.viewmodel
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.viewModelScope
 import com.quranapp.android.db.DatabaseProvider
-import com.quranapp.android.generated.resources.Res
-import com.quranapp.android.generated.resources.msgChapterAddedToFavourites
-import com.quranapp.android.generated.resources.msgChapterRemovedFromFavourites
-import com.quranapp.android.platform.Platform
 import com.quranapp.android.preferences.DataStoreManager
 import com.quranapp.android.utils.app.Logger
-import com.quranapp.android.utils.miscellenous.Keys
 import com.quranapp.android.utils.reader.ReaderChapterIndexFilters
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +15,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
-import org.jetbrains.compose.resources.getString
 
 class ReaderIndexViewModel() : AppViewModel() {
     val repository get() = DatabaseProvider.getQuranRepository()
@@ -92,42 +86,4 @@ class ReaderIndexViewModel() : AppViewModel() {
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
         )
-
-    val favouriteChapters: StateFlow<List<Int>> = DataStoreManager
-        .flow(KEY, Json.encodeToString(emptyList<Int>()))
-        .map { raw ->
-            try {
-                Json.decodeFromString<List<Int>>(raw)
-            } catch (e: Exception) {
-                Logger.saveError(e, "getFavouriteChapters")
-                emptyList()
-            }
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList(),
-        )
-
-    suspend fun addToFavourites(chapterNo: Int, curr: List<Int>) {
-        DataStoreManager.write(
-            KEY,
-            Json.encodeToString(curr.toMutableList().apply { add(0, chapterNo) })
-        )
-
-        Platform.messages.show(getString(Res.string.msgChapterAddedToFavourites))
-    }
-
-    suspend fun removeFromFavourites(chapterNo: Int, curr: List<Int>) {
-        DataStoreManager.write(
-            KEY,
-            Json.encodeToString(curr - chapterNo)
-        )
-
-        Platform.messages.show(getString(Res.string.msgChapterRemovedFromFavourites))
-    }
-
-    companion object {
-        private val KEY = stringPreferencesKey(Keys.FAVOURITE_CHAPTERS)
-    }
 }

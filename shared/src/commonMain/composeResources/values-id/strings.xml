@@ -802,7 +802,7 @@
     <string name="cloud_sync_auto_sub">Sinkronkan otomatis saat membuka aplikasi dan setelah selesai membaca</string>
     <string name="cloud_sync_what_synced_title">Data yang Disinkronkan</string>
     <string name="cloud_sync_item_history">Terakhir Dibaca &amp; Riwayat Bacaan (posisi terbaru otomatis menang)</string>
-    <string name="cloud_sync_item_library">Bookmark, Koleksi, &amp; Surah Favorit (digabung tanpa menghapus data)</string>
+    <string name="cloud_sync_item_library">Bookmark (digabung tanpa menghapus data)</string>
     <string name="cloud_sync_item_tajweed">Progres Belajar Tajwid &amp; Latihan Kuis</string>
     <string name="cloud_sync_item_settings">Pengaturan Bantuan Baca (Guided), ukuran teks, &amp; pilihan mushaf</string>
     <string name="cloud_sync_privacy_note">Privasi: File sinkronisasi disimpan di folder aplikasi tersembunyi (appDataFolder) milik akun Google Drive Anda sendiri. Aplikasi tidak dapat melihat file Drive Anda yang lain.</string>

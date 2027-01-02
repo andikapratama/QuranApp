@@ -76,13 +76,12 @@ class CloudSyncMergerTest {
     }
 
     @Test
-    fun mergeUnionsTajweedProgressBookmarksAndFavourites() {
+    fun mergeUnionsTajweedProgressAndBookmarks() {
         val local = CloudSyncPayload(
             tajweed = SyncedTajweedProgress(
                 completedLessonIds = setOf("iqlab", "qalqalah_sughra"),
                 quizzesCompleted = 3,
             ),
-            favouriteChapters = listOf(1, 36),
             bookmarks = listOf(
                 SyncedBookmark(
                     id = "b1",
@@ -103,7 +102,6 @@ class CloudSyncMergerTest {
                 completedLessonIds = setOf("qalqalah_sughra", "mad_lazim"),
                 quizzesCompleted = 5,
             ),
-            favouriteChapters = listOf(36, 67),
             bookmarks = listOf(
                 SyncedBookmark(
                     id = "b1",
@@ -131,7 +129,6 @@ class CloudSyncMergerTest {
 
         assertEquals(setOf("iqlab", "qalqalah_sughra", "mad_lazim"), merged.tajweed.completedLessonIds)
         assertEquals(5, merged.tajweed.quizzesCompleted)
-        assertEquals(listOf(1, 36, 67), merged.favouriteChapters)
         assertEquals(2, merged.bookmarks.size)
         assertEquals("Updated note", merged.bookmarks.first { it.id == "b1" }.note)
         assertEquals("lpmq_msi", merged.settings?.scriptCode)
@@ -141,5 +138,10 @@ class CloudSyncMergerTest {
         val decoded = json.decodeFromString(CloudSyncPayload.serializer(), raw)
         assertEquals(merged, decoded)
         assertTrue(raw.contains("lpmq_msi"))
+
+        // Backward compatibility: older Drive payloads containing favouriteChapters still decode cleanly
+        val legacyRaw = """{"version":1,"updatedAtMillis":1000,"favouriteChapters":[1,36]}"""
+        val legacyDecoded = json.decodeFromString(CloudSyncPayload.serializer(), legacyRaw)
+        assertEquals(1_000L, legacyDecoded.updatedAtMillis)
     }
 }
