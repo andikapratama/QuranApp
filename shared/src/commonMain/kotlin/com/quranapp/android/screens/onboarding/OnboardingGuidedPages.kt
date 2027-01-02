@@ -742,10 +742,11 @@ internal fun OnboardingVisualCuesPage(
                     LiveGuidedWordsPreview(
                         surahNo = 1,
                         ayahNo = 1,
-                        sampleMsiText = "بِسْمِ اللّٰهِ",
+                        sampleMsiText = "بِسْمِ اللّٰهِ الرَّحْمٰنِ",
                         previewConfig = previewConfig,
                         arabicTextStyle = arabicStyle,
                         isDark = isDark,
+                        wordIndices = 0..1,
                     )
                     Text(
                         text = stringResource(Res.string.onboard_cues_dim_allah_desc),

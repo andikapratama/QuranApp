@@ -3884,7 +3884,7 @@ private fun isArabicDiacriticForCueAnchor(ch: Char): Boolean {
     return (cp in 0x064B..0x065F) || cp == 0x0670 || (cp in 0x06D6..0x06ED) || (cp in 0x08D4..0x08FF)
 }
 
-private data class IsolatedMarkOverlay(
+internal data class IsolatedMarkOverlay(
     val full: AnnotatedString,
     val mask: AnnotatedString,
     val tintColor: Color = Color.Unspecified,
@@ -4381,7 +4381,7 @@ private fun GuidedSurahSeparator(
     }
 }
 
-private data class GuidedWordRenderLayers(
+internal data class GuidedWordRenderLayers(
     val base: AnnotatedString,
     val crispOverlay: AnnotatedString?,
     val crispAlignLeft: Boolean = false,
@@ -4500,7 +4500,7 @@ private fun isTanwinDimEnabled(
     TanwinDimReason.IQLAB -> config.dimIqlabSilentNun
 }
 
-private fun buildGuidedWordRenderLayers(
+internal fun buildGuidedWordRenderLayers(
     word: GuidedWord,
     baseColor: Color,
     ghunnahColor: Color,
@@ -4509,6 +4509,7 @@ private fun buildGuidedWordRenderLayers(
     gharibAmberColor: Color,
     config: GuidedReadingConfig,
     ligaturesDisabled: Boolean = false,
+    isDesktop: Boolean = Platform.environment.isDesktop,
 ): GuidedWordRenderLayers {
     val rawText = word.displayText
     val ghostVowelChar = if (config.ghostVowelsEnabled) {
@@ -4588,6 +4589,38 @@ private fun buildGuidedWordRenderLayers(
         }
     }
 
+    // Preserve LPMQ Lafzul Jalalah ligatures (`لله` -> uniFDF2, `فَلِلّٰهِ` -> falillahi in ss09)
+    // when STOP_HARAKAH lands on final `ه`: expand stopClusterBaseStart back to the start of the
+    // unbroken ligature so Layer 1 (dimmed + stop harakah) and Layer 2 (crisp without stop harakah)
+    // both shape the exact same `uniFDF2`/`falillahi` glyph with 0px drift and never force `ss09 0`.
+    if (stopClusterBaseStart in text.indices && text[stopClusterBaseStart] == '\u0647') {
+        fun prevBaseIndex(beforeIdx: Int): Int {
+            var idx = beforeIdx - 1
+            while (idx >= 0 && isArabicCombiningMark(text[idx])) idx--
+            return idx
+        }
+        val secondLamIdx = prevBaseIndex(stopClusterBaseStart)
+        val firstLamIdx = if (secondLamIdx >= 0) prevBaseIndex(secondLamIdx) else -1
+        if (secondLamIdx >= 0 && firstLamIdx >= 0 &&
+            text[secondLamIdx] == '\u0644' && text[firstLamIdx] == '\u0644'
+        ) {
+            val faIdx = prevBaseIndex(firstLamIdx)
+            val ligStart = if (faIdx >= 0 && text[faIdx] == '\u0641') faIdx else firstLamIdx
+            val hasSpecialColorInsideLigature = mappedSpans.any { span ->
+                val active = when (span.role) {
+                    CharVisualRole.SILENT_LETTER -> config.silentDimAlpha < 0.99f
+                    CharVisualRole.GHUNNAH_ACCENT -> config.ghunnahAccentEnabled
+                    CharVisualRole.QALQALAH -> config.qalqalahDotEnabled
+                    else -> false
+                }
+                active && span.startIndex < stopClusterBaseStart && span.endIndexExclusive > ligStart
+            }
+            if (!hasSpecialColorInsideLigature) {
+                stopClusterBaseStart = ligStart
+            }
+        }
+    }
+
     // Ta Marbutah dot dimming at stops (ة -> visually ه with dimmed ghost 2 dots):
     // Verified bit-for-bit identical body outlines between ة and ه across all 999 unique Ta Marbutah
     // words in LPMQ Isep Misbah (isolated ة, final ـة, and ta.marbuta.setelah.lam).
@@ -4632,7 +4665,7 @@ private fun buildGuidedWordRenderLayers(
     val splitMimGhunnahLigatures: List<Pair<Int, Int>> = if (
         config.ghunnahAccentEnabled &&
         !ligaturesDisabled &&
-        Platform.environment.isDesktop
+        isDesktop
     ) {
         val pairs = ArrayList<Pair<Int, Int>>()
         var prevBaseChar = '\u0000'

@@ -386,20 +386,22 @@ fun SettingsGuidedAssistScreen() {
                             LiveGuidedWordsPreview(
                                 surahNo = 1,
                                 ayahNo = 1,
-                                sampleMsiText = "بِسْمِ اللّٰهِ",
+                                sampleMsiText = "بِسْمِ اللّٰهِ الرَّحْمٰنِ",
                                 previewConfig = previewBaseConfig.copy(dimLafdzulJalalahAlif = false),
                                 arabicTextStyle = previewArabicStyle,
                                 isDark = isDark,
+                                wordIndices = 0..1,
                             )
                         },
                         onPreview = {
                             LiveGuidedWordsPreview(
                                 surahNo = 1,
                                 ayahNo = 1,
-                                sampleMsiText = "بِسْمِ اللّٰهِ",
+                                sampleMsiText = "بِسْمِ اللّٰهِ الرَّحْمٰنِ",
                                 previewConfig = previewBaseConfig.copy(dimLafdzulJalalahAlif = true),
                                 arabicTextStyle = previewArabicStyle,
                                 isDark = isDark,
+                                wordIndices = 0..1,
                             )
                         },
                     )
