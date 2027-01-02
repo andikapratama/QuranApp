@@ -16,3 +16,6 @@ ktlint.jar
 AGENTS.md
 TEMPLATE_SPEC.md
 /docs-local
+google_desktop_oauth.json
+google_drive_oauth.json
+client_secret*.json
