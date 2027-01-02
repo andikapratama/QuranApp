@@ -8,9 +8,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.unit.LayoutDirection
 import com.quranapp.android.locale.LocalAppLocale
 import com.quranapp.android.locale.appLocaleFlow
+import com.quranapp.android.locale.isRtlLanguage
 import com.quranapp.android.platform.AppThemeMode
 import com.quranapp.android.preferences.DataStoreManager
 
@@ -29,11 +32,13 @@ fun QuranAppTheme(
         ThemeUtils.palette(isDarkTheme, themeColor)
     }
     val appLocale by appLocaleFlow.collectAsState()
+    val layoutDirection = if (isRtlLanguage(appLocale.language)) LayoutDirection.Rtl else LayoutDirection.Ltr
 
     SyncSystemBars(isDarkTheme)
 
     CompositionLocalProvider(
         LocalAppLocale provides appLocale,
+        LocalLayoutDirection provides layoutDirection,
         LocalQuranIsDarkTheme provides isDarkTheme,
     ) {
         MaterialTheme(

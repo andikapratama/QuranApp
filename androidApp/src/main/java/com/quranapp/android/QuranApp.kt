@@ -5,7 +5,10 @@ import android.content.Context
 import com.quranapp.android.db.DatabaseProvider
 import com.quranapp.android.db.UserDataMigrationManager
 import com.quranapp.android.db.createDatabaseBuilders
+import com.quranapp.android.locale.LOCALE_DEFAULT
+import com.quranapp.android.locale.appLocale
 import com.quranapp.android.locale.refreshAppLocale
+import com.quranapp.android.platform.Platform
 import com.quranapp.android.platform.installAndroidFileSystem
 import com.quranapp.android.platform.installAndroidPlatform
 import com.quranapp.android.preferences.DataStoreManager
@@ -51,6 +54,10 @@ class QuranApp : Application() {
         migrateLegacySharedPreferences(this)
         ReaderPreferences.onTafsirSelected = { TafsirManager.setSavedTafsirKey(it) }
         refreshAppLocale()
+        val savedLocale = appLocale()
+        if (savedLocale.storedTag != LOCALE_DEFAULT) {
+            Platform.environment.applyLanguage(savedLocale.languageTag)
+        }
         DownloadSourceUtils.resetDownloadSourceBaseUrl()
         updateTheme()
         startRecitationPlayerWidgetObserver(this)

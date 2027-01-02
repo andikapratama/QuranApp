@@ -194,6 +194,29 @@ tasks.configureEach {
     ) {
         dependsOn(generateSharedBuildConfig)
     }
+
+    // Android ART's java.util.Locale.getLanguage() returns the legacy ISO 639-1 code "in"
+    // for Indonesian, whereas Desktop/iOS return "id". Compose Multiplatform matches
+    // LanguageQualifier by exact string equality, so mirror values-id -> values-in in the
+    // prepared Compose resources output while keeping values-id/strings.xml as the single source.
+    if (name == "prepareComposeResourcesTaskForCommonMain") {
+        val preparedDir = layout.buildDirectory.dir(
+            "generated/compose/resourceGenerator/preparedResources/commonMain/composeResources",
+        )
+        doLast {
+            val baseDir = preparedDir.get().asFile
+            val idDir = baseDir.resolve("values-id")
+            val inDir = baseDir.resolve("values-in")
+            if (idDir.isDirectory) {
+                inDir.mkdirs()
+                idDir.listFiles()?.forEach { file ->
+                    if (file.isFile) {
+                        file.copyTo(inDir.resolve(file.name), overwrite = true)
+                    }
+                }
+            }
+        }
+    }
 }
 
 room3 {
