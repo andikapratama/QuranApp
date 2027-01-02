@@ -39,7 +39,7 @@ import struct
 import sys
 
 STOCK_GPOS_LOOKUP_COUNT = 171
-PATCHED_GPOS_LOOKUP_COUNT = 236
+PATCHED_GPOS_LOOKUP_COUNT = 240
 
 
 def calc_checksum(data: bytes) -> int:
@@ -553,6 +553,38 @@ def patch_gpos(tables: dict) -> bytes:
                 [[g_tanwin_d]],
                 [],
                 [(0, lk_tanwin_ta_imraah)],
+            ),
+            attach_kern=True,
+        )
+
+    # --- 5. Fix broken stock GPOS detachment on za.naik/ro.naik + ya.setelah.ra + final ر/ز ---
+    # In `الْخِنْزِيْرِ` (2:173, 5:3, 16:115) and `خِنْزِيْرٍ` (6:145), stock LPMQ shifts `za.naik`
+    # left by (-300, xAdv -300) and raises `ya.setelah.ra` (+200, xAdv -166) and `uniFEAE` (+200),
+    # propagating +200 up into `za.naik`, ripping `ز` off `نْ` (`nun.tengah.naik`), and slamming
+    # `ز`'s tail into `يْ`'s two dots. Neutralizing those offsets restores `za.naik` to `@0,0+980`
+    # and its kasrah to `@500,-700` (identical to `تَنْزِيْلُ`), with clean `زِيْرِ` separation.
+    naik_ra_za = [gid_of[n] for n in ["za.naik", "ro.naik"] if n in gid_of]
+    if naik_ra_za and "ya.setelah.ra" in gid_of and final_ra_za:
+        g_ya_ra = gid_of["ya.setelah.ra"]
+        lk_fix_naik_za = add_lookup(
+            build_singlepos_fmt1(naik_ra_za, dx=300, dy=0, xadv=300, lookup_flag=0x0008),
+            attach_kern=False,
+        )
+        lk_fix_naik_ya = add_lookup(
+            build_singlepos_fmt1([g_ya_ra], dx=0, dy=-200, xadv=166, lookup_flag=0x0008),
+            attach_kern=False,
+        )
+        lk_fix_naik_ra = add_lookup(
+            build_singlepos_fmt1(final_ra_za, dx=0, dy=-200, xadv=0, lookup_flag=0x0008),
+            attach_kern=False,
+        )
+        add_lookup(
+            build_chain_ctx_fmt3(
+                [],
+                [naik_ra_za, [g_ya_ra], final_ra_za],
+                [],
+                [(0, lk_fix_naik_za), (1, lk_fix_naik_ya), (2, lk_fix_naik_ra)],
+                lookup_flag=0x0008,
             ),
             attach_kern=True,
         )
