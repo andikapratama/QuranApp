@@ -503,7 +503,7 @@ data class GuidedAyah(
 
 /**
  * Traditional *Waqaf & Ibtida'* breath-recovery guidance for long verses: tells a reciter
- * who ran out of breath mid-ayah which earlier *Maqta'* gives a grammatically clean restart.
+ * who ran out of breath mid-ayah which earlier phonological phrase gives a grammatically clean restart.
  */
 data class BreathRecoveryGuidance(
     val restartChunkId: String,

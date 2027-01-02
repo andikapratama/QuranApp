@@ -632,8 +632,8 @@
     <string name="guided_preset_intermediate_label">2 — Menengah</string>
     <string name="guided_preset_standard_label">3 — Mushaf Standar</string>
     <string name="guided_preset_custom_label">Kustom (Tersimpan)</string>
-    <string name="guided_preset_easy_summary">Kotak potongan tanpa garis, redup huruf senyap, aksen tanda Mad 6, dan tanda jeda / lanjut yang jelas.</string>
-    <string name="guided_preset_intermediate_summary">Jarak potongan sedang, redup huruf senyap 38%, harakat bantu Hamzatul Wasl, aksen tanda Mad 6, Waqaf bernuansa.</string>
+    <string name="guided_preset_easy_summary">Kotak frasa tanpa garis, redup huruf senyap, aksen tanda Mad 6, dan tanda jeda / lanjut yang jelas.</string>
+    <string name="guided_preset_intermediate_summary">Jarak frasa sedang, redup huruf senyap 38%, harakat bantu Hamzatul Wasl, aksen tanda Mad 6, Waqaf bernuansa.</string>
     <string name="guided_preset_standard_summary">Tampilan Mushaf Standar Indonesia asli dengan tanda waqaf LPMQ, spasi standar, dan kontras penuh.</string>
     <string name="guided_preset_custom_summary">Pengaturan bantuan baca pribadi Anda — otomatis tersimpan agar mudah berpindah preset dan kembali kapan saja.</string>
     <string name="guided_waqaf_guidance">Panduan Waqaf</string>
@@ -661,14 +661,14 @@
     <string name="guided_preview_plain">Polos</string>
     <string name="guided_preview_boxed">Kotak</string>
     <string name="guided_mode_on_focus">Saat Fokus</string>
-    <string name="guided_mode_per_chunk">Per Potongan</string>
+    <string name="guided_mode_per_chunk">Per Frasa</string>
     <string name="guided_mode_per_ayah">Per Ayat</string>
     <string name="guided_mode_hidden">Disembunyikan</string>
-    <string name="guided_translit_on_focus_desc">Hanya tampil di kotak info saat Anda mengetuk potongan</string>
-    <string name="guided_translit_per_chunk_desc">Tampil langsung di bawah setiap potongan bacaan</string>
+    <string name="guided_translit_on_focus_desc">Hanya tampil di kotak info saat Anda mengetuk frasa</string>
+    <string name="guided_translit_per_chunk_desc">Tampil langsung di bawah setiap frasa fonologis</string>
     <string name="guided_translit_per_ayah_desc">Tampil satu baris penuh di bawah setiap ayat</string>
-    <string name="guided_transl_on_focus_desc">Hanya tampil di kotak info saat Anda mengetuk potongan</string>
-    <string name="guided_transl_per_chunk_desc">Arti per kata di bawah setiap potongan bacaan</string>
+    <string name="guided_transl_on_focus_desc">Hanya tampil di kotak info saat Anda mengetuk frasa</string>
+    <string name="guided_transl_per_chunk_desc">Arti per kata di bawah setiap frasa fonologis</string>
     <string name="guided_transl_per_ayah_desc">Terjemahan lengkap di bawah setiap ayat</string>
     <string name="guided_dim_allah_alif_title">Redupkan Alif Awal pada &#x2067;اللّٰه&#x2069;</string>
     <string name="guided_dim_allah_alif_sub">Redupkan Hamzatul Wasl senyap sebelum &#x2067;للّٰه&#x2069; di tengah kalimat (&#x200E;&#x2067;بِسْمِ اللّٰهِ&#x2069;,&#x200E; &#x2067;وَاللّٰهُ&#x2069;&#x200E;)</string>
@@ -686,8 +686,8 @@
     <string name="guided_madd6_wave_sub">Beri warna aksen pada tanda gelombang Mad Lazim 6 harakat (&#x200E;&#x2067;الضَّاۤلِّيْنَ&#x2069;,&#x200E; &#x2067;الطَّاۤمَّةُ&#x2069;&#x200E;)</string>
     <string name="guided_latin_verse_numbers_title">Nomor Ayat Angka Biasa (1, 2, 3)</string>
     <string name="guided_latin_verse_numbers_sub">Tampilkan angka biasa sebagai ganti angka Arab (١, ٢, ٣)</string>
-    <string name="guided_chunk_boxes_title">Kotak Maqta‘ (Potongan Fonetik)</string>
-    <string name="guided_chunk_boxes_sub">Latar tipis di tiap Maqta‘ (potongan fonetik) — mati = hanya spasi</string>
+    <string name="guided_chunk_boxes_title">Kotak Frasa Fonologis</string>
+    <string name="guided_chunk_boxes_sub">Latar tipis di tiap frasa fonologis — mati = hanya spasi</string>
     <string name="guided_ghunnah_accent_title">Aksen Ghunnah</string>
     <string name="guided_ghunnah_accent_sub">Sorot bunyi dengung (Ghunnah, Ikhfa, Idgham Bighunnah, Iqlab)</string>
     <string name="guided_qalqalah_accent_title">Aksen Qalqalah</string>
@@ -872,8 +872,8 @@
     <string name="guided_pacer_play">Mulai ketukan</string>
     <string name="guided_pacer_pause">Jeda ketukan</string>
     <string name="guided_pacer_close">Tutup ketukan</string>
-    <string name="guided_pacer_prev_chunk">Penggalan sebelumnya</string>
-    <string name="guided_pacer_next_chunk">Penggalan berikutnya</string>
+    <string name="guided_pacer_prev_chunk">Frasa sebelumnya</string>
+    <string name="guided_pacer_next_chunk">Frasa berikutnya</string>
     <string name="guided_pacer_tempo_slow">Lambat</string>
     <string name="guided_pacer_tempo_slow_term">Tahqiq</string>
     <string name="guided_pacer_tempo_normal">Normal</string>
@@ -890,21 +890,21 @@
     <string name="guided_pacer_show_translation">Arti</string>
     <string name="guided_pacer_slower">Lebih lambat</string>
     <string name="guided_pacer_faster">Lebih cepat</string>
-    <string name="guided_pacer_practice_chunk">Latih ketukan penggalan</string>
+    <string name="guided_pacer_practice_chunk">Latih ketukan frasa</string>
     <string name="guided_pacer_stop_practice">Hentikan latihan ketukan</string>
-    <string name="guided_pacer_looping">Mengulang penggalan</string>
+    <string name="guided_pacer_looping">Mengulang frasa</string>
     <string name="guided_pacer_beat_ghunnah">Dengung · %1$s</string>
     <string name="guided_pacer_beat_madd">Mad · %1$s</string>
     <string name="guided_pacer_beat_qalqalah">Qalqalah</string>
     <string name="guided_pacer_beat_stop">Nafas</string>
     <string name="guided_pacer_beat_saktah">Saktah</string>
-    <string name="guided_play_chunk">Putar penggalan</string>
-    <string name="guided_stop_chunk">Hentikan penggalan</string>
-    <string name="guided_play_chunk_short">Penggal</string>
-    <string name="guided_copy_chunk">Salin penggalan</string>
+    <string name="guided_play_chunk">Putar frasa</string>
+    <string name="guided_stop_chunk">Hentikan frasa</string>
+    <string name="guided_play_chunk_short">Frasa</string>
+    <string name="guided_copy_chunk">Salin frasa</string>
     <string name="guided_play_verse_short">Ayat</string>
     <string name="guided_spotlight_open">Buka Audio Spotlight</string>
-    <string name="guided_spotlight_tap_phrase_hint">Ketuk penggalan mana saja untuk memutar ulang atau melihat hukumnya</string>
+    <string name="guided_spotlight_tap_phrase_hint">Ketuk frasa mana saja untuk memutar ulang atau melihat hukumnya</string>
     <string name="guided_sajdah_pill">Bersujudlah</string>
     <string name="guided_sajdah_label">Ayat Sajdah — disunnahkan sujud tilawah</string>
     <string name="guided_saktah_pill">Tahan napas</string>
@@ -979,14 +979,14 @@
 
     <!-- Smooth Quran Interactive Onboarding -->
     <string name="settings_app_guide_title">Panduan Baca Interaktif</string>
-    <string name="settings_app_guide_sub">Pelajari cara kerja Maqta‘ (potongan fonetik), petunjuk visual, dan Ketukan</string>
+    <string name="settings_app_guide_sub">Pelajari cara kerja Frasa Fonologis, petunjuk visual, dan Ketukan</string>
     <string name="guided_legend_open_tour_title">Cara Kerja Mode Terpandu</string>
-    <string name="guided_legend_open_tour_sub">Lihat tur interaktif Maqta‘ (potongan fonetik) &amp; petunjuk tajwid</string>
+    <string name="guided_legend_open_tour_sub">Lihat tur interaktif Frasa Fonologis &amp; petunjuk tajwid</string>
 
     <string name="onboard_step_welcome_title">Selamat Datang di Quran Lancar</string>
     <string name="onboard_step_welcome_desc">Dirancang agar tilawah lebih mengalir, satu tarikan napas demi satu.</string>
-    <string name="onboard_step_chunks_title">Maqta‘ (Potongan Fonetik)</string>
-    <string name="onboard_step_chunks_desc">Kata-kata yang bunyinya menyatu saat dibaca dikelompokkan jadi satu potongan.</string>
+    <string name="onboard_step_chunks_title">Frasa Fonologis</string>
+    <string name="onboard_step_chunks_desc">Kata-kata yang bunyinya menyatu saat dibaca dikelompokkan jadi satu frasa.</string>
     <string name="onboard_step_cues_title">Petunjuk Visual Sekilas Pandang</string>
     <string name="onboard_step_cues_desc">Tanda redup tidak dibaca. Setiap warna memiliki tepat satu arti.</string>
     <string name="onboard_step_tools_title">Alat Bantu yang Tumbuh Bersamamu</string>
@@ -999,16 +999,16 @@
     <string name="onboard_welcome_lang_title">Bahasa Aplikasi</string>
     <string name="onboard_welcome_theme_title">Tampilan</string>
 
-    <string name="onboard_chunks_why_title">Kenapa kata dikelompokkan jadi Maqta‘ (Potongan)?</string>
-    <string name="onboard_chunks_why_body">Di Al-Qur’an biasa, semua jarak antar kata dibuat sama — sehingga sering terjadi kejutan saat kata di baris berikutnya tiba-tiba mengubah bunyi kata di akhir baris. Tiap Maqta‘ (مَقْطَع) menyatukan kata-kata yang bunyinya saling memengaruhi dalam satu potongan, jadi tak ada lagi kejutan pindah baris dan Anda langsung tahu mana yang dibaca nyambung serta di mana aman berhenti.</string>
+    <string name="onboard_chunks_why_title">Kenapa kata dikelompokkan jadi Frasa Fonologis?</string>
+    <string name="onboard_chunks_why_body">Di Al-Qur’an biasa, semua jarak antar kata dibuat sama — sehingga sering terjadi kejutan saat kata di baris berikutnya tiba-tiba mengubah bunyi kata di akhir baris. Mengelompokkan kata-kata yang bunyinya saling memengaruhi menjadi Frasa Fonologis (العبارة الصوتية) menghilangkan kejutan pindah baris, sehingga Anda langsung tahu mana yang dibaca nyambung dan di mana aman berhenti.</string>
     <string name="onboard_chunks_mode_standard">Mushaf Biasa</string>
-    <string name="onboard_chunks_mode_guided">Maqta‘ (Potongan)</string>
-    <string name="onboard_chunks_demo_caption">Dengan jarak yang seragam, sulit melihat kata mana yang dibaca menyambung dan di mana boleh berhenti. Pindah ke Maqta‘ (Potongan) untuk melihat alurnya.</string>
-    <string name="onboard_chunks_tap_prompt">Ketuk Maqta‘ mana saja</string>
-    <string name="onboard_chunks_how_title">Cara memakai Maqta‘ (Potongan Fonetik)</string>
-    <string name="onboard_chunks_how_tap">Ketuk Maqta‘ untuk melihat cara baca, arti, dan catatan singkatnya.</string>
-    <string name="onboard_chunks_how_longpress">Tekan lama Maqta‘ untuk memutar audio atau melatih frasa tersebut.</string>
-    <string name="onboard_chunks_how_boxes">Suka tampilan lebih bersih? Sembunyikan kotak Maqta‘ kapan saja di menu Bantu sambil tetap menjaga jarak bacanya.</string>
+    <string name="onboard_chunks_mode_guided">Frasa Fonologis</string>
+    <string name="onboard_chunks_demo_caption">Dengan jarak yang seragam, sulit melihat kata mana yang dibaca menyambung dan di mana boleh berhenti. Pindah ke Frasa Fonologis untuk melihat alurnya.</string>
+    <string name="onboard_chunks_tap_prompt">Ketuk frasa mana saja</string>
+    <string name="onboard_chunks_how_title">Cara memakai Frasa Fonologis</string>
+    <string name="onboard_chunks_how_tap">Ketuk frasa untuk melihat cara baca, arti, dan catatan singkatnya.</string>
+    <string name="onboard_chunks_how_longpress">Tekan lama frasa untuk memutar audio atau melatih frasa tersebut.</string>
+    <string name="onboard_chunks_how_boxes">Suka tampilan lebih bersih? Sembunyikan kotak frasa kapan saja di menu Bantu sambil tetap menjaga jarak bacanya.</string>
 
     <string name="onboard_cues_toggle_plain">Teks Polos</string>
     <string name="onboard_cues_toggle_guided">Dengan Petunjuk</string>

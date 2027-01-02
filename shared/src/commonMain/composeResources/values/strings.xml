@@ -636,8 +636,8 @@
     <string name="guided_preset_intermediate_label">2 — Intermediate</string>
     <string name="guided_preset_standard_label">3 — Standard Mushaf</string>
     <string name="guided_preset_custom_label">Custom (Saved)</string>
-    <string name="guided_preset_easy_summary">Borderless chunk pills, silent dimming, Madd 6 wave accent, and clear pause / flow cues.</string>
-    <string name="guided_preset_intermediate_summary">Moderate chunk gaps, 38% silent dimming, Hamzatul Wasl vowels, Madd 6 wave accent, nuanced Waqaf.</string>
+    <string name="guided_preset_easy_summary">Borderless phrase boxes, silent dimming, Madd 6 wave accent, and clear pause / flow cues.</string>
+    <string name="guided_preset_intermediate_summary">Moderate phrase gaps, 38% silent dimming, Hamzatul Wasl vowels, Madd 6 wave accent, nuanced Waqaf.</string>
     <string name="guided_preset_standard_summary">Authentic Mushaf layout with native waqaf signs, standard spacing, and full contrast.</string>
     <string name="guided_preset_custom_summary">Your personalized reading assist setup — automatically saved so you can switch presets and return anytime.</string>
     <string name="guided_waqaf_guidance">Waqaf Guidance</string>
@@ -665,14 +665,14 @@
     <string name="guided_preview_plain">Plain</string>
     <string name="guided_preview_boxed">Boxed</string>
     <string name="guided_mode_on_focus">On Focus</string>
-    <string name="guided_mode_per_chunk">Per Chunk</string>
+    <string name="guided_mode_per_chunk">Per Phrase</string>
     <string name="guided_mode_per_ayah">Per Ayah</string>
     <string name="guided_mode_hidden">Hidden</string>
-    <string name="guided_translit_on_focus_desc">Shown only in the focus info box when you tap a chunk</string>
-    <string name="guided_translit_per_chunk_desc">Shown directly beneath every phonetic chunk</string>
+    <string name="guided_translit_on_focus_desc">Shown only in the focus info box when you tap a phrase</string>
+    <string name="guided_translit_per_chunk_desc">Shown directly beneath every phonological phrase</string>
     <string name="guided_translit_per_ayah_desc">Shown as a full line beneath each ayah</string>
-    <string name="guided_transl_on_focus_desc">Shown only in the focus info box when you tap a chunk</string>
-    <string name="guided_transl_per_chunk_desc">Word-by-word meaning beneath every phonetic chunk</string>
+    <string name="guided_transl_on_focus_desc">Shown only in the focus info box when you tap a phrase</string>
+    <string name="guided_transl_per_chunk_desc">Word-by-word meaning beneath every phonological phrase</string>
     <string name="guided_transl_per_ayah_desc">Full meaning beneath each ayah</string>
     <string name="guided_dim_allah_alif_title">Dim Leading Alif in &#x2067;اللّٰه&#x2069;</string>
     <string name="guided_dim_allah_alif_sub">Dim silent Hamzatul Wasl before &#x2067;للّٰه&#x2069; mid-phrase (&#x200E;&#x2067;بِسْمِ اللّٰهِ&#x2069;,&#x200E; &#x2067;وَاللّٰهُ&#x2069;&#x200E;)</string>
@@ -690,8 +690,8 @@
     <string name="guided_madd6_wave_sub">Highlight only the wavy mark on 6-beat Mad Lazim (&#x200E;&#x2067;الضَّاۤلِّيْنَ&#x2069;,&#x200E; &#x2067;الطَّاۤمَّةُ&#x2069;&#x200E;)</string>
     <string name="guided_latin_verse_numbers_title">Regular Verse Numbers (1, 2, 3)</string>
     <string name="guided_latin_verse_numbers_sub">Show standard digits instead of Arabic numerals (١, ٢, ٣)</string>
-    <string name="guided_chunk_boxes_title">Maqta‘ Boxes (Phonetic Chunks)</string>
-    <string name="guided_chunk_boxes_sub">Subtle box around each Maqta‘ (phonetic chunk) — off = spacing only</string>
+    <string name="guided_chunk_boxes_title">Phonological Phrase Boxes</string>
+    <string name="guided_chunk_boxes_sub">Subtle box around each phonological phrase — off = spacing only</string>
     <string name="guided_ghunnah_accent_title">Ghunnah Accent</string>
     <string name="guided_ghunnah_accent_sub">Highlight nasal hum (Ghunnah, Ikhfa, Idgham Bighunnah, Iqlab)</string>
     <string name="guided_qalqalah_accent_title">Qalqalah Accent</string>
@@ -983,13 +983,13 @@
 
     <!-- Smooth Quran Interactive Onboarding -->
     <string name="settings_app_guide_title">Interactive Reading Guide</string>
-    <string name="settings_app_guide_sub">Learn how Maqta‘ (phonetic chunks), visual cues, and Beat Pacer work</string>
+    <string name="settings_app_guide_sub">Learn how Phonological Phrases, visual cues, and Beat Pacer work</string>
     <string name="guided_legend_open_tour_title">How Guided Mode Works</string>
-    <string name="guided_legend_open_tour_sub">Take the interactive tour of Maqta‘ (phonetic chunks) &amp; Tajweed cues</string>
+    <string name="guided_legend_open_tour_sub">Take the interactive tour of Phonological Phrases &amp; Tajweed cues</string>
 
     <string name="onboard_step_welcome_title">Welcome to Smooth Quran</string>
     <string name="onboard_step_welcome_desc">Designed to help you recite smoothly, one natural breath at a time.</string>
-    <string name="onboard_step_chunks_title">Maqta‘ (Phonetic Chunks)</string>
+    <string name="onboard_step_chunks_title">Phonological Phrases</string>
     <string name="onboard_step_chunks_desc">Words that blend together when spoken are grouped into one smooth phrase.</string>
     <string name="onboard_step_cues_title">Visual Cues at a Glance</string>
     <string name="onboard_step_cues_desc">Dimmed marks stay silent. Every color has strictly one meaning.</string>
@@ -1003,16 +1003,16 @@
     <string name="onboard_welcome_lang_title">App Language</string>
     <string name="onboard_welcome_theme_title">Appearance</string>
 
-    <string name="onboard_chunks_why_title">Why group words into Maqta‘ (Phonetic Chunks)?</string>
-    <string name="onboard_chunks_why_body">In a regular Qur’an, every word has the same gap — even when two words blend together, or when the first word on the next line suddenly changes how the last word should sound. Each Maqta‘ (مَقْطَع) keeps connected words together in one phrase, so there are no next-line surprises and you always see what flows together and where it’s safe to pause.</string>
+    <string name="onboard_chunks_why_title">Why group words into Phonological Phrases?</string>
+    <string name="onboard_chunks_why_body">In a regular Qur’an, every word has the same gap — even when two words blend together, or when the first word on the next line suddenly changes how the last word should sound. Grouping connected words into Phonological Phrases (العبارة الصوتية) removes next-line surprises so you always see what flows together and where it’s safe to pause.</string>
     <string name="onboard_chunks_mode_standard">Standard Mushaf</string>
-    <string name="onboard_chunks_mode_guided">Maqta‘ (Chunks)</string>
-    <string name="onboard_chunks_demo_caption">With even spacing, it’s hard to tell which words blend together and where you can pause. Switch to Maqta‘ (Chunks) to see the natural flow.</string>
-    <string name="onboard_chunks_tap_prompt">Tap any Maqta‘</string>
-    <string name="onboard_chunks_how_title">How to use Maqta‘ (Phonetic Chunks)</string>
-    <string name="onboard_chunks_how_tap">Tap a Maqta‘ to see how it sounds, its meaning, and a quick reading tip.</string>
-    <string name="onboard_chunks_how_longpress">Long-press a Maqta‘ to play audio or practice that exact phrase.</string>
-    <string name="onboard_chunks_how_boxes">Prefer a cleaner page? Hide the Maqta‘ boxes anytime in Assist settings while keeping the helpful spacing.</string>
+    <string name="onboard_chunks_mode_guided">Phonological Phrases</string>
+    <string name="onboard_chunks_demo_caption">With even spacing, it’s hard to tell which words blend together and where you can pause. Switch to Phonological Phrases to see the natural flow.</string>
+    <string name="onboard_chunks_tap_prompt">Tap any phrase</string>
+    <string name="onboard_chunks_how_title">How to use Phonological Phrases</string>
+    <string name="onboard_chunks_how_tap">Tap a phrase to see how it sounds, its meaning, and a quick reading tip.</string>
+    <string name="onboard_chunks_how_longpress">Long-press a phrase to play audio or practice that exact phrase.</string>
+    <string name="onboard_chunks_how_boxes">Prefer a cleaner page? Hide the phrase boxes anytime in Assist settings while keeping the helpful spacing.</string>
 
     <string name="onboard_cues_toggle_plain">Plain Script</string>
     <string name="onboard_cues_toggle_guided">With Guided Cues</string>

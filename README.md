@@ -18,16 +18,16 @@ A calm, ad-free, open-source Quran reader for **Android** and **macOS Desktop**,
 >
 > Smooth Quran is a modified derivative work based on the open-source [**AlfaazPlus/QuranApp**](https://github.com/AlfaazPlus/QuranApp) project originally created by Faisal Khan and its [contributors](CONTRIBUTORS.md).
 >
-> Substantially modified starting **December 2026 (2026–2027)** by Andika Pratama (Pratama Labs) under the **GNU General Public License v3.0 ([LICENSE](LICENSE))** to add Guided Reading, Maqta phonetic chunking, Beat Pacer, Study Mode, macOS Desktop support, and optional Google Drive Cloud Sync.
+> Substantially modified starting **December 2026 (2026–2027)** by Andika Pratama (Pratama Labs) under the **GNU General Public License v3.0 ([LICENSE](LICENSE))** to add Guided Reading, Phonological Phrase grouping, Beat Pacer, Study Mode, macOS Desktop support, and optional Google Drive Cloud Sync.
 >
 > Please report Smooth Quran bugs, recitation feedback, or questions to [**andikapratama/QuranApp/issues**](https://github.com/andikapratama/QuranApp/issues) rather than the upstream AlfaazPlus repository.
 
 ## Highlights
 
 - **Strict Qira'at & Script Accuracy:** Adheres strictly to **Hafs 'an 'Asim (Tariq Ash-Shatibiyyah — Muqaddam fil-Ada')** using authentic Kemenag MSI Rasm (LPMQ Isep Misbah).
-- **Maqta (Phonetic Chunks):** Groups connected Tajweed words into natural breath-sized chunks so you never stop in the middle of a sound transition.
+- **Phonological Phrases:** Groups connected Tajweed words into natural breath-sized phonological phrases so you never stop in the middle of a sound transition.
 - **1-Color = 1-Meaning Tajweed Cues:** Clean, color-vision-friendly visual cues for Ghunnah, Qalqalah, 6-beat Madd, silent letters, and Waqaf signs.
-- **Beat Pacer & Study Mode:** Real-time rhythm pacing (with optional Qari sync), isolated chunk playback, emergency-stop preview, translations, Tafsir, and Arabic zoom up to 300%.
+- **Beat Pacer & Study Mode:** Real-time rhythm pacing (with optional Qari sync), isolated phrase playback, emergency-stop preview, translations, Tafsir, and Arabic zoom up to 300%.
 - **Local-First & Privacy-Focused:** No ads, no analytics, and no tracking. Optional private **Google Drive Cloud Sync** (hidden `appDataFolder`) keeps your Last Recitation, bookmarks, notes, and reading settings synced between Android and macOS.
 
 ## Building & Testing

@@ -580,7 +580,7 @@ object GuidedReadingEngine {
      * Traditional *Waqaf & Ibtida'* breath-recovery guidance for long verses (>= 4 chunks).
      *
      * If a reciter runs out of breath mid-ayah (on a non-stop chunk or a `NO_STOP_LA` `لا` chunk),
-     * identifies the nearest grammatically safe *Ibtida'* restart *Maqta'* (capped to 1–2 chunks
+     * identifies the nearest grammatically safe *Ibtida'* restart phonological phrase (capped to 1–2 phrases
      * back so restarting feels practical and never rewinds an entire paragraph).
      *
      * Returns `null` on short verses (< 4 chunks), on chunk 0, or on chunks that already end
