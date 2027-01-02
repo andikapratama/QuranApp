@@ -9,7 +9,6 @@ import com.quranapp.android.preferences.AppActionsPreferences
 import com.quranapp.android.screens.main.MainScreen
 import com.quranapp.android.sync.CloudSyncManager
 import com.quranapp.android.theme.QuranAppTheme
-import com.quranapp.android.utils.app.AppActions
 
 class MainActivity : BaseActivity() {
     override fun getLayoutResource() = 0
@@ -28,18 +27,11 @@ class MainActivity : BaseActivity() {
             return
         }
 
-        initActions()
-
         setContent {
             QuranAppTheme {
                 MainScreen()
             }
         }
-    }
-
-
-    private fun initActions() {
-        AppActions.scheduleActions()
     }
 
     override fun onResume() {

@@ -115,8 +115,6 @@ class BackupImportService() {
         values[SettingsContract.DYNAMIC_COLOR] = JsonPrimitive(ThemeUtils.getDynamicColor())
         values[SettingsContract.DOWNLOAD_SOURCE] =
             JsonPrimitive(AppPreferences.getResourceDownloadProxy().value)
-        values[SettingsContract.DEVELOPER_MODE] =
-            JsonPrimitive(AppPreferences.getDeveloperModeEnabled())
         values[SettingsContract.AUTO_SCROLL_SPEED] =
             JsonPrimitive(ReaderPreferences.getAutoScrollSpeed())
         values[SettingsContract.ARABIC_ENABLED] =
@@ -214,9 +212,7 @@ class BackupImportService() {
                 )
             }
 
-            SettingsContract.DEVELOPER_MODE -> {
-                AppPreferences.setDeveloperModeEnabled((setting.value as SettingValue.Bool).value)
-            }
+            SettingsContract.DEVELOPER_MODE -> Unit
 
             SettingsContract.AUTO_SCROLL_SPEED -> {
                 ReaderPreferences.setAutoScrollSpeed((setting.value as SettingValue.Num).value.toFloat())

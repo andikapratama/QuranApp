@@ -81,7 +81,6 @@ import com.quranapp.android.screens.reader.ReaderScreen
 import com.quranapp.android.screens.search.SearchScreen
 import com.quranapp.android.screens.settings.AppLogsScreen
 import com.quranapp.android.screens.settings.SettingsScreen
-import com.quranapp.android.screens.storageCleanup.StorageCleanupScreen
 import com.quranapp.android.screens.tafsir.TafsirReaderScreen
 import com.quranapp.android.screens.tajweed.TajweedRouteExtras
 import com.quranapp.android.screens.tajweed.TajweedScreen
@@ -90,9 +89,7 @@ import com.quranapp.android.sync.CloudSyncManager
 import com.quranapp.android.theme.QuranAppTheme
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.observeDarkTheme
-import com.quranapp.android.utils.app.AppActions
 import com.quranapp.android.utils.app.DownloadSourceUtils
-import com.quranapp.android.utils.app.FeatureBadgeManager
 import com.quranapp.android.utils.miscellenous.Keys
 import com.quranapp.android.utils.reader.ReaderTextSizeUtils
 import com.quranapp.android.utils.tafsir.TafsirManager
@@ -214,7 +211,6 @@ fun main() {
     runBlocking {
         AppActionsPreferences.setRequireOnboarding(false)
     }
-    FeatureBadgeManager.init(isUpgradeInstall = false)
     ReaderPreferences.onTafsirSelected = { TafsirManager.setSavedTafsirKey(it) }
     refreshAppLocale()
     val savedLocale = appLocale()
@@ -223,7 +219,6 @@ fun main() {
     }
     DownloadSourceUtils.resetDownloadSourceBaseUrl()
     ThemeUtils.applyNightMode()
-    AppActions.scheduleActions()
     SearchIndexScheduler.scheduleTranslationSearchIndexIfNeeded()
     CloudSyncManager.scheduleAutoSync(debounceMs = 1_500L)
 
@@ -581,7 +576,7 @@ private fun DesktopScreenRouter(
 
                 AppRoutes.EXPORT_IMPORT -> ExportImportScreen()
 
-                AppRoutes.STORAGE_CLEANUP -> StorageCleanupScreen()
+                AppRoutes.APP_LOGS -> AppLogsScreen()
 
                 AppRoutes.READ_HISTORY -> ReadHistoryScreen()
 

@@ -49,26 +49,14 @@ import com.quranapp.android.generated.resources.strLabelSystemDefault
 import com.quranapp.android.generated.resources.strLabelThemeDark
 import com.quranapp.android.generated.resources.strLabelThemeLight
 import com.quranapp.android.generated.resources.theme_amoled
-import com.quranapp.android.generated.resources.theme_blue
 import com.quranapp.android.generated.resources.theme_colors
 import com.quranapp.android.generated.resources.theme_default
 import com.quranapp.android.generated.resources.theme_mode
-import com.quranapp.android.generated.resources.theme_mono
-import com.quranapp.android.generated.resources.theme_purple
-import com.quranapp.android.generated.resources.theme_red
-import com.quranapp.android.generated.resources.theme_violet
-import com.quranapp.android.generated.resources.theme_yellow
 import com.quranapp.android.platform.AppThemeMode
 import com.quranapp.android.reader.guided.GuidedReadingPreferences
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.colors.ThemeAmoledColors
-import com.quranapp.android.theme.colors.ThemeBlueColors
 import com.quranapp.android.theme.colors.ThemeDefaultColors
-import com.quranapp.android.theme.colors.ThemeMonoColors
-import com.quranapp.android.theme.colors.ThemePurpleColors
-import com.quranapp.android.theme.colors.ThemeRedColors
-import com.quranapp.android.theme.colors.ThemeVioletColors
-import com.quranapp.android.theme.colors.ThemeYellowColors
 import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.theme.observeIsDynamicColor
 import com.quranapp.android.theme.observeThemeColor
@@ -80,12 +68,6 @@ private val cachedThemeColorItems: List<ThemeItem> by lazy {
     listOf(
         ThemeItem(ThemeUtils.THEME_COLOR_DEFAULT, Res.string.theme_default, ThemeDefaultColors()),
         ThemeItem(ThemeUtils.THEME_COLOR_AMOLED, Res.string.theme_amoled, ThemeAmoledColors()),
-        ThemeItem(ThemeUtils.THEME_COLOR_BLUE, Res.string.theme_blue, ThemeBlueColors()),
-        ThemeItem(ThemeUtils.THEME_COLOR_RED, Res.string.theme_red, ThemeRedColors()),
-        ThemeItem(ThemeUtils.THEME_COLOR_PURPLE, Res.string.theme_purple, ThemePurpleColors()),
-        ThemeItem(ThemeUtils.THEME_COLOR_VIOLET, Res.string.theme_violet, ThemeVioletColors()),
-        ThemeItem(ThemeUtils.THEME_COLOR_YELLOW, Res.string.theme_yellow, ThemeYellowColors()),
-        ThemeItem(ThemeUtils.THEME_COLOR_MONO, Res.string.theme_mono, ThemeMonoColors()),
     )
 }
 
@@ -95,7 +77,6 @@ fun themeColorItems(): List<ThemeItem> = cachedThemeColorItems
 @Composable
 fun SettingsAppearanceScreen() {
     val themeItems = remember { themeColorItems() }
-    val themeRows = remember(themeItems) { themeItems.chunked(4) }
 
     val coroutineScope = rememberCoroutineScope()
     val isDarkTheme = ThemeUtils.observeDarkTheme()
@@ -194,30 +175,20 @@ fun SettingsAppearanceScreen() {
             if (!ThemeUtils.isDynamicColorSupported() || !isDynamicColor) {
                 ListItemCategoryLabel(title = stringResource(Res.string.theme_colors))
 
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    themeRows.forEach { rowItems ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            rowItems.forEach { themeItem ->
-                                Box(modifier = Modifier.weight(1f)) {
-                                    SettingsThemeItem(
-                                        themeItem = themeItem,
-                                        isDarkTheme = isDarkTheme,
-                                        currentThemeColor = themeColor,
-                                    ) {
-                                        coroutineScope.launch {
-                                            ThemeUtils.setThemeColor(it)
-                                        }
-                                    }
+                    themeItems.forEach { themeItem ->
+                        Box(modifier = Modifier.weight(1f)) {
+                            SettingsThemeItem(
+                                themeItem = themeItem,
+                                isDarkTheme = isDarkTheme,
+                                currentThemeColor = themeColor,
+                            ) {
+                                coroutineScope.launch {
+                                    ThemeUtils.setThemeColor(it)
                                 }
-                            }
-
-                            repeat(4 - rowItems.size) {
-                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }

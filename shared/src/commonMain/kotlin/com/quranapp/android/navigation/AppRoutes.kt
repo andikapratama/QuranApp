@@ -7,7 +7,7 @@ object AppRoutes {
     const val ABOUT = "about"
     const val BOOKMARK = "bookmark"
     const val EXPORT_IMPORT = "export_import"
-    const val STORAGE_CLEANUP = "storage_cleanup"
+    const val APP_LOGS = "app_logs"
     const val READ_HISTORY = "read_history"
     const val CHAP_INFO = "chap_info"
     const val TAFSIR = "tafsir"

@@ -52,9 +52,6 @@ import com.quranapp.android.generated.resources.strLabelSurah
 import com.quranapp.android.generated.resources.strLabelVerseNo
 
 import com.quranapp.android.models.ChapterVersePair
-import com.quranapp.android.theme.ThemeUtils
-import com.quranapp.android.theme.grayscaleColorFilter
-import com.quranapp.android.theme.observeIsMonoPalette
 import com.quranapp.android.viewmodel.RecitationPlayerViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -68,8 +65,6 @@ fun ExtendedThumbnail(
     onOpenInReader: (() -> Unit)? = null,
 ) {
     val displayVerse = verse.takeIf { it.isValid } ?: ChapterVersePair(1, 1)
-    val isMono = ThemeUtils.observeIsMonoPalette()
-    val wallpaperFilter = remember { grayscaleColorFilter() }
     val headerShape = RoundedCornerShape(32.dp)
     val viewModel = appViewModel<RecitationPlayerViewModel>()
 
@@ -85,7 +80,7 @@ fun ExtendedThumbnail(
     BoxWithConstraints(
         modifier = modifier
             .clip(headerShape)
-            .background(if (isMono) Color(0xFF101010) else Color(0xFF10151C))
+            .background(Color(0xFF10151C))
             .border(
                 width = 1.dp,
                 color = Color.White.copy(alpha = 0.08f),
@@ -97,10 +92,9 @@ fun ExtendedThumbnail(
             contentDescription = null,
             modifier = Modifier.matchParentSize(),
             contentScale = ContentScale.Crop,
-            colorFilter = if (isMono) wallpaperFilter else null,
         )
 
-        ThumbnailScrim(isMono)
+        ThumbnailScrim()
 
         val smallestAxis = minOf(maxWidth, maxHeight)
         val horizontalPadding = smallestAxis * 0.08f
@@ -236,8 +230,6 @@ fun LandscapePlayerIdentity(
     modifier: Modifier = Modifier,
 ) {
     val displayVerse = verse.takeIf { it.isValid } ?: ChapterVersePair(1, 1)
-    val isMono = ThemeUtils.observeIsMonoPalette()
-    val wallpaperFilter = remember { grayscaleColorFilter() }
     val viewModel = appViewModel<RecitationPlayerViewModel>()
     val artShape = RoundedCornerShape(22.dp)
 
@@ -264,7 +256,7 @@ fun LandscapePlayerIdentity(
                     .size(artSize)
                     .shadow(18.dp, artShape)
                     .clip(artShape)
-                    .background(if (isMono) Color(0xFF101010) else Color(0xFF10151C))
+                    .background(Color(0xFF10151C))
                     .border(1.dp, Color.White.copy(alpha = 0.12f), artShape),
                 contentAlignment = Alignment.Center,
             ) {
@@ -273,10 +265,9 @@ fun LandscapePlayerIdentity(
                     contentDescription = null,
                     modifier = Modifier.matchParentSize(),
                     contentScale = ContentScale.Crop,
-                    colorFilter = if (isMono) wallpaperFilter else null,
                 )
 
-                ThumbnailScrim(isMono)
+                ThumbnailScrim()
 
                 ChapterIcon(
                     modifier = Modifier.padding(horizontal = 12.dp),
@@ -340,7 +331,7 @@ fun LandscapePlayerIdentity(
 }
 
 @Composable
-private fun BoxScope.ThumbnailScrim(isMono: Boolean) {
+private fun BoxScope.ThumbnailScrim() {
     Box(
         modifier = Modifier
             .matchParentSize()
@@ -374,8 +365,7 @@ private fun BoxScope.ThumbnailScrim(isMono: Boolean) {
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        if (isMono) Color.White.copy(alpha = 0.08f)
-                        else colorScheme.primary.copy(alpha = 0.2f),
+                        colorScheme.primary.copy(alpha = 0.2f),
                         Color.Transparent,
                         Color.Transparent,
                     )
@@ -390,14 +380,12 @@ fun MiniPlayerThumbnail(
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(8.dp)
-    val isMono = ThemeUtils.observeIsMonoPalette()
-    val wallpaperFilter = remember { grayscaleColorFilter() }
 
     Box(
         modifier = modifier
             .size(56.dp)
             .clip(shape)
-            .background(if (isMono) Color(0xFF101010) else Color(0xFF11161D))
+            .background(Color(0xFF11161D))
             .border(
                 width = 1.dp,
                 color = Color.White.copy(alpha = 0.08f),
@@ -410,7 +398,6 @@ fun MiniPlayerThumbnail(
             contentDescription = null,
             modifier = Modifier.matchParentSize(),
             contentScale = ContentScale.Crop,
-            colorFilter = if (isMono) wallpaperFilter else null,
         )
 
         Box(
@@ -419,8 +406,7 @@ fun MiniPlayerThumbnail(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            if (isMono) Color.White.copy(alpha = 0.1f)
-                            else colorScheme.primary.copy(alpha = 0.3f),
+                            colorScheme.primary.copy(alpha = 0.3f),
                             Color.Black.copy(alpha = 0.38f),
                             Color.Black.copy(alpha = 0.68f)
                         )

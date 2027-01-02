@@ -50,7 +50,7 @@ fun ThemeUtils.observeThemeMode(): AppThemeMode =
 
 @Composable
 fun ThemeUtils.observeThemeColor(): String =
-    DataStoreManager.observe(ThemeUtils.KEY_THEME_COLOR)
+    normalizeThemeColor(DataStoreManager.observe(ThemeUtils.KEY_THEME_COLOR))
 
 @Composable
 fun ThemeUtils.observeIsDynamicColor(): Boolean =
@@ -69,10 +69,6 @@ private fun ThemeUtils.observeDarkThemeRoot(): Boolean {
 fun ThemeUtils.observeDarkTheme(): Boolean {
     return LocalQuranIsDarkTheme.current ?: observeDarkThemeRoot()
 }
-
-@Composable
-fun ThemeUtils.observeIsMonoPalette(): Boolean =
-    observeThemeColor() == ThemeUtils.THEME_COLOR_MONO && !observeIsDynamicColor()
 
 @Composable
 fun ThemeUtils.observeColorScheme(

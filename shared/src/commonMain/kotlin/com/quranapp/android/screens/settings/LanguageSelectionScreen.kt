@@ -53,9 +53,6 @@ import com.quranapp.android.locale.LOCALE_DEFAULT
 import com.quranapp.android.locale.LocalAppLocale
 import com.quranapp.android.locale.NumeralSystem
 import com.quranapp.android.locale.appLanguageOptions
-import com.quranapp.android.utils.app.FeatureBadgeManager
-import com.quranapp.android.utils.app.FeatureNode
-import com.quranapp.android.utils.app.MarkFeatureSeen
 import com.quranapp.android.locale.appLocaleForLanguageChange
 import com.quranapp.android.locale.languageCodeOf
 import com.quranapp.android.locale.languageDisplayName
@@ -132,10 +129,6 @@ fun LanguageSelectionScreen() {
 
     val selectedTag = committed.first
     val selectedNumeral = committed.second
-
-    val badgeState by FeatureBadgeManager.state.collectAsState()
-
-    MarkFeatureSeen(FeatureNode.NEW_APP_LANGUAGES)
 
     val isDark = ThemeUtils.observeDarkTheme()
 

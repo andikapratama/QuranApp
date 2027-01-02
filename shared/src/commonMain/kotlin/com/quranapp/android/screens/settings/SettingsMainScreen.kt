@@ -23,7 +23,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -51,7 +50,6 @@ import com.quranapp.android.components.settings.audioPlaybackSummary
 import com.quranapp.android.components.settings.ligatureConfigStatusLabel
 import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
-import com.quranapp.android.generated.resources.advanced_settings
 import com.quranapp.android.generated.resources.appearance
 import com.quranapp.android.generated.resources.cloudSyncGoogleDrive
 import com.quranapp.android.generated.resources.dr_icon_download
@@ -68,8 +66,6 @@ import com.quranapp.android.generated.resources.ic_auto_backup
 import com.quranapp.android.generated.resources.ic_book_open_text
 import com.quranapp.android.generated.resources.ic_mic
 import com.quranapp.android.generated.resources.ic_verse_end
-import com.quranapp.android.generated.resources.ic_wrench
-import com.quranapp.android.generated.resources.icon_clean
 import com.quranapp.android.generated.resources.icon_font_size
 import com.quranapp.android.generated.resources.icon_import_export
 import com.quranapp.android.generated.resources.icon_playback_speed
@@ -106,7 +102,6 @@ import com.quranapp.android.generated.resources.strTitleTranslations
 import com.quranapp.android.generated.resources.textSizes
 import com.quranapp.android.generated.resources.titleExportData
 import com.quranapp.android.generated.resources.titleKeepScreenOnWhileReading
-import com.quranapp.android.generated.resources.titleStorageCleanup
 import com.quranapp.android.generated.resources.wordByWord
 import com.quranapp.android.locale.LocalAppLocale
 import com.quranapp.android.locale.appLanguageOptions
@@ -122,8 +117,6 @@ import com.quranapp.android.sync.CloudSyncPreferences
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.theme.observeThemeMode
-import com.quranapp.android.utils.app.FeatureBadgeManager
-import com.quranapp.android.utils.app.FeatureNode
 import com.quranapp.android.utils.mediaplayer.RecitationModelManager
 import com.quranapp.android.utils.reader.ReaderTextSizeUtils
 import com.quranapp.android.utils.tafsir.TafsirManager
@@ -135,7 +128,6 @@ fun SettingsMainScreen() {
     val navController = LocalSettingsNavController.current
     val coroutineScope = rememberCoroutineScope()
     val appLocale = LocalAppLocale.current
-    val badgeState by FeatureBadgeManager.state.collectAsState()
     val audioController = remember { Platform.audio.controller }
 
     var showTextSizesSheet by rememberSaveable { mutableStateOf(false) }
@@ -290,7 +282,6 @@ fun SettingsMainScreen() {
                 title = Res.string.strTitleTafsir,
                 icon = Res.drawable.ic_book_open_text,
                 subtitleStr = selectedTafsirName,
-                showBadge = badgeState.shouldShow(FeatureNode.TAFSIRS),
             ) { navController.navigate(SettingRoutes.TAFSIR) }
 
             SettingsItem(
@@ -336,14 +327,12 @@ fun SettingsMainScreen() {
                 title = Res.string.appearance,
                 subtitleStr = appearanceSubtitle,
                 icon = Res.drawable.dr_icon_theme,
-                showBadge = badgeState.shouldShow(FeatureNode.APPEARANCE),
             ) { navController.navigate(SettingRoutes.APPEARANCE) }
 
             SettingsItem(
                 title = Res.string.strTitleAppLanguage,
                 subtitleStr = selectedLanguage,
                 icon = Res.drawable.dr_icon_language,
-                showBadge = badgeState.shouldShow(FeatureNode.APP_LANGUAGE),
             ) { navController.navigate(SettingRoutes.LANGUAGE) }
 
             HorizontalDivider(
@@ -372,16 +361,6 @@ fun SettingsMainScreen() {
                 title = Res.string.titleExportData,
                 icon = Res.drawable.icon_import_export,
             ) { Platform.navigator.navigate(AppRoute.Screen(AppRoutes.EXPORT_IMPORT)) }
-
-            SettingsItem(
-                title = Res.string.titleStorageCleanup,
-                icon = Res.drawable.icon_clean,
-            ) { Platform.navigator.navigate(AppRoute.Screen(AppRoutes.STORAGE_CLEANUP)) }
-
-            SettingsItem(
-                title = Res.string.advanced_settings,
-                icon = Res.drawable.ic_wrench,
-            ) { navController.navigate(SettingRoutes.ADVANCED_SETTINGS) }
 
             SettingsItem(
                 title = Res.string.settings_app_guide_title,

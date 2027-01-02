@@ -224,13 +224,7 @@ class KmpMigrationRegressionTest {
     fun themeUtils_resolveColorSchemeCoversAllThemesWithoutContext() {
         val themeColors = listOf(
             ThemeUtils.THEME_COLOR_DEFAULT,
-            ThemeUtils.THEME_COLOR_BLUE,
-            ThemeUtils.THEME_COLOR_RED,
-            ThemeUtils.THEME_COLOR_PURPLE,
-            ThemeUtils.THEME_COLOR_MONO,
             ThemeUtils.THEME_COLOR_AMOLED,
-            ThemeUtils.THEME_COLOR_VIOLET,
-            ThemeUtils.THEME_COLOR_YELLOW,
         )
 
         for (isDark in listOf(false, true)) {
@@ -262,14 +256,14 @@ class KmpMigrationRegressionTest {
         assertEquals(Color.Black, amoledDark.background)
         assertEquals(Color.Black, amoledDark.surface)
         assertNotEquals(
-            ThemeUtils.resolveColorScheme(false, ThemeUtils.THEME_COLOR_BLUE, false).background,
-            ThemeUtils.resolveColorScheme(true, ThemeUtils.THEME_COLOR_BLUE, false).background,
+            ThemeUtils.resolveColorScheme(false, ThemeUtils.THEME_COLOR_DEFAULT, false).background,
+            ThemeUtils.resolveColorScheme(true, ThemeUtils.THEME_COLOR_DEFAULT, false).background,
         )
 
         assertThrows(UninitializedPropertyAccessException::class.java) {
             ThemeUtils.resolveColorScheme(
                 isDark = true,
-                themeColor = ThemeUtils.THEME_COLOR_BLUE,
+                themeColor = ThemeUtils.THEME_COLOR_DEFAULT,
                 isDynamicColor = true,
             )
         }

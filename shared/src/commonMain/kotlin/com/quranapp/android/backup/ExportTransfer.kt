@@ -1,8 +1,6 @@
 package com.quranapp.android.backup
 
 import com.quranapp.android.generated.resources.Res
-import com.quranapp.android.generated.resources.autoBackupFailed
-import com.quranapp.android.generated.resources.autoBackupSaved
 import com.quranapp.android.generated.resources.backupFailed
 import com.quranapp.android.generated.resources.backupTooLarge
 import com.quranapp.android.generated.resources.backupUnsupportedVersion
@@ -14,7 +12,6 @@ import com.quranapp.android.locale.setAppLocale
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.platform.files.FileUnavailableException
 import com.quranapp.android.preferences.AppPreferences
-import com.quranapp.android.preferences.BackupPreferences
 import com.quranapp.android.preferences.DataStoreManager
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.utils.app.Logger
@@ -103,44 +100,4 @@ suspend fun showBackupFailure(error: Exception) {
     }
 
     Platform.messages.show(getString(message), long = true)
-}
-
-suspend fun enableAutoBackup(location: String) {
-    if (!externalFiles.retain(location)) {
-        withContext(Dispatchers.Main) {
-            Platform.messages.show(getString(Res.string.autoBackupFailed), long = true)
-        }
-        return
-    }
-
-    val previous = BackupPreferences.documentUri()
-    if (previous.isNotBlank() && previous != location) {
-        externalFiles.release(previous)
-    }
-
-    BackupPreferences.setDocumentPath(location)
-    AutoBackup.schedule(restart = true)
-
-    try {
-        val saved = AutoBackup.writeNow()
-        withContext(Dispatchers.Main) {
-            Platform.messages.show(
-                getString(if (saved) Res.string.autoBackupSaved else Res.string.autoBackupFailed),
-                long = true,
-            )
-        }
-    } catch (error: Exception) {
-        Logger.saveError(error, "autoBackup")
-        withContext(Dispatchers.Main) {
-            Platform.messages.show(
-                getString(Res.string.autoBackupFailed),
-                long = true
-            )
-        }
-    }
-}
-
-suspend fun disableAutoBackup() {
-    AutoBackup.cancel()
-    BackupPreferences.setEnabled(false)
 }

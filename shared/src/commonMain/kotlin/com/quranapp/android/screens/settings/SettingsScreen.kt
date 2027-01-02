@@ -71,8 +71,6 @@ fun SettingsScreen(
                 route(SettingRoutes.TAFSIR) { TafsirSelectionScreen() }
                 route(SettingRoutes.WWB) { SettingsWbwScreen() }
                 route(SettingRoutes.RECITATION_DOWNLOAD) { RecitationDownloadScreen() }
-                route(SettingRoutes.ADVANCED_SETTINGS) { AdvancedSettingsScreen() }
-                route(SettingRoutes.APP_LOGS) { AppLogsScreen() }
                 route(SettingRoutes.CLOUD_SYNC) { CloudSyncScreen() }
                 route(SettingRoutes.ONBOARDING) {
                     OnboardingScreen(

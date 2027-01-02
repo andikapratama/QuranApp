@@ -29,7 +29,7 @@ fun resolveActivityClassname(screen: String): String = when (screen) {
     AppRoutes.ABOUT -> "ActivityAbout"
     AppRoutes.BOOKMARK -> "ActivityBookmark"
     AppRoutes.EXPORT_IMPORT -> "ActivityExportImport"
-    AppRoutes.STORAGE_CLEANUP -> "ActivityStorageCleanup"
+    AppRoutes.APP_LOGS -> "ActivityAppLogs"
     AppRoutes.READ_HISTORY -> "ActivityReadHistory"
     AppRoutes.CHAP_INFO -> "ActivityChapInfo"
     AppRoutes.TAFSIR -> "ActivityTafsir"

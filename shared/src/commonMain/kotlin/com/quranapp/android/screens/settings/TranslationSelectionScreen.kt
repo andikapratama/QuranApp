@@ -57,7 +57,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.quranapp.android.api.DocPage
 import com.quranapp.android.components.common.AppBar
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.observeDarkTheme
@@ -66,10 +65,6 @@ import com.quranapp.android.components.common.IconButton
 import com.quranapp.android.components.common.dialogs.AlertDialog
 import com.quranapp.android.components.common.dialogs.AlertDialogAction
 import com.quranapp.android.components.common.dialogs.AlertDialogActionStyle
-import com.quranapp.android.components.common.dialogs.SimpleTooltip
-import com.quranapp.android.components.importing.ContentImportSheet
-import com.quranapp.android.components.importing.TranslationImportDetails
-import com.quranapp.android.components.importing.translationImportFields
 import com.quranapp.android.components.settings.TranslationSelectionMessages
 import com.quranapp.android.extensions.appViewModel
 import com.quranapp.android.extensions.withoutBottom
@@ -78,9 +73,7 @@ import com.quranapp.android.generated.resources.dr_icon_chevron_right
 import com.quranapp.android.generated.resources.dr_icon_delete
 import com.quranapp.android.generated.resources.dr_icon_download
 import com.quranapp.android.generated.resources.dr_icon_refresh
-import com.quranapp.android.generated.resources.ic_upload
 import com.quranapp.android.generated.resources.item_count
-import com.quranapp.android.generated.resources.labelImport
 import com.quranapp.android.generated.resources.msgDeleteTranslation
 import com.quranapp.android.generated.resources.strHintSearch
 import com.quranapp.android.generated.resources.strLabelCancel
@@ -93,12 +86,7 @@ import com.quranapp.android.generated.resources.updateAvailable
 import com.quranapp.android.models.transls.TranslModel
 import com.quranapp.android.models.transls.TranslationGroupModel
 import com.quranapp.android.navigation.SettingRoutes
-import com.quranapp.android.preferences.AppPreferences
-import com.quranapp.android.utils.importing.ImportFieldId
 import com.quranapp.android.utils.reader.TranslUtils
-import com.quranapp.android.utils.translation.CustomTranslationImporter
-import com.quranapp.android.utils.translation.toTranslationManifest
-import com.quranapp.android.utils.translation.translationSlug
 import com.quranapp.android.viewmodel.TranslationEvent
 import com.quranapp.android.viewmodel.TranslationViewModel
 import org.jetbrains.compose.resources.painterResource
@@ -109,9 +97,6 @@ import org.jetbrains.compose.resources.stringResource
 fun TranslationSelectionScreen() {
     val viewModel = appViewModel<TranslationViewModel>()
     val uiState by viewModel.uiState.collectAsState()
-
-    val isDeveloperModeEnabled = AppPreferences.observeDeveloperModeEnabled()
-    var importSheetOpen by rememberSaveable { mutableStateOf(false) }
 
     val visibleGroups = remember(uiState.translationGroups, uiState.searchQuery) {
         if (uiState.searchQuery.isBlank()) {
@@ -151,18 +136,6 @@ fun TranslationSelectionScreen() {
                     viewModel.onEvent(TranslationEvent.Search(it))
                 },
                 actions = {
-                    if (isDeveloperModeEnabled) {
-                        val importLabel = stringResource(Res.string.labelImport)
-                        SimpleTooltip(text = importLabel) {
-                            IconButton(
-                                painter = painterResource(Res.drawable.ic_upload),
-                                contentDescription = importLabel,
-                            ) {
-                                importSheetOpen = true
-                            }
-                        }
-                    }
-
                     IconButton(
                         painterResource(Res.drawable.dr_icon_refresh)
                     ) {
@@ -199,34 +172,7 @@ fun TranslationSelectionScreen() {
         }
     }
 
-    val importFields = remember { translationImportFields() }
-    val existingSlugs = remember(uiState.translationGroups) {
-        uiState.translationGroups
-            .flatMap { group -> group.translations.map { it.bookInfo.slug } }
-            .toSet()
-    }
     TranslationSelectionMessages(viewModel)
-
-    ContentImportSheet(
-        isOpen = importSheetOpen,
-        onDismiss = { importSheetOpen = false },
-        title = "Import",
-        fields = importFields,
-        doc = DocPage.CUSTOM_TRANSLATION,
-        successMessage = "Translation added",
-        onImported = { viewModel.onEvent(TranslationEvent.RefreshQuiet) },
-        details = { TranslationImportDetails(it, existingSlugs) },
-        canSubmit = { values ->
-            translationSlug(
-                values[ImportFieldId.LANG_CODE].orEmpty(),
-                values[ImportFieldId.BOOK].orEmpty(),
-            ) != null
-        },
-        buildManifest = { values -> values.toTranslationManifest() },
-        onImport = { manifest, file ->
-            CustomTranslationImporter.import(manifest, file)
-        },
-    )
 }
 
 @Composable

@@ -2,15 +2,12 @@ package com.quranapp.android.preferences
 
 import androidx.compose.runtime.Composable
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.quranapp.android.locale.LOCALE_DEFAULT
 import com.quranapp.android.utils.app.ResourceDownloadProxy
 
 object AppPreferences {
     val KEY_LAST_CRASH_LOG_FILENAME = PrefKey(stringPreferencesKey("last_crash_log_filename"), "")
-    val KEY_DEVELOPER_MODE = PrefKey(booleanPreferencesKey("developer_mode"), false)
     val KEY_DOWNLOAD_PROXY = PrefKey(
         stringPreferencesKey("resource_download_proxy"),
         ResourceDownloadProxy.DEFAULT.value,
@@ -27,10 +24,6 @@ object AppPreferences {
     val KEY_NUMERAL_SYSTEM = PrefKey(stringPreferencesKey("app_numeral_system"), "")
     val KEY_LEGACY_APP_CONFIGS_MIGRATED =
         PrefKey(booleanPreferencesKey("app_configs.legacy_migrated_v1"), false)
-    val KEY_LAST_SEEN_APP_VERSION = PrefKey(intPreferencesKey("app.last_seen_version"), -1)
-    val KEY_DISMISSED_FEATURES = PrefKey(stringSetPreferencesKey("app.dismissed_features"), emptySet())
-    val KEY_DISMISSED_DYNAMIC_FEATURES =
-        PrefKey(stringSetPreferencesKey("app.dismissed_dynamic_features"), emptySet())
 
     fun getLastCrashLogFilename(): String? {
         return DataStoreManager.read(KEY_LAST_CRASH_LOG_FILENAME).takeIf { it.isNotEmpty() }
@@ -42,14 +35,6 @@ object AppPreferences {
 
     suspend fun removeLastCrashLogFilename() {
         DataStoreManager.remove(KEY_LAST_CRASH_LOG_FILENAME)
-    }
-
-    fun getDeveloperModeEnabled(): Boolean {
-        return DataStoreManager.read(KEY_DEVELOPER_MODE)
-    }
-
-    suspend fun setDeveloperModeEnabled(enabled: Boolean) {
-        DataStoreManager.write(KEY_DEVELOPER_MODE, enabled)
     }
 
     fun getResourceDownloadProxy(): ResourceDownloadProxy {
@@ -95,11 +80,6 @@ object AppPreferences {
         } else {
             DataStoreManager.write(KEY_NUMERAL_SYSTEM, systemKey)
         }
-    }
-
-    @Composable
-    fun observeDeveloperModeEnabled(): Boolean {
-        return DataStoreManager.observe(KEY_DEVELOPER_MODE)
     }
 
     @Composable

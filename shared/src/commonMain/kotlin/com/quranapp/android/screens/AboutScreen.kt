@@ -20,6 +20,7 @@ import com.quranapp.android.components.common.ListItem
 import com.quranapp.android.components.rememberInfoLinks
 import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
+import com.quranapp.android.generated.resources.appLogs
 import com.quranapp.android.generated.resources.dr_icon_bug
 import com.quranapp.android.generated.resources.dr_icon_chevron_right
 import com.quranapp.android.generated.resources.dr_icon_help
@@ -34,6 +35,8 @@ import com.quranapp.android.generated.resources.strTitleAppVersion
 import com.quranapp.android.generated.resources.strTitleHelpSupport
 import com.quranapp.android.generated.resources.strTitlePrivacyPolicy
 import com.quranapp.android.generated.resources.strTitleSendFeedback
+import com.quranapp.android.navigation.AppRoute
+import com.quranapp.android.navigation.AppRoutes
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.observeDarkTheme
@@ -67,6 +70,9 @@ private fun aboutItems(openLink: (String) -> Unit): List<AboutItem> {
         },
         AboutItem(Res.drawable.icon_github_2, Res.string.github) {
             Platform.links.browse(ApiConfig.GITHUB_REPOSITORY_URL)
+        },
+        AboutItem(Res.drawable.dr_icon_bug, Res.string.appLogs) {
+            Platform.navigator.navigate(AppRoute.Screen(AppRoutes.APP_LOGS))
         },
     )
 }

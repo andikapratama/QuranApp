@@ -1,9 +1,5 @@
 package com.quranapp.android.screens.settings
 
-import com.quranapp.android.utils.app.FeatureBadgeManager
-import com.quranapp.android.utils.app.FeatureNode
-import com.quranapp.android.utils.app.MarkFeatureSeen
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -62,7 +58,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.quranapp.android.api.DocPage
 import com.quranapp.android.api.models.tafsir.TafsirInfoModel
 import com.quranapp.android.components.common.AppBar
 import com.quranapp.android.theme.ThemeUtils
@@ -72,10 +67,6 @@ import com.quranapp.android.components.common.IconButton
 import com.quranapp.android.components.common.dialogs.AlertDialog
 import com.quranapp.android.components.common.dialogs.AlertDialogAction
 import com.quranapp.android.components.common.dialogs.AlertDialogActionStyle
-import com.quranapp.android.components.common.dialogs.SimpleTooltip
-import com.quranapp.android.components.importing.ContentImportSheet
-import com.quranapp.android.components.importing.TafsirImportDetails
-import com.quranapp.android.components.importing.tafsirImportFields
 import com.quranapp.android.components.tafsir.TafsirGroupModel
 import com.quranapp.android.extensions.appViewModel
 import com.quranapp.android.extensions.withoutBottom
@@ -86,10 +77,8 @@ import com.quranapp.android.generated.resources.dr_icon_close
 import com.quranapp.android.generated.resources.dr_icon_delete
 import com.quranapp.android.generated.resources.dr_icon_download
 import com.quranapp.android.generated.resources.dr_icon_refresh
-import com.quranapp.android.generated.resources.ic_upload
 import com.quranapp.android.generated.resources.item_count
 import com.quranapp.android.generated.resources.labelDownload
-import com.quranapp.android.generated.resources.labelImport
 import com.quranapp.android.generated.resources.noContinueDownload
 import com.quranapp.android.generated.resources.strHintSearch
 import com.quranapp.android.generated.resources.strLabelCancel
@@ -103,12 +92,7 @@ import com.quranapp.android.generated.resources.textDownloading
 import com.quranapp.android.generated.resources.titleCancelDownload
 import com.quranapp.android.generated.resources.yesCancelDownload
 import com.quranapp.android.locale.LocalAppLocale
-import com.quranapp.android.preferences.AppPreferences
 import com.quranapp.android.task.TaskState
-import com.quranapp.android.utils.importing.ImportFieldId
-import com.quranapp.android.utils.tafsir.CustomTafsirImporter
-import com.quranapp.android.utils.translation.toTranslationManifest
-import com.quranapp.android.utils.translation.translationSlug
 import com.quranapp.android.viewmodel.TafsirEvent
 import com.quranapp.android.viewmodel.TafsirViewModel
 import org.jetbrains.compose.resources.painterResource
@@ -117,11 +101,8 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun TafsirSelectionScreen() {
-    MarkFeatureSeen(FeatureNode.NEW_TAFSIRS)
     val viewModel = appViewModel<TafsirViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val isDeveloperModeEnabled = AppPreferences.observeDeveloperModeEnabled()
-    var importSheetOpen by rememberSaveable { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
 
     val visibleGroups = remember(uiState.tafsirGroups, searchQuery) {
@@ -161,18 +142,6 @@ fun TafsirSelectionScreen() {
                 searchQuery = searchQuery,
                 onSearchQueryChange = { searchQuery = it },
                 actions = {
-                    if (isDeveloperModeEnabled) {
-                        val importLabel = stringResource(Res.string.labelImport)
-                        SimpleTooltip(text = importLabel) {
-                            IconButton(
-                                painter = painterResource(Res.drawable.ic_upload),
-                                contentDescription = importLabel,
-                            ) {
-                                importSheetOpen = true
-                            }
-                        }
-                    }
-
                     IconButton(
                         painterResource(Res.drawable.dr_icon_refresh)
                     ) {
@@ -206,32 +175,6 @@ fun TafsirSelectionScreen() {
             }
         }
     }
-
-    val importFields = remember { tafsirImportFields() }
-    val existingKeys = remember(uiState.tafsirGroups) {
-        uiState.tafsirGroups.flatMap { group -> group.tafsirs.map { it.key } }.toSet()
-    }
-
-    ContentImportSheet(
-        isOpen = importSheetOpen,
-        onDismiss = { importSheetOpen = false },
-        title = "Import",
-        fields = importFields,
-        doc = DocPage.CUSTOM_TAFSIR,
-        successMessage = "Tafsir added",
-        onImported = { viewModel.onEvent(TafsirEvent.RefreshQuiet) },
-        details = { TafsirImportDetails(it, existingKeys) },
-        canSubmit = { values ->
-            translationSlug(
-                values[ImportFieldId.LANG_CODE].orEmpty(),
-                values[ImportFieldId.BOOK].orEmpty(),
-            ) != null
-        },
-        buildManifest = { values -> values.toTranslationManifest() },
-        onImport = { manifest, file ->
-            CustomTafsirImporter.import(manifest, file)
-        },
-    )
 }
 
 @Composable

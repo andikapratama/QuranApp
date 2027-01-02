@@ -13,13 +13,7 @@ import com.quranapp.android.preferences.DataStoreManager
 import com.quranapp.android.preferences.PrefKey
 import com.quranapp.android.theme.colors.BaseColors
 import com.quranapp.android.theme.colors.ThemeAmoledColors
-import com.quranapp.android.theme.colors.ThemeBlueColors
 import com.quranapp.android.theme.colors.ThemeDefaultColors
-import com.quranapp.android.theme.colors.ThemeMonoColors
-import com.quranapp.android.theme.colors.ThemePurpleColors
-import com.quranapp.android.theme.colors.ThemeRedColors
-import com.quranapp.android.theme.colors.ThemeVioletColors
-import com.quranapp.android.theme.colors.ThemeYellowColors
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -33,15 +27,12 @@ object ThemeUtils {
         PrefKey(booleanPreferencesKey("v2.theme_dynamic_color"), DEFAULT_DYNAMIC_COLOR)
 
     const val THEME_COLOR_DEFAULT = "default"
-    const val THEME_COLOR_BLUE = "blue"
-    const val THEME_COLOR_RED = "red"
-    const val THEME_COLOR_PURPLE = "purple"
-    const val THEME_COLOR_MONO = "mono"
     const val THEME_COLOR_AMOLED = "amoled"
-    const val THEME_COLOR_VIOLET = "violet"
-    const val THEME_COLOR_YELLOW = "yellow"
 
     const val DEFAULT_DYNAMIC_COLOR = false
+
+    fun normalizeThemeColor(raw: String): String =
+        if (raw == THEME_COLOR_AMOLED) THEME_COLOR_AMOLED else THEME_COLOR_DEFAULT
 
     fun resolveThemeModeLabel(themeMode: AppThemeMode): StringResource {
         return when (themeMode) {
@@ -64,7 +55,7 @@ object ThemeUtils {
     }
 
     fun getThemeColor(): String {
-        return DataStoreManager.read(KEY_THEME_COLOR)
+        return normalizeThemeColor(DataStoreManager.read(KEY_THEME_COLOR))
     }
 
     fun getDynamicColor(): Boolean {
@@ -96,19 +87,13 @@ object ThemeUtils {
             DataStoreManager.flow(KEY_THEME_COLOR),
             DataStoreManager.flow(KEY_THEME_DYNAMIC_COLOR),
         ) { mode, color, dynamicColor ->
-            Triple(mode, color, dynamicColor)
+            Triple(mode, normalizeThemeColor(color), dynamicColor)
         }.distinctUntilChanged()
     }
 
     fun palette(isDarkTheme: Boolean, themeColor: String): ColorScheme {
-        val preferredColor: BaseColors = when (themeColor) {
-            THEME_COLOR_BLUE -> ThemeBlueColors()
-            THEME_COLOR_RED -> ThemeRedColors()
-            THEME_COLOR_PURPLE -> ThemePurpleColors()
-            THEME_COLOR_MONO -> ThemeMonoColors()
+        val preferredColor: BaseColors = when (normalizeThemeColor(themeColor)) {
             THEME_COLOR_AMOLED -> ThemeAmoledColors()
-            THEME_COLOR_VIOLET -> ThemeVioletColors()
-            THEME_COLOR_YELLOW -> ThemeYellowColors()
             else -> ThemeDefaultColors()
         }
 

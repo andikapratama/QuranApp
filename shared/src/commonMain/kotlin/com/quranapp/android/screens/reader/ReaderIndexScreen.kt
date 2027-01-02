@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,19 +23,13 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
@@ -61,9 +54,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quranapp.android.components.MainDestinationTopBar
-import com.quranapp.android.components.common.Chip
 import com.quranapp.android.components.common.Loader
-import com.quranapp.android.components.common.dialogs.BottomSheet
 import com.quranapp.android.components.library.iconRes
 import com.quranapp.android.components.library.subtitleLabel
 import com.quranapp.android.components.library.titleLabel
@@ -74,19 +65,11 @@ import com.quranapp.android.db.relations.SurahWithLocalizations
 import com.quranapp.android.models.ChapterVersePair
 import com.quranapp.android.extensions.appViewModel
 import com.quranapp.android.generated.resources.Res
-import com.quranapp.android.generated.resources.any
-import com.quranapp.android.generated.resources.chapterFilterLengthLong
-import com.quranapp.android.generated.resources.chapterFilterLengthMedium
-import com.quranapp.android.generated.resources.chapterFilterLengthShort
-import com.quranapp.android.generated.resources.chapterFilters
-import com.quranapp.android.generated.resources.clearFilters
 import com.quranapp.android.generated.resources.continue_reading
 import com.quranapp.android.generated.resources.dr_icon_chevron_right
-import com.quranapp.android.generated.resources.dr_icon_filter
 import com.quranapp.android.generated.resources.dr_icon_history
 import com.quranapp.android.generated.resources.dr_icon_read_quran
 import com.quranapp.android.generated.resources.dr_icon_sort
-import com.quranapp.android.generated.resources.filterSectionLength
 import com.quranapp.android.generated.resources.home_history
 import com.quranapp.android.generated.resources.home_jump_to_division
 import com.quranapp.android.generated.resources.home_search_surah_or_juz
@@ -102,16 +85,8 @@ import com.quranapp.android.generated.resources.last_recitation_title
 import com.quranapp.android.generated.resources.reader_mode_guided
 import com.quranapp.android.generated.resources.reader_mode_mushaf
 import com.quranapp.android.generated.resources.reader_mode_vbv
-import com.quranapp.android.generated.resources.sajda
-import com.quranapp.android.generated.resources.strLabelDone
 import com.quranapp.android.generated.resources.strLabelJuzNo
-import com.quranapp.android.generated.resources.strTitleChapInfoRevType
-import com.quranapp.android.generated.resources.strTitleFilters
 import com.quranapp.android.generated.resources.strTitleHolyQuran
-import com.quranapp.android.generated.resources.strTitleMadani
-import com.quranapp.android.generated.resources.strTitleMakki
-import com.quranapp.android.generated.resources.withSajda
-import com.quranapp.android.generated.resources.withoutSajda
 import com.quranapp.android.navigation.AppRoute
 import com.quranapp.android.navigation.AppRoutes
 import com.quranapp.android.platform.Platform
@@ -121,12 +96,7 @@ import com.quranapp.android.theme.alpha
 import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.theme.tightTextStyle
 import com.quranapp.android.utils.quran.QuranMeta
-import com.quranapp.android.utils.reader.ReaderChapterIndexFilters
-import com.quranapp.android.utils.reader.ReaderChapterLengthFilter
-import com.quranapp.android.utils.reader.ReaderChapterRevelationFilter
-import com.quranapp.android.utils.reader.ReaderChapterSajdaFilter
 import com.quranapp.android.utils.reader.factory.ReaderFactory
-import com.quranapp.android.utils.reader.filteredByChapterIndex
 import com.quranapp.android.viewmodel.ReadHistoryViewModel
 import com.quranapp.android.viewmodel.ReaderIndexViewModel
 import kotlinx.coroutines.launch
@@ -195,19 +165,13 @@ private fun ReaderIndexChaptersList(
     bottomPadding: Dp,
     modifier: Modifier = Modifier
 ) {
-    val chapterFilters by viewModel.chapterIndexFilters.collectAsState()
-    val surahNosWithSajdah by viewModel.surahNosWithSajdah.collectAsState()
-
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var filteredSurahs by remember { mutableStateOf(surahs) }
-    var filterSheetOpen by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(
         searchQuery,
         surahs,
         reversed,
-        chapterFilters,
-        surahNosWithSajdah,
     ) {
         val query = searchQuery.lowercase().trim()
         val parsedVerseRef = parseSurahAyahQuery(query)
@@ -219,8 +183,7 @@ private fun ReaderIndexChaptersList(
                 surahs.filter { it.surah.surahNo in surahNos }
             }
         }
-        val filtered = searched.filteredByChapterIndex(chapterFilters, surahNosWithSajdah)
-        filteredSurahs = if (reversed) filtered.reversed() else filtered
+        filteredSurahs = if (reversed) searched.reversed() else searched
     }
 
     val matchedVerse = remember(searchQuery, surahs) {
@@ -232,8 +195,6 @@ private fun ReaderIndexChaptersList(
     }
 
     if (surahs.isEmpty()) return Loader(true)
-
-    val isFilterApplied = !chapterFilters.isDefault()
 
     BoxWithConstraints(modifier = modifier) {
         val cellCount = if (maxWidth < 600.dp) 1 else 2
@@ -313,25 +274,6 @@ private fun ReaderIndexChaptersList(
                             },
                         )
 
-                        BadgedBox(
-                            badge = {
-                                if (isFilterApplied) {
-                                    Badge()
-                                }
-                            }
-                        ) {
-                            IconButton(
-                                onClick = { filterSheetOpen = true },
-                                modifier = Modifier.size(44.dp),
-                            ) {
-                                Icon(
-                                    painter = painterResource(Res.drawable.dr_icon_filter),
-                                    contentDescription = stringResource(Res.string.chapterFilters),
-                                    tint = if (isFilterApplied) colorScheme.primary else colorScheme.onBackground
-                                )
-                            }
-                        }
-
                         InlineSortButton(
                             reversed = reversed,
                             onClick = onToggleSort,
@@ -390,13 +332,6 @@ private fun ReaderIndexChaptersList(
                     )
                 }
             }
-
-            ReaderIndexChapterFiltersSheet(
-                isOpen = filterSheetOpen,
-                onDismiss = { filterSheetOpen = false },
-                filters = chapterFilters,
-                onSetFilters = { viewModel.setChapterIndexFilters(it) },
-            )
         }
     }
 }
@@ -708,154 +643,6 @@ private fun HomeLastReadShortcutCard(
                         )
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReaderIndexChapterFiltersSheet(
-    isOpen: Boolean,
-    onDismiss: () -> Unit,
-    filters: ReaderChapterIndexFilters,
-    onSetFilters: (ReaderChapterIndexFilters) -> Unit,
-) {
-    BottomSheet(
-        isOpen = isOpen,
-        onDismiss = onDismiss,
-        icon = Res.drawable.dr_icon_filter,
-        title = stringResource(Res.string.strTitleFilters),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(
-                text = stringResource(Res.string.strTitleChapInfoRevType),
-                style = MaterialTheme.typography.titleSmall,
-                color = colorScheme.onSurface,
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Chip(
-                    selected = filters.revelation == ReaderChapterRevelationFilter.any,
-                    onClick = {
-                        onSetFilters(filters.copy(revelation = ReaderChapterRevelationFilter.any))
-                    },
-                    label = { Text(stringResource(Res.string.any)) },
-                )
-                Chip(
-                    selected = filters.revelation == ReaderChapterRevelationFilter.meccan,
-                    onClick = {
-                        onSetFilters(filters.copy(revelation = ReaderChapterRevelationFilter.meccan))
-                    },
-                    label = { Text(stringResource(Res.string.strTitleMakki)) },
-                )
-                Chip(
-                    selected = filters.revelation == ReaderChapterRevelationFilter.medinan,
-                    onClick = {
-                        onSetFilters(filters.copy(revelation = ReaderChapterRevelationFilter.medinan))
-                    },
-                    label = { Text(stringResource(Res.string.strTitleMadani)) },
-                )
-            }
-
-            Text(
-                text = stringResource(Res.string.sajda),
-                style = MaterialTheme.typography.titleSmall,
-                color = colorScheme.onSurface,
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Chip(
-                    selected = filters.sajda == ReaderChapterSajdaFilter.any,
-                    onClick = {
-                        onSetFilters(filters.copy(sajda = ReaderChapterSajdaFilter.any))
-                    },
-                    label = { Text(stringResource(Res.string.any)) },
-                )
-                Chip(
-                    selected = filters.sajda == ReaderChapterSajdaFilter.withSajda,
-                    onClick = {
-                        onSetFilters(filters.copy(sajda = ReaderChapterSajdaFilter.withSajda))
-                    },
-                    label = { Text(stringResource(Res.string.withSajda)) },
-                )
-                Chip(
-                    selected = filters.sajda == ReaderChapterSajdaFilter.withoutSajda,
-                    onClick = {
-                        onSetFilters(filters.copy(sajda = ReaderChapterSajdaFilter.withoutSajda))
-                    },
-                    label = { Text(stringResource(Res.string.withoutSajda)) },
-                )
-            }
-
-            Text(
-                text = stringResource(Res.string.filterSectionLength),
-                style = MaterialTheme.typography.titleSmall,
-                color = colorScheme.onSurface,
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Chip(
-                    selected = filters.length == ReaderChapterLengthFilter.any,
-                    onClick = {
-                        onSetFilters(filters.copy(length = ReaderChapterLengthFilter.any))
-                    },
-                    label = { Text(stringResource(Res.string.any)) },
-                )
-                Chip(
-                    selected = filters.length == ReaderChapterLengthFilter.short,
-                    onClick = {
-                        onSetFilters(filters.copy(length = ReaderChapterLengthFilter.short))
-                    },
-                    label = { Text(stringResource(Res.string.chapterFilterLengthShort)) },
-                )
-                Chip(
-                    selected = filters.length == ReaderChapterLengthFilter.medium,
-                    onClick = {
-                        onSetFilters(filters.copy(length = ReaderChapterLengthFilter.medium))
-                    },
-                    label = { Text(stringResource(Res.string.chapterFilterLengthMedium)) },
-                )
-                Chip(
-                    selected = filters.length == ReaderChapterLengthFilter.long,
-                    onClick = {
-                        onSetFilters(filters.copy(length = ReaderChapterLengthFilter.long))
-                    },
-                    label = { Text(stringResource(Res.string.chapterFilterLengthLong)) },
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(colorScheme.surfaceContainer)
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedButton(
-                modifier = Modifier.weight(1f),
-                onClick = { onSetFilters(ReaderChapterIndexFilters.Default) },
-            ) {
-                Text(stringResource(Res.string.clearFilters))
-            }
-
-            Button(
-                modifier = Modifier.weight(1f),
-                onClick = onDismiss,
-            ) {
-                Text(stringResource(Res.string.strLabelDone))
             }
         }
     }
