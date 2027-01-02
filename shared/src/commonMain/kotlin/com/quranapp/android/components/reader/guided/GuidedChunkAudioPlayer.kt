@@ -281,6 +281,7 @@ internal class GuidedChunkAudioPlayer {
         endWordIdx: Int? = null,
         totalWordsInAyah: Int = 0,
         settings: PlayerSettings,
+        bundledOnly: Boolean = false,
     ): Boolean {
         if (activeChunkId == sampleId && (isPlaying || isLoading)) {
             stop()
@@ -325,6 +326,11 @@ internal class GuidedChunkAudioPlayer {
                 stop()
                 false
             }
+        }
+
+        if (bundledOnly) {
+            stop()
+            return false
         }
 
         // 2. Fallback path: resolve & stream from active reciter

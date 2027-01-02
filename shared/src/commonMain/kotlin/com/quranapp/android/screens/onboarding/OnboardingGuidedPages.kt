@@ -65,7 +65,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.quranapp.android.components.common.MissingResourceBanner
 import com.quranapp.android.components.reader.guided.GuidedBeatPacerOverlayCanvas
 import com.quranapp.android.components.reader.guided.GuidedChunkAudioPlayer
 import com.quranapp.android.components.reader.guided.GuidedWordCell
@@ -82,8 +81,6 @@ import com.quranapp.android.components.settings.SimpleLettersSheet
 import com.quranapp.android.components.settings.ligatureConfigStatusLabel
 import com.quranapp.android.generated.resources.Res
 import com.quranapp.android.generated.resources.dr_icon_check_circle
-import com.quranapp.android.generated.resources.dr_icon_download
-import com.quranapp.android.generated.resources.guided_audio_unavailable_short
 import com.quranapp.android.generated.resources.guided_pacer_pause
 import com.quranapp.android.generated.resources.guided_pacer_play
 import com.quranapp.android.generated.resources.guided_preset_easy_label
@@ -147,8 +144,6 @@ import com.quranapp.android.generated.resources.onboard_welcome_hafs_body
 import com.quranapp.android.generated.resources.onboard_welcome_hafs_title
 import com.quranapp.android.generated.resources.onboard_welcome_lang_title
 import com.quranapp.android.generated.resources.onboard_welcome_theme_title
-import com.quranapp.android.generated.resources.remedy_download_audio
-import com.quranapp.android.generated.resources.strLabelRetry
 import com.quranapp.android.generated.resources.strLabelSystemDefault
 import com.quranapp.android.generated.resources.strLabelThemeDark
 import com.quranapp.android.generated.resources.strLabelThemeLight
@@ -159,7 +154,6 @@ import com.quranapp.android.locale.appLocaleForLanguageChange
 import com.quranapp.android.locale.languageCodeOf
 import com.quranapp.android.locale.numeralSystemsForLanguage
 import com.quranapp.android.locale.setAppLocale
-import com.quranapp.android.navigation.SettingRoutes
 import com.quranapp.android.platform.AppThemeMode
 import com.quranapp.android.platform.Platform
 import com.quranapp.android.preferences.ReaderPreferences
@@ -609,12 +603,20 @@ internal fun OnboardingChunksPage() {
 // Page 2: Visual Cues & 1-Color = 1-Meaning (with Playable Qari Audio)
 // ─────────────────────────────────────────────────────────────────────────────
 
-private object OnboardingCueSamples {
+internal object OnboardingCueSamples {
     val GHUNNAH = LegendAudioSample("onboard_ghunnah", 2, 3, "وَمِمَّا")
     val QALQALAH = LegendAudioSample("onboard_qalqalah", 2, 3, "رَزَقْنٰهُمْ")
     val MADD6 = LegendAudioSample("onboard_madd6", 1, 7, "الضَّاۤلِّيْنَ")
     val STOP_PAUSE = LegendAudioSamples.STOP_PAUSE
     val STOP_FLOW = LegendAudioSamples.STOP_FLOW
+
+    val all: List<LegendAudioSample> = listOf(
+        GHUNNAH,
+        QALQALAH,
+        MADD6,
+        STOP_PAUSE,
+        STOP_FLOW,
+    )
 }
 
 @Composable
@@ -641,8 +643,6 @@ internal fun OnboardingVisualCuesPage(
     val arabicStyle = rememberOnboardingArabicStyle(fontSizeSp = 26f)
 
     val sampleAudioPlayer = remember { GuidedChunkAudioPlayer() }
-    var audioErrorVisible by remember { mutableStateOf(false) }
-    var lastFailedSample by remember { mutableStateOf<LegendAudioSample?>(null) }
 
     DisposableEffect(sampleAudioPlayer) {
         onDispose { sampleAudioPlayer.release() }
@@ -655,8 +655,6 @@ internal fun OnboardingVisualCuesPage(
     }
 
     val playSample: (LegendAudioSample) -> Unit = { sample ->
-        audioErrorVisible = false
-        lastFailedSample = null
         val isSameActive = sampleAudioPlayer.activeChunkId == sample.id &&
             (sampleAudioPlayer.isPlaying || sampleAudioPlayer.isLoading)
         if (isSameActive) {
@@ -678,7 +676,7 @@ internal fun OnboardingVisualCuesPage(
                         )
                     }
                 }
-                val started = sampleAudioPlayer.playSample(
+                sampleAudioPlayer.playSample(
                     sampleId = sample.id,
                     surahNo = sample.surahNo,
                     ayahNo = sample.ayahNo,
@@ -686,11 +684,8 @@ internal fun OnboardingVisualCuesPage(
                     endWordIdx = range?.second,
                     totalWordsInAyah = range?.third ?: 0,
                     settings = mainController.state.value.settings,
+                    bundledOnly = true,
                 )
-                if (!started) {
-                    lastFailedSample = sample
-                    audioErrorVisible = true
-                }
             }
         }
     }
@@ -803,26 +798,6 @@ internal fun OnboardingVisualCuesPage(
                     text = stringResource(Res.string.onboard_cues_tap_listen),
                     style = typography.labelSmall,
                     color = colorScheme.onSurfaceVariant,
-                )
-            }
-
-            if (audioErrorVisible) {
-                MissingResourceBanner(
-                    message = stringResource(Res.string.guided_audio_unavailable_short),
-                    primaryActionLabel = stringResource(Res.string.remedy_download_audio),
-                    primaryActionIcon = Res.drawable.dr_icon_download,
-                    onPrimaryAction = {
-                        sampleAudioPlayer.stop()
-                        audioErrorVisible = false
-                        Platform.navigator.navigate(
-                            SettingRoutes.screen(SettingRoutes.RECITATION_DOWNLOAD)
-                        )
-                    },
-                    secondaryActionLabel = lastFailedSample?.let { stringResource(Res.string.strLabelRetry) },
-                    onSecondaryAction = lastFailedSample?.let { failed ->
-                        { playSample(failed) }
-                    },
-                    onDismiss = { audioErrorVisible = false },
                 )
             }
 
