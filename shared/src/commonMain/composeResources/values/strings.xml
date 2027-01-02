@@ -578,6 +578,8 @@
     <string name="script_lpmq_msi">LPMQ Isep Misbah (Mushaf Indonesia)</string>
     <string name="script_indopak">IndoPak</string>
     <string name="script_uthmani_hafs">Uthmani Hafs</string>
+    <string name="settings_scripts_testing_badge">Testing build</string>
+    <string name="settings_scripts_testing_notice">Testing build only — alternative scripts apply to Study mode while Guided mode stays on Kemenag MSI (LPMQ Isep Misbah). Other scripts may still need typographic fixes before public release.</string>
     <string name="script_kfqpc_v1">King Fahd Complex V1</string>
     <string name="script_kfqpc_v2">King Fahd Complex V2</string>
     <string name="script_kfqpc_v4">King Fahd Complex V4 (Tajweed)</string>

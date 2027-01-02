@@ -574,6 +574,8 @@
     <string name="script_lpmq_msi">LPMQ Isep Misbah (Mushaf Indonesia)</string>
     <string name="script_indopak">IndoPak</string>
     <string name="script_uthmani_hafs">Utsmani Hafs</string>
+    <string name="settings_scripts_testing_badge">Build uji coba</string>
+    <string name="settings_scripts_testing_notice">Khusus build uji coba — skrip lain berlaku di mode Per Ayat, sedangkan mode Terpandu tetap menggunakan Mushaf Standar Indonesia (LPMQ Isep Misbah). Skrip lain mungkin masih memerlukan penyempurnaan tipografi sebelum rilis publik.</string>
     <string name="script_kfqpc_v1">King Fahd Complex V1</string>
     <string name="script_kfqpc_v2">King Fahd Complex V2</string>
     <string name="script_kfqpc_v4">King Fahd Complex V4 (Tajweed)</string>

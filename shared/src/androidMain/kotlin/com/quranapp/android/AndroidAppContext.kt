@@ -10,8 +10,11 @@ object AndroidAppContext {
 
     fun init(context: Context) {
         appContext = context.applicationContext
-        BuildConfig.DEBUG =
-            (appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        val debuggable = (appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        BuildConfig.DEBUG = debuggable
+        // Enable testing-only features in Android debug and profile (.debug suffix) builds,
+        // while keeping public release builds (com.pratamalabs.smoothquran) strictly locked down.
+        BuildConfig.IS_TESTING_BUILD = debuggable || appContext.packageName.endsWith(".debug")
     }
 
     fun get(): Context {

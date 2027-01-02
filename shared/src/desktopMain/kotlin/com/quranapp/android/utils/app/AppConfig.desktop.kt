@@ -5,6 +5,9 @@ import com.quranapp.android.shared.BuildConfig
 actual val IS_DEBUG: Boolean
     get() = BuildConfig.DEBUG
 
+actual val IS_TESTING_BUILD: Boolean
+    get() = BuildConfig.IS_TESTING_BUILD
+
 actual val APP_VERSION_CODE: Int = BuildConfig.VERSION_CODE
 
 actual val APP_VERSION_NAME: String

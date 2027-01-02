@@ -21,6 +21,7 @@ import com.quranapp.android.platform.rememberBackInvoker
 import com.quranapp.android.screens.onboarding.OnboardingScreen
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.observeDarkTheme
+import com.quranapp.android.utils.app.IS_TESTING_BUILD
 
 
 val LocalSettingsNavController = compositionLocalOf<NavHostController> {
@@ -64,6 +65,9 @@ fun SettingsScreen(
             ) {
                 route(SettingRoutes.MAIN) { SettingsMainScreen() }
                 route(SettingRoutes.GUIDED_ASSIST) { SettingsGuidedAssistScreen() }
+                if (IS_TESTING_BUILD) {
+                    route(SettingRoutes.SCRIPTS) { ScriptsScreen() }
+                }
                 route(SettingRoutes.LANGUAGE) { LanguageSelectionScreen() }
                 route(SettingRoutes.APPEARANCE) { SettingsAppearanceScreen() }
                 route(SettingRoutes.TRANSLATIONS) { TranslationSelectionScreen() }

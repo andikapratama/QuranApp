@@ -5,6 +5,7 @@ import com.quranapp.android.utils.miscellenous.Keys
 object SettingRoutes {
     const val MAIN = "settings.main"
     const val GUIDED_ASSIST = "settings.guided_assist"
+    const val SCRIPTS = "settings.scripts"
     const val LANGUAGE = "settings.language"
     const val APPEARANCE = "settings.appearance"
     const val TRANSLATIONS = "settings.translations"

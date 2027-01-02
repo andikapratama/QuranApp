@@ -83,7 +83,9 @@ import com.quranapp.android.generated.resources.reader_show_juz_hizb_dividers_ti
 import com.quranapp.android.generated.resources.settings_disable_ligatures_title
 import com.quranapp.android.generated.resources.settings_guided_assist_title
 import com.quranapp.android.generated.resources.settings_offline_recitations
+import com.quranapp.android.generated.resources.settings_scripts_testing_badge
 import com.quranapp.android.generated.resources.settings_section_appearance
+import com.quranapp.android.generated.resources.strTitleScripts
 import com.quranapp.android.generated.resources.settings_section_audio
 import com.quranapp.android.generated.resources.settings_section_data
 import com.quranapp.android.generated.resources.settings_section_reading
@@ -117,7 +119,9 @@ import com.quranapp.android.sync.CloudSyncPreferences
 import com.quranapp.android.theme.ThemeUtils
 import com.quranapp.android.theme.observeDarkTheme
 import com.quranapp.android.theme.observeThemeMode
+import com.quranapp.android.utils.app.IS_TESTING_BUILD
 import com.quranapp.android.utils.mediaplayer.RecitationModelManager
+import com.quranapp.android.utils.reader.getQuranScriptName
 import com.quranapp.android.utils.reader.ReaderTextSizeUtils
 import com.quranapp.android.utils.tafsir.TafsirManager
 import kotlinx.coroutines.launch
@@ -234,6 +238,15 @@ fun SettingsMainScreen() {
                 icon = Res.drawable.dr_icon_quran_script,
                 subtitleStr = ligatureConfigStatusLabel(ligatureConfig),
             ) { showSimpleLettersSheet = true }
+
+            if (IS_TESTING_BUILD) {
+                val activeScriptName = ReaderPreferences.observeQuranScript().getQuranScriptName()
+                SettingsItem(
+                    title = Res.string.strTitleScripts,
+                    icon = Res.drawable.dr_icon_quran_script,
+                    subtitleStr = "$activeScriptName · ${stringResource(Res.string.settings_scripts_testing_badge)}",
+                ) { navController.navigate(SettingRoutes.SCRIPTS) }
+            }
 
             VerseNumberStyleInlineSelector(
                 useLatinDigits = guidedConfig.useLatinVerseNumbers,

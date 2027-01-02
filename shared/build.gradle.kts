@@ -15,9 +15,13 @@ val sharedBuildConfigDir = layout.buildDirectory.dir("generated/sharedBuildConfi
 val generateSharedBuildConfig = tasks.register("generateSharedBuildConfig") {
     val versionCode = providers.gradleProperty("quranapp.versionCode")
     val versionName = providers.gradleProperty("quranapp.versionName")
+    val isReleaseBuild = providers.gradleProperty("quranapp.release")
+        .map { it.equals("true", ignoreCase = true) }
+        .orElse(false)
 
     inputs.property("versionCode", versionCode)
     inputs.property("versionName", versionName)
+    inputs.property("isReleaseBuild", isReleaseBuild)
 
     outputs.dir(sharedBuildConfigDir)
 
@@ -37,6 +41,9 @@ val generateSharedBuildConfig = tasks.register("generateSharedBuildConfig") {
 
                 @JvmField
                 var DEBUG: Boolean = false
+
+                @JvmField
+                var IS_TESTING_BUILD: Boolean = ${!isReleaseBuild.get()}
             }
             """.trimIndent() + "\n",
         )
