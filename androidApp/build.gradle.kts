@@ -14,7 +14,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.quranapp.guided"
+        applicationId = "com.pratamalabs.smoothquran"
         minSdk = 24
         targetSdk = 36
 

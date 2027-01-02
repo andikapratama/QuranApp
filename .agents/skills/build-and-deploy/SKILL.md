@@ -33,12 +33,12 @@ Never deploy the unoptimized `debug` APK for device testing — Compose debug bu
    ```bash
    ./gradlew :androidApp:assembleProfile --console=plain
    ```
-2. Install over `com.quranapp.guided.debug` (preserves user data/bookmarks/settings) and launch explicitly:
+2. Install over `com.pratamalabs.smoothquran.debug` (preserves user data/bookmarks/settings) and launch explicitly:
    ```bash
    APK=$(ls androidApp/build/outputs/apk/profile/QuranApp-*-profile.apk | head -1)
    adb install -r "$APK"
-   adb shell am force-stop com.quranapp.guided.debug
-   adb shell monkey -p com.quranapp.guided.debug -c android.intent.category.LAUNCHER 1
+   adb shell am force-stop com.pratamalabs.smoothquran.debug
+   adb shell monkey -p com.pratamalabs.smoothquran.debug -c android.intent.category.LAUNCHER 1
    ```
    *(If multiple devices are connected, pass `-s <serial>`.)*
 3. **Always close emulators when done:** After finishing verification on an Android emulator, shut it down so it does not stay running in the background:
@@ -49,8 +49,8 @@ Never deploy the unoptimized `debug` APK for device testing — Compose debug bu
 ## 120Hz Frame-Time Verification on Android
 
 ```bash
-adb shell "dumpsys gfxinfo com.quranapp.guided.debug reset > /dev/null"
-adb shell "input swipe 1000 2400 1000 500 280; sleep 0.9; input swipe 1000 2400 1000 500 280; sleep 0.9; dumpsys gfxinfo com.quranapp.guided.debug | head -38"
+adb shell "dumpsys gfxinfo com.pratamalabs.smoothquran.debug reset > /dev/null"
+adb shell "input swipe 1000 2400 1000 500 280; sleep 0.9; input swipe 1000 2400 1000 500 280; sleep 0.9; dumpsys gfxinfo com.pratamalabs.smoothquran.debug | head -38"
 ```
 
 Target: `50th <= 6ms`, `90th <= 9ms`, `GPU 50th <= 3ms`, `Number Missed Vsync: 0`, jank `< 1%`.

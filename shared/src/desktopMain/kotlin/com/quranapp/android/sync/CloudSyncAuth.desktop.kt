@@ -140,7 +140,7 @@ actual suspend fun signOutGoogleDrive() {
     }
 }
 
-actual fun currentAppPackageId(): String = "com.quranapp.guided.desktop"
+actual fun currentAppPackageId(): String = "com.pratamalabs.smoothquran.desktop"
 
 @Composable
 actual fun rememberGoogleDriveConnectLauncher(

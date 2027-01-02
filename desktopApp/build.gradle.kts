@@ -52,7 +52,7 @@ compose.desktop {
             description = "Smooth Quran — Guided Recitation"
 
             macOS {
-                bundleID = "com.quranapp.guided.desktop"
+                bundleID = "com.pratamalabs.smoothquran.desktop"
                 iconFile.set(project.file("icons/app_icon.icns"))
             }
 
