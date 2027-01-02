@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -481,11 +482,13 @@ private fun GuidedDockFocusInfoSection(
                             }
                         }
                     }
-                    Text(
-                        text = pillLabel,
-                        style = typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
-                    )
+                    SelectionContainer {
+                        Text(
+                            text = pillLabel,
+                            style = typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                        )
+                    }
                 }
 
                 IconButton(
@@ -634,51 +637,58 @@ private fun GuidedDockFocusInfoSection(
                 .padding(end = 4.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            val hintTranslit = hint.transliterationRaw?.takeIf { it.isNotBlank() }
-            if (hintTranslit != null) {
-                val colors = colorScheme
-                val qalqalahTint = Color(colorVisionMode.palette(isDark).qalqalahArgb)
-                val formattedHintTranslit = remember(hintTranslit, qalqalahTint, colors) {
-                    buildTranslationAnnotatedString(
-                        text = hintTranslit,
-                        slug = TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION,
-                        colorScheme = colors,
-                        actions = null,
-                        qalqalahColor = qalqalahTint,
+            SelectionContainer {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    val hintTranslit = hint.transliterationRaw?.takeIf { it.isNotBlank() }
+                    if (hintTranslit != null) {
+                        val colors = colorScheme
+                        val qalqalahTint = Color(colorVisionMode.palette(isDark).qalqalahArgb)
+                        val formattedHintTranslit = remember(hintTranslit, qalqalahTint, colors) {
+                            buildTranslationAnnotatedString(
+                                text = hintTranslit,
+                                slug = TranslUtils.TRANSL_SLUG_ID_TRANSLITERATION,
+                                colorScheme = colors,
+                                actions = null,
+                                qalqalahColor = qalqalahTint,
+                            )
+                        }
+                        Text(
+                            text = formattedHintTranslit,
+                            style = typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = colorScheme.onSurface,
+                        )
+                    }
+
+                    val hintTransl = hint.translationText?.takeIf { it.isNotBlank() }
+                    if (hintTransl != null) {
+                        Text(
+                            text = "\"$hintTransl\"",
+                            style = typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = colorScheme.secondary,
+                        )
+                    }
+
+                    hint.waqafMark?.let { mark ->
+                        ChunkWaqafInfoRow(
+                            waqafMark = mark,
+                            isDark = isDark,
+                            colorVisionMode = colorVisionMode,
+                            modifier = Modifier.padding(top = 3.dp, bottom = 1.dp),
+                        )
+                    }
+
+                    Text(
+                        text = hint.hintText,
+                        style = typography.bodySmall,
+                        color = colorScheme.onSurfaceVariant,
                     )
                 }
-                Text(
-                    text = formattedHintTranslit,
-                    style = typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = colorScheme.onSurface,
-                )
             }
-
-            val hintTransl = hint.translationText?.takeIf { it.isNotBlank() }
-            if (hintTransl != null) {
-                Text(
-                    text = "\"$hintTransl\"",
-                    style = typography.bodySmall,
-                    fontWeight = FontWeight.Medium,
-                    color = colorScheme.secondary,
-                )
-            }
-
-            hint.waqafMark?.let { mark ->
-                ChunkWaqafInfoRow(
-                    waqafMark = mark,
-                    isDark = isDark,
-                    colorVisionMode = colorVisionMode,
-                    modifier = Modifier.padding(top = 3.dp, bottom = 1.dp),
-                )
-            }
-
-            Text(
-                text = hint.hintText,
-                style = typography.bodySmall,
-                color = colorScheme.onSurfaceVariant,
-            )
 
             // Secondary utility chips row: Learn Tajweed Rule · Out of breath? (Ibtida') · If I stop here?
             val lessonId = hint.relatedLessonId
@@ -1134,6 +1144,7 @@ private fun ChunkEmergencyStopPreviewBox(
                         }
                         Box(
                             modifier = Modifier
+                                .clip(pillShape)
                                 .background(pillBg, pillShape)
                                 .then(
                                     if (isSelected) Modifier.border(1.dp, colorScheme.primary.alpha(0.7f), pillShape)
@@ -1150,11 +1161,14 @@ private fun ChunkEmergencyStopPreviewBox(
                         ) {
                             Text(
                                 text = w.displayText,
-                                fontFamily = arabicTextStyle.fontFamily,
-                                fontSize = 18.sp,
-                                lineHeight = 28.sp,
+                                style = TextStyle(
+                                    fontFamily = arabicTextStyle.fontFamily,
+                                    fontSize = 18.sp,
+                                    lineHeight = 28.sp,
+                                    fontFeatureSettings = arabicTextStyle.fontFeatureSettings,
+                                    color = colorScheme.onSurface,
+                                ),
                                 overflow = TextOverflow.Visible,
-                                color = colorScheme.onSurface,
                             )
                         }
                     }
@@ -1195,12 +1209,13 @@ private fun ChunkEmergencyStopPreviewBox(
                     )
                 }
             }
-            Text(
-                text = preview.localizedSummary(isIndonesian),
-                style = typography.labelSmall,
-                color = colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
+            SelectionContainer(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = preview.localizedSummary(isIndonesian),
+                    style = typography.labelSmall,
+                    color = colorScheme.onSurface,
+                )
+            }
         }
     }
 }
