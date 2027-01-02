@@ -25,7 +25,7 @@ A calm, ad-free, open-source Quran reader for **Android** and **macOS Desktop**,
 ## Highlights
 
 - **Strict Qira'at & Script Accuracy:** Adheres strictly to **Hafs 'an 'Asim (Tariq Ash-Shatibiyyah — Muqaddam fil-Ada')** using authentic Kemenag MSI Rasm (LPMQ Isep Misbah).
-- **Phonological Phrases:** Groups connected Tajweed words into natural breath-sized phonological phrases so you never stop in the middle of a sound transition.
+- **[Phonological Phrases](https://en.wikipedia.org/wiki/Phonological_hierarchy):** Groups connected Tajweed words into natural breath-sized phonological phrases so you never stop in the middle of a sound transition.
 - **1-Color = 1-Meaning Tajweed Cues:** Clean, color-vision-friendly visual cues for Ghunnah, Qalqalah, 6-beat Madd, silent letters, and Waqaf signs.
 - **Beat Pacer & Study Mode:** Real-time rhythm pacing (with optional Qari sync), isolated phrase playback, emergency-stop preview, translations, Tafsir, and Arabic zoom up to 300%.
 - **Local-First & Privacy-Focused:** No ads, no analytics, and no tracking. Optional private **Google Drive Cloud Sync** (hidden `appDataFolder`) keeps your Last Recitation, bookmarks, notes, and reading settings synced between Android and macOS.
