@@ -2,8 +2,6 @@ package com.quranapp.android
 
 import android.app.Application
 import android.content.Context
-import android.os.Build
-import android.webkit.WebView
 import com.quranapp.android.db.DatabaseProvider
 import com.quranapp.android.db.UserDataMigrationManager
 import com.quranapp.android.db.createDatabaseBuilders
@@ -60,11 +58,6 @@ class QuranApp : Application() {
         DownloadSourceUtils.resetDownloadSourceBaseUrl()
         updateTheme()
         startRecitationPlayerWidgetObserver(this)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val process = getProcessName()
-            if (packageName != process) WebView.setDataDirectorySuffix(process)
-        }
 
         // Handler for uncaught exceptions
         Thread.setDefaultUncaughtExceptionHandler(CustomExceptionHandler(this))

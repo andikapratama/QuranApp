@@ -30,7 +30,7 @@ import com.quranapp.android.db.entities.quran.SurahLocalizationEntity
 import com.quranapp.android.db.entities.quran.SurahSearchAliasEntity
 
 const val QURAN_DATABASE_NAME = "quranapp"
-const val QURAN_DATABASE_VERSION = 11
+const val QURAN_DATABASE_VERSION = 12
 
 @Database(
     entities = [

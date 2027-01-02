@@ -138,7 +138,6 @@ kotlin {
             implementation(libs.coil.network.okhttp)
 
             implementation(libs.androidx.annotation)
-            implementation(libs.androidx.webkit)
             implementation(libs.androidx.browser)
             implementation(libs.androidx.fragmentKtx)
 

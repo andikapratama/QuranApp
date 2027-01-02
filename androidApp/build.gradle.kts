@@ -127,6 +127,8 @@ android {
         includeInApk = false
         includeInBundle = false
     }
+
+    dynamicFeatures += setOf(":featureUrduPack")
 }
 
 androidComponents {

@@ -47,7 +47,10 @@ object TranslUtils {
         val defaultLangCode: String,
         val defaultLangName: String,
         val defaultDownloadPath: String,
+        val optional: Boolean = false,
     )
+
+    private val installedOptionalPrebuiltSlugs = HashSet<String>()
 
     private val prebuiltSpecs = listOf(
         PrebuiltSpec(
@@ -70,6 +73,7 @@ object TranslUtils {
             defaultLangCode = "ur",
             defaultLangName = "Urdu",
             defaultDownloadPath = "prebuilt_translations/ur_junagarhi/ur_junagarhi.json",
+            optional = true,
         ),
         PrebuiltSpec(
             slug = TRANSL_SLUG_ID_TRANSLITERATION,
@@ -125,14 +129,22 @@ object TranslUtils {
     fun defaultTranslationSlugs(): HashSet<String> = hashSetOf(defaultTranslationSlug())
 
     suspend fun preBuiltTranslBooksInfo(): List<TranslationBookInfoModel> {
-        return prebuiltSpecs.map { createPrebuiltTranslBookInfo(it) }
+        return prebuiltSpecs.mapNotNull { spec ->
+            if (spec.optional) {
+                val manifest = readOptionalPrebuiltManifest(spec.manifestPath) ?: return@mapNotNull null
+                installedOptionalPrebuiltSlugs.add(spec.slug)
+                createPrebuiltTranslBookInfo(spec, manifest)
+            } else {
+                createPrebuiltTranslBookInfo(spec, readPrebuiltManifest(spec.manifestPath))
+            }
+        }
     }
 
-    private suspend fun createPrebuiltTranslBookInfo(
+    private fun createPrebuiltTranslBookInfo(
         spec: PrebuiltSpec,
+        manifest: JsonObject?,
     ): TranslationBookInfoModel {
         val model = TranslationBookInfoModel(spec.slug)
-        val manifest = readPrebuiltManifest(spec.manifestPath)
 
         model.langCode = manifest.safeString("langCode")
             .orEmpty()
@@ -167,6 +179,13 @@ object TranslUtils {
         }.getOrNull()
     }
 
+    private suspend fun readOptionalPrebuiltManifest(path: String): JsonObject? {
+        val raw = Platform.assets.readAssetTextOrNull(path) ?: return null
+        return runCatching {
+            prebuiltJson.parseToJsonElement(raw).jsonObject
+        }.getOrNull()
+    }
+
     fun getPrebuiltTranslInfoPath(slug: String): String? {
         return prebuiltSpecs.firstOrNull { it.slug == slug }?.manifestPath
     }
@@ -176,7 +195,8 @@ object TranslUtils {
     }
 
     fun isPrebuilt(slug: String): Boolean {
-        return prebuiltSpecs.any { it.slug == slug }
+        val spec = prebuiltSpecs.firstOrNull { it.slug == slug } ?: return false
+        return !spec.optional || slug in installedOptionalPrebuiltSlugs
     }
 
     fun isUrdu(slug: String): Boolean {

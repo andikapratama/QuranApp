@@ -230,7 +230,7 @@ class TranslationRepository(
             if (current != null && current >= required) continue
 
             val path = TranslUtils.getPrebuiltTranslPath(bookInfo.slug) ?: continue
-            val text = Platform.assets.readAssetText(path)
+            val text = Platform.assets.readAssetTextOrNull(path) ?: continue
 
             storeParsed(rawDao, bookInfo, text)
         }

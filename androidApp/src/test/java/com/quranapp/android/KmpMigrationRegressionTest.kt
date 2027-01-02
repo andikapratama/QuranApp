@@ -276,93 +276,6 @@ class KmpMigrationRegressionTest {
     }
 
     @Test
-    fun quranVerseWebHtml_helpersHandleEscapingPngDimsCssAndHexFormatting() {
-        val clazz = Class.forName("com.quranapp.android.utils.reader.QuranVerseWebHtmlKt")
-        val escapePlainForHtml = clazz.getDeclaredMethod("escapePlainForHtml", String::class.java)
-            .apply { isAccessible = true }
-        val plainTranslationForWeb = clazz.getDeclaredMethod("plainTranslationForWeb", String::class.java)
-            .apply { isAccessible = true }
-        val verseWebAtlasAyahImgHtml = clazz.getDeclaredMethod(
-            "verseWebAtlasAyahImgHtml",
-            String::class.java,
-            ByteArray::class.java,
-            String::class.java,
-            Float::class.javaPrimitiveType,
-        ).apply { isAccessible = true }
-        val fontFaceCss = clazz.getDeclaredMethod(
-            "quranWebViewArabicFontFaceCss",
-            Boolean::class.javaPrimitiveType,
-            Boolean::class.javaPrimitiveType,
-            Set::class.java,
-        ).apply { isAccessible = true }
-
-        assertEquals(
-            "2:255 &amp; &lt;b&gt;Ayat&lt;/b&gt;",
-            escapePlainForHtml.invoke(null, "2:255 & <b>Ayat</b>"),
-        )
-        assertEquals("", plainTranslationForWeb.invoke(null, ""))
-        assertEquals(
-            "In the name of Allah & His Messenger",
-            plainTranslationForWeb.invoke(
-                null,
-                "In the name<sup foot_note=\"1\">1</sup> of Allah &amp; His Messenger<br/>",
-            ),
-        )
-
-        val validPng = byteArrayOf(
-            0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
-            0x00, 0x00, 0x00, 0x0D,
-            0x49, 0x48, 0x44, 0x52,
-            0x00, 0x00, 0x03, 0x20, // 800
-            0x00, 0x00, 0x02, 0x58, // 600
-            0x08, 0x06,
-        )
-        val img2x = verseWebAtlasAyahImgHtml.invoke(
-            null,
-            "https://assets-atlas/ayah/test",
-            validPng,
-            "1:1",
-            2.0f,
-        ) as String
-        assertTrue(img2x.contains("""width="400""""))
-        assertTrue(img2x.contains("""height="300""""))
-        assertTrue(img2x.contains("""style="width:400px;max-width:100%;height:auto;""""))
-
-        val imgClampedZeroDensity = verseWebAtlasAyahImgHtml.invoke(
-            null,
-            "https://assets-atlas/ayah/test",
-            validPng,
-            "1:1",
-            0.0f,
-        ) as String
-        assertTrue(imgClampedZeroDensity.contains("""width="1600""""))
-        assertTrue(imgClampedZeroDensity.contains("""height="1200""""))
-
-        val imgFallback = verseWebAtlasAyahImgHtml.invoke(
-            null,
-            "https://assets-atlas/ayah/test",
-            null,
-            "1:1",
-            2.0f,
-        ) as String
-        assertEquals("""<img src="https://assets-atlas/ayah/test" alt="1:1" />""", imgFallback)
-
-        assertEquals("", fontFaceCss.invoke(null, true, true, setOf(1, 2)))
-        val kfqpcCss = fontFaceCss.invoke(null, false, true, setOf(1, 604)) as String
-        assertTrue(kfqpcCss.contains("font-family: page_1;"))
-        assertTrue(kfqpcCss.contains("font-family: page_604;"))
-        val defaultCss = fontFaceCss.invoke(null, false, false, emptySet<Int>()) as String
-        assertTrue(defaultCss.contains("font-family: quran-arabic;"))
-
-        val formatHex = { color: Color ->
-            (0xFFFFFF and color.toArgb()).toString(16).uppercase().padStart(6, '0')
-        }
-        assertEquals("000000", formatHex(Color.Black))
-        assertEquals("000F01", formatHex(Color(red = 0x00, green = 0x0F, blue = 0x01, alpha = 0x80)))
-        assertEquals("FFFFFF", formatHex(Color.White.copy(alpha = 0.25f)))
-    }
-
-    @Test
     fun similarVersesSheet_parseMatchWordIndicesHandlesEdgeAndMalformedInputs() {
         val sheetClass = Class.forName("com.quranapp.android.components.reader.dialogs.SimilarVersesSheetKt")
         val parse = sheetClass.getDeclaredMethod("parseMatchWordIndices", String::class.java)
@@ -485,45 +398,11 @@ line2</reference>""",
         assertEquals("QURAN:abdul:basit", keyWithColon)
         assertEquals("abdul:basit", reciterIdFromStateKey.invoke(RecitationDownloadViewModel.Companion, keyWithColon))
 
-        val tafsirClientClass = Class.forName("com.quranapp.android.utils.webview.TafsirWebViewClient")
-        val tafsirCtor = tafsirClientClass.getConstructor(
-            String::class.java,
-            String::class.java,
-            Map::class.java,
-            Function0::class.java,
-            Function2::class.java,
-        )
-        val tafsirUpdate = tafsirClientClass.getMethod(
-            "update",
-            String::class.java,
-            String::class.java,
-            Map::class.java,
-            Function0::class.java,
-            Function2::class.java,
-        )
-        val tafsirClient = tafsirCtor.newInstance(
-            "en_ibn_kathir",
-            "uthmani",
-            mapOf("k0" to byteArrayOf(1)),
-            null,
-            { _: Int, _: String -> },
-        )
-
         val inFlightMutex = Mutex()
         val inFlight = mutableSetOf<String>()
 
-        val jobs = (1..32).map { idx ->
+        val jobs = (1..32).map { _ ->
             async(Dispatchers.Default) {
-                val snapshot = mapOf("https://assets-atlas/ayah/$idx" to byteArrayOf(idx.toByte()))
-                tafsirUpdate.invoke(
-                    tafsirClient,
-                    "key_$idx",
-                    "uthmani",
-                    snapshot,
-                    {},
-                    { _: Int, _: String -> },
-                )
-
                 val key = "topic|1"
                 val acquired = inFlightMutex.withLock { inFlight.add(key) }
                 if (acquired) {

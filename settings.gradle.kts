@@ -20,3 +20,4 @@ dependencyResolutionManagement {
 include(":androidApp")
 include(":desktopApp")
 include(":shared")
+include(":featureUrduPack")

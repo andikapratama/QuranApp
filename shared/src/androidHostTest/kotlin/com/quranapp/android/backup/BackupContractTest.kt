@@ -313,6 +313,6 @@ class BackupContractTest {
     }
 
     private fun v1Sample(): File {
-        return File("src/commonMain/composeResources/files/quranapp-exported-data-v1.json")
+        return File("src/androidHostTest/resources/quranapp-exported-data-v1.json")
     }
 }

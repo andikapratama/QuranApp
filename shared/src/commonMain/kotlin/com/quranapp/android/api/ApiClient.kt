@@ -1,6 +1,5 @@
 package com.quranapp.android.api
 
-import com.quranapp.android.api.models.AppUpdate
 import com.quranapp.android.api.models.AppUrls
 import com.quranapp.android.api.models.ResourcesVersions
 import com.quranapp.android.api.models.tafsir.ChapterInfoApiResponse
@@ -30,9 +29,6 @@ object ApiClient {
 
     internal val client: HttpClient = createApiHttpClient(OkHttp.create())
 
-
-    suspend fun getAppUpdates(): List<AppUpdate> =
-        getJson(ghRepoUrl("inventory/versions/app_updates.json"))
 
     suspend fun getResourcesVersions(): ResourcesVersions =
         getJson(ghRepoUrl("inventory/versions/resources_versions.json"))

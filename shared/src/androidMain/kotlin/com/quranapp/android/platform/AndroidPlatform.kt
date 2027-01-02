@@ -163,6 +163,20 @@ private class AndroidZipArchive(path: Path) : AppZipArchive {
 private class AndroidAppAssets(
     private val appContext: Context,
 ) : DefaultAppAssets() {
+    override suspend fun readAssetBytes(relativePath: String): ByteArray {
+        return try {
+            super.readAssetBytes(relativePath)
+        } catch (primaryError: Throwable) {
+            withContext(Dispatchers.IO) {
+                try {
+                    appContext.assets.open(relativePath.trimStart('/')).use { it.readBytes() }
+                } catch (_: Throwable) {
+                    throw primaryError
+                }
+            }
+        }
+    }
+
     override suspend fun copyAssetToFile(relativePath: String, destination: Path) {
         withContext(Dispatchers.IO) {
             destination.parent?.let { FileSystem.SYSTEM.createDirectories(it) }

@@ -1,0 +1,22 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:dist="http://schemas.android.com/apk/distribution">
+
+    <dist:module
+        dist:instant="false"
+        dist:title="@string/feature_urdu_pack_title">
+        <dist:delivery>
+            <dist:install-time>
+                <dist:conditions>
+                    <!-- Deliver prebuilt Urdu translation only on Play Store in Pakistan & India -->
+                    <dist:user-countries dist:exclude="false">
+                        <dist:country dist:code="PK" />
+                        <dist:country dist:code="IN" />
+                    </dist:user-countries>
+                </dist:conditions>
+            </dist:install-time>
+        </dist:delivery>
+        <dist:fusing dist:include="false" />
+    </dist:module>
+
+    <application android:hasCode="false" />
+</manifest>
