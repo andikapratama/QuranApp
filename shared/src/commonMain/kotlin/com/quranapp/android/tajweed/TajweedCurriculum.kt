@@ -829,6 +829,124 @@ object TajweedCurriculum {
                 ),
             ),
         ),
+
+        // ═══════════════════════════════════════════════════════════════
+        // 7. TAFKHIM & TARQIQ (TEBAL & TIPIS)
+        // ═══════════════════════════════════════════════════════════════
+        TajweedLesson(
+            id = "tafkhim_tarqiq_dasar",
+            category = TajweedCategory.TAFKHIM_TARQIQ,
+            title = "Tafkhim & Tarqiq (Tebal & Tipis)",
+            arabicTitle = "التَّفْخِيْمُ وَالتَّرْقِيْقُ",
+            shortSummary = "Tafkhim dibaca tebal dengan pangkal lidah terangkat; Tarqiq dibaca tipis dengan lidah datar.",
+            howToRead = "• Tafkhim (tebal): angkat pangkal lidah ke langit-langit belakang sehingga suara terasa penuh dan bulat di dalam mulut (tanpa memonyongkan bibir berlebihan). Tujuh huruf selalu tebal: خ ص ض غ ط ق ظ.\n• Tarqiq (tipis): biarkan lidah datar dan santai sehingga suara terdengar ringan dan jernih. Mayoritas huruf hijaiyah selalu tipis.\n• Alif mad (ا) otomatis mengikuti huruf tepat sebelumnya: tebal setelah huruf tebal (قَالَ), tipis setelah huruf tipis (كَانَ).",
+            guidedCueNote = "Tidak diberi warna tambahan agar mushaf tetap bersih — kenali bentuk 7 huruf tebal (خ ص ض غ ط ق ظ) dan rasakan posisi pangkal lidah.",
+            visualCue = TajweedVisualCueType.NATURAL_ARTICULATION,
+            letters = listOf("خ", "ص", "ض", "غ", "ط", "ق", "ظ"),
+            commonMistake = "Jangan menebalkan huruf tipis yang berdekatan dengan huruf tebal (misalnya لَ pada لَقَدْ tetap tipis, hanya قَ yang tebal).",
+            examples = listOf(
+                TajweedExampleRef(
+                    surahNo = 1,
+                    ayahNo = 7,
+                    surahName = "Al-Fatihah",
+                    wordRange = 4..5,
+                    transliteration = "ghairil-maghdhuubi",
+                    explanation = "Huruf غ dan ض pada غَيْرِ الْمَغْضُوْبِ dibaca tebal (tafkhim) dengan pangkal lidah terangkat.",
+                ),
+                TajweedExampleRef(
+                    surahNo = 95,
+                    ayahNo = 4,
+                    surahName = "At-Tin",
+                    wordRange = 0..1,
+                    transliteration = "laqad khalaqnaa",
+                    explanation = "Bandingkan huruf tipis لَ dan نَا dengan huruf tebal خَ dan قَ dalam satu frasa: لَقَدْ خَلَقْنَا.",
+                ),
+            ),
+        ),
+        TajweedLesson(
+            id = "lam_lafdzul_jalalah",
+            category = TajweedCategory.TAFKHIM_TARQIQ,
+            title = "Lam Lafdzul Jalalah (اللّٰه)",
+            arabicTitle = "لَامُ لَفْظِ الْجَلَالَةِ",
+            shortSummary = "Lam pada nama اللّٰه dibaca tebal setelah fathah/dhammah, dan tipis setelah kasrah.",
+            howToRead = "Aturan huruf ل pada kata اللّٰه sangat sederhana tanpa pengecualian:\n• Tebal (Tafkhim): bila didahului harakat fathah (َ), dhammah (ُ), atau saat memulai bacaan langsung dari اللّٰهُ — bunyinya bulat penuh ('-llooh').\n• Tipis (Tarqiq): bila didahului harakat kasrah (ِ) seperti بِسْمِ اللّٰهِ atau لِلّٰهِ — bunyinya ringan jernih ('-llaah').",
+            guidedCueNote = "Perhatikan harakat huruf tepat sebelum اللّٰه: kasrah → tipis, fathah/dhammah → tebal.",
+            visualCue = TajweedVisualCueType.NATURAL_ARTICULATION,
+            letters = listOf("اللّٰه"),
+            commonMistake = "Sering keliru membaca بِسْمِ اللّٰهِ terlalu tebal ('bismillooh'), padahal karena didahului kasrah (مِ), seharusnya tipis: 'bismillaahi'.",
+            examples = listOf(
+                TajweedExampleRef(
+                    surahNo = 112,
+                    ayahNo = 1,
+                    surahName = "Al-Ikhlas",
+                    wordRange = 0..2,
+                    transliteration = "qul huwallaahu",
+                    explanation = "Didahului fathah pada وَ — lam pada اللّٰهُ dibaca tebal penuh (tafkhim).",
+                ),
+                TajweedExampleRef(
+                    surahNo = 1,
+                    ayahNo = 1,
+                    surahName = "Al-Fatihah",
+                    wordRange = 0..1,
+                    transliteration = "bismillaahi",
+                    explanation = "Didahului kasrah pada مِ — lam pada اللّٰهِ dibaca tipis jernih (tarqiq).",
+                ),
+                TajweedExampleRef(
+                    surahNo = 110,
+                    ayahNo = 1,
+                    surahName = "An-Nasr",
+                    wordRange = 2..3,
+                    transliteration = "nashrullaahi",
+                    explanation = "Didahului dhammah pada رُ — lam pada اللّٰهِ dibaca tebal penuh (tafkhim).",
+                ),
+            ),
+        ),
+        TajweedLesson(
+            id = "hukum_ra",
+            category = TajweedCategory.TAFKHIM_TARQIQ,
+            title = "Hukum Huruf Ra (Tebal & Tipis)",
+            arabicTitle = "أَحْكَامُ الرَّاءِ",
+            shortSummary = "Huruf ر berubah tebal atau tipis mengikuti harakatnya sendiri atau huruf sebelumnya.",
+            howToRead = "• Tebal (Tafkhim): saat ر berharakat fathah (رَ) atau dhammah (رُ), atau رْ sukun yang didahului fathah/dhammah.\n• Tipis (Tarqiq): saat ر berharakat kasrah (رِ), atau رْ sukun yang didahului kasrah asli (seperti فِرْعَوْنَ), atau saat berhenti pada ر setelah huruf يْ sukun (خَيْرْ، قَدِيْرْ).\n• Pengecualian penting (tetap tebal): رْ sukun setelah Hamzatul Wasl (seperti ارْجِعِيْ), atau رْ sukun setelah kasrah yang langsung bertemu huruf tebal dalam satu kata (قِرْطَاسٍ، فِرْقَةٍ، مِرْصَادًا).",
+            guidedCueNote = "Karena huruf ر muncul di ~80% ayat, warna tidak ditambahkan di mushaf — dengarkan kontras contoh berikut agar telinga langsung terbiasa.",
+            visualCue = TajweedVisualCueType.NATURAL_ARTICULATION,
+            letters = listOf("رَ", "رُ", "رِ", "رْ"),
+            commonMistake = "Pada kata seperti ارْجِعِيْ, vokal 'i' di awal adalah Hamzatul Wasl (bukan kasrah asli), sehingga رْ tetap dibaca tebal — bukan tipis.",
+            examples = listOf(
+                TajweedExampleRef(
+                    surahNo = 108,
+                    ayahNo = 2,
+                    surahName = "Al-Kautsar",
+                    wordRange = 1..2,
+                    transliteration = "lirabbika wanhar",
+                    explanation = "رَ berfathah pada لِرَبِّكَ dan رْ sukun setelah fathah pada وَانْحَرْ — keduanya dibaca tebal.",
+                ),
+                TajweedExampleRef(
+                    surahNo = 106,
+                    ayahNo = 2,
+                    surahName = "Quraisy",
+                    wordRange = 1..1,
+                    transliteration = "rihlata",
+                    explanation = "رِ berharakat kasrah pada رِحْلَةَ — dibaca tipis ringan.",
+                ),
+                TajweedExampleRef(
+                    surahNo = 89,
+                    ayahNo = 10,
+                    surahName = "Al-Fajr",
+                    wordRange = 0..0,
+                    transliteration = "wafir'auna",
+                    explanation = "رْ sukun pada وَفِرْعَوْنَ didahului kasrah asli (فِ) dan diikuti huruf tipis ع — dibaca tipis.",
+                ),
+                TajweedExampleRef(
+                    surahNo = 89,
+                    ayahNo = 28,
+                    surahName = "Al-Fajr",
+                    wordRange = 0..2,
+                    transliteration = "irji'ii ilaa rabbiki",
+                    explanation = "Pengecualian terkenal: رْ pada ارْجِعِيْٓ didahului Hamzatul Wasl, sehingga tetap dibaca tebal.",
+                ),
+            ),
+        ),
     )
 
     val lessonsById: Map<String, TajweedLesson> = lessons.associateBy { it.id }
@@ -912,6 +1030,10 @@ object TajweedCurriculum {
             chunk.words.any { it.ghostStartVowel != null }
         ) {
             return lessonsById["hamzatul_wasl"]
+        }
+
+        if (chunk.words.any { "اللّٰه" in it.displayText || "لِلّٰه" in it.displayText }) {
+            return lessonsById["lam_lafdzul_jalalah"]
         }
 
         if (chunk.words.any { it.maddBadges.isNotEmpty() }) {

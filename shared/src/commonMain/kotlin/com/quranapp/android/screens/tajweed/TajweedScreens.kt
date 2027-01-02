@@ -2041,6 +2041,7 @@ private fun visualCueColor(
         TajweedVisualCueType.SILENT_DIM,
         TajweedVisualCueType.GHOST_VOWEL,
         TajweedVisualCueType.CHUNK_LINK,
-        TajweedVisualCueType.CLEAR_NONE -> colorScheme.onSurfaceVariant
+        TajweedVisualCueType.CLEAR_NONE,
+        TajweedVisualCueType.NATURAL_ARTICULATION -> colorScheme.onSurfaceVariant
     }
 }

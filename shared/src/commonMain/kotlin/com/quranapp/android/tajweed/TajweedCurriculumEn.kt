@@ -313,4 +313,40 @@ private val EN_OVERRIDES: Map<String, TajweedLessonEn> = mapOf(
             "لِشَا۟يْءٍ has alif with ۟ — skip the alif and read directly 'lisyai-in'.",
         ),
     ),
+    "tafkhim_tarqiq_dasar" to TajweedLessonEn(
+        title = "Heavy & Light Letters (Tafkhim & Tarqiq)",
+        shortSummary = "Tafkhim (heavy) raises the back of the tongue; Tarqiq (light) keeps the tongue flat and bright.",
+        howToRead = "• Heavy (Tafkhim): raise the back of your tongue toward the soft palate so the sound feels full and deep inside the mouth (without over-puckering your lips). Seven letters are always heavy: خ ص ض غ ط ق ظ.\n• Light (Tarqiq): keep your tongue flat and relaxed for a thin, crisp sound. Almost all other letters are always light.\n• Alif Madd (ا) automatically matches the letter right before it: heavy after a heavy letter (قَالَ), light after a light letter (كَانَ).",
+        guidedCueNote = "Intentionally uncolored in the Mushaf to avoid visual clutter — recognize the 7 heavy letters (خ ص ض غ ط ق ظ) and feel the tongue posture.",
+        commonMistake = "Don't let a heavy letter make its light neighbors heavy — in لَقَدْ, keep لَ light and make only قَ heavy.",
+        exampleExplanations = listOf(
+            "غ and ض in غَيْرِ الْمَغْضُوْبِ are permanent heavy letters — raise the back of your tongue.",
+            "Hear the contrast between light لَ / نَا and heavy خَ / قَ in one phrase: لَقَدْ خَلَقْنَا.",
+        ),
+    ),
+    "lam_lafdzul_jalalah" to TajweedLessonEn(
+        title = "Lam of Allah (Lafzul Jalalah)",
+        shortSummary = "The ل in اللّٰه sounds heavy after fathah/dammah, and light after kasrah.",
+        howToRead = "The rule for the ل in اللّٰه is simple with zero exceptions:\n• Heavy (Tafkhim): when preceded by fathah (َ), dammah (ُ), or when starting directly on اللّٰهُ — deep, full 'L' like in 'wall' ('-llooh').\n• Light (Tarqiq): when preceded by kasrah (ِ) such as بِسْمِ اللّٰهِ or لِلّٰهِ — crisp, bright 'L' like in 'leaf' ('-llaah').",
+        guidedCueNote = "Glance at the vowel right before اللّٰه: kasrah → light, fathah/dammah → heavy.",
+        commonMistake = "Avoid making بِسْمِ اللّٰهِ sound heavy ('bismillooh') — because مِ has a kasrah, keep it crisp and light: 'bismillaahi'.",
+        exampleExplanations = listOf(
+            "Preceded by fathah on وَ — read the ل in اللّٰهُ full and heavy (tafkhim).",
+            "Preceded by kasrah on مِ — read the ل in اللّٰهِ crisp and light (tarqiq).",
+            "Preceded by dammah on رُ — read the ل in اللّٰهِ full and heavy (tafkhim).",
+        ),
+    ),
+    "hukum_ra" to TajweedLessonEn(
+        title = "Rules of Ra (Heavy & Light)",
+        shortSummary = "The letter ر switches between heavy and light depending on its vowel or the letter before it.",
+        howToRead = "• Heavy (Tafkhim): when ر has fathah (رَ) or dammah (رُ), or رْ sukun preceded by fathah/dammah.\n• Light (Tarqiq): when ر has kasrah (رِ), or رْ sukun preceded by an original kasrah (like فِرْعَوْنَ), or when stopping on ر right after يْ sukun (خَيْرْ, قَدِيْرْ).\n• Key exceptions (stays heavy): رْ after a temporary Hamzatul Wasl (like ارْجِعِيْ), or رْ after kasrah followed by a heavy letter in the same word (قِرْطَاسٍ, فِرْقَةٍ, مِرْصَادًا).",
+        guidedCueNote = "Because ر appears in ~80% of all ayahs, we keep it uncolored in the Mushaf — listen to these 4 clips to train your ear quickly.",
+        commonMistake = "In ارْجِعِيْ, the starting 'i' is a temporary Hamzatul Wasl (not an original kasrah), so رْ stays heavy rather than light.",
+        exampleExplanations = listOf(
+            "Both رَ (fathah) in لِرَبِّكَ and رْ (after fathah) in وَانْحَرْ are pronounced heavy.",
+            "رِ carries a kasrah in رِحْلَةَ — pronounce it thin and light.",
+            "رْ in وَفِرْعَوْنَ follows an original kasrah (فِ) before light ع — pronounce it light.",
+            "Famous exception: رْ in ارْجِعِيْٓ follows Hamzatul Wasl, so it stays heavy (not light).",
+        ),
+    ),
 )

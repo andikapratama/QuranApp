@@ -76,6 +76,16 @@ enum class TajweedCategory(
         subtitleEn = "Hamzatul Wasl, Alif Lam, Nun Wiqayah, and silent letters",
         subtitleId = "Hamzatul Wasl, Alif Lam, Nun Wiqayah, dan huruf tidak dibaca",
         arabicLabel = "الْوَصْلُ وَالْحُرُوْفُ الصَّامِتَةُ",
+    ),
+    TAFKHIM_TARQIQ(
+        id = "tafkhim_tarqiq",
+        titleEn = "Tafkhim & Tarqiq (Heavy & Light)",
+        titleId = "Tafkhim & Tarqiq (Tebal & Tipis)",
+        shortTitleEn = "Heavy & Light",
+        shortTitleId = "Tebal & Tipis",
+        subtitleEn = "Heavy vs. light pronunciation for emphatic letters, اللّٰه, and ر",
+        subtitleId = "Bacaan tebal vs tipis pada huruf isti'la, اللّٰه, dan huruf ر",
+        arabicLabel = "التَّفْخِيْمُ وَالتَّرْقِيْقُ",
     );
 
     val title: String get() = localizedTitle(isIndonesianLocale())
@@ -102,7 +112,8 @@ enum class TajweedVisualCueType(
     STOP_DIVIDER("Pause Symbol (⏸) / Dimmed Ending", "Tanda Jeda (⏸) / Harakat Redup"),
     GHOST_VOWEL("Helper Start Vowel (َ / ِ / ُ)", "Harakat Bantu Awal (َ / ِ / ُ)"),
     CHUNK_LINK("Grouped in One Phonetic Pill", "Digabung dalam Satu Kotak"),
-    CLEAR_NONE("Read Clearly (No Nasal Hum)", "Dibaca Jelas (Tanpa Dengung)");
+    CLEAR_NONE("Read Clearly (No Nasal Hum)", "Dibaca Jelas (Tanpa Dengung)"),
+    NATURAL_ARTICULATION("No Extra Color (Mouth Shape Cue)", "Tanpa Warna Khusus (Posisi Lidah)");
 
     val legendLabel: String get() = localizedLegendLabel(isIndonesianLocale())
     fun localizedLegendLabel(isIndonesian: Boolean): String = if (isIndonesian) legendLabelId else legendLabelEn

@@ -101,6 +101,34 @@ class TajweedCurriculumTest {
             TajweedCurriculum.lessonForChunk(c)?.id == "mad_lazim"
         }
         assertNotNull("Expected mad_lazim chunk in 1:7", madLazimChunk)
+
+        // 1:2 لِلّٰهِ maps to Lam Lafdzul Jalalah when no higher-priority rule applies
+        val fatihah2 = GuidedReadingEngine.analyzeAyah(1, 2, ayahText(1, 2), easyConfig)
+        val jalalahChunk = fatihah2.chunks.firstOrNull { c ->
+            TajweedCurriculum.lessonForChunk(c)?.id == "lam_lafdzul_jalalah"
+        }
+        assertNotNull("Expected lam_lafdzul_jalalah chunk in 1:2", jalalahChunk)
+    }
+
+    @Test
+    fun tafkhimTarqiqCategoryHasCompleteEnAndIdLessons() {
+        val lessons = TajweedCurriculum.lessonsForCategory(TajweedCategory.TAFKHIM_TARQIQ)
+        assertEquals(
+            listOf("tafkhim_tarqiq_dasar", "lam_lafdzul_jalalah", "hukum_ra"),
+            lessons.map { it.id },
+        )
+        for (lesson in lessons) {
+            val en = lesson.localized(isIndonesian = false)
+            val id = lesson.localized(isIndonesian = true)
+            assertTrue("Expected distinct EN summary for ${lesson.id}", en.shortSummary != id.shortSummary)
+            assertEquals(id.examples.size, en.examples.size)
+            for (i in id.examples.indices) {
+                assertTrue(
+                    "Expected distinct EN explanation for ${lesson.id} example $i",
+                    en.examples[i].explanation != id.examples[i].explanation,
+                )
+            }
+        }
     }
 
     @Test
