@@ -125,6 +125,12 @@ data class ArabicLigatureConfig(
             unstackSpecialWords = true,
             unstackLamAlif = true,
         )
+        /**
+         * Curated beginner-friendly Simple Letters preset: unstacks the 5 visually tricky
+         * stacked ligature groups (`ss05`..`ss08`, `ss10`) while keeping the traditional
+         * majestic Lafzul Jalalah (`اللّٰه` / `لِلّٰهِ`, `ss09`) intact.
+         */
+        val BEGINNER_SIMPLE = ALL_UNSTACKED.copy(unstackSpecialWords = false)
 
         const val MASK_UNSET = -1
 

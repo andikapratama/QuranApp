@@ -66,6 +66,19 @@ class ArabicLigatureConfigTest {
     }
 
     @Test
+    fun beginnerSimpleUnstacksFiveGroupsAndKeepsSpecialWordsMajestic() {
+        val cfg = ArabicLigatureConfig.BEGINNER_SIMPLE
+        assertTrue(cfg.anyUnstacked)
+        assertFalse(cfg.allUnstacked)
+        assertEquals(5, cfg.unstackedCount)
+        assertFalse(cfg.isUnstacked(ArabicLigatureGroup.SPECIAL_WORDS))
+        assertEquals(
+            "ss05 0, ss06 0, ss07 0, ss08 0, ss09 1, ss10 0",
+            cfg.toFontFeatureSettings(QuranScriptUtils.SCRIPT_LPMQ_MSI),
+        )
+    }
+
+    @Test
     fun nonLpmqScriptsFallbackCleanly() {
         assertNull(ArabicLigatureConfig.TRADITIONAL.toFontFeatureSettings("uthmani"))
         assertEquals(

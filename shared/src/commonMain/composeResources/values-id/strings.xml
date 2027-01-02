@@ -1053,7 +1053,7 @@
     <string name="guided_echo_phase_listen">Dengarkan Qari…</string>
     <string name="guided_echo_phase_your_turn">Giliran Anda — ikuti ketukan</string>
     <string name="guided_echo_audio_unavailable">Audio Qari belum tersedia untuk latihan Tirukan — unduh surah ini atau periksa koneksi.</string>
-    <string name="guided_echo_no_word_timings">Qari ini belum mendukung potongan per-kata untuk latihan Tirukan — ganti Qari atau unduh murattal.</string>
+    <string name="guided_echo_no_word_timings">Qari ini belum mendukung waktu per kata untuk latihan Tirukan — ganti Qari atau unduh murattal.</string>
     <string name="guided_audio_unavailable_short">Audio Qari belum tersedia saat ini — unduh surah ini atau periksa koneksi.</string>
     <string name="remedy_download_audio">Unduh Audio</string>
     <string name="remedy_download_wbw_audio">Unduh Audio Kata</string>

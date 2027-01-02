@@ -324,6 +324,7 @@ private fun LigaturePreviewTile(
     val tileShape = shapes.medium
     Column(
         modifier = modifier
+            .clip(tileShape)
             .background(
                 color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceVariant.copy(alpha = 0.45f),
                 shape = tileShape,

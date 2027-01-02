@@ -111,15 +111,140 @@ def build_single_ligature_lookup(lookup_flag: int, first_gid: int, lig_gid: int,
     return struct.pack(">HHHH", 4, lookup_flag, 1, 8) + sub
 
 
+def build_cov_fmt1(gids: list[int]) -> bytes:
+    gids = sorted(gids)
+    return struct.pack(f">HH{len(gids)}H", 1, len(gids), *gids)
+
+
+def build_multiple_subst_lookup(lookup_flag: int, mappings: list[tuple[int, list[int]]]) -> bytes:
+    mappings = sorted(mappings, key=lambda x: x[0])
+    cov = build_cov_fmt1([m[0] for m in mappings])
+    seq_blobs = [struct.pack(f">H{len(subs)}H", len(subs), *subs) for _, subs in mappings]
+    hdr_len = 6 + 2 * len(mappings)
+    cov_off = hdr_len
+    pos = cov_off + len(cov)
+    seq_offs = []
+    for blob in seq_blobs:
+        seq_offs.append(pos)
+        pos += len(blob)
+    sub = struct.pack(f">HHH{len(mappings)}H", 1, cov_off, len(mappings), *seq_offs) + cov + b"".join(seq_blobs)
+    return struct.pack(">HHHH", 2, lookup_flag, 1, 8) + sub
+
+
+def build_chain_ctx_fmt3_lookup(
+    lookup_flag: int,
+    backtrack_gids: list[int],
+    input_gids: list[int],
+    subst_lookup_idx: int,
+) -> bytes:
+    bt_cov = build_cov_fmt1(backtrack_gids)
+    in_cov = build_cov_fmt1(input_gids)
+    bt_off = 18
+    in_off = 18 + len(bt_cov)
+    sub = struct.pack(">HHHHHHHHH", 3, 1, bt_off, 1, in_off, 0, 1, 0, subst_lookup_idx) + bt_cov + in_cov
+    return struct.pack(">HHHH", 6, lookup_flag, 1, 8) + sub
+
+
+def append_unstacked_ya_clearance_lookups(gsub: bytes, gnames: list[str]) -> bytes:
+    """Append post-ss08 liga lookups (123..126) inserting short baseline connectors before
+    unstacked final ي/ى (uniFEF2/uniFEF0) after below-dotted ب/ي (uniFE91/uniFE92/uniFEF3/uniFEF4)
+    so their dots never collide with the swooping belly of final ي/ى when ss08=0.
+    Zero effect when ss08=1 because ss08 lookups (45..109) already substitute those pairs first."""
+    ver_major, ver_minor, script_off, feat_off, lookup_off = struct.unpack(">HHHHH", gsub[:10])
+    fcnt = struct.unpack(">H", gsub[feat_off : feat_off + 2])[0]
+    lcnt = struct.unpack(">H", gsub[lookup_off : lookup_off + 2])[0]
+    if fcnt == 16 and lcnt == 127:
+        return gsub
+    assert fcnt == 16 and lcnt == 123, f"Expected 16 features / 123 lookups, got ({fcnt}, {lcnt})"
+
+    gid_of = {name: idx for idx, name in enumerate(gnames)}
+    short_tatweel = gid_of["uni0640.pendek"]
+    ba_gids = [gid_of["uniFE91"], gid_of["uniFE92"]]
+    ya_init_med_gids = [gid_of["uniFEF3"], gid_of["uniFEF4"]]
+    final_ya_gids = [gid_of["uniFEF0"], gid_of["uniFEF2"]]
+
+    features = {}
+    for i in range(fcnt):
+        rec = feat_off + 2 + i * 6
+        tag = gsub[rec : rec + 4].decode("latin1")
+        fo = feat_off + struct.unpack(">H", gsub[rec + 4 : rec + 6])[0]
+        lc = struct.unpack(">H", gsub[fo + 2 : fo + 4])[0]
+        features[tag] = list(struct.unpack(f">{lc}H", gsub[fo + 4 : fo + 4 + lc * 2]))
+
+    orig_ll = gsub[lookup_off:]
+    orig_loffs = list(struct.unpack(f">{lcnt}H", orig_ll[2 : 2 + lcnt * 2]))
+    orig_payload_start = 2 + lcnt * 2
+    orig_payload = orig_ll[orig_payload_start:]
+
+    l123 = build_multiple_subst_lookup(
+        0x0008,
+        [(g, [short_tatweel, g]) for g in final_ya_gids],
+    )
+    l124 = build_chain_ctx_fmt3_lookup(0x0008, ba_gids, final_ya_gids, 123)
+    l125 = build_multiple_subst_lookup(
+        0x0008,
+        [(g, [short_tatweel, short_tatweel, g]) for g in final_ya_gids],
+    )
+    l126 = build_chain_ctx_fmt3_lookup(0x0008, ya_init_med_gids, final_ya_gids, 125)
+
+    new_lcnt = 127
+    new_payload_start = 2 + new_lcnt * 2
+    shift = new_payload_start - orig_payload_start
+    new_loffs = [o + shift for o in orig_loffs]
+    pos = new_payload_start + len(orig_payload)
+    for blob in (l123, l124, l125, l126):
+        new_loffs.append(pos)
+        pos += len(blob)
+    assert pos < 65536, "LookupList offset overflow"
+
+    lookup_list = bytearray(struct.pack(">H", new_lcnt))
+    for lo in new_loffs:
+        lookup_list.extend(struct.pack(">H", lo))
+    lookup_list.extend(orig_payload)
+    lookup_list.extend(l123 + l124 + l125 + l126)
+
+    features["liga"] = sorted(set(features["liga"] + [124, 126]))
+
+    script_list = gsub[script_off:feat_off]
+    sorted_tags = sorted(features.keys())
+    feat_header_len = 2 + len(sorted_tags) * 6
+    feat_tables, feat_offs, fpos = [], [], feat_header_len
+    for tag in sorted_tags:
+        ls = sorted(features[tag])
+        ft = struct.pack(f">HH{len(ls)}H", 0, len(ls), *ls)
+        feat_offs.append(fpos)
+        feat_tables.append(ft)
+        fpos += len(ft)
+    feat_list = bytearray(struct.pack(">H", len(sorted_tags)))
+    for tag, fo in zip(sorted_tags, feat_offs):
+        feat_list.extend(tag.encode("latin1"))
+        feat_list.extend(struct.pack(">H", fo))
+    for ft in feat_tables:
+        feat_list.extend(ft)
+
+    new_script_off = 10
+    new_feat_off = new_script_off + len(script_list)
+    new_lookup_off = new_feat_off + len(feat_list)
+    return (
+        struct.pack(">HHHHH", ver_major, ver_minor, new_script_off, new_feat_off, new_lookup_off)
+        + script_list
+        + bytes(feat_list)
+        + bytes(lookup_list)
+    )
+
+
 def patch_gsub(gsub: bytes, gnames: list[str]) -> bytes:
     ver_major, ver_minor, _, feat_off, lookup_off = struct.unpack(">HHHHH", gsub[:10])
     assert (ver_major, ver_minor) == (1, 0), f"Unexpected GSUB version {ver_major}.{ver_minor}"
 
     fcnt = struct.unpack(">H", gsub[feat_off : feat_off + 2])[0]
     lcnt = struct.unpack(">H", gsub[lookup_off : lookup_off + 2])[0]
-    if fcnt == 16 and lcnt == 123:
-        print("Font is already patched with ss05..ss10; skipping.")
+    if fcnt == 16 and lcnt == 127:
+        print("Font is already patched with ss05..ss10 + unstacked ya clearance; skipping.")
         return gsub
+    if fcnt == 16 and lcnt == 123:
+        print("Upgrading ss05..ss10 font with unstacked ba/ya+ya clearance lookups...")
+        return append_unstacked_ya_clearance_lookups(gsub, gnames)
     assert fcnt == 11 and lcnt == 108, f"Expected stock LPMQ (11 features, 108 lookups), got ({fcnt}, {lcnt})"
 
     # Read existing FeatureList
@@ -299,12 +424,13 @@ def patch_gsub(gsub: bytes, gnames: list[str]) -> bytes:
     new_lookup_off = new_feat_off + len(feat_list)
     assert new_lookup_off < 65536
 
-    return (
+    patched_123 = (
         struct.pack(">HHHHH", 1, 0, new_script_off, new_feat_off, new_lookup_off)
         + script_list
         + bytes(feat_list)
         + bytes(lookup_list)
     )
+    return append_unstacked_ya_clearance_lookups(patched_123, gnames)
 
 
 def read_post_glyph_names(post: bytes) -> list[str]:

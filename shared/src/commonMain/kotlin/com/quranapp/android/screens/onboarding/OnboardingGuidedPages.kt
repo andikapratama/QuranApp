@@ -803,6 +803,9 @@ internal fun OnboardingVisualCuesPage(
             }
 
             // Ghunnah (Blue)
+            val colorRulePreviewConfig = remember(previewConfig) {
+                previewConfig.copy(stopHarakahDimEnabled = false)
+            }
             OnboardingColorRuleRow(
                 accentColor = Color(palette.ghunnahArgb),
                 title = stringResource(Res.string.onboard_cues_ghunnah_label),
@@ -815,7 +818,7 @@ internal fun OnboardingVisualCuesPage(
                     surahNo = 2,
                     ayahNo = 3,
                     sampleMsiText = "وَمِمَّا",
-                    previewConfig = previewConfig,
+                    previewConfig = colorRulePreviewConfig,
                     arabicTextStyle = arabicStyle,
                     isDark = isDark,
                 )
@@ -824,9 +827,14 @@ internal fun OnboardingVisualCuesPage(
             HorizontalDivider(color = colorScheme.outlineVariant.alpha(0.30f))
 
             // Qalqalah (Orange)
-            val qalqalahSampleTranslit = remember(guidedOn, qalqalahColor, colors) {
+            val qalqalahSampleText = if (guidedConfig.transliterationStyle == GuidedTransliterationStyle.INDONESIAN) {
+                "raza<q>q</q>naahum"
+            } else {
+                "raza<q>q</q>nāhum"
+            }
+            val qalqalahSampleTranslit = remember(guidedOn, qalqalahSampleText, qalqalahColor, colors, guidedConfig.transliterationStyle) {
                 buildTranslationAnnotatedString(
-                    text = "raza<q>q</q>nāhum",
+                    text = qalqalahSampleText,
                     slug = guidedConfig.transliterationStyle.translationSlug,
                     colorScheme = colors,
                     actions = null,
@@ -852,7 +860,7 @@ internal fun OnboardingVisualCuesPage(
                     surahNo = 2,
                     ayahNo = 3,
                     sampleMsiText = "رَزَقْنٰهُمْ",
-                    previewConfig = previewConfig,
+                    previewConfig = colorRulePreviewConfig,
                     arabicTextStyle = arabicStyle,
                     isDark = isDark,
                 )
@@ -873,7 +881,7 @@ internal fun OnboardingVisualCuesPage(
                     surahNo = 1,
                     ayahNo = 7,
                     sampleMsiText = "الضَّاۤلِّيْنَ",
-                    previewConfig = previewConfig,
+                    previewConfig = colorRulePreviewConfig,
                     arabicTextStyle = arabicStyle,
                     isDark = isDark,
                 )
@@ -1189,7 +1197,7 @@ internal fun OnboardingSetupPage() {
     )
     val simpleSampleStyle = rememberOnboardingArabicStyle(
         fontSizeSp = 25f,
-        fontFeatureSettingsOverride = remember { ArabicLigatureConfig.ALL_UNSTACKED.toFontFeatureSettings() },
+        fontFeatureSettingsOverride = remember { ArabicLigatureConfig.BEGINNER_SIMPLE.toFontFeatureSettings() },
     )
     val qalqalahColor = Color(config.colorVisionMode.palette(isDark).qalqalahArgb)
     val colors = colorScheme
@@ -1371,7 +1379,7 @@ internal fun OnboardingSetupPage() {
                     isDark = isDark,
                     onClick = {
                         scope.launch {
-                            ReaderPreferences.setArabicLigatureConfig(ArabicLigatureConfig.ALL_UNSTACKED)
+                            ReaderPreferences.setArabicLigatureConfig(ArabicLigatureConfig.BEGINNER_SIMPLE)
                         }
                     },
                     modifier = Modifier.weight(1f),
