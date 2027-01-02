@@ -520,22 +520,28 @@ private fun GuidedDockFocusInfoSection(
                     onClick = onSetLastRecitation,
                     modifier = Modifier
                         .size(30.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (isVerseLastRecitation) colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
-                            else Color.Transparent
-                        )
                         .semantics { contentDescription = flagDesc },
                 ) {
-                    Icon(
-                        painter = painterResource(
-                            if (isVerseLastRecitation) Res.drawable.ic_recitation_flag_filled
-                            else Res.drawable.ic_recitation_flag,
-                        ),
-                        contentDescription = flagDesc,
-                        tint = if (isVerseLastRecitation) colorScheme.primary else colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isVerseLastRecitation) colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
+                                else Color.Transparent
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(
+                                if (isVerseLastRecitation) Res.drawable.ic_recitation_flag_filled
+                                else Res.drawable.ic_recitation_flag,
+                            ),
+                            contentDescription = flagDesc,
+                            tint = if (isVerseLastRecitation) colorScheme.primary else colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
 
                 val bookmarkDesc = stringResource(Res.string.strLabelBookmark)
@@ -543,22 +549,28 @@ private fun GuidedDockFocusInfoSection(
                     onClick = onBookmarkVerse,
                     modifier = Modifier
                         .size(30.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (isVerseBookmarked) colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
-                            else Color.Transparent
-                        )
                         .semantics { contentDescription = bookmarkDesc },
                 ) {
-                    Icon(
-                        painter = painterResource(
-                            if (isVerseBookmarked) Res.drawable.ic_bookmark_added
-                            else Res.drawable.ic_bookmark,
-                        ),
-                        contentDescription = bookmarkDesc,
-                        tint = if (isVerseBookmarked) colorScheme.primary else colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isVerseBookmarked) colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
+                                else Color.Transparent
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(
+                                if (isVerseBookmarked) Res.drawable.ic_bookmark_added
+                                else Res.drawable.ic_bookmark,
+                            ),
+                            contentDescription = bookmarkDesc,
+                            tint = if (isVerseBookmarked) colorScheme.primary else colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
 
                 val tafsirDesc = stringResource(Res.string.guided_surah_header_tafsir)
@@ -566,7 +578,6 @@ private fun GuidedDockFocusInfoSection(
                     onClick = onOpenTafsir,
                     modifier = Modifier
                         .size(30.dp)
-                        .clip(CircleShape)
                         .semantics { contentDescription = tafsirDesc },
                 ) {
                     Icon(
@@ -587,7 +598,6 @@ private fun GuidedDockFocusInfoSection(
                     },
                     modifier = Modifier
                         .size(30.dp)
-                        .clip(CircleShape)
                         .semantics { contentDescription = copyChunkDesc },
                 ) {
                     Icon(
@@ -606,17 +616,23 @@ private fun GuidedDockFocusInfoSection(
                     onClick = onTogglePractice,
                     modifier = Modifier
                         .size(30.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (isPracticingThisHint) colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
-                            else Color.Transparent
-                        )
                         .semantics { contentDescription = practicePacerDesc },
                 ) {
-                    BeatPacerIcon(
-                        tint = if (isPracticingThisHint) colorScheme.primary else colorScheme.onSurfaceVariant,
-                        size = 16.dp,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isPracticingThisHint) colorScheme.primary.alpha(if (isDark) 0.22f else 0.12f)
+                                else Color.Transparent
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        BeatPacerIcon(
+                            tint = if (isPracticingThisHint) colorScheme.primary else colorScheme.onSurfaceVariant,
+                            size = 16.dp,
+                        )
+                    }
                 }
 
                 IconButton(
