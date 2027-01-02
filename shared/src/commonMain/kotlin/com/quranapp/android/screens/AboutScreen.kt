@@ -2,17 +2,22 @@ package com.quranapp.android.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.quranapp.android.api.ApiConfig
 import com.quranapp.android.components.common.AppBar
@@ -20,6 +25,11 @@ import com.quranapp.android.components.common.ListItem
 import com.quranapp.android.components.rememberInfoLinks
 import com.quranapp.android.extensions.withoutBottom
 import com.quranapp.android.generated.resources.Res
+import com.quranapp.android.generated.resources.about_license_desc
+import com.quranapp.android.generated.resources.about_license_title
+import com.quranapp.android.generated.resources.about_open_source_title
+import com.quranapp.android.generated.resources.about_upstream_desc
+import com.quranapp.android.generated.resources.about_upstream_title
 import com.quranapp.android.generated.resources.appLogs
 import com.quranapp.android.generated.resources.dr_icon_bug
 import com.quranapp.android.generated.resources.dr_icon_chevron_right
@@ -126,6 +136,60 @@ fun AboutScreen() {
                         )
                     }
                 ) { item.onClick() }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = stringResource(Res.string.about_open_source_title),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+
+            ListItem(
+                title = Res.string.about_upstream_title,
+                subtitle = Res.string.about_upstream_desc,
+                leading = {
+                    Icon(
+                        painter = painterResource(Res.drawable.icon_github_2),
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                        tint = colorScheme.onSurface,
+                    )
+                },
+                trailing = {
+                    Icon(
+                        painter = painterResource(Res.drawable.dr_icon_chevron_right),
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                    )
+                },
+            ) {
+                Platform.links.browse(ApiConfig.UPSTREAM_REPOSITORY_URL)
+            }
+
+            ListItem(
+                title = Res.string.about_license_title,
+                subtitle = Res.string.about_license_desc,
+                leading = {
+                    Icon(
+                        painter = painterResource(Res.drawable.dr_icon_info),
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                        tint = colorScheme.onSurface,
+                    )
+                },
+                trailing = {
+                    Icon(
+                        painter = painterResource(Res.drawable.dr_icon_chevron_right),
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                    )
+                },
+            ) {
+                Platform.links.browse(ApiConfig.GITHUB_LICENSE_URL)
             }
         }
     }

@@ -15,6 +15,7 @@ class AppLinksTest {
             ApiConfig.GITHUB_PAGES_BASE_URL,
             ApiConfig.GITHUB_RELEASES_URL,
             ApiConfig.GITHUB_ISSUES_URL,
+            ApiConfig.GITHUB_LICENSE_URL,
             ApiConfig.GITHUB_ISSUES_BUG_REPORT_URL,
             ApiConfig.GITHUB_ISSUES_VERSE_REPORT_URL,
             ApiConfig.ABOUT_URL,
@@ -43,5 +44,10 @@ class AppLinksTest {
         assertTrue(UrlsManager.resolveUrl(UrlsManager.URL_KEY_FEEDBACK)!!.startsWith("https://github.com/andikapratama/QuranApp/issues/new"))
         assertNull(UrlsManager.resolveUrl(UrlsManager.URL_KEY_DISCORD))
         assertNull(UrlsManager.resolveUrl(UrlsManager.URL_KEY_DONATION))
+    }
+
+    @Test
+    fun upstreamAttributionPointsToAlfaazPlusRepo() {
+        assertTrue(ApiConfig.UPSTREAM_REPOSITORY_URL == "https://github.com/AlfaazPlus/QuranApp")
     }
 }

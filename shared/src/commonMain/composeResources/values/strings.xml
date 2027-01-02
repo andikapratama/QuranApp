@@ -1090,4 +1090,11 @@
 
     <!-- Surah info -->
     <string name="chapter_info_source">Source: %1$s</string>
+
+    <!-- Open source attribution & license -->
+    <string name="about_open_source_title">Open Source &amp; License</string>
+    <string name="about_upstream_title">Based on AlfaazPlus/QuranApp</string>
+    <string name="about_upstream_desc">Original open-source QuranApp (GPLv3) by Faisal Khan &amp; contributors</string>
+    <string name="about_license_title">GNU GPLv3 License</string>
+    <string name="about_license_desc">View source license and modification notice</string>
 </resources>

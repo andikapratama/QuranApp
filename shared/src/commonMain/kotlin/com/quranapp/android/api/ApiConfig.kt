@@ -32,10 +32,12 @@ object ApiConfig {
     const val GITHUB_PAGES_BASE_URL = "https://andikapratama.github.io/QuranApp"
     const val GITHUB_RELEASES_URL = "$GITHUB_REPOSITORY_URL/releases"
     const val GITHUB_ISSUES_URL = "$GITHUB_REPOSITORY_URL/issues"
+    const val GITHUB_LICENSE_URL = "$GITHUB_REPOSITORY_URL/blob/master/LICENSE"
     const val GITHUB_ISSUES_BUG_REPORT_URL =
         "$GITHUB_REPOSITORY_URL/issues/new?template=bug_report.yml"
     const val GITHUB_ISSUES_VERSE_REPORT_URL =
         "$GITHUB_REPOSITORY_URL/issues/new?template=verse_report.yml"
+    const val UPSTREAM_REPOSITORY_URL = "https://github.com/AlfaazPlus/QuranApp"
 
     const val ABOUT_URL = "$GITHUB_PAGES_BASE_URL/#about"
     const val HELP_SUPPORT_URL = "$GITHUB_PAGES_BASE_URL/#support"

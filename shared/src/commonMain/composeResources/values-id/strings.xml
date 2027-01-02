@@ -1086,4 +1086,11 @@
 
     <!-- Info surah -->
     <string name="chapter_info_source">Sumber: %1$s</string>
+
+    <!-- Atribusi & lisensi sumber terbuka -->
+    <string name="about_open_source_title">Sumber Terbuka &amp; Lisensi</string>
+    <string name="about_upstream_title">Dikembangkan dari AlfaazPlus/QuranApp</string>
+    <string name="about_upstream_desc">QuranApp sumber terbuka asli (GPLv3) oleh Faisal Khan &amp; kontributor</string>
+    <string name="about_license_title">Lisensi GNU GPLv3</string>
+    <string name="about_license_desc">Lihat lisensi sumber terbuka dan catatan modifikasi</string>
 </resources>

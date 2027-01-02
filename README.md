@@ -1,128 +1,61 @@
 <div align="center">
 
-<img src="repo_assets/icon_launcher_round.webp" alt='QuranApp logo' height="140"/>
+<img src="desktopApp/src/main/resources/app_icon.png" alt="Smooth Quran logo" height="128"/>
 
-### QuranApp: Read and Explore
+# Smooth Quran
 
-The QuranApp is an ad-free and privacy-focused mobile application that facilitates reading and exploring the Holy Qur’an on daily basis at any time and place.
+A calm, ad-free, open-source Quran reader for **Android** and **macOS Desktop**, designed to make fluent, accurate recitation easier for beginners, reverts, and everyday readers — without changing a single Arabic letter.
 
-[![CI](https://github.com/AlfaazPlus/QuranApp/actions/workflows/ci.yml/badge.svg)](https://github.com/AlfaazPlus/QuranApp/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/github/v/release/AlfaazPlus/QuranApp?include_prereleases&sort=semver&color=025e3e&style=flat-square)](https://github.com/AlfaazPlus/QuranApp/releases/latest)
-[![Downloads (QuranApp)](https://img.shields.io/github/downloads/AlfaazPlus/QuranApp/total?logo=github&color=025e3e&style=flat-square)](https://github.com/AlfaazPlus/QuranApp/releases/latest)
-[![License](https://img.shields.io/github/license/AlfaazPlus/QuranApp?color=025e3e&style=flat-square)](https://github.com/AlfaazPlus/QuranApp/blob/master/LICENSE)
-
-<hr />
-
-**Download QuranApp:**
-
-[<img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png"
-alt='Get it on Google Play'
-height="80">](https://play.google.com/store/apps/details?id=com.quranapp.android)
-[<img src="https://gitlab.com/IzzyOnDroid/repo/-/raw/master/assets/IzzyOnDroid.png"
-alt='Get it on IzzyOnDroid'
-height="80">](https://apt.izzysoft.de/fdroid/index/apk/com.quranapp.android)
-[<img src="https://user-images.githubusercontent.com/69304392/148696068-0cfea65d-b18f-4685-82b5-329a330b1c0d.png"
-alt='Get it on GitHub'
-height="80">](https://github.com/alfaazplus/quranapp/releases/latest)
-
-**Join the community:**
-
-[![Discord](repo_assets/widgets/discord.svg)](https://discord.com/invite/vtutnwzxRb)
-[![Matrix](repo_assets/widgets/matrix.svg)](https://matrix.to/#/#quranapp:matrix.org)
-[![Telegram](repo_assets/widgets/telegram.svg)](https://t.me/thequranapp)
-
-**Check out more apps:**
-
-[<img src="https://github.com/AlfaazPlus/SunnahApp/raw/master/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp" alt='SunnahApp logo' height="80"/>](https://github.com/AlfaazPlus/SunnahApp)
-
-**[SunnahApp](https://github.com/AlfaazPlus/SunnahApp)**
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-0f6d4a.svg?style=flat-square)](LICENSE)
+[![Website](https://img.shields.io/badge/Docs-GitHub%20Pages-0f6d4a.svg?style=flat-square)](https://andikapratama.github.io/QuranApp/)
+[![Releases](https://img.shields.io/github/v/release/andikapratama/QuranApp?include_prereleases&sort=semver&color=0f6d4a&style=flat-square)](https://github.com/andikapratama/QuranApp/releases)
 
 </div>
 
-<hr />
+---
 
-<div align="left">
+> **Upstream Attribution & GPLv3 Modification Notice**
+>
+> Smooth Quran is a modified derivative work based on the open-source [**AlfaazPlus/QuranApp**](https://github.com/AlfaazPlus/QuranApp) project originally created by Faisal Khan and its [contributors](CONTRIBUTORS.md).
+>
+> Substantially modified starting **December 2026 (2026–2027)** by Andika Pratama (Pratama Labs) under the **GNU General Public License v3.0 ([LICENSE](LICENSE))** to add Guided Reading, Maqta phonetic chunking, Beat Pacer, Study Mode, macOS Desktop support, and optional Google Drive Cloud Sync.
+>
+> Please report Smooth Quran bugs, recitation feedback, or questions to [**andikapratama/QuranApp/issues**](https://github.com/andikapratama/QuranApp/issues) rather than the upstream AlfaazPlus repository.
 
-<details>
-<summary>Table of Contents</summary>
+## Highlights
 
-- [Screenshots](#screenshots)
-- Features
-    - [Highlights](#features)
-    - [All features](/FEATURES.md)
-- [Custom imports](#custom-imports)
-- [Credits](#credits)
-- Contribute
-    - [Contributing](#contributing)
-    - [Contributors](/CONTRIBUTORS.md)
-- [License](/LICENSE)
-</details>
+- **Strict Qira'at & Script Accuracy:** Adheres strictly to **Hafs 'an 'Asim (Tariq Ash-Shatibiyyah — Muqaddam fil-Ada')** using authentic Kemenag MSI Rasm (LPMQ Isep Misbah).
+- **Maqta (Phonetic Chunks):** Groups connected Tajweed words into natural breath-sized chunks so you never stop in the middle of a sound transition.
+- **1-Color = 1-Meaning Tajweed Cues:** Clean, color-vision-friendly visual cues for Ghunnah, Qalqalah, 6-beat Madd, silent letters, and Waqaf signs.
+- **Beat Pacer & Study Mode:** Real-time rhythm pacing (with optional Qari sync), isolated chunk playback, emergency-stop preview, translations, Tafsir, and Arabic zoom up to 300%.
+- **Local-First & Privacy-Focused:** No ads, no analytics, and no tracking. Optional private **Google Drive Cloud Sync** (hidden `appDataFolder`) keeps your Last Recitation, bookmarks, notes, and reading settings synced between Android and macOS.
 
-## Screenshots
+## Building & Testing
 
-<div style="width:100%;">
-      <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/Screenshot_1.png" alt='Screenshot 1' width='24%' />
-      <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/Screenshot_2.png" alt='Screenshot 2' width='24%' />
-      <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/Screenshot_3.png" alt='Screenshot 3' width='24%' />
-      <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/Screenshot_4.png" alt='Screenshot 4' width='24%' />
-</div>
-<div style="width:100%;">
-      <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/Screenshot_5.png" alt='Screenshot 5' width='24%' />
-      <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/Screenshot_6.png" alt='Screenshot 6' width='24%' />
-      <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/Screenshot_7.png" alt='Screenshot 7' width='24%' />
-      <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/Screenshot_8.png" alt='Screenshot 8' width='24%' />
-</div>
+```bash
+# Run shared unit tests
+./gradlew :shared:testAndroidHostTest
 
-## Features
+# Build R8-optimized Android profile APK (120Hz Compose performance)
+./gradlew :androidApp:assembleProfile
 
-| Salient Features                           |     |
-|--------------------------------------------|-----|
-| 🚫 No Ads or Purchases                     | ✅   |
-| 🛡️ No permission required *               | ✅   |
-| 📙 Multiple Translations and Tafsirs       | ✅   |
-| 🎙️ Multiple Recitations with Translations | ✅   |
-| 🔤 Multiple Quran Fonts                    | ✅   |
-| 📄 Mushaf Mode                             | ✅   |
-| 🎨 Material Colors                         | ✅   |
-| ❤️ Verse Reminder                          | ✅   |
-| ⚡ [Many more...](/FEATURES.md)             | ✅   |
+# Build macOS Desktop app bundle
+./gradlew :desktopApp:createDistributable
+```
 
-<sub>_* Privacy-sensitive permissions such as storage, location, and camera are not required._</sub>
+## Credits & Data Sources
 
-A full overview of the features is in [FEATURES.md](/FEATURES.md).
-
-## Custom imports
-
-You can bring your own translation or tafsir into the app. Turn on **Developer mode** in **Settings → Advanced settings**, then import a JSON file from **Settings → Translations** or **Settings → Tafsirs**. Importing the same book again replaces the copy already on the device.
-
-- [Import a custom translation](/docs/custom-translation/README.md)
-- [Import a custom tafsir](/docs/custom-tafsir/README.md)
-
-## Credits
-
-- [QuranEnc](https://quranenc.com/en/home)
-- [Tanzil](https://tanzil.net/)
-- [quran.com](https://quran.com/)
-- [qurandb.com](https://qurandb.com)
-- [tarteel.ai](https://tarteel.ai)
-- [quranicaudio.com](https://quranicaudio.com)
-- [everyayah.com](https://everyayah.com/)
-- [qud.dev](https://qud.dev/)
-
-See [this page](/CONTRIBUTORS.md) to know about the contributors.
-
-## Contributing
-
-If you want to contribute, please visit [CONTRIBUTING.md](/CONTRIBUTING.md) to learn the ways to get started.
-
-App translations are hosted at Weblate. If you want to translate the app in your language, you may visit [here](https://hosted.weblate.org/projects/QuranApp)
-
-<a href="https://hosted.weblate.org/projects/QuranApp/#compoments">
-<img src="https://hosted.weblate.org/widgets/QuranApp/-/QuranApp/horizontal-auto.svg" alt="Translation status" />
-</a>
+- **Upstream Foundation & Asset Inventory:** [AlfaazPlus/QuranApp](https://github.com/AlfaazPlus/QuranApp) and [AlfaazPlus/QuranAppInventory](https://github.com/AlfaazPlus/QuranAppInventory) (see [CONTRIBUTORS.md](CONTRIBUTORS.md) for upstream contributors and translators)
+- **Mushaf Script & Font:** Kemenag RI / LPMQ (Isep Misbah MSI Rasm)
+- **Quran Text, Translations, Tafsir & Audio:**
+  - [Tanzil](https://tanzil.net/)
+  - [QuranEnc](https://quranenc.com/en/home)
+  - [Quran.com](https://quran.com/)
+  - [QuranicAudio](https://quranicaudio.com/)
+  - [EveryAyah](https://everyayah.com/)
+  - [Tarteel](https://tarteel.ai/)
+  - [QuranDB](https://qurandb.com/)
 
 ## License
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](/LICENSE)
-
-</div>
+This project is licensed under the **GNU General Public License v3.0 (GPLv3)** — see the [LICENSE](LICENSE) file for details.
